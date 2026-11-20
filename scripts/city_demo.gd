@@ -461,6 +461,21 @@ func _build_touch_controls() -> void:
 	camera_button.pressed.connect(_toggle_camera)
 	canvas.add_child(camera_button)
 
+	var vehicle_button := Button.new()
+	vehicle_button.text = "VEH"
+	vehicle_button.focus_mode = Control.FOCUS_NONE
+	vehicle_button.custom_minimum_size = Vector2(76.0, 44.0)
+	vehicle_button.anchor_left = 1.0
+	vehicle_button.anchor_right = 1.0
+	vehicle_button.anchor_top = 0.0
+	vehicle_button.anchor_bottom = 0.0
+	vehicle_button.offset_left = -190.0
+	vehicle_button.offset_right = -114.0
+	vehicle_button.offset_top = 24.0
+	vehicle_button.offset_bottom = 68.0
+	vehicle_button.pressed.connect(_toggle_vehicle_mode)
+	canvas.add_child(vehicle_button)
+
 
 func _add_hold_button(canvas: CanvasLayer, caption: String, action: String, from_right: bool, x_margin: float, y_margin: float) -> void:
 	var button := Button.new()
