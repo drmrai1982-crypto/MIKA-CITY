@@ -33,10 +33,13 @@ var on_foot := false
 var pedestrian: CharacterBody3D
 var pedestrian_camera: Camera3D
 var pedestrian_visual: Node3D
+var ambient_traffic: Array[Node3D] = []
+var ambient_traffic_speeds: Array[float] = []
 
 
 func _ready() -> void:
 	_build_world()
+	_build_ambient_traffic()
 	_build_vehicle()
 	_build_pedestrian()
 	_build_race_course()
@@ -288,6 +291,56 @@ func _build_street_lights() -> void:
 			var x_pos := side * 8.8
 			_add_city_box(Vector3(0.18, 4.2, 0.18), Vector3(x_pos, 2.1, z_pos), Color(0.20, 0.24, 0.27))
 			_add_city_box(Vector3(1.0, 0.14, 0.35), Vector3(x_pos + side * 0.38, 4.15, z_pos), Color(0.72, 0.76, 0.72))
+
+
+func _build_ambient_traffic() -> void:
+	# Lightweight decorative traffic on the two cross streets.
+	var traffic_specs: Array[Dictionary] = [
+		{"x": -48.0, "z": -37.0, "direction": 1.0, "speed": 7.0, "color": Color(0.72, 0.20, 0.16)},
+		{"x": 22.0, "z": -33.0, "direction": -1.0, "speed": 8.0, "color": Color(0.78, 0.78, 0.72)},
+		{"x": -18.0, "z": 33.0, "direction": 1.0, "speed": 6.5, "color": Color(0.16, 0.38, 0.58)},
+		{"x": 55.0, "z": 37.0, "direction": -1.0, "speed": 7.5, "color": Color(0.68, 0.55, 0.20)}
+	]
+	for spec in traffic_specs:
+		var traffic_car := Node3D.new()
+		traffic_car.name = "AmbientTrafficCar"
+		traffic_car.position = Vector3(float(spec["x"]), 0.0, float(spec["z"]))
+		traffic_car.rotation.y = -PI * 0.5 if float(spec["direction"]) > 0.0 else PI * 0.5
+		var body := MeshInstance3D.new()
+		var body_mesh := BoxMesh.new()
+		body_mesh.size = Vector3(1.85, 0.72, 3.6)
+		body.mesh = body_mesh
+		body.position.y = 0.72
+		var body_material := StandardMaterial3D.new()
+		body_material.albedo_color = spec["color"]
+		body_material.metallic = 0.28
+		body_material.roughness = 0.34
+		body.material_override = body_material
+		traffic_car.add_child(body)
+		var cabin := MeshInstance3D.new()
+		var cabin_mesh := BoxMesh.new()
+		cabin_mesh.size = Vector3(1.48, 0.62, 1.75)
+		cabin.mesh = cabin_mesh
+		cabin.position = Vector3(0.0, 1.36, -0.12)
+		var glass := StandardMaterial3D.new()
+		glass.albedo_color = Color(0.10, 0.19, 0.24)
+		glass.metallic = 0.35
+		glass.roughness = 0.2
+		cabin.material_override = glass
+		traffic_car.add_child(cabin)
+		add_child(traffic_car)
+		ambient_traffic.append(traffic_car)
+		ambient_traffic_speeds.append(float(spec["speed"]) * float(spec["direction"]))
+
+
+func _update_ambient_traffic(delta: float) -> void:
+	for index in range(ambient_traffic.size()):
+		var traffic_car := ambient_traffic[index]
+		traffic_car.position.x += ambient_traffic_speeds[index] * delta
+		if traffic_car.position.x > 76.0:
+			traffic_car.position.x = -76.0
+		elif traffic_car.position.x < -76.0:
+			traffic_car.position.x = 76.0
 
 
 func _build_park() -> void:
@@ -930,6 +983,7 @@ func _set_camera_mode(mode: String) -> void:
 
 
 func _process(delta: float) -> void:
+	_update_ambient_traffic(delta)
 	if race_active:
 		race_elapsed += delta
 		race_time_label.text = "زمان: %.2f ثانیه" % race_elapsed
