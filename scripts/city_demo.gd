@@ -196,7 +196,7 @@ func _build_road() -> void:
 
 
 func _build_traffic_signals() -> void:
-	# Compact signal poles at the two main intersections.
+	# Compact traffic_signal_node poles at the two main intersections.
 	var pole_material := StandardMaterial3D.new()
 	pole_material.albedo_color = Color(0.12, 0.15, 0.17)
 	pole_material.roughness = 0.72
@@ -213,9 +213,9 @@ func _build_traffic_signals() -> void:
 			{"x": -7.8, "z": road_z - 7.8, "facing": 1.0},
 			{"x": 7.8, "z": road_z + 7.8, "facing": -1.0}
 		]:
-			var signal := Node3D.new()
-			signal.position = Vector3(float(signal_spec["x"]), 0.0, float(signal_spec["z"]))
-			signal.rotation.y = 0.0 if float(signal_spec["facing"]) > 0.0 else PI
+			var traffic_signal_node := Node3D.new()
+			traffic_signal_node.position = Vector3(float(signal_spec["x"]), 0.0, float(signal_spec["z"]))
+			traffic_signal_node.rotation.y = 0.0 if float(signal_spec["facing"]) > 0.0 else PI
 			var pole := MeshInstance3D.new()
 			var pole_mesh := CylinderMesh.new()
 			pole_mesh.top_radius = 0.07
@@ -224,14 +224,14 @@ func _build_traffic_signals() -> void:
 			pole.mesh = pole_mesh
 			pole.position.y = 1.9
 			pole.material_override = pole_material
-			signal.add_child(pole)
+			traffic_signal_node.add_child(pole)
 			var housing := MeshInstance3D.new()
 			var housing_mesh := BoxMesh.new()
 			housing_mesh.size = Vector3(0.48, 1.25, 0.38)
 			housing.mesh = housing_mesh
 			housing.position = Vector3(0.0, 3.45, 0.0)
 			housing.material_override = housing_material
-			signal.add_child(housing)
+			traffic_signal_node.add_child(housing)
 			for light_index in range(3):
 				var lens := MeshInstance3D.new()
 				var lens_mesh := SphereMesh.new()
@@ -245,8 +245,8 @@ func _build_traffic_signals() -> void:
 				lens_material.emission = signal_colors[light_index] * 0.35
 				lens_material.emission_energy_multiplier = 0.45
 				lens.material_override = lens_material
-				signal.add_child(lens)
-			add_child(signal)
+				traffic_signal_node.add_child(lens)
+			add_child(traffic_signal_node)
 
 
 func _build_test_buildings() -> void:
