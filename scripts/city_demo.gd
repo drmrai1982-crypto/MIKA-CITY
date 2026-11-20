@@ -37,6 +37,74 @@ func _ready() -> void:
 	_build_race_course()
 	_build_hud()
 	_build_touch_controls()
+	_show_splash_screen()
+
+
+func _show_splash_screen() -> void:
+	var splash_layer := CanvasLayer.new()
+	splash_layer.name = "StartupSplash"
+	splash_layer.layer = 100
+	add_child(splash_layer)
+
+	var background := ColorRect.new()
+	background.name = "SplashBackground"
+	background.color = Color(0.018, 0.035, 0.065, 1.0)
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	splash_layer.add_child(background)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	splash_layer.add_child(center)
+
+	var content := VBoxContainer.new()
+	content.alignment = BoxContainer.ALIGNMENT_CENTER
+	content.add_theme_constant_override("separation", 22)
+	content.custom_minimum_size = Vector2(560, 420)
+	content.layout_direction = Control.LAYOUT_DIRECTION_RTL
+	center.add_child(content)
+
+	var game_title := Label.new()
+	game_title.text = "شهر میکا"
+	game_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	game_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	game_title.add_theme_font_size_override("font_size", 64)
+	game_title.add_theme_color_override("font_color", Color(0.18, 0.92, 0.96))
+	content.add_child(game_title)
+
+	var subtitle := Label.new()
+	subtitle.text = "یک ماجراجویی بزرگ در شهر"
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.add_theme_font_size_override("font_size", 24)
+	subtitle.add_theme_color_override("font_color", Color(0.82, 0.90, 0.96))
+	content.add_child(subtitle)
+
+	var separator := HSeparator.new()
+	content.add_child(separator)
+
+	var studio := Label.new()
+	studio.text = "شرکت سازنده: میکا ای آی تکنولوژی"
+	studio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	studio.add_theme_font_size_override("font_size", 22)
+	studio.add_theme_color_override("font_color", Color(0.35, 0.82, 0.88))
+	content.add_child(studio)
+
+	var creators_title := Label.new()
+	creators_title.text = "سازندگان"
+	creators_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	creators_title.add_theme_font_size_override("font_size", 20)
+	creators_title.add_theme_color_override("font_color", Color(0.95, 0.95, 0.98))
+	content.add_child(creators_title)
+
+	var creators := Label.new()
+	creators.text = "محمود رزاززاده\nشمسی سوختانلو\nمیکائیل رزاززاده"
+	creators.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	creators.add_theme_font_size_override("font_size", 19)
+	creators.add_theme_color_override("font_color", Color(0.78, 0.85, 0.92))
+	content.add_child(creators)
+
+	await get_tree().create_timer(5.0).timeout
+	if is_instance_valid(splash_layer):
+		splash_layer.queue_free()
 
 
 func _build_world() -> void:
