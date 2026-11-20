@@ -1,0 +1,227 @@
+extends Node3D
+## MIKA CITY — first technical prototype. Primitive geometry keeps it lightweight.
+
+const CAR_ACCELERATION := 24.0
+const CAR_REVERSE := 12.0
+const CAR_MAX_SPEED := 34.0
+const CAR_STEER_RATE := 1.65
+const DRAG := 7.0
+
+var vehicle: CharacterBody3D
+var camera_third: Camera3D
+var camera_first: Camera3D
+var speed_label: Label
+var mode_label: Label
+var first_person := false
+var forward_speed := 0.0
+
+
+func _ready() -> void:
+	_build_world()
+	_build_vehicle()
+	_build_hud()
+
+
+func _build_world() -> void:
+	var world_environment := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_SKY
+	environment.sky = Sky.new()
+	environment.sky.sky_material = ProceduralSkyMaterial.new()
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.62, 0.72, 0.82)
+	environment.ambient_light_energy = 0.65
+	world_environment.environment = environment
+	add_child(world_environment)
+
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
+	sun.light_energy = 1.1
+	add_child(sun)
+
+	var ground := StaticBody3D.new()
+	ground.name = "Ground"
+	var ground_mesh := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(240.0, 240.0)
+	ground_mesh.mesh = plane
+	var ground_material := StandardMaterial3D.new()
+	ground_material.albedo_color = Color(0.16, 0.22, 0.20)
+	ground_material.roughness = 1.0
+	ground_mesh.material_override = ground_material
+	ground.add_child(ground_mesh)
+
+	var ground_collision := CollisionShape3D.new()
+	var ground_shape := BoxShape3D.new()
+	ground_shape.size = Vector3(240.0, 0.2, 240.0)
+	ground_collision.shape = ground_shape
+	ground_collision.position.y = -0.1
+	ground.add_child(ground_collision)
+	add_child(ground)
+
+	_build_road()
+	_build_test_buildings()
+
+
+func _build_road() -> void:
+	var road := MeshInstance3D.new()
+	var road_mesh := BoxMesh.new()
+	road_mesh.size = Vector3(12.0, 0.08, 180.0)
+	road.mesh = road_mesh
+	road.position = Vector3(0.0, 0.04, -18.0)
+	var road_material := StandardMaterial3D.new()
+	road_material.albedo_color = Color(0.075, 0.085, 0.10)
+	road_material.roughness = 0.95
+	road.material_override = road_material
+	add_child(road)
+
+	for z_pos in range(-100, 80, 12):
+		var marker := MeshInstance3D.new()
+		var marker_mesh := BoxMesh.new()
+		marker_mesh.size = Vector3(0.18, 0.025, 5.0)
+		marker.mesh = marker_mesh
+		marker.position = Vector3(0.0, 0.095, float(z_pos))
+		var marker_material := StandardMaterial3D.new()
+		marker_material.albedo_color = Color(0.92, 0.88, 0.66)
+		marker.material_override = marker_material
+		add_child(marker)
+
+
+func _build_test_buildings() -> void:
+	var colors: Array[Color] = [
+		Color(0.22, 0.32, 0.40),
+		Color(0.34, 0.38, 0.43),
+		Color(0.27, 0.35, 0.34),
+		Color(0.39, 0.34, 0.29)
+	]
+	for i in range(12):
+		var building := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		var width := 7.0 + float(i % 3) * 2.0
+		var height := 9.0 + float(i % 4) * 5.0
+		mesh.size = Vector3(width, height, 8.0)
+		building.mesh = mesh
+		var side := -1.0 if i % 2 == 0 else 1.0
+		building.position = Vector3(side * (12.0 + float(i % 3) * 5.0), height / 2.0, -65.0 + float(i) * 11.0)
+		var material := StandardMaterial3D.new()
+		material.albedo_color = colors[i % colors.size()]
+		material.roughness = 0.85
+		building.material_override = material
+		add_child(building)
+
+
+func _build_vehicle() -> void:
+	vehicle = CharacterBody3D.new()
+	vehicle.name = "PlayerVehicle"
+	vehicle.position = Vector3(0.0, 0.9, 12.0)
+	add_child(vehicle)
+
+	var body_mesh := MeshInstance3D.new()
+	var body_shape := BoxMesh.new()
+	body_shape.size = Vector3(2.0, 0.65, 4.0)
+	body_mesh.mesh = body_shape
+	body_mesh.position.y = 0.25
+	var body_material := StandardMaterial3D.new()
+	body_material.albedo_color = Color(0.02, 0.72, 0.78)
+	body_material.metallic = 0.35
+	body_material.roughness = 0.32
+	body_mesh.material_override = body_material
+	vehicle.add_child(body_mesh)
+
+	var cabin := MeshInstance3D.new()
+	var cabin_shape := BoxMesh.new()
+	cabin_shape.size = Vector3(1.55, 0.65, 1.8)
+	cabin.mesh = cabin_shape
+	cabin.position = Vector3(0.0, 0.82, -0.25)
+	var cabin_material := StandardMaterial3D.new()
+	cabin_material.albedo_color = Color(0.08, 0.15, 0.20)
+	cabin_material.metallic = 0.2
+	cabin.material_override = cabin_material
+	vehicle.add_child(cabin)
+
+	var collision := CollisionShape3D.new()
+	var collision_shape := BoxShape3D.new()
+	collision_shape.size = Vector3(2.0, 1.3, 4.0)
+	collision.shape = collision_shape
+	vehicle.add_child(collision)
+
+	camera_third = Camera3D.new()
+	camera_third.name = "ThirdPersonCamera"
+	camera_third.position = Vector3(0.0, 5.2, 9.0)
+	camera_third.rotation_degrees = Vector3(-19.0, 0.0, 0.0)
+	camera_third.current = true
+	vehicle.add_child(camera_third)
+
+	camera_first = Camera3D.new()
+	camera_first.name = "FirstPersonCamera"
+	camera_first.position = Vector3(0.0, 1.15, -0.55)
+	camera_first.rotation_degrees = Vector3(-4.0, 0.0, 0.0)
+	camera_first.current = false
+	vehicle.add_child(camera_first)
+
+
+func _build_hud() -> void:
+	var canvas := CanvasLayer.new()
+	add_child(canvas)
+
+	var panel := PanelContainer.new()
+	panel.position = Vector2(18.0, 18.0)
+	panel.custom_minimum_size = Vector2(270.0, 92.0)
+	canvas.add_child(panel)
+
+	var layout := VBoxContainer.new()
+	panel.add_child(layout)
+
+	var title := Label.new()
+	title.text = "MIKA CITY  |  PROTOTYPE"
+	title.add_theme_font_size_override("font_size", 18)
+	layout.add_child(title)
+
+	speed_label = Label.new()
+	speed_label.text = "SPEED  0 km/h"
+	layout.add_child(speed_label)
+
+	mode_label = Label.new()
+	mode_label.text = "CAMERA  THIRD PERSON"
+	layout.add_child(mode_label)
+
+	var help := Label.new()
+	help.text = "WASD / Arrows: Drive    C: Camera    Space: Brake"
+	help.position = Vector2(18.0, 680.0)
+	canvas.add_child(help)
+
+
+func _physics_process(delta: float) -> void:
+	var throttle := Input.get_action_strength("accelerate")
+	var reverse_input := Input.get_action_strength("reverse")
+	var steering := Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
+	var braking := Input.is_action_pressed("handbrake")
+
+	if throttle > 0.0:
+		forward_speed = move_toward(forward_speed, CAR_MAX_SPEED, CAR_ACCELERATION * throttle * delta)
+	elif reverse_input > 0.0:
+		forward_speed = move_toward(forward_speed, -CAR_REVERSE, CAR_ACCELERATION * reverse_input * delta)
+	else:
+		forward_speed = move_toward(forward_speed, 0.0, DRAG * delta)
+
+	if braking:
+		forward_speed = move_toward(forward_speed, 0.0, CAR_ACCELERATION * 2.2 * delta)
+
+	if absf(forward_speed) > 0.5:
+		vehicle.rotate_y(-steering * CAR_STEER_RATE * delta * signf(forward_speed))
+
+	var forward := -vehicle.global_transform.basis.z
+	vehicle.velocity.x = forward.x * forward_speed
+	vehicle.velocity.z = forward.z * forward_speed
+	vehicle.velocity.y -= 24.0 * delta
+	vehicle.move_and_slide()
+
+	speed_label.text = "SPEED  %d km/h" % int(absf(forward_speed) * 3.6)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("toggle_camera"):
+		first_person = not first_person
+		camera_first.current = first_person
+		camera_third.current = not first_person
+		mode_label.text = "CAMERA  FIRST PERSON" if first_person else "CAMERA  THIRD PERSON"
