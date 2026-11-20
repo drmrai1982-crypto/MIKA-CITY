@@ -1,2 +1,37 @@
-# MIKA-CITY
-MIKA CITY - Offline Open World Racing Game
+# MIKA CITY
+
+An original Android open-world driving and motorcycle game.
+
+## Product decisions
+- Single-player works fully offline.
+- Local multiplayer target: 2–16 players over Wi-Fi / mobile hotspot, without internet.
+- First-person and third-person camera modes.
+- 3D visuals optimized for mid-range Android devices.
+- Original or properly licensed characters, vehicles, environments, sounds, and UI.
+
+## Technology
+- Godot Engine 4.x
+- GDScript
+- Android APK export
+- GitHub Actions for automated project validation
+
+## Current status
+**Phase 0 — project foundation.** This repository contains the initial Godot scaffold and a primitive-geometry driving prototype. Motorcycle handling, city content, LAN networking, Android export, and device testing are future milestones and are not yet implemented.
+
+## Open the project
+Open this folder in Godot Engine 4.x and run the project (F6/F5).
+
+## Prototype controls
+- W / Up: accelerate
+- S / Down: reverse
+- A / Left and D / Right: steer
+- Space: brake
+- C: switch first-person / third-person camera
+
+## Development principles
+1. Validate a small playable prototype before expanding the world.
+2. Keep single-player independent from networking.
+3. Implement LAN multiplayer as a separate subsystem; local sessions must not require cloud services or internet.
+4. Treat 16 players as a design target that must be load-tested on real devices, not as proven capacity.
+5. Profile performance on representative Android devices.
+6. Use original or properly licensed assets.
