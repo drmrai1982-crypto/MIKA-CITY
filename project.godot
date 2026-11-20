@@ -4,10 +4,10 @@
 config_version=5
 
 [application]
-config/name="MIKA CITY"
+config/name="شهر میکا"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
-config/description="میکا سیتی؛ بازی آفلاین رانندگی و موتورسواری در یک شهر آزاد"
+config/description="شهر میکا؛ بازی آفلاین رانندگی و موتورسواری در یک شهر آزاد"
 
 [display]
 window/size/viewport_width=1280
