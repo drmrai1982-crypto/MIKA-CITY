@@ -29,11 +29,16 @@ var race_checkpoint_areas: Array[Area3D] = []
 var race_gate_nodes: Array[Node3D] = []
 var race_status_label: Label
 var race_time_label: Label
+var on_foot := false
+var pedestrian: CharacterBody3D
+var pedestrian_camera: Camera3D
+var pedestrian_visual: Node3D
 
 
 func _ready() -> void:
 	_build_world()
 	_build_vehicle()
+	_build_pedestrian()
 	_build_race_course()
 	_build_hud()
 	_build_touch_controls()
@@ -424,6 +429,95 @@ func _build_vehicle() -> void:
 	add_child(overview_camera)
 
 
+
+func _build_pedestrian() -> void:
+	pedestrian = CharacterBody3D.new()
+	pedestrian.name = "PlayerCharacter"
+	pedestrian.position = Vector3(3.2, 0.95, 12.0)
+	pedestrian.visible = false
+	add_child(pedestrian)
+
+	pedestrian_visual = Node3D.new()
+	pedestrian_visual.name = "CharacterVisual"
+	pedestrian.add_child(pedestrian_visual)
+
+	var torso := MeshInstance3D.new()
+	var torso_mesh := CapsuleMesh.new()
+	torso_mesh.radius = 0.32
+	torso_mesh.height = 1.05
+	torso.mesh = torso_mesh
+	torso.position.y = 0.82
+	var clothing := StandardMaterial3D.new()
+	clothing.albedo_color = Color(0.04, 0.48, 0.55)
+	clothing.roughness = 0.82
+	torso.material_override = clothing
+	pedestrian_visual.add_child(torso)
+
+	var head := MeshInstance3D.new()
+	var head_mesh := SphereMesh.new()
+	head_mesh.radius = 0.23
+	head_mesh.height = 0.46
+	head.mesh = head_mesh
+	head.position.y = 1.52
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = Color(0.72, 0.57, 0.43)
+	head.material_override = skin
+	pedestrian_visual.add_child(head)
+
+	var collision := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.34
+	capsule.height = 1.8
+	collision.shape = capsule
+	pedestrian.add_child(collision)
+
+	pedestrian_camera = Camera3D.new()
+	pedestrian_camera.name = "WalkingCamera"
+	pedestrian_camera.position = Vector3(0.0, 3.4, 5.8)
+	pedestrian_camera.rotation_degrees = Vector3(-20.0, 0.0, 0.0)
+	pedestrian_camera.current = false
+	pedestrian.add_child(pedestrian_camera)
+
+
+func _toggle_on_foot() -> void:
+	if not is_instance_valid(pedestrian):
+		return
+	if on_foot:
+		var distance_to_vehicle := pedestrian.global_position.distance_to(vehicle.global_position)
+		if distance_to_vehicle > 5.0:
+			mode_label.text = "برای سوارشدن به خودرو نزدیک شوید"
+			return
+		_enter_vehicle()
+	else:
+		if absf(forward_speed) > 1.0:
+			mode_label.text = "ابتدا خودرو را متوقف کنید"
+			return
+		var side := vehicle.global_transform.basis.x.normalized()
+		pedestrian.global_position = vehicle.global_position + side * 2.8
+		pedestrian.global_position.y = 0.95
+		pedestrian.rotation.y = vehicle.rotation.y
+		vehicle.visible = false
+		pedestrian.visible = true
+		pedestrian_camera.current = true
+		on_foot = true
+		mode_label.text = "حالت پیاده‌روی | کلید F برای بازگشت"
+
+
+func _enter_vehicle() -> void:
+	pedestrian.visible = false
+	vehicle.visible = true
+	vehicle.global_position = pedestrian.global_position - vehicle.global_transform.basis.x.normalized() * 2.8
+	vehicle.global_position.y = 0.9
+	vehicle.rotation.y = pedestrian.rotation.y
+	pedestrian_camera.current = false
+	camera_third.current = true
+	first_person = false
+	overview_mode = false
+	on_foot = false
+	forward_speed = 0.0
+	mode_label.text = "وسیله: موتور" if motorcycle_mode else "وسیله: ماشین"
+
+
 func _add_vehicle_wheel(side: float, z_pos: float, is_front: bool) -> void:
 	var pivot := Node3D.new()
 	pivot.position = Vector3(side * 1.02, 0.02, z_pos)
@@ -606,7 +700,7 @@ func _build_hud() -> void:
 
 	var help := Label.new()
 	help.layout_direction = Control.LAYOUT_DIRECTION_RTL
-	help.text = "حرکت: W A S D  |  دوربین: C  |  تعویض وسیله: V  |  نمای شهر: F2  |  ترمز: Space"
+	help.text = "حرکت: W A S D  |  دوربین: C  |  خودرو/موتور: V  |  پیاده‌روی: F  |  نمای شهر: F2"
 	help.position = Vector2(18.0, 680.0)
 	canvas.add_child(help)
 
@@ -660,6 +754,22 @@ func _build_touch_controls() -> void:
 	vehicle_button.offset_bottom = 68.0
 	vehicle_button.pressed.connect(_toggle_vehicle_mode)
 	canvas.add_child(vehicle_button)
+
+	var walk_button := Button.new()
+	walk_button.text = "پیاده"
+	walk_button.focus_mode = Control.FOCUS_NONE
+	walk_button.layout_direction = Control.LAYOUT_DIRECTION_RTL
+	walk_button.custom_minimum_size = Vector2(76.0, 44.0)
+	walk_button.anchor_left = 1.0
+	walk_button.anchor_right = 1.0
+	walk_button.anchor_top = 0.0
+	walk_button.anchor_bottom = 0.0
+	walk_button.offset_left = -370.0
+	walk_button.offset_right = -294.0
+	walk_button.offset_top = 24.0
+	walk_button.offset_bottom = 68.0
+	walk_button.pressed.connect(_toggle_on_foot)
+	canvas.add_child(walk_button)
 
 	var map_button := Button.new()
 	map_button.text = "نقشه"
@@ -747,6 +857,24 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if on_foot:
+		var walk_input := Vector2(
+			Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left"),
+			Input.get_action_strength("accelerate") - Input.get_action_strength("reverse")
+		)
+		var walk_direction := (pedestrian.global_transform.basis.x * walk_input.x - pedestrian.global_transform.basis.z * walk_input.y).normalized()
+		if walk_direction.length_squared() > 0.01:
+			var target_angle := atan2(-walk_direction.x, -walk_direction.z)
+			pedestrian.rotation.y = lerp_angle(pedestrian.rotation.y, target_angle, 8.0 * delta)
+			pedestrian.velocity.x = walk_direction.x * 5.2
+			pedestrian.velocity.z = walk_direction.z * 5.2
+		else:
+			pedestrian.velocity.x = move_toward(pedestrian.velocity.x, 0.0, 18.0 * delta)
+			pedestrian.velocity.z = move_toward(pedestrian.velocity.z, 0.0, 18.0 * delta)
+		pedestrian.velocity.y -= 24.0 * delta
+		pedestrian.move_and_slide()
+		speed_label.text = "سرعت پیاده‌روی: %d" % int(Vector2(pedestrian.velocity.x, pedestrian.velocity.z).length() * 3.6)
+		return
 	var max_speed := 27.0 if motorcycle_mode else CAR_MAX_SPEED
 	var acceleration := 18.0 if motorcycle_mode else CAR_ACCELERATION
 	var reverse_speed := 8.0 if motorcycle_mode else CAR_REVERSE
@@ -794,6 +922,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_camera()
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
+			KEY_F:
+				_toggle_on_foot()
 			KEY_V:
 				_toggle_vehicle_mode()
 			KEY_F1:
