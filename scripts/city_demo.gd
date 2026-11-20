@@ -263,20 +263,20 @@ func _on_race_checkpoint_entered(body: Node3D, checkpoint_index: int) -> void:
 	race_next_checkpoint += 1
 	if race_next_checkpoint >= race_checkpoint_areas.size():
 		race_active = false
-		race_status_label.text = "RACE COMPLETE  |  FINISHED"
+		race_status_label.text = "مسابقه تمام شد!"
 		race_status_label.add_theme_color_override("font_color", Color(0.25, 1.0, 0.55))
-		race_time_label.text = "FINAL TIME  %.2f s" % race_elapsed
+		race_time_label.text = "زمان نهایی: %.2f ثانیه" % race_elapsed
 		return
-	race_status_label.text = "RACE  |  CHECKPOINT %d / %d" % [race_next_checkpoint + 1, race_checkpoint_areas.size()]
+	race_status_label.text = "نقطه کنترل %d از %d" % [race_next_checkpoint + 1, race_checkpoint_areas.size()]
 
 
 func _start_race() -> void:
 	race_active = true
 	race_elapsed = 0.0
 	race_next_checkpoint = 0
-	race_status_label.text = "RACE  |  CHECKPOINT 1 / %d" % race_checkpoint_areas.size()
+	race_status_label.text = "نقطه کنترل ۱ از %d" % race_checkpoint_areas.size()
 	race_status_label.add_theme_color_override("font_color", Color(0.2, 0.9, 1.0))
-	race_time_label.text = "TIME  0.00 s"
+	race_time_label.text = "زمان: ۰٫۰۰ ثانیه"
 
 
 func _build_vehicle() -> void:
@@ -487,7 +487,7 @@ func _toggle_vehicle_mode() -> void:
 	vehicle_visual.visible = not motorcycle_mode
 	motorcycle_visual.visible = motorcycle_mode
 	forward_speed = 0.0
-	mode_label.text = "VEHICLE  MOTORCYCLE" if motorcycle_mode else "VEHICLE  CAR"
+	mode_label.text = "وسیله: موتور" if motorcycle_mode else "وسیله: ماشین"
 
 
 func _build_hud() -> void:
@@ -496,39 +496,42 @@ func _build_hud() -> void:
 
 	var panel := PanelContainer.new()
 	panel.position = Vector2(18.0, 18.0)
-	panel.custom_minimum_size = Vector2(270.0, 92.0)
+	panel.custom_minimum_size = Vector2(310.0, 150.0)
+	panel.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	canvas.add_child(panel)
 
 	var layout := VBoxContainer.new()
 	panel.add_child(layout)
 
 	var title := Label.new()
-	title.text = "MIKA CITY  |  PROTOTYPE"
+	title.text = "MIKA CITY  |  نسخه آزمایشی"
 	title.add_theme_font_size_override("font_size", 18)
 	layout.add_child(title)
 
 	speed_label = Label.new()
-	speed_label.text = "SPEED  0 km/h"
+	speed_label.text = "سرعت: ۰ کیلومتر/ساعت"
 	layout.add_child(speed_label)
 
 	mode_label = Label.new()
-	mode_label.text = "CAMERA  THIRD PERSON"
+	mode_label.text = "دوربین: سوم‌شخص"
 	layout.add_child(mode_label)
 
 	race_status_label = Label.new()
-	race_status_label.text = "RACE  |  READY"
+	race_status_label.text = "مسابقه: آماده شروع"
 	layout.add_child(race_status_label)
 	race_time_label = Label.new()
-	race_time_label.text = "TIME  --"
+	race_time_label.text = "زمان: --"
 	layout.add_child(race_time_label)
 	var race_button := Button.new()
-	race_button.text = "START RACE"
+	race_button.text = "شروع مسابقه"
 	race_button.focus_mode = Control.FOCUS_NONE
+	race_button.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	race_button.pressed.connect(_start_race)
 	layout.add_child(race_button)
 
 	var help := Label.new()
-	help.text = "WASD: Drive   C: Camera   V: Vehicle   F1: Chase   F2: City Map   F3: Cockpit   Space: Brake"
+	help.layout_direction = Control.LAYOUT_DIRECTION_RTL
+	help.text = "حرکت: W A S D  |  دوربین: C  |  تعویض وسیله: V  |  نمای شهر: F2  |  ترمز: Space"
 	help.position = Vector2(18.0, 680.0)
 	canvas.add_child(help)
 
@@ -547,13 +550,14 @@ func _build_touch_controls() -> void:
 
 	_add_hold_button(canvas, "◀", "steer_left", false, 24.0, 24.0)
 	_add_hold_button(canvas, "▶", "steer_right", false, 112.0, 24.0)
-	_add_hold_button(canvas, "GAS", "accelerate", true, 24.0, 24.0)
-	_add_hold_button(canvas, "BRAKE", "handbrake", true, 112.0, 24.0)
-	_add_hold_button(canvas, "REV", "reverse", true, 24.0, 112.0)
+	_add_hold_button(canvas, "گاز", "accelerate", true, 24.0, 24.0)
+	_add_hold_button(canvas, "ترمز", "handbrake", true, 112.0, 24.0)
+	_add_hold_button(canvas, "عقب", "reverse", true, 24.0, 112.0)
 
 	var camera_button := Button.new()
-	camera_button.text = "CAM"
+	camera_button.text = "دوربین"
 	camera_button.focus_mode = Control.FOCUS_NONE
+	camera_button.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	camera_button.custom_minimum_size = Vector2(76.0, 44.0)
 	camera_button.anchor_left = 1.0
 	camera_button.anchor_right = 1.0
@@ -567,8 +571,9 @@ func _build_touch_controls() -> void:
 	canvas.add_child(camera_button)
 
 	var vehicle_button := Button.new()
-	vehicle_button.text = "VEH"
+	vehicle_button.text = "وسیله"
 	vehicle_button.focus_mode = Control.FOCUS_NONE
+	vehicle_button.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	vehicle_button.custom_minimum_size = Vector2(76.0, 44.0)
 	vehicle_button.anchor_left = 1.0
 	vehicle_button.anchor_right = 1.0
@@ -582,8 +587,9 @@ func _build_touch_controls() -> void:
 	canvas.add_child(vehicle_button)
 
 	var map_button := Button.new()
-	map_button.text = "MAP"
+	map_button.text = "نقشه"
 	map_button.focus_mode = Control.FOCUS_NONE
+	map_button.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	map_button.custom_minimum_size = Vector2(76.0, 44.0)
 	map_button.anchor_left = 1.0
 	map_button.anchor_right = 1.0
@@ -601,6 +607,7 @@ func _add_hold_button(canvas: CanvasLayer, caption: String, action: String, from
 	var button := Button.new()
 	button.text = caption
 	button.focus_mode = Control.FOCUS_NONE
+	button.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	button.custom_minimum_size = Vector2(78.0, 78.0)
 	button.add_theme_font_size_override("font_size", 18)
 	button.anchor_top = 1.0
@@ -651,17 +658,17 @@ func _set_camera_mode(mode: String) -> void:
 	camera_third.current = mode == "third"
 	overview_camera.current = overview_mode
 	if mode == "overview":
-		mode_label.text = "CAMERA  CITY OVERVIEW"
+		mode_label.text = "دوربین: نمای شهر"
 	elif first_person:
-		mode_label.text = "CAMERA  FIRST PERSON"
+		mode_label.text = "دوربین: اول‌شخص"
 	else:
-		mode_label.text = "CAMERA  THIRD PERSON"
+		mode_label.text = "دوربین: سوم‌شخص"
 
 
 func _process(delta: float) -> void:
 	if race_active:
 		race_elapsed += delta
-		race_time_label.text = "TIME  %.2f s" % race_elapsed
+		race_time_label.text = "زمان: %.2f ثانیه" % race_elapsed
 
 
 func _physics_process(delta: float) -> void:
@@ -704,7 +711,7 @@ func _physics_process(delta: float) -> void:
 	vehicle.velocity.y -= 24.0 * delta
 	vehicle.move_and_slide()
 
-	speed_label.text = "SPEED  %d km/h" % int(absf(forward_speed) * 3.6)
+	speed_label.text = "سرعت: %d کیلومتر/ساعت" % int(absf(forward_speed) * 3.6)
 
 
 func _unhandled_input(event: InputEvent) -> void:
