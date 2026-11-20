@@ -16,10 +16,10 @@ An original Android open-world driving and motorcycle game.
 - GitHub Actions for automated project validation
 
 ## Current status
-**Prototype milestone — playable foundation in progress.** The project currently includes a small procedural starter district, a drivable car, a switchable motorcycle prototype, touch controls, first-/third-person cameras, and an aerial overview camera. Vehicle handling is still being tuned. Race missions, a larger world, LAN multiplayer, Android export, and real-device testing remain future milestones.
+**Prototype milestone — playable foundation in progress.** The project currently includes a Persian main menu, a separate gameplay scene, a small procedural starter district, a drivable car, a switchable motorcycle prototype, touch controls, first-/third-person cameras, an aerial overview camera, and a short checkpoint race. Vehicle handling and the city environment are still being developed. A larger world, a controllable on-foot character, LAN multiplayer, Android export, and real-device testing remain future milestones.
 
 ## Open the project
-Open this folder in Godot Engine 4.x and run the project (F6/F5).
+Open this folder in Godot Engine 4.x and run the project (F6/F5). The main scene opens the menu; select «شروع بازی» to load the gameplay scene.
 
 ## Prototype controls
 - W / Up: accelerate
@@ -32,6 +32,7 @@ Open this folder in Godot Engine 4.x and run the project (F6/F5).
 - F2: aerial city overview
 - F3: first-person camera
 - Touch devices: steering, GAS, BRAKE, REV, CAM, VEH, and MAP buttons
+- Main menu: Start Game, Controls, About, and Exit
 
 ## Development principles
 1. Validate a small playable prototype before expanding the world.
