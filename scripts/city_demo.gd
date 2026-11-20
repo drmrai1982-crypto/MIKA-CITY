@@ -20,6 +20,7 @@ func _ready() -> void:
 	_build_world()
 	_build_vehicle()
 	_build_hud()
+	_build_touch_controls()
 
 
 func _build_world() -> void:
@@ -191,6 +192,79 @@ func _build_hud() -> void:
 	canvas.add_child(help)
 
 
+
+func _build_touch_controls() -> void:
+	# On-screen controls are only shown on Android/touch devices.
+	if not OS.has_feature("android") and not DisplayServer.is_touchscreen_available():
+		return
+
+	var canvas := get_node_or_null("TouchControls") as CanvasLayer
+	if canvas == null:
+		canvas = CanvasLayer.new()
+		canvas.name = "TouchControls"
+		add_child(canvas)
+
+	_add_hold_button(canvas, "◀", "steer_left", false, 24.0, 24.0)
+	_add_hold_button(canvas, "▶", "steer_right", false, 112.0, 24.0)
+	_add_hold_button(canvas, "GAS", "accelerate", true, 24.0, 24.0)
+	_add_hold_button(canvas, "BRAKE", "handbrake", true, 112.0, 24.0)
+	_add_hold_button(canvas, "REV", "reverse", true, 24.0, 112.0)
+
+	var camera_button := Button.new()
+	camera_button.text = "CAM"
+	camera_button.focus_mode = Control.FOCUS_NONE
+	camera_button.custom_minimum_size = Vector2(76.0, 44.0)
+	camera_button.anchor_left = 1.0
+	camera_button.anchor_right = 1.0
+	camera_button.anchor_top = 0.0
+	camera_button.anchor_bottom = 0.0
+	camera_button.offset_left = -100.0
+	camera_button.offset_right = -24.0
+	camera_button.offset_top = 24.0
+	camera_button.offset_bottom = 68.0
+	camera_button.pressed.connect(_toggle_camera)
+	canvas.add_child(camera_button)
+
+
+func _add_hold_button(canvas: CanvasLayer, caption: String, action: String, from_right: bool, x_margin: float, y_margin: float) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.focus_mode = Control.FOCUS_NONE
+	button.custom_minimum_size = Vector2(78.0, 78.0)
+	button.add_theme_font_size_override("font_size", 18)
+	button.anchor_top = 1.0
+	button.anchor_bottom = 1.0
+	if from_right:
+		button.anchor_left = 1.0
+		button.anchor_right = 1.0
+		button.offset_left = -x_margin - 78.0
+		button.offset_right = -x_margin
+	else:
+		button.anchor_left = 0.0
+		button.anchor_right = 0.0
+		button.offset_left = x_margin
+		button.offset_right = x_margin + 78.0
+	button.offset_top = -y_margin - 78.0
+	button.offset_bottom = -y_margin
+	button.button_down.connect(_set_drive_action.bind(action, true))
+	button.button_up.connect(_set_drive_action.bind(action, false))
+	button.tree_exiting.connect(_set_drive_action.bind(action, false))
+	canvas.add_child(button)
+
+
+func _set_drive_action(action: String, pressed: bool) -> void:
+	if pressed:
+		Input.action_press(action)
+	else:
+		Input.action_release(action)
+
+
+func _toggle_camera() -> void:
+	first_person = not first_person
+	camera_first.current = first_person
+	camera_third.current = not first_person
+	mode_label.text = "CAMERA  FIRST PERSON" if first_person else "CAMERA  THIRD PERSON"
+
 func _physics_process(delta: float) -> void:
 	var throttle := Input.get_action_strength("accelerate")
 	var reverse_input := Input.get_action_strength("reverse")
@@ -221,7 +295,4 @@ func _physics_process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_camera"):
-		first_person = not first_person
-		camera_first.current = first_person
-		camera_third.current = not first_person
-		mode_label.text = "CAMERA  FIRST PERSON" if first_person else "CAMERA  THIRD PERSON"
+		_toggle_camera()
