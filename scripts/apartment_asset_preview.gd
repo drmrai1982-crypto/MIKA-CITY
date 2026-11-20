@@ -2,7 +2,7 @@ extends Node3D
 ## Standalone preview for the candidate apartment GLB.
 ## Does not modify gameplay.tscn or the driving systems.
 
-const MODEL_PATH := "res://assets/environment/apartment_block_lod0.glb"
+const MODEL_PATH := "res://assets/environment/apartment_block_godot.glb"
 
 func _ready() -> void:
 	_build_lighting()
