@@ -512,10 +512,10 @@ func _toggle_on_foot() -> void:
 func _enter_vehicle() -> void:
 	pedestrian.visible = false
 	pedestrian.velocity = Vector3.ZERO
+	vehicle.rotation.y = pedestrian.rotation.y
 	vehicle.visible = true
 	vehicle.global_position = pedestrian.global_position - vehicle.global_transform.basis.x.normalized() * 2.8
 	vehicle.global_position.y = 0.9
-	vehicle.rotation.y = pedestrian.rotation.y
 	pedestrian_camera.current = false
 	camera_third.current = true
 	first_person = false
