@@ -293,6 +293,7 @@ func _build_street_lights() -> void:
 func _build_park() -> void:
 	# Small green pocket park on the eastern edge of the starter district.
 	_add_city_box(Vector3(25.0, 0.12, 27.0), Vector3(87.0, 0.07, 0.0), Color(0.12, 0.34, 0.20))
+	# A warm stone walkway divides the lawn without blocking pedestrian movement.
 	_add_city_box(Vector3(2.0, 0.08, 23.0), Vector3(87.0, 0.16, 0.0), Color(0.65, 0.59, 0.43))
 	for tree_position in [
 		Vector3(78.0, 0.0, -9.0), Vector3(96.0, 0.0, -9.0),
@@ -300,6 +301,39 @@ func _build_park() -> void:
 		Vector3(87.0, 0.0, -10.0), Vector3(87.0, 0.0, 10.0)
 	]:
 		_add_tree(tree_position)
+
+	# Two simple benches face the central path.
+	_add_park_bench(Vector3(81.0, 0.0, -1.5))
+	_add_park_bench(Vector3(93.0, 0.0, 1.5))
+	# Low shrubs add greenery while keeping sightlines open.
+	for shrub_position in [
+		Vector3(75.5, 0.0, -5.0), Vector3(98.5, 0.0, -5.0),
+		Vector3(75.5, 0.0, 5.0), Vector3(98.5, 0.0, 5.0)
+	]:
+		_add_park_shrub(shrub_position)
+
+
+func _add_park_bench(bench_position: Vector3) -> void:
+	var wood := Color(0.40, 0.25, 0.14)
+	var metal := Color(0.16, 0.20, 0.22)
+	_add_city_box(Vector3(2.3, 0.14, 0.62), bench_position + Vector3(0.0, 0.52, 0.0), wood)
+	_add_city_box(Vector3(2.3, 0.72, 0.14), bench_position + Vector3(0.0, 0.91, 0.24), wood)
+	for leg_x in [-0.85, 0.85]:
+		_add_city_box(Vector3(0.12, 0.5, 0.48), bench_position + Vector3(leg_x, 0.25, 0.0), metal)
+
+
+func _add_park_shrub(shrub_position: Vector3) -> void:
+	var shrub := MeshInstance3D.new()
+	var shrub_mesh := SphereMesh.new()
+	shrub_mesh.radius = 0.62
+	shrub_mesh.height = 1.05
+	shrub.mesh = shrub_mesh
+	shrub.position = shrub_position + Vector3(0.0, 0.48, 0.0)
+	var shrub_material := StandardMaterial3D.new()
+	shrub_material.albedo_color = Color(0.16, 0.43, 0.23)
+	shrub_material.roughness = 1.0
+	shrub.material_override = shrub_material
+	add_child(shrub)
 
 
 func _add_tree(tree_position: Vector3) -> void:
