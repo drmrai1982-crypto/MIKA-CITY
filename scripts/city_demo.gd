@@ -248,6 +248,36 @@ func _add_building(building_position: Vector3, building_size: Vector3, color: Co
 	building.add_child(collision)
 	add_child(building)
 
+	# One MultiMesh batches all facade windows for this building into a single draw call.
+	var window_mesh := BoxMesh.new()
+	window_mesh.size = Vector3(1.7, 1.35, 0.08)
+	var window_material := StandardMaterial3D.new()
+	window_material.albedo_color = Color(0.16, 0.34, 0.43)
+	window_material.metallic = 0.18
+	window_material.roughness = 0.28
+	window_material.emission_enabled = true
+	window_material.emission = Color(0.025, 0.075, 0.10)
+	window_material.emission_energy_multiplier = 0.35
+	var window_transforms: Array[Transform3D] = []
+	var floor_count := maxi(1, int(building_size.y / 3.2))
+	for floor_index in range(floor_count):
+		var window_y := -building_size.y * 0.5 + 2.0 + float(floor_index) * 3.2
+		for column_side in [-1.0, 1.0]:
+			var window_x := column_side * building_size.x * 0.25
+			for facade_side in [-1.0, 1.0]:
+				var window_z := facade_side * (building_size.z * 0.5 + 0.045)
+				window_transforms.append(Transform3D(Basis.IDENTITY, Vector3(window_x, window_y, window_z)))
+	var window_multimesh := MultiMesh.new()
+	window_multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	window_multimesh.mesh = window_mesh
+	window_multimesh.instance_count = window_transforms.size()
+	for window_index in range(window_transforms.size()):
+		window_multimesh.set_instance_transform(window_index, window_transforms[window_index])
+	var windows := MultiMeshInstance3D.new()
+	windows.multimesh = window_multimesh
+	windows.material_override = window_material
+	building.add_child(windows)
+
 	# A restrained roof rim gives each block a little visual definition.
 	_add_city_box(Vector3(building_size.x + 0.35, 0.28, building_size.z + 0.35), Vector3(building_position.x, building_size.y + 0.14, building_position.z), color.lightened(0.12))
 
