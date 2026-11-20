@@ -505,6 +505,7 @@ func _toggle_on_foot() -> void:
 
 func _enter_vehicle() -> void:
 	pedestrian.visible = false
+	pedestrian.velocity = Vector3.ZERO
 	vehicle.visible = true
 	vehicle.global_position = pedestrian.global_position - vehicle.global_transform.basis.x.normalized() * 2.8
 	vehicle.global_position.y = 0.9
@@ -652,6 +653,8 @@ func _add_bike_part(part_size: Vector3, part_position: Vector3, material: Standa
 
 
 func _toggle_vehicle_mode() -> void:
+	if on_foot:
+		return
 	motorcycle_mode = not motorcycle_mode
 	vehicle_visual.visible = not motorcycle_mode
 	motorcycle_visual.visible = motorcycle_mode
