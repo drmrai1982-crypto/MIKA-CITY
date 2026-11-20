@@ -1,10 +1,12 @@
 name: Validate Godot project
 
-on:
+'on':
   push:
-    branches: [ main, "work/**" ]
-  pull_request:
-  workflow_dispatch:
+    branches:
+      - main
+      - 'work/**'
+  pull_request: {}
+  workflow_dispatch: {}
 
 jobs:
   validate:
@@ -18,16 +20,18 @@ jobs:
         shell: bash
         run: |
           GODOT_VERSION="4.4.1"
-          curl -L --fail --retry 3 \
-            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" \
-            -o godot.zip
+          GODOT_ARCHIVE="Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          GODOT_URL="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/${GODOT_ARCHIVE}"
+          curl -L --fail --retry 3 "${GODOT_URL}" -o godot.zip
           unzip -q godot.zip -d godot-bin
-          chmod +x godot-bin/Godot_v${GODOT_VERSION}-stable_linux.x86_64
+          chmod +x "godot-bin/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
           echo "$PWD/godot-bin" >> "$GITHUB_PATH"
           echo "GODOT_BIN=$PWD/godot-bin/Godot_v${GODOT_VERSION}-stable_linux.x86_64" >> "$GITHUB_ENV"
 
       - name: Import project resources
-        run: "$GODOT_BIN" --headless --editor --path . --quit
+        shell: bash
+        run: '"$GODOT_BIN" --headless --editor --path . --quit'
 
       - name: Run project startup smoke test
-        run: "$GODOT_BIN" --headless --path . --quit-after 3
+        shell: bash
+        run: '"$GODOT_BIN" --headless --path . --quit-after 3'
