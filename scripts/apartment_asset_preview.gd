@@ -11,10 +11,13 @@ func _ready() -> void:
 	if ResourceLoader.exists(MODEL_PATH):
 		var packed := load(MODEL_PATH) as PackedScene
 		if packed != null:
-			var model := packed.instantiate()
-			model.name = "ApartmentBlockCandidate"
-			add_child(model)
-			_frame_model(model)
+			var model := packed.instantiate() as Node3D
+			if model != null:
+				model.name = "ApartmentBlockCandidate"
+				add_child(model)
+				_frame_model(model)
+			else:
+				_show_status("ریشه مدل سه‌بعدی از نوع Node3D نیست.")
 		else:
 			_show_status("مدل پیدا شد، اما Godot نتوانست آن را بارگذاری کند.")
 	else:
@@ -59,7 +62,7 @@ func _build_camera() -> void:
 	camera.look_at(Vector3(0.0, 8.0, 0.0), Vector3.UP)
 
 func _frame_model(model: Node3D) -> void:
-	# The candidate is approximately 30 m wide; keep its authored scale intact.
+	# Keep the candidate's authored scale intact.
 	model.position = Vector3.ZERO
 	model.rotation_degrees.y = 0.0
 
