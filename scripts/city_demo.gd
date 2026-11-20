@@ -22,11 +22,19 @@ var vehicle_visual: Node3D
 var motorcycle_visual: Node3D
 var motorcycle_mode := false
 var motorcycle_wheel_nodes: Array[Node3D] = []
+var race_active := false
+var race_elapsed := 0.0
+var race_next_checkpoint := 0
+var race_checkpoint_areas: Array[Area3D] = []
+var race_gate_nodes: Array[Node3D] = []
+var race_status_label: Label
+var race_time_label: Label
 
 
 func _ready() -> void:
 	_build_world()
 	_build_vehicle()
+	_build_race_course()
 	_build_hud()
 	_build_touch_controls()
 
@@ -197,6 +205,78 @@ func _add_tree(tree_position: Vector3) -> void:
 	foliage.roughness = 1.0
 	crown.material_override = foliage
 	add_child(crown)
+
+
+
+func _build_race_course() -> void:
+	# A compact loop using the existing cross streets; no external assets required.
+	var checkpoints: Array[Vector3] = [
+		Vector3(0.0, 0.0, -35.0),
+		Vector3(65.0, 0.0, -35.0),
+		Vector3(65.0, 0.0, 35.0),
+		Vector3(0.0, 0.0, 35.0),
+		Vector3(0.0, 0.0, 12.0)
+	]
+	for i in range(checkpoints.size()):
+		var gate := Node3D.new()
+		gate.name = "RaceGate_%02d" % (i + 1)
+		gate.position = checkpoints[i]
+		if i == 1 or i == 2 or i == 3:
+			gate.rotation.y = PI * 0.5
+		add_child(gate)
+		race_gate_nodes.append(gate)
+		var gate_material := StandardMaterial3D.new()
+		gate_material.albedo_color = Color(0.04, 0.78, 0.88)
+		gate_material.emission_enabled = true
+		gate_material.emission = Color(0.02, 0.42, 0.55)
+		gate_material.emission_energy_multiplier = 1.1
+		for side in [-1.0, 1.0]:
+			var post := MeshInstance3D.new()
+			var post_mesh := BoxMesh.new()
+			post_mesh.size = Vector3(0.35, 3.2, 0.35)
+			post.mesh = post_mesh
+			post.position = Vector3(side * 5.5, 1.6, 0.0)
+			post.material_override = gate_material
+			gate.add_child(post)
+		var top_bar := MeshInstance3D.new()
+		var bar_mesh := BoxMesh.new()
+		bar_mesh.size = Vector3(11.35, 0.3, 0.35)
+		top_bar.mesh = bar_mesh
+		top_bar.position.y = 3.2
+		top_bar.material_override = gate_material
+		gate.add_child(top_bar)
+		var trigger := Area3D.new()
+		trigger.name = "CheckpointTrigger"
+		var trigger_shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(12.0, 4.0, 2.5)
+		trigger_shape.shape = box
+		trigger.add_child(trigger_shape)
+		gate.add_child(trigger)
+		trigger.body_entered.connect(_on_race_checkpoint_entered.bind(i))
+		race_checkpoint_areas.append(trigger)
+
+
+func _on_race_checkpoint_entered(body: Node3D, checkpoint_index: int) -> void:
+	if body != vehicle or not race_active or checkpoint_index != race_next_checkpoint:
+		return
+	race_next_checkpoint += 1
+	if race_next_checkpoint >= race_checkpoint_areas.size():
+		race_active = false
+		race_status_label.text = "RACE COMPLETE  |  FINISHED"
+		race_status_label.add_theme_color_override("font_color", Color(0.25, 1.0, 0.55))
+		race_time_label.text = "FINAL TIME  %.2f s" % race_elapsed
+		return
+	race_status_label.text = "RACE  |  CHECKPOINT %d / %d" % [race_next_checkpoint + 1, race_checkpoint_areas.size()]
+
+
+func _start_race() -> void:
+	race_active = true
+	race_elapsed = 0.0
+	race_next_checkpoint = 0
+	race_status_label.text = "RACE  |  CHECKPOINT 1 / %d" % race_checkpoint_areas.size()
+	race_status_label.add_theme_color_override("font_color", Color(0.2, 0.9, 1.0))
+	race_time_label.text = "TIME  0.00 s"
 
 
 func _build_vehicle() -> void:
@@ -435,6 +515,18 @@ func _build_hud() -> void:
 	mode_label.text = "CAMERA  THIRD PERSON"
 	layout.add_child(mode_label)
 
+	race_status_label = Label.new()
+	race_status_label.text = "RACE  |  READY"
+	layout.add_child(race_status_label)
+	race_time_label = Label.new()
+	race_time_label.text = "TIME  --"
+	layout.add_child(race_time_label)
+	var race_button := Button.new()
+	race_button.text = "START RACE"
+	race_button.focus_mode = Control.FOCUS_NONE
+	race_button.pressed.connect(_start_race)
+	layout.add_child(race_button)
+
 	var help := Label.new()
 	help.text = "WASD: Drive   C: Camera   V: Vehicle   F1: Chase   F2: City Map   F3: Cockpit   Space: Brake"
 	help.position = Vector2(18.0, 680.0)
@@ -565,6 +657,13 @@ func _set_camera_mode(mode: String) -> void:
 	else:
 		mode_label.text = "CAMERA  THIRD PERSON"
 
+
+func _process(delta: float) -> void:
+	if race_active:
+		race_elapsed += delta
+		race_time_label.text = "TIME  %.2f s" % race_elapsed
+
+
 func _physics_process(delta: float) -> void:
 	var max_speed := 27.0 if motorcycle_mode else CAR_MAX_SPEED
 	var acceleration := 18.0 if motorcycle_mode else CAR_ACCELERATION
@@ -621,3 +720,5 @@ func _unhandled_input(event: InputEvent) -> void:
 				_set_camera_mode("overview")
 			KEY_F3:
 				_set_camera_mode("first")
+			KEY_R:
+				_start_race()
