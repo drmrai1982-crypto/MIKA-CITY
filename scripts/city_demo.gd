@@ -10,6 +10,8 @@ const DRAG := 7.0
 var vehicle: CharacterBody3D
 var camera_third: Camera3D
 var camera_first: Camera3D
+var overview_camera: Camera3D
+var overview_mode := false
 var speed_label: Label
 var mode_label: Label
 var first_person := false
@@ -256,6 +258,15 @@ func _build_vehicle() -> void:
 	camera_first.current = false
 	vehicle.add_child(camera_first)
 
+	# Lightweight fixed aerial camera for quickly inspecting the starter district.
+	overview_camera = Camera3D.new()
+	overview_camera.name = "CityOverviewCamera"
+	overview_camera.position = Vector3(0.0, 112.0, 18.0)
+	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	overview_camera.fov = 68.0
+	overview_camera.current = false
+	add_child(overview_camera)
+
 
 func _add_vehicle_wheel(side: float, z_pos: float, is_front: bool) -> void:
 	var pivot := Node3D.new()
@@ -423,7 +434,7 @@ func _build_hud() -> void:
 	layout.add_child(mode_label)
 
 	var help := Label.new()
-	help.text = "WASD / Arrows: Drive    C: Camera    V: Car / Motorcycle    Space: Brake"
+	help.text = "WASD: Drive   C: Camera   V: Vehicle   F1: Chase   F2: City Map   F3: Cockpit   Space: Brake"
 	help.position = Vector2(18.0, 680.0)
 	canvas.add_child(help)
 
@@ -476,6 +487,21 @@ func _build_touch_controls() -> void:
 	vehicle_button.pressed.connect(_toggle_vehicle_mode)
 	canvas.add_child(vehicle_button)
 
+	var map_button := Button.new()
+	map_button.text = "MAP"
+	map_button.focus_mode = Control.FOCUS_NONE
+	map_button.custom_minimum_size = Vector2(76.0, 44.0)
+	map_button.anchor_left = 1.0
+	map_button.anchor_right = 1.0
+	map_button.anchor_top = 0.0
+	map_button.anchor_bottom = 0.0
+	map_button.offset_left = -280.0
+	map_button.offset_right = -204.0
+	map_button.offset_top = 24.0
+	map_button.offset_bottom = 68.0
+	map_button.pressed.connect(_toggle_overview_camera)
+	canvas.add_child(map_button)
+
 
 func _add_hold_button(canvas: CanvasLayer, caption: String, action: String, from_right: bool, x_margin: float, y_margin: float) -> void:
 	var button := Button.new()
@@ -511,10 +537,31 @@ func _set_drive_action(action: String, pressed: bool) -> void:
 
 
 func _toggle_camera() -> void:
-	first_person = not first_person
+	if overview_mode:
+		_set_camera_mode("third")
+		return
+	_set_camera_mode("third" if first_person else "first")
+
+
+func _toggle_overview_camera() -> void:
+	if overview_mode:
+		_set_camera_mode("third")
+	else:
+		_set_camera_mode("overview")
+
+
+func _set_camera_mode(mode: String) -> void:
+	overview_mode = mode == "overview"
+	first_person = mode == "first"
 	camera_first.current = first_person
-	camera_third.current = not first_person
-	mode_label.text = "CAMERA  FIRST PERSON" if first_person else "CAMERA  THIRD PERSON"
+	camera_third.current = mode == "third"
+	overview_camera.current = overview_mode
+	if mode == "overview":
+		mode_label.text = "CAMERA  CITY OVERVIEW"
+	elif first_person:
+		mode_label.text = "CAMERA  FIRST PERSON"
+	else:
+		mode_label.text = "CAMERA  THIRD PERSON"
 
 func _physics_process(delta: float) -> void:
 	var throttle := Input.get_action_strength("accelerate")
@@ -552,5 +599,13 @@ func _physics_process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_camera"):
 		_toggle_camera()
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_V:
-		_toggle_vehicle_mode()
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_V:
+				_toggle_vehicle_mode()
+			KEY_F1:
+				_set_camera_mode("third")
+			KEY_F2:
+				_set_camera_mode("overview")
+			KEY_F3:
+				_set_camera_mode("first")
