@@ -192,6 +192,61 @@ func _build_road() -> void:
 			_add_city_box(Vector3(1.1, 0.035, 2.4), Vector3(x_pos, 0.105, road_z + 8.0), Color(0.82, 0.85, 0.84))
 
 	_build_street_lights()
+	_build_traffic_signals()
+
+
+func _build_traffic_signals() -> void:
+	# Compact signal poles at the two main intersections.
+	var pole_material := StandardMaterial3D.new()
+	pole_material.albedo_color = Color(0.12, 0.15, 0.17)
+	pole_material.roughness = 0.72
+	var housing_material := StandardMaterial3D.new()
+	housing_material.albedo_color = Color(0.055, 0.065, 0.075)
+	housing_material.roughness = 0.55
+	var signal_colors: Array[Color] = [
+		Color(0.85, 0.12, 0.09),
+		Color(0.88, 0.58, 0.10),
+		Color(0.12, 0.72, 0.30)
+	]
+	for road_z in [-35.0, 35.0]:
+		for signal_spec in [
+			{"x": -7.8, "z": road_z - 7.8, "facing": 1.0},
+			{"x": 7.8, "z": road_z + 7.8, "facing": -1.0}
+		]:
+			var signal := Node3D.new()
+			signal.position = Vector3(float(signal_spec["x"]), 0.0, float(signal_spec["z"]))
+			signal.rotation.y = 0.0 if float(signal_spec["facing"]) > 0.0 else PI
+			var pole := MeshInstance3D.new()
+			var pole_mesh := CylinderMesh.new()
+			pole_mesh.top_radius = 0.07
+			pole_mesh.bottom_radius = 0.09
+			pole_mesh.height = 3.8
+			pole.mesh = pole_mesh
+			pole.position.y = 1.9
+			pole.material_override = pole_material
+			signal.add_child(pole)
+			var housing := MeshInstance3D.new()
+			var housing_mesh := BoxMesh.new()
+			housing_mesh.size = Vector3(0.48, 1.25, 0.38)
+			housing.mesh = housing_mesh
+			housing.position = Vector3(0.0, 3.45, 0.0)
+			housing.material_override = housing_material
+			signal.add_child(housing)
+			for light_index in range(3):
+				var lens := MeshInstance3D.new()
+				var lens_mesh := SphereMesh.new()
+				lens_mesh.radius = 0.115
+				lens_mesh.height = 0.23
+				lens.mesh = lens_mesh
+				lens.position = Vector3(0.0, 3.88 - float(light_index) * 0.42, 0.205)
+				var lens_material := StandardMaterial3D.new()
+				lens_material.albedo_color = signal_colors[light_index]
+				lens_material.emission_enabled = true
+				lens_material.emission = signal_colors[light_index] * 0.35
+				lens_material.emission_energy_multiplier = 0.45
+				lens.material_override = lens_material
+				signal.add_child(lens)
+			add_child(signal)
 
 
 func _build_test_buildings() -> void:
