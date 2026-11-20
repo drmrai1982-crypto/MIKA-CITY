@@ -16,6 +16,9 @@ var first_person := false
 var forward_speed := 0.0
 var wheel_roll_nodes: Array[Node3D] = []
 var front_wheel_pivots: Array[Node3D] = []
+var vehicle_visual: Node3D
+var motorcycle_visual: Node3D
+var motorcycle_mode := false
 
 
 func _ready() -> void:
@@ -198,6 +201,9 @@ func _build_vehicle() -> void:
 	vehicle.name = "PlayerVehicle"
 	vehicle.position = Vector3(0.0, 0.9, 12.0)
 	add_child(vehicle)
+	vehicle_visual = Node3D.new()
+	vehicle_visual.name = "CarVisual"
+	vehicle.add_child(vehicle_visual)
 
 	var body_mesh := MeshInstance3D.new()
 	var body_shape := BoxMesh.new()
@@ -209,7 +215,7 @@ func _build_vehicle() -> void:
 	body_material.metallic = 0.35
 	body_material.roughness = 0.32
 	body_mesh.material_override = body_material
-	vehicle.add_child(body_mesh)
+	vehicle_visual.add_child(body_mesh)
 
 	var cabin := MeshInstance3D.new()
 	var cabin_shape := BoxMesh.new()
@@ -220,7 +226,7 @@ func _build_vehicle() -> void:
 	cabin_material.albedo_color = Color(0.08, 0.15, 0.20)
 	cabin_material.metallic = 0.2
 	cabin.material_override = cabin_material
-	vehicle.add_child(cabin)
+	vehicle_visual.add_child(cabin)
 
 	# Four low-poly wheels with visible hubs; front pair can steer independently.
 	_add_vehicle_wheel(-1.0, -1.28, true)
@@ -228,6 +234,7 @@ func _build_vehicle() -> void:
 	_add_vehicle_wheel(-1.0, 1.28, false)
 	_add_vehicle_wheel(1.0, 1.28, false)
 	_add_vehicle_lights()
+	_build_motorcycle_visual()
 
 	var collision := CollisionShape3D.new()
 	var collision_shape := BoxShape3D.new()
@@ -253,7 +260,7 @@ func _build_vehicle() -> void:
 func _add_vehicle_wheel(side: float, z_pos: float, is_front: bool) -> void:
 	var pivot := Node3D.new()
 	pivot.position = Vector3(side * 1.02, 0.02, z_pos)
-	vehicle.add_child(pivot)
+	vehicle_visual.add_child(pivot)
 	if is_front:
 		front_wheel_pivots.append(pivot)
 
@@ -301,7 +308,7 @@ func _add_vehicle_lights() -> void:
 		headlight.mesh = lamp_mesh
 		headlight.position = Vector3(side * 0.62, 0.34, -2.02)
 		headlight.material_override = headlight_material
-		vehicle.add_child(headlight)
+		vehicle_visual.add_child(headlight)
 
 	var taillight_material := StandardMaterial3D.new()
 	taillight_material.albedo_color = Color(0.9, 0.08, 0.045)
@@ -315,7 +322,79 @@ func _add_vehicle_lights() -> void:
 		taillight.mesh = lamp_mesh
 		taillight.position = Vector3(side * 0.65, 0.34, 2.02)
 		taillight.material_override = taillight_material
-		vehicle.add_child(taillight)
+		vehicle_visual.add_child(taillight)
+
+
+func _build_motorcycle_visual() -> void:
+	motorcycle_visual = Node3D.new()
+	motorcycle_visual.name = "MotorcycleVisual"
+	motorcycle_visual.visible = false
+	vehicle.add_child(motorcycle_visual)
+
+	var frame_material := StandardMaterial3D.new()
+	frame_material.albedo_color = Color(0.035, 0.12, 0.15)
+	frame_material.metallic = 0.72
+	frame_material.roughness = 0.3
+	var body_material := StandardMaterial3D.new()
+	body_material.albedo_color = Color(0.02, 0.72, 0.78)
+	body_material.metallic = 0.42
+	body_material.roughness = 0.28
+
+	_add_bike_wheel(-1.05, frame_material)
+	_add_bike_wheel(1.05, frame_material)
+	_add_bike_part(Vector3(0.18, 0.18, 1.45), Vector3(0.0, 0.68, 0.0), frame_material)
+	_add_bike_part(Vector3(0.72, 0.34, 0.62), Vector3(0.0, 1.05, -0.28), body_material)
+	_add_bike_part(Vector3(0.62, 0.16, 0.75), Vector3(0.0, 1.15, 0.62), frame_material)
+	_add_bike_part(Vector3(0.12, 0.78, 0.12), Vector3(-0.30, 0.88, -0.92), frame_material)
+	_add_bike_part(Vector3(0.12, 0.78, 0.12), Vector3(0.30, 0.88, -0.92), frame_material)
+	_add_bike_part(Vector3(1.0, 0.09, 0.09), Vector3(0.0, 1.43, -0.82), frame_material)
+	_add_bike_part(Vector3(0.48, 0.14, 0.22), Vector3(0.0, 1.18, -1.03), body_material)
+
+
+func _add_bike_wheel(z_pos: float, material: StandardMaterial3D) -> void:
+	var wheel := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.48
+	mesh.bottom_radius = 0.48
+	mesh.height = 0.18
+	mesh.radial_segments = 16
+	wheel.mesh = mesh
+	wheel.rotation_degrees.z = 90.0
+	wheel.position = Vector3(0.0, 0.48, z_pos)
+	var tire_material := StandardMaterial3D.new()
+	tire_material.albedo_color = Color(0.018, 0.022, 0.025)
+	tire_material.roughness = 0.98
+	wheel.material_override = tire_material
+	motorcycle_visual.add_child(wheel)
+	var hub := MeshInstance3D.new()
+	var hub_mesh := CylinderMesh.new()
+	hub_mesh.top_radius = 0.15
+	hub_mesh.bottom_radius = 0.15
+	hub_mesh.height = 0.20
+	hub_mesh.radial_segments = 12
+	hub.mesh = hub_mesh
+	hub.rotation_degrees.z = 90.0
+	hub.position = wheel.position
+	hub.material_override = material
+	motorcycle_visual.add_child(hub)
+
+
+func _add_bike_part(part_size: Vector3, part_position: Vector3, material: StandardMaterial3D) -> void:
+	var part := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = part_size
+	part.mesh = mesh
+	part.position = part_position
+	part.material_override = material
+	motorcycle_visual.add_child(part)
+
+
+func _toggle_vehicle_mode() -> void:
+	motorcycle_mode = not motorcycle_mode
+	vehicle_visual.visible = not motorcycle_mode
+	motorcycle_visual.visible = motorcycle_mode
+	forward_speed = 0.0
+	mode_label.text = "VEHICLE  MOTORCYCLE" if motorcycle_mode else "VEHICLE  CAR"
 
 
 func _build_hud() -> void:
@@ -344,7 +423,7 @@ func _build_hud() -> void:
 	layout.add_child(mode_label)
 
 	var help := Label.new()
-	help.text = "WASD / Arrows: Drive    C: Camera    Space: Brake"
+	help.text = "WASD / Arrows: Drive    C: Camera    V: Car / Motorcycle    Space: Brake"
 	help.position = Vector2(18.0, 680.0)
 	canvas.add_child(help)
 
@@ -458,3 +537,5 @@ func _physics_process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_camera"):
 		_toggle_camera()
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_V:
+		_toggle_vehicle_mode()
