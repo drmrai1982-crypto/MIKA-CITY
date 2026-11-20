@@ -37,7 +37,6 @@ func _ready() -> void:
 	_build_race_course()
 	_build_hud()
 	_build_touch_controls()
-	_show_splash_screen()
 
 
 func _show_splash_screen() -> void:
