@@ -4,24 +4,28 @@ Reviewed: 2026-11-21
 
 The game must remain free of paid asset dependencies. "Free to view" or a CC0 source collection does not mean every repackaged download is free.
 
-## Primary building candidate — Tevy Apartment Block
+## Received candidate — Tevy Apartment Block LOD0
 
-- Source page: https://tevy.dev/models/apartment-block
-- Pinned v2 GLB: https://tevy.dev/models/apartment-block/v2/lod0.glb
-- Lower-detail versions: https://tevy.dev/models/apartment-block/v2/lod1.glb and https://tevy.dev/models/apartment-block/v2/lod2.glb
-- The publisher states CC0 1.0, no attribution requirement.
-- The model is presented as a modern six-storey mixed-use block with brick and rendered facade bays, balconies, black steel railings, ground-floor shops, entrance canopy, rooftop equipment and lit windows.
-- Published LOD0: 53,690 triangles / 1.2 MB; LOD1: 20,050 triangles / 451 KB; LOD2: 836 triangles / 580 KB.
-- Important dimensions discrepancy: the description says approximately 30 × 14 m and 20 m tall, while the metadata lists 30.24 × 22.32 × 17.3 m. Confirm imported bounds, orientation and scale in Godot before positioning.
-- A catalogue preview image has been inspected, but the GLB binary could not be downloaded through the current tooling. The model has NOT been locally inspected or imported. It is a candidate, not an approved game asset.
+- Original source: https://tevy.dev/models/apartment-block
+- User-provided file: `lod0.glb`, received and inspected in this work session.
+- File size: 1,231,140 bytes (about 1.17 MiB).
+- GLB version 2.0; generator metadata identifies tevy.dev; embedded copyright metadata says CC0 1.0.
+- Two meshes: main apartment geometry = 53,306 triangles; illuminated-window mesh = 384 triangles; total = 53,690 triangles.
+- Two materials and three embedded KTX2 images (normal, ORM, color/emissive).
+- Node transforms include authored scale of about 15.12 and 14.8; keep the original scale initially and confirm bounds/orientation in Godot.
+- The file declares these required extensions: `EXT_meshopt_compression`, `KHR_mesh_quantization`, and `KHR_texture_basisu`.
+- Godot's published extension support matrix lists KHR_texture_basisu but does not list EXT_meshopt_compression or KHR_mesh_quantization. Therefore the received file must not be assumed to import directly in this project's Godot 4.4.1 setup. See https://digitalgarden.si/tools/gltf-extension-support-matrix/godot/ and the Godot 4.4 import documentation.
+- A PowerShell conversion helper was added at `tools/convert_apartment_glb_for_godot.ps1`. It uses `gltfpack` with `-noq` and without meshopt compression flags, then checks that the output no longer requires the two problematic extensions.
+- Download the Windows x64 `gltfpack` binary from https://github.com/zeux/meshoptimizer/releases and place `gltfpack.exe` beside the PowerShell script. The official tool documentation describes the input/output command and the `-noq` / compression options: https://github.com/zeux/meshoptimizer/blob/master/gltf/README.md.
+- Expected converted output: `assets/environment/apartment_block_godot.glb`.
+- The isolated preview scene now expects that converted output. The original file has not yet been converted or imported in Godot; no screenshot or runtime test is claimed.
 
 ## Isolated preview scaffold
 
 - Added `scripts/apartment_asset_preview.gd` and `scenes/apartment_asset_preview.tscn`.
 - The preview scene is separate from `gameplay.tscn` and does not change driving, traffic, vehicle physics, HUD, or touch controls.
-- It expects the GLB at `res://assets/environment/apartment_block_lod0.glb`.
-- Once the file is placed at that path, open `scenes/apartment_asset_preview.tscn` as the running scene in Godot to inspect the model under simple preview lighting.
-- The scaffold has not yet been run in Godot. No screenshot or performance result is claimed.
+- Run `tools/convert_apartment_glb_for_godot.ps1`, then open `scenes/apartment_asset_preview.tscn` as the running scene in Godot.
+- The scaffold has not yet been run in Godot.
 
 ## Other free source candidates
 
@@ -65,10 +69,10 @@ The game must remain free of paid asset dependencies. "Free to view" or a CC0 so
 ## Acceptance gate
 
 Do not replace the current city or merge the environment branch into main until:
-1. The candidate GLB is downloaded and imported successfully.
+1. The received apartment model has been converted to a Godot-compatible GLB and imported successfully.
 2. Dimensions, orientation, materials and texture embedding are checked in Godot.
 3. Compatible street props and PBR surfaces are selected and licences verified.
 4. The isolated preview runs and street-level/aerial screenshots are captured from Godot.
 5. Android profiling confirms acceptable performance.
 
-No third-party binary assets have been committed.
+The original GLB is user-provided but has not yet been committed to the repository. No third-party binary asset has been committed.
