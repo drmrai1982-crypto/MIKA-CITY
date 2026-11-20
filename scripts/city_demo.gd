@@ -65,27 +65,34 @@ func _build_world() -> void:
 
 
 func _build_road() -> void:
-	var road := MeshInstance3D.new()
-	var road_mesh := BoxMesh.new()
-	road_mesh.size = Vector3(12.0, 0.08, 180.0)
-	road.mesh = road_mesh
-	road.position = Vector3(0.0, 0.04, -18.0)
-	var road_material := StandardMaterial3D.new()
-	road_material.albedo_color = Color(0.075, 0.085, 0.10)
-	road_material.roughness = 0.95
-	road.material_override = road_material
-	add_child(road)
+	# Main north-south avenue and two east-west connecting streets.
+	_add_city_box(Vector3(12.0, 0.08, 180.0), Vector3(0.0, 0.04, -18.0), Color(0.075, 0.085, 0.10))
+	for road_z in [-35.0, 35.0]:
+		_add_city_box(Vector3(140.0, 0.08, 12.0), Vector3(0.0, 0.04, road_z), Color(0.075, 0.085, 0.10))
 
+	# Raised sidewalks along the central avenue.
+	for side in [-1.0, 1.0]:
+		_add_city_box(Vector3(2.2, 0.22, 180.0), Vector3(side * 7.2, 0.11, -18.0), Color(0.43, 0.46, 0.44))
+	# Sidewalks along the two cross streets.
+	for road_z in [-35.0, 35.0]:
+		for side in [-1.0, 1.0]:
+			_add_city_box(Vector3(140.0, 0.22, 2.2), Vector3(0.0, 0.11, road_z + side * 7.2), Color(0.43, 0.46, 0.44))
+
+	# Dashed lane markings, kept simple to reduce rendering cost.
 	for z_pos in range(-100, 80, 12):
-		var marker := MeshInstance3D.new()
-		var marker_mesh := BoxMesh.new()
-		marker_mesh.size = Vector3(0.18, 0.025, 5.0)
-		marker.mesh = marker_mesh
-		marker.position = Vector3(0.0, 0.095, float(z_pos))
-		var marker_material := StandardMaterial3D.new()
-		marker_material.albedo_color = Color(0.92, 0.88, 0.66)
-		marker.material_override = marker_material
-		add_child(marker)
+		_add_city_box(Vector3(0.18, 0.025, 5.0), Vector3(0.0, 0.095, float(z_pos)), Color(0.92, 0.88, 0.66))
+	for road_z in [-35.0, 35.0]:
+		for x_pos in range(-60, 70, 12):
+			_add_city_box(Vector3(5.0, 0.025, 0.18), Vector3(float(x_pos), 0.095, road_z), Color(0.92, 0.88, 0.66))
+
+	# Short crosswalk bars at the two main intersections.
+	for road_z in [-35.0, 35.0]:
+		for stripe in range(5):
+			var x_pos := -4.5 + float(stripe) * 2.25
+			_add_city_box(Vector3(1.1, 0.035, 2.4), Vector3(x_pos, 0.105, road_z - 8.0), Color(0.82, 0.85, 0.84))
+			_add_city_box(Vector3(1.1, 0.035, 2.4), Vector3(x_pos, 0.105, road_z + 8.0), Color(0.82, 0.85, 0.84))
+
+	_build_street_lights()
 
 
 func _build_test_buildings() -> void:
@@ -93,22 +100,95 @@ func _build_test_buildings() -> void:
 		Color(0.22, 0.32, 0.40),
 		Color(0.34, 0.38, 0.43),
 		Color(0.27, 0.35, 0.34),
-		Color(0.39, 0.34, 0.29)
+		Color(0.39, 0.34, 0.29),
+		Color(0.30, 0.31, 0.39)
 	]
-	for i in range(12):
-		var building := MeshInstance3D.new()
-		var mesh := BoxMesh.new()
-		var width := 7.0 + float(i % 3) * 2.0
-		var height := 9.0 + float(i % 4) * 5.0
-		mesh.size = Vector3(width, height, 8.0)
-		building.mesh = mesh
-		var side := -1.0 if i % 2 == 0 else 1.0
-		building.position = Vector3(side * (12.0 + float(i % 3) * 5.0), height / 2.0, -65.0 + float(i) * 11.0)
-		var material := StandardMaterial3D.new()
-		material.albedo_color = colors[i % colors.size()]
-		material.roughness = 0.85
-		building.material_override = material
-		add_child(building)
+	var positions: Array[Vector3] = []
+	for side in [-1.0, 1.0]:
+		for x_offset in [22.0, 43.0]:
+			for z_pos in [-70.0, 0.0, 70.0]:
+				positions.append(Vector3(side * x_offset, 0.0, z_pos))
+
+	for i in range(positions.size()):
+		var width := 11.0 + float(i % 3) * 2.0
+		var depth := 12.0 + float(i % 2) * 3.0
+		var height := 10.0 + float(i % 4) * 5.0
+		_add_building(positions[i], Vector3(width, height, depth), colors[i % colors.size()])
+
+	_build_park()
+
+
+func _add_city_box(box_size: Vector3, box_position: Vector3, color: Color) -> MeshInstance3D:
+	var item := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = box_size
+	item.mesh = mesh
+	item.position = box_position
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.9
+	item.material_override = material
+	add_child(item)
+	return item
+
+
+func _add_building(building_position: Vector3, building_size: Vector3, color: Color) -> void:
+	var building := StaticBody3D.new()
+	building.position = Vector3(building_position.x, building_size.y * 0.5, building_position.z)
+	var mesh_instance := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = building_size
+	mesh_instance.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.88
+	mesh_instance.material_override = material
+	building.add_child(mesh_instance)
+
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = building_size
+	collision.shape = shape
+	building.add_child(collision)
+	add_child(building)
+
+	# A restrained roof rim gives each block a little visual definition.
+	_add_city_box(Vector3(building_size.x + 0.35, 0.28, building_size.z + 0.35), Vector3(building_position.x, building_size.y + 0.14, building_position.z), color.lightened(0.12))
+
+
+func _build_street_lights() -> void:
+	for z_pos in [-82.0, -52.0, -18.0, 18.0, 52.0, 82.0]:
+		for side in [-1.0, 1.0]:
+			var x_pos := side * 8.8
+			_add_city_box(Vector3(0.18, 4.2, 0.18), Vector3(x_pos, 2.1, z_pos), Color(0.20, 0.24, 0.27))
+			_add_city_box(Vector3(1.0, 0.14, 0.35), Vector3(x_pos + side * 0.38, 4.15, z_pos), Color(0.72, 0.76, 0.72))
+
+
+func _build_park() -> void:
+	# Small green pocket park on the eastern edge of the starter district.
+	_add_city_box(Vector3(25.0, 0.12, 27.0), Vector3(87.0, 0.07, 0.0), Color(0.12, 0.34, 0.20))
+	_add_city_box(Vector3(2.0, 0.08, 23.0), Vector3(87.0, 0.16, 0.0), Color(0.65, 0.59, 0.43))
+	for tree_position in [
+		Vector3(78.0, 0.0, -9.0), Vector3(96.0, 0.0, -9.0),
+		Vector3(78.0, 0.0, 9.0), Vector3(96.0, 0.0, 9.0),
+		Vector3(87.0, 0.0, -10.0), Vector3(87.0, 0.0, 10.0)
+	]:
+		_add_tree(tree_position)
+
+
+func _add_tree(tree_position: Vector3) -> void:
+	_add_city_box(Vector3(0.55, 2.4, 0.55), tree_position + Vector3(0.0, 1.2, 0.0), Color(0.30, 0.20, 0.12))
+	var crown := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 1.7
+	sphere.height = 3.4
+	crown.mesh = sphere
+	crown.position = tree_position + Vector3(0.0, 3.1, 0.0)
+	var foliage := StandardMaterial3D.new()
+	foliage.albedo_color = Color(0.12, 0.38, 0.20)
+	foliage.roughness = 1.0
+	crown.material_override = foliage
+	add_child(crown)
 
 
 func _build_vehicle() -> void:
