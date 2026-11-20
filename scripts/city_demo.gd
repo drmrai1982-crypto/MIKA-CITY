@@ -14,6 +14,8 @@ var speed_label: Label
 var mode_label: Label
 var first_person := false
 var forward_speed := 0.0
+var wheel_roll_nodes: Array[Node3D] = []
+var front_wheel_pivots: Array[Node3D] = []
 
 
 func _ready() -> void:
@@ -220,6 +222,13 @@ func _build_vehicle() -> void:
 	cabin.material_override = cabin_material
 	vehicle.add_child(cabin)
 
+	# Four low-poly wheels with visible hubs; front pair can steer independently.
+	_add_vehicle_wheel(-1.0, -1.28, true)
+	_add_vehicle_wheel(1.0, -1.28, true)
+	_add_vehicle_wheel(-1.0, 1.28, false)
+	_add_vehicle_wheel(1.0, 1.28, false)
+	_add_vehicle_lights()
+
 	var collision := CollisionShape3D.new()
 	var collision_shape := BoxShape3D.new()
 	collision_shape.size = Vector3(2.0, 1.3, 4.0)
@@ -239,6 +248,74 @@ func _build_vehicle() -> void:
 	camera_first.rotation_degrees = Vector3(-4.0, 0.0, 0.0)
 	camera_first.current = false
 	vehicle.add_child(camera_first)
+
+
+func _add_vehicle_wheel(side: float, z_pos: float, is_front: bool) -> void:
+	var pivot := Node3D.new()
+	pivot.position = Vector3(side * 1.02, 0.02, z_pos)
+	vehicle.add_child(pivot)
+	if is_front:
+		front_wheel_pivots.append(pivot)
+
+	var tire := MeshInstance3D.new()
+	var tire_mesh := CylinderMesh.new()
+	tire_mesh.top_radius = 0.43
+	tire_mesh.bottom_radius = 0.43
+	tire_mesh.height = 0.28
+	tire_mesh.radial_segments = 12
+	tire.mesh = tire_mesh
+	tire.rotation_degrees.z = 90.0
+	var tire_material := StandardMaterial3D.new()
+	tire_material.albedo_color = Color(0.025, 0.03, 0.035)
+	tire_material.roughness = 0.96
+	tire.material_override = tire_material
+	pivot.add_child(tire)
+	wheel_roll_nodes.append(tire)
+
+	var hub := MeshInstance3D.new()
+	var hub_mesh := CylinderMesh.new()
+	hub_mesh.top_radius = 0.20
+	hub_mesh.bottom_radius = 0.20
+	hub_mesh.height = 0.295
+	hub_mesh.radial_segments = 12
+	hub.mesh = hub_mesh
+	hub.rotation_degrees.z = 90.0
+	var hub_material := StandardMaterial3D.new()
+	hub_material.albedo_color = Color(0.12, 0.78, 0.82)
+	hub_material.metallic = 0.65
+	hub_material.roughness = 0.28
+	hub.material_override = hub_material
+	pivot.add_child(hub)
+
+
+func _add_vehicle_lights() -> void:
+	var headlight_material := StandardMaterial3D.new()
+	headlight_material.albedo_color = Color(0.82, 0.94, 1.0)
+	headlight_material.emission_enabled = true
+	headlight_material.emission = Color(0.55, 0.82, 1.0)
+	headlight_material.emission_energy_multiplier = 1.4
+	for side in [-1.0, 1.0]:
+		var headlight := MeshInstance3D.new()
+		var lamp_mesh := BoxMesh.new()
+		lamp_mesh.size = Vector3(0.42, 0.16, 0.08)
+		headlight.mesh = lamp_mesh
+		headlight.position = Vector3(side * 0.62, 0.34, -2.02)
+		headlight.material_override = headlight_material
+		vehicle.add_child(headlight)
+
+	var taillight_material := StandardMaterial3D.new()
+	taillight_material.albedo_color = Color(0.9, 0.08, 0.045)
+	taillight_material.emission_enabled = true
+	taillight_material.emission = Color(0.8, 0.025, 0.01)
+	taillight_material.emission_energy_multiplier = 0.8
+	for side in [-1.0, 1.0]:
+		var taillight := MeshInstance3D.new()
+		var lamp_mesh := BoxMesh.new()
+		lamp_mesh.size = Vector3(0.38, 0.15, 0.08)
+		taillight.mesh = lamp_mesh
+		taillight.position = Vector3(side * 0.65, 0.34, 2.02)
+		taillight.material_override = taillight_material
+		vehicle.add_child(taillight)
 
 
 func _build_hud() -> void:
@@ -363,6 +440,11 @@ func _physics_process(delta: float) -> void:
 
 	if absf(forward_speed) > 0.5:
 		vehicle.rotate_y(-steering * CAR_STEER_RATE * delta * signf(forward_speed))
+
+	for wheel_pivot in front_wheel_pivots:
+		wheel_pivot.rotation.y = -steering * 0.38
+	for wheel in wheel_roll_nodes:
+		wheel.rotate_x((forward_speed / 0.43) * delta)
 
 	var forward := -vehicle.global_transform.basis.z
 	vehicle.velocity.x = forward.x * forward_speed
