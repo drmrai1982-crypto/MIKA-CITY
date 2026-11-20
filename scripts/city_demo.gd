@@ -63,6 +63,14 @@ func _show_splash_screen() -> void:
 	content.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	center.add_child(content)
 
+	var app_icon := TextureRect.new()
+	app_icon.texture = load("res://assets/icon.svg")
+	app_icon.custom_minimum_size = Vector2(190, 190)
+	app_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	app_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	app_icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	content.add_child(app_icon)
+
 	var game_title := Label.new()
 	game_title.text = "شهر میکا"
 	game_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
