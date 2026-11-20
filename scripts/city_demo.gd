@@ -351,6 +351,9 @@ func _on_race_checkpoint_entered(body: Node3D, checkpoint_index: int) -> void:
 
 
 func _start_race() -> void:
+	if on_foot:
+		mode_label.text = "برای شروع مسابقه ابتدا سوار وسیله شوید"
+		return
 	race_active = true
 	race_elapsed = 0.0
 	race_next_checkpoint = 0
@@ -480,6 +483,9 @@ func _build_pedestrian() -> void:
 
 
 func _toggle_on_foot() -> void:
+	if race_active and not on_foot:
+		mode_label.text = "تا پایان مسابقه نمی‌توانید پیاده شوید"
+		return
 	if not is_instance_valid(pedestrian):
 		return
 	if on_foot:
@@ -826,6 +832,9 @@ func _set_drive_action(action: String, pressed: bool) -> void:
 
 
 func _toggle_camera() -> void:
+	if on_foot:
+		mode_label.text = "دوربین پیاده‌روی فعال است"
+		return
 	if overview_mode:
 		_set_camera_mode("third")
 		return
@@ -833,6 +842,9 @@ func _toggle_camera() -> void:
 
 
 func _toggle_overview_camera() -> void:
+	if on_foot:
+		mode_label.text = "نمای هوایی در حالت پیاده‌روی در دسترس نیست"
+		return
 	if overview_mode:
 		_set_camera_mode("third")
 	else:
