@@ -21,6 +21,7 @@ var front_wheel_pivots: Array[Node3D] = []
 var vehicle_visual: Node3D
 var motorcycle_visual: Node3D
 var motorcycle_mode := false
+var motorcycle_wheel_nodes: Array[Node3D] = []
 
 
 func _ready() -> void:
@@ -377,6 +378,7 @@ func _add_bike_wheel(z_pos: float, material: StandardMaterial3D) -> void:
 	tire_material.roughness = 0.98
 	wheel.material_override = tire_material
 	motorcycle_visual.add_child(wheel)
+	motorcycle_wheel_nodes.append(wheel)
 	var hub := MeshInstance3D.new()
 	var hub_mesh := CylinderMesh.new()
 	hub_mesh.top_radius = 0.15
@@ -564,28 +566,38 @@ func _set_camera_mode(mode: String) -> void:
 		mode_label.text = "CAMERA  THIRD PERSON"
 
 func _physics_process(delta: float) -> void:
+	var max_speed := 27.0 if motorcycle_mode else CAR_MAX_SPEED
+	var acceleration := 18.0 if motorcycle_mode else CAR_ACCELERATION
+	var reverse_speed := 8.0 if motorcycle_mode else CAR_REVERSE
+	var steering_rate := 2.0 if motorcycle_mode else CAR_STEER_RATE
 	var throttle := Input.get_action_strength("accelerate")
 	var reverse_input := Input.get_action_strength("reverse")
 	var steering := Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
 	var braking := Input.is_action_pressed("handbrake")
 
 	if throttle > 0.0:
-		forward_speed = move_toward(forward_speed, CAR_MAX_SPEED, CAR_ACCELERATION * throttle * delta)
+		forward_speed = move_toward(forward_speed, max_speed, acceleration * throttle * delta)
 	elif reverse_input > 0.0:
-		forward_speed = move_toward(forward_speed, -CAR_REVERSE, CAR_ACCELERATION * reverse_input * delta)
+		forward_speed = move_toward(forward_speed, -reverse_speed, acceleration * reverse_input * delta)
 	else:
 		forward_speed = move_toward(forward_speed, 0.0, DRAG * delta)
 
 	if braking:
-		forward_speed = move_toward(forward_speed, 0.0, CAR_ACCELERATION * 2.2 * delta)
+		forward_speed = move_toward(forward_speed, 0.0, acceleration * 2.2 * delta)
 
 	if absf(forward_speed) > 0.5:
-		vehicle.rotate_y(-steering * CAR_STEER_RATE * delta * signf(forward_speed))
+		vehicle.rotate_y(-steering * steering_rate * delta * signf(forward_speed))
 
 	for wheel_pivot in front_wheel_pivots:
 		wheel_pivot.rotation.y = -steering * 0.38
 	for wheel in wheel_roll_nodes:
 		wheel.rotate_x((forward_speed / 0.43) * delta)
+	for wheel in motorcycle_wheel_nodes:
+		wheel.rotate_x((forward_speed / 0.48) * delta)
+	if motorcycle_mode:
+		motorcycle_visual.rotation.z = -steering * clampf(absf(forward_speed) / 14.0, 0.0, 1.0) * 0.16
+	else:
+		motorcycle_visual.rotation.z = 0.0
 
 	var forward := -vehicle.global_transform.basis.z
 	vehicle.velocity.x = forward.x * forward_speed
