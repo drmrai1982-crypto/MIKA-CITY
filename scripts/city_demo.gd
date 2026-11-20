@@ -321,9 +321,9 @@ func _add_building(building_position: Vector3, building_size: Vector3, color: Co
 	for floor_index in range(floor_count):
 		var window_y := -building_size.y * 0.5 + 2.0 + float(floor_index) * 3.2
 		for column_side in [-1.0, 1.0]:
-			var window_x := column_side * building_size.x * 0.25
+			var window_x: float = float(column_side) * building_size.x * 0.25
 			for facade_side in [-1.0, 1.0]:
-				var window_z := facade_side * (building_size.z * 0.5 + 0.045)
+				var window_z: float = float(facade_side) * (building_size.z * 0.5 + 0.045)
 				window_transforms.append(Transform3D(Basis.IDENTITY, Vector3(window_x, window_y, window_z)))
 	var window_multimesh := MultiMesh.new()
 	window_multimesh.transform_format = MultiMesh.TRANSFORM_3D
@@ -380,7 +380,7 @@ func _add_building(building_position: Vector3, building_size: Vector3, color: Co
 func _build_street_lights() -> void:
 	for z_pos in [-82.0, -52.0, -18.0, 18.0, 52.0, 82.0]:
 		for side in [-1.0, 1.0]:
-			var x_pos := side * 8.8
+			var x_pos: float = float(side) * 8.8
 			_add_city_box(Vector3(0.18, 4.2, 0.18), Vector3(x_pos, 2.1, z_pos), Color(0.20, 0.24, 0.27))
 			_add_city_box(Vector3(1.0, 0.14, 0.35), Vector3(x_pos + side * 0.38, 4.15, z_pos), Color(0.72, 0.76, 0.72))
 
