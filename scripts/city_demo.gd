@@ -336,6 +336,43 @@ func _add_building(building_position: Vector3, building_size: Vector3, color: Co
 	windows.material_override = window_material
 	building.add_child(windows)
 
+	# Lightweight storefront details make the street-facing facades feel lived-in.
+	var facade_trim_material := StandardMaterial3D.new()
+	facade_trim_material.albedo_color = color.lightened(0.22)
+	facade_trim_material.metallic = 0.28
+	facade_trim_material.roughness = 0.42
+	for trim_side in [-1.0, 1.0]:
+		var facade_pillar := MeshInstance3D.new()
+		var pillar_mesh := BoxMesh.new()
+		pillar_mesh.size = Vector3(0.18, building_size.y, 0.16)
+		facade_pillar.mesh = pillar_mesh
+		facade_pillar.position = Vector3(trim_side * building_size.x * 0.43, 0.0, building_size.z * 0.5 + 0.08)
+		facade_pillar.material_override = facade_trim_material
+		building.add_child(facade_pillar)
+
+	var storefront_glass := MeshInstance3D.new()
+	var storefront_mesh := BoxMesh.new()
+	storefront_mesh.size = Vector3(building_size.x * 0.58, 1.85, 0.07)
+	storefront_glass.mesh = storefront_mesh
+	storefront_glass.position = Vector3(0.0, -building_size.y * 0.5 + 1.12, building_size.z * 0.5 + 0.07)
+	var storefront_material := StandardMaterial3D.new()
+	storefront_material.albedo_color = Color(0.055, 0.16, 0.20)
+	storefront_material.metallic = 0.38
+	storefront_material.roughness = 0.22
+	storefront_material.emission_enabled = true
+	storefront_material.emission = Color(0.012, 0.045, 0.055)
+	storefront_material.emission_energy_multiplier = 0.3
+	storefront_glass.material_override = storefront_material
+	building.add_child(storefront_glass)
+
+	var entrance_canopy := MeshInstance3D.new()
+	var canopy_mesh := BoxMesh.new()
+	canopy_mesh.size = Vector3(building_size.x * 0.66, 0.16, 0.72)
+	entrance_canopy.mesh = canopy_mesh
+	entrance_canopy.position = Vector3(0.0, -building_size.y * 0.5 + 2.12, building_size.z * 0.5 + 0.34)
+	entrance_canopy.material_override = facade_trim_material
+	building.add_child(entrance_canopy)
+
 	# A restrained roof rim gives each block a little visual definition.
 	_add_city_box(Vector3(building_size.x + 0.35, 0.28, building_size.z + 0.35), Vector3(building_position.x, building_size.y + 0.14, building_position.z), color.lightened(0.12))
 
