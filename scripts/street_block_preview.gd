@@ -257,8 +257,8 @@ func _build_parking_and_roadside_props() -> void:
 		_box(self, "ParkingBayEnd_%s" % z, Vector3(3.9, 0.012, 0.09), Vector3(-3.95, 0.012, z - 3.5), line_material)
 
 	# Simple static parked vehicles are built from a few shared-material meshes.
-	_create_parked_car("ParkedSedan", Vector3(-3.95, 0.0, -12.5), car_paint_a, car_glass, tire_material)
-	_create_parked_car("ParkedHatchback", Vector3(-3.95, 0.0, -3.5), car_paint_b, car_glass, tire_material)
+	_create_parked_car("ParkedSedan", Vector3(-3.95, 0.0, -17.0), car_paint_a, car_glass, tire_material)
+	_create_parked_car("ParkedHatchback", Vector3(-3.95, 0.0, -8.0), car_paint_b, car_glass, tire_material)
 
 	# Short protective bollards and a litter bin add human-scale street detail.
 	for z in [-22.0, -19.5, 4.0, 6.5]:
