@@ -837,7 +837,7 @@ func _add_vehicle_wheel(side: float, z_pos: float, is_front: bool) -> void:
 	cap_mesh.radial_segments = 16
 	center_cap.mesh = cap_mesh
 	center_cap.rotation_degrees.z = 90.0
-	center_cap.material_override = trim_material
+	center_cap.material_override = hub_material
 	pivot.add_child(center_cap)
 
 
