@@ -13,6 +13,7 @@ func _ready() -> void:
 	_build_varied_buildings()
 	_build_street_furniture()
 	_build_parking_and_roadside_props()
+	_build_crossing_accessibility()
 	_add_apartment_candidate()
 	_build_camera()
 
@@ -297,3 +298,32 @@ func _create_parked_car(car_name: String, origin: Vector3, paint: Material, glas
 			wheel.position = Vector3(side * 0.91, 0.42, z)
 			wheel.material_override = tire
 			car.add_child(wheel)
+
+func _build_crossing_accessibility() -> void:
+	var ramp_material := _mat(Color(0.57, 0.57, 0.53), 0.95)
+	var tactile_material := _mat(Color(0.72, 0.62, 0.36), 0.9)
+	var pole_material := _mat(Color(0.12, 0.15, 0.16), 0.62)
+	var sign_material := _mat(Color(0.12, 0.34, 0.38), 0.58)
+
+	# Low-profile curb ramps connect both sidewalks to the marked crossing.
+	for side in [-1.0, 1.0]:
+		var ramp := _box(self, "CrossingCurbRamp_%s" % side, Vector3(1.15, 0.09, 4.6), Vector3(side * 8.45, 0.15, 25.0), ramp_material)
+		ramp.rotation_degrees.z = side * -4.0
+		_box(self, "TactilePaving_%s" % side, Vector3(1.0, 0.025, 1.15), Vector3(side * 9.65, 0.205, 25.0), tactile_material)
+
+		# Static pedestrian signal housings: no real-time light nodes or animation.
+		var signal_pole := MeshInstance3D.new()
+		signal_pole.name = "PedestrianSignalPole"
+		var pole_mesh := CylinderMesh.new()
+		pole_mesh.top_radius = 0.055
+		pole_mesh.bottom_radius = 0.075
+		pole_mesh.height = 2.8
+		signal_pole.mesh = pole_mesh
+		signal_pole.position = Vector3(side * 8.9, 1.4, 22.2)
+		signal_pole.material_override = pole_material
+		add_child(signal_pole)
+		_box(self, "PedestrianSignalHousing_%s" % side, Vector3(0.32, 0.52, 0.20), Vector3(side * 8.9, 2.72, 22.2), pole_material)
+		_box(self, "PedestrianSignalFace_%s" % side, Vector3(0.025, 0.34, 0.24), Vector3(side * 8.72, 2.72, 22.2), sign_material)
+
+	# A compact street-name plate on the sidewalk corner.
+	_box(self, "StreetNamePlate", Vector3(0.10, 0.34, 1.15), Vector3(12.0, 3.0, 25.0), sign_material)
