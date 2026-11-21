@@ -9,6 +9,7 @@ func _ready() -> void:
 	_build_sidewalks()
 	_build_markings()
 	_build_street_lights()
+	_build_urban_details()
 	_add_apartment_candidate()
 	_build_camera()
 
@@ -115,3 +116,33 @@ func _build_camera() -> void:
 	add_child(camera)
 	camera.look_at(Vector3(2.0, 3.0, 0.0), Vector3.UP)
 	camera.current = true
+
+func _build_urban_details() -> void:
+	# Subtle construction joints make the sidewalks read as real paving slabs.
+	var joint_material := _mat(Color(0.29, 0.31, 0.30), 1.0)
+	for side in [-1.0, 1.0]:
+		for z in range(-32, 36, 4):
+			_box(self, "PavingJoint_%s_%d" % [side, z], Vector3(2.75, 0.008, 0.035), Vector3(side * 10.0, 0.191, float(z)), joint_material)
+
+	# A compact pedestrian crossing near the far end of the sample block.
+	var crossing_material := _mat(Color(0.88, 0.88, 0.82), 0.82)
+	for i in range(7):
+		var x := -5.4 + float(i) * 1.8
+		_box(self, "CrosswalkStripe_%d" % i, Vector3(1.05, 0.018, 4.2), Vector3(x, 0.012, 25.0), crossing_material)
+
+	# Manhole cover and restrained drainage details add scale without heavy effects.
+	var metal_material := _mat(Color(0.20, 0.22, 0.23), 0.62)
+	var manhole := MeshInstance3D.new()
+	manhole.name = "RoadManhole"
+	var disc := CylinderMesh.new()
+	disc.top_radius = 0.48
+	disc.bottom_radius = 0.48
+	disc.height = 0.035
+	manhole.mesh = disc
+	manhole.position = Vector3(4.8, 0.025, -13.0)
+	manhole.material_override = metal_material
+	add_child(manhole)
+
+	for side in [-1.0, 1.0]:
+		for z in [-28.0, -8.0, 12.0, 32.0]:
+			_box(self, "DrainageSlot_%s_%s" % [side, z], Vector3(0.34, 0.012, 0.9), Vector3(side * 7.55, 0.012, z), metal_material)
