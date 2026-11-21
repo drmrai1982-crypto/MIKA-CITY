@@ -505,17 +505,17 @@ func _create_parked_car(car_name: String, origin: Vector3, paint: Material, glas
 			wheel.position = Vector3(side * 0.94, 0.40, z)
 			wheel.material_override = tire
 			car.add_child(wheel)
-			var rim := MeshInstance3D.new()
+			var rim_instance := MeshInstance3D.new()
 			var rim_mesh := CylinderMesh.new()
 			rim_mesh.top_radius = 0.23
 			rim_mesh.bottom_radius = 0.23
 			rim_mesh.height = 0.24
 			rim_mesh.radial_segments = 20
-			rim.mesh = rim_mesh
-			rim.rotation_degrees.z = 90.0
-			rim.position = wheel.position
-			trim.material_override = chrome
-			car.add_child(trim)
+			rim_instance.mesh = rim_mesh
+			rim_instance.rotation_degrees.z = 90.0
+			rim_instance.position = wheel.position
+			rim_instance.material_override = chrome
+			car.add_child(rim_instance)
 
 func _build_crossing_accessibility() -> void:
 	var ramp_material := _mat(Color(0.57, 0.57, 0.53), 0.95)
