@@ -104,7 +104,7 @@ func _add_apartment_candidate() -> void:
 	if building == null:
 		return
 	building.name = "ApprovedApartmentCandidate"
-	building.position = Vector3(15.0, 0.0, -12.0)
+	building.position = Vector3(28.0, 0.0, -12.0)
 	add_child(building)
 
 func _build_camera() -> void:
