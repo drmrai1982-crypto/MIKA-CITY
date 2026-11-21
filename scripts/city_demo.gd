@@ -36,10 +36,35 @@ var pedestrian_visual: Node3D
 var ambient_traffic: Array[Node3D] = []
 var ambient_traffic_speeds: Array[float] = []
 
+# Low-cost ambient pedestrians: waypoint movement, proximity dialogue and pooled timing.
+var ambient_pedestrians: Array[Node3D] = []
+var ambient_pedestrian_routes: Array = []
+var ambient_pedestrian_targets: Array[int] = []
+var ambient_pedestrian_speeds: Array[float] = []
+var ambient_pedestrian_labels: Array[Label3D] = []
+var ambient_pedestrian_cooldowns: Array[float] = []
+var ambient_pedestrian_bubble_timers: Array[float] = []
+var pedestrian_update_accumulator := 0.0
+var pedestrian_global_speech_cooldown := 0.0
+var pedestrian_dialogue_index := 0
+var pedestrian_dialogue_lines: Array[String] = [
+	"سلام میکا! چطوری؟",
+	"به شهر میکا خوش آمدی!",
+	"روز خوبی داشته باشی میکا!",
+	"چه ماشین قشنگی!",
+	"از قدم زدن در شهر لذت ببر!",
+	"موفق باشی میکا!"
+]
+
+# Procedural, tiny engine loops; no large per-vehicle audio files are required.
+var car_engine_player: AudioStreamPlayer3D
+var motorcycle_engine_player: AudioStreamPlayer3D
+
 
 func _ready() -> void:
 	_build_world()
 	_build_ambient_traffic()
+	_build_ambient_pedestrians()
 	_build_vehicle()
 	_build_pedestrian()
 	_build_race_course()
@@ -436,26 +461,128 @@ func _update_ambient_traffic(delta: float) -> void:
 
 
 func _build_park() -> void:
-	# Small green pocket park on the eastern edge of the starter district.
-	_add_city_box(Vector3(25.0, 0.12, 27.0), Vector3(87.0, 0.07, 0.0), Color(0.12, 0.34, 0.20))
-	# A warm stone walkway divides the lawn without blocking pedestrian movement.
-	_add_city_box(Vector3(2.0, 0.08, 23.0), Vector3(87.0, 0.16, 0.0), Color(0.65, 0.59, 0.43))
+	# Central park on the eastern side of the starter district.
+	_add_city_box(Vector3(34.0, 0.16, 36.0), Vector3(87.0, 0.08, 0.0), Color(0.12, 0.32, 0.18))
+	var path_material := Color(0.68, 0.62, 0.49)
+	# Two intersecting pedestrian paths and a small entrance plaza.
+	_add_city_box(Vector3(2.4, 0.10, 31.0), Vector3(87.0, 0.20, 0.0), path_material)
+	_add_city_box(Vector3(29.0, 0.10, 2.4), Vector3(87.0, 0.20, 0.0), path_material)
+	_add_city_box(Vector3(5.0, 0.12, 3.0), Vector3(87.0, 0.22, -17.0), path_material)
+
+	# Tree groups frame the park while keeping the centre visible.
 	for tree_position in [
-		Vector3(78.0, 0.0, -9.0), Vector3(96.0, 0.0, -9.0),
-		Vector3(78.0, 0.0, 9.0), Vector3(96.0, 0.0, 9.0),
-		Vector3(87.0, 0.0, -10.0), Vector3(87.0, 0.0, 10.0)
+		Vector3(73.0, 0.0, -14.0), Vector3(101.0, 0.0, -14.0),
+		Vector3(73.0, 0.0, 14.0), Vector3(101.0, 0.0, 14.0),
+		Vector3(79.0, 0.0, -15.0), Vector3(95.0, 0.0, -15.0),
+		Vector3(79.0, 0.0, 15.0), Vector3(95.0, 0.0, 15.0)
 	]:
 		_add_tree(tree_position)
 
-	# Two simple benches face the central path.
-	_add_park_bench(Vector3(81.0, 0.0, -1.5))
-	_add_park_bench(Vector3(93.0, 0.0, 1.5))
-	# Low shrubs add greenery while keeping sightlines open.
+	# Seating, bins, low planting and warm, low-cost park lights.
+	for bench_position in [
+		Vector3(78.0, 0.0, -4.0), Vector3(96.0, 0.0, -4.0),
+		Vector3(78.0, 0.0, 4.0), Vector3(96.0, 0.0, 4.0)
+	]:
+		_add_park_bench(bench_position)
 	for shrub_position in [
-		Vector3(75.5, 0.0, -5.0), Vector3(98.5, 0.0, -5.0),
-		Vector3(75.5, 0.0, 5.0), Vector3(98.5, 0.0, 5.0)
+		Vector3(75.0, 0.0, -8.0), Vector3(99.0, 0.0, -8.0),
+		Vector3(75.0, 0.0, 8.0), Vector3(99.0, 0.0, 8.0),
+		Vector3(84.0, 0.0, -15.0), Vector3(90.0, 0.0, 15.0)
 	]:
 		_add_park_shrub(shrub_position)
+	for lamp_position in [
+		Vector3(75.0, 0.0, 0.0), Vector3(99.0, 0.0, 0.0),
+		Vector3(87.0, 0.0, -13.0), Vector3(87.0, 0.0, 13.0)
+	]:
+		_add_park_lamp(lamp_position)
+
+	_add_park_fountain(Vector3(87.0, 0.0, -7.0))
+	_add_park_playground(Vector3(96.0, 0.0, 7.0))
+
+
+func _add_park_lamp(lamp_position: Vector3) -> void:
+	var pole_material := StandardMaterial3D.new()
+	pole_material.albedo_color = Color(0.13, 0.16, 0.17)
+	var pole := MeshInstance3D.new()
+	var pole_mesh := CylinderMesh.new()
+	pole_mesh.top_radius = 0.045
+	pole_mesh.bottom_radius = 0.075
+	pole_mesh.height = 3.2
+	pole.mesh = pole_mesh
+	pole.position = lamp_position + Vector3(0.0, 1.6, 0.0)
+	pole.material_override = pole_material
+	add_child(pole)
+	var lamp := MeshInstance3D.new()
+	var lamp_mesh := SphereMesh.new()
+	lamp_mesh.radius = 0.18
+	lamp_mesh.height = 0.36
+	lamp.mesh = lamp_mesh
+	lamp.position = lamp_position + Vector3(0.0, 3.25, 0.0)
+	var lamp_material := StandardMaterial3D.new()
+	lamp_material.albedo_color = Color(1.0, 0.82, 0.48)
+	lamp_material.emission_enabled = true
+	lamp_material.emission = Color(0.9, 0.62, 0.28)
+	lamp_material.emission_energy_multiplier = 0.55
+	lamp.material_override = lamp_material
+	add_child(lamp)
+
+
+func _add_park_fountain(fountain_position: Vector3) -> void:
+	var basin := MeshInstance3D.new()
+	var basin_mesh := CylinderMesh.new()
+	basin_mesh.top_radius = 2.25
+	basin_mesh.bottom_radius = 2.4
+	basin_mesh.height = 0.32
+	basin.mesh = basin_mesh
+	basin.position = fountain_position + Vector3(0.0, 0.22, 0.0)
+	var stone := StandardMaterial3D.new()
+	stone.albedo_color = Color(0.62, 0.65, 0.63)
+	stone.roughness = 0.82
+	basin.material_override = stone
+	add_child(basin)
+	var water := MeshInstance3D.new()
+	var water_mesh := CylinderMesh.new()
+	water_mesh.top_radius = 1.92
+	water_mesh.bottom_radius = 1.92
+	water_mesh.height = 0.055
+	water.mesh = water_mesh
+	water.position = fountain_position + Vector3(0.0, 0.40, 0.0)
+	var water_material := StandardMaterial3D.new()
+	water_material.albedo_color = Color(0.10, 0.48, 0.62, 0.88)
+	water_material.roughness = 0.22
+	water_material.metallic = 0.12
+	water.material_override = water_material
+	add_child(water)
+	var jet := MeshInstance3D.new()
+	var jet_mesh := CylinderMesh.new()
+	jet_mesh.top_radius = 0.10
+	jet_mesh.bottom_radius = 0.16
+	jet_mesh.height = 0.9
+	jet.mesh = jet_mesh
+	jet.position = fountain_position + Vector3(0.0, 0.83, 0.0)
+	jet.material_override = water_material
+	add_child(jet)
+
+
+func _add_park_playground(playground_position: Vector3) -> void:
+	var frame_material := StandardMaterial3D.new()
+	frame_material.albedo_color = Color(0.92, 0.56, 0.16)
+	frame_material.metallic = 0.22
+	var slide_material := StandardMaterial3D.new()
+	slide_material.albedo_color = Color(0.10, 0.48, 0.72)
+	# Compact climbing frame and slide; decorative geometry has no physics bodies.
+	_add_city_box(Vector3(0.14, 2.2, 0.14), playground_position + Vector3(-1.4, 1.1, 0.0), frame_material.albedo_color)
+	_add_city_box(Vector3(0.14, 2.2, 0.14), playground_position + Vector3(1.4, 1.1, 0.0), frame_material.albedo_color)
+	_add_city_box(Vector3(3.0, 0.14, 0.14), playground_position + Vector3(0.0, 2.1, 0.0), frame_material.albedo_color)
+	var slide := MeshInstance3D.new()
+	var slide_mesh := BoxMesh.new()
+	slide_mesh.size = Vector3(0.85, 0.12, 2.1)
+	slide.mesh = slide_mesh
+	slide.position = playground_position + Vector3(0.0, 1.0, -1.5)
+	slide.rotation.x = -0.35
+	slide.material_override = slide_material
+	add_child(slide)
+	_add_city_box(Vector3(3.4, 0.08, 3.0), playground_position + Vector3(0.0, 0.08, 0.0), Color(0.70, 0.48, 0.28))
 
 
 func _add_park_bench(bench_position: Vector3) -> void:
@@ -495,6 +622,112 @@ func _add_tree(tree_position: Vector3) -> void:
 	crown.material_override = foliage
 	add_child(crown)
 
+
+
+func _build_ambient_pedestrians() -> void:
+	var routes: Array = [
+		[Vector3(7.35, 0.0, -70.0), Vector3(7.35, 0.0, -25.0), Vector3(7.35, 0.0, 25.0), Vector3(7.35, 0.0, 70.0)],
+		[Vector3(-7.35, 0.0, 65.0), Vector3(-7.35, 0.0, 20.0), Vector3(-7.35, 0.0, -25.0), Vector3(-7.35, 0.0, -65.0)],
+		[Vector3(82.0, 0.0, -12.0), Vector3(82.0, 0.0, 0.0), Vector3(82.0, 0.0, 12.0), Vector3(82.0, 0.0, 0.0)],
+		[Vector3(92.0, 0.0, 12.0), Vector3(92.0, 0.0, 0.0), Vector3(92.0, 0.0, -12.0), Vector3(92.0, 0.0, 0.0)],
+		[Vector3(74.0, 0.0, -2.0), Vector3(87.0, 0.0, -2.0), Vector3(100.0, 0.0, -2.0), Vector3(87.0, 0.0, -2.0)],
+		[Vector3(100.0, 0.0, 3.0), Vector3(87.0, 0.0, 3.0), Vector3(74.0, 0.0, 3.0), Vector3(87.0, 0.0, 3.0)]
+	]
+	var clothing_colors: Array[Color] = [
+		Color(0.12, 0.34, 0.62), Color(0.62, 0.20, 0.16),
+		Color(0.78, 0.58, 0.18), Color(0.22, 0.48, 0.34),
+		Color(0.42, 0.28, 0.58), Color(0.68, 0.38, 0.24)
+	]
+	for index in range(routes.size()):
+		var npc := Node3D.new()
+		npc.name = "AmbientPedestrian_%02d" % (index + 1)
+		npc.position = routes[index][0]
+		var torso := MeshInstance3D.new()
+		var torso_mesh := CapsuleMesh.new()
+		torso_mesh.radius = 0.27
+		torso_mesh.height = 1.12
+		torso.mesh = torso_mesh
+		torso.position.y = 0.78
+		var clothing := StandardMaterial3D.new()
+		clothing.albedo_color = clothing_colors[index % clothing_colors.size()]
+		clothing.roughness = 0.88
+		torso.material_override = clothing
+		npc.add_child(torso)
+		var head := MeshInstance3D.new()
+		var head_mesh := SphereMesh.new()
+		head_mesh.radius = 0.19
+		head_mesh.height = 0.38
+		head.mesh = head_mesh
+		head.position.y = 1.48
+		var skin := StandardMaterial3D.new()
+		skin.albedo_color = Color(0.72, 0.56, 0.43)
+		head.material_override = skin
+		npc.add_child(head)
+		var speech_label := Label3D.new()
+		speech_label.name = "DialogueBubble"
+		speech_label.position.y = 2.15
+		speech_label.font_size = 32
+		speech_label.outline_size = 5
+		speech_label.modulate = Color(1.0, 0.97, 0.84)
+		speech_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		speech_label.no_depth_test = true
+		speech_label.visible = false
+		npc.add_child(speech_label)
+		add_child(npc)
+		ambient_pedestrians.append(npc)
+		ambient_pedestrian_routes.append(routes[index])
+		ambient_pedestrian_targets.append(1)
+		ambient_pedestrian_speeds.append(1.0 + float(index % 3) * 0.16)
+		ambient_pedestrian_labels.append(speech_label)
+		ambient_pedestrian_cooldowns.append(4.0 + float(index) * 1.7)
+		ambient_pedestrian_bubble_timers.append(0.0)
+
+
+func _update_ambient_pedestrians(delta: float) -> void:
+	pedestrian_global_speech_cooldown = maxf(0.0, pedestrian_global_speech_cooldown - delta)
+	var listener_position := vehicle.global_position
+	var listener_is_walking := on_foot and is_instance_valid(pedestrian)
+	if listener_is_walking:
+		listener_position = pedestrian.global_position
+	var listener_speed := pedestrian.velocity.length() if listener_is_walking else absf(forward_speed)
+
+	for index in range(ambient_pedestrians.size()):
+		var npc := ambient_pedestrians[index]
+		var route: Array = ambient_pedestrian_routes[index]
+		var target_index := ambient_pedestrian_targets[index]
+		var target_position: Vector3 = route[target_index]
+		var offset := target_position - npc.position
+		if offset.length_squared() < 0.8:
+			target_index = (target_index + 1) % route.size()
+			ambient_pedestrian_targets[index] = target_index
+			target_position = route[target_index]
+			offset = target_position - npc.position
+		if offset.length_squared() > 0.01:
+			var direction := offset.normalized()
+			npc.position = npc.position.move_toward(target_position, ambient_pedestrian_speeds[index] * delta)
+			npc.rotation.y = lerp_angle(npc.rotation.y, atan2(-direction.x, -direction.z), 4.0 * delta)
+
+		ambient_pedestrian_cooldowns[index] = maxf(0.0, ambient_pedestrian_cooldowns[index] - delta)
+		ambient_pedestrian_bubble_timers[index] = maxf(0.0, ambient_pedestrian_bubble_timers[index] - delta)
+		var bubble := ambient_pedestrian_labels[index]
+		bubble.visible = ambient_pedestrian_bubble_timers[index] > 0.0
+		if not bubble.visible:
+			bubble.text = ""
+
+		var distance_to_player := npc.global_position.distance_to(listener_position)
+		var talk_distance := 11.0 if listener_is_walking else 9.0
+		var can_greet := distance_to_player <= talk_distance and listener_speed < 16.0
+		if can_greet and ambient_pedestrian_cooldowns[index] <= 0.0 and pedestrian_global_speech_cooldown <= 0.0:
+			var line := pedestrian_dialogue_lines[pedestrian_dialogue_index % pedestrian_dialogue_lines.size()]
+			pedestrian_dialogue_index += 1
+			bubble.text = line
+			bubble.visible = true
+			ambient_pedestrian_bubble_timers[index] = 2.8
+			ambient_pedestrian_cooldowns[index] = 18.0
+			pedestrian_global_speech_cooldown = 3.2
+			var to_player := listener_position - npc.global_position
+			if to_player.length_squared() > 0.1:
+				npc.rotation.y = atan2(-to_player.x, -to_player.z)
 
 
 func _build_race_course() -> void:
@@ -610,6 +843,7 @@ func _build_vehicle() -> void:
 	_add_vehicle_wheel(1.0, 1.28, false)
 	_add_vehicle_lights()
 	_build_motorcycle_visual()
+	_build_vehicle_audio()
 
 	var collision := CollisionShape3D.new()
 	var collision_shape := BoxShape3D.new()
@@ -640,6 +874,65 @@ func _build_vehicle() -> void:
 	overview_camera.current = false
 	add_child(overview_camera)
 
+
+
+func _build_vehicle_audio() -> void:
+	car_engine_player = AudioStreamPlayer3D.new()
+	car_engine_player.name = "CarEngineAudio"
+	car_engine_player.stream = _make_engine_loop(110.0, 0.48)
+	car_engine_player.volume_db = -18.0
+	car_engine_player.max_distance = 48.0
+	car_engine_player.unit_size = 8.0
+	car_engine_player.autoplay = false
+	vehicle.add_child(car_engine_player)
+	car_engine_player.play()
+
+	motorcycle_engine_player = AudioStreamPlayer3D.new()
+	motorcycle_engine_player.name = "MotorcycleEngineAudio"
+	motorcycle_engine_player.stream = _make_engine_loop(147.0, 0.40)
+	motorcycle_engine_player.volume_db = -80.0
+	motorcycle_engine_player.max_distance = 42.0
+	motorcycle_engine_player.unit_size = 7.0
+	motorcycle_engine_player.autoplay = false
+	vehicle.add_child(motorcycle_engine_player)
+	motorcycle_engine_player.play()
+
+
+func _make_engine_loop(base_frequency: float, amplitude: float) -> AudioStreamWAV:
+	# One second of mono 11.025 kHz PCM is generated once and reused as a seamless loop.
+	const SAMPLE_RATE := 11025
+	var sample_count := SAMPLE_RATE
+	var pcm := PackedByteArray()
+	pcm.resize(sample_count * 2)
+	for sample_index in range(sample_count):
+		var phase := TAU * base_frequency * float(sample_index) / float(SAMPLE_RATE)
+		var sample_value := sin(phase) * 0.58 + sin(phase * 2.0) * 0.27 + sin(phase * 3.0) * 0.15
+		var pcm_value := int(clampf(sample_value * amplitude, -1.0, 1.0) * 26000.0)
+		pcm.encode_s16(sample_index * 2, pcm_value)
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = SAMPLE_RATE
+	stream.stereo = false
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_begin = 0
+	stream.loop_end = sample_count
+	stream.data = pcm
+	return stream
+
+
+func _update_vehicle_audio() -> void:
+	if not is_instance_valid(car_engine_player) or not is_instance_valid(motorcycle_engine_player):
+		return
+	var speed_ratio := clampf(absf(forward_speed) / (27.0 if motorcycle_mode else CAR_MAX_SPEED), 0.0, 1.0)
+	var engine_is_active := not on_foot and vehicle.visible
+	if motorcycle_mode:
+		car_engine_player.volume_db = -80.0
+		motorcycle_engine_player.volume_db = -23.0 if engine_is_active else -80.0
+		motorcycle_engine_player.pitch_scale = 0.92 + speed_ratio * 1.42
+	else:
+		motorcycle_engine_player.volume_db = -80.0
+		car_engine_player.volume_db = -21.0 if engine_is_active else -80.0
+		car_engine_player.pitch_scale = 0.82 + speed_ratio * 1.18
 
 
 func _build_pedestrian() -> void:
@@ -1076,6 +1369,12 @@ func _set_camera_mode(mode: String) -> void:
 
 func _process(delta: float) -> void:
 	_update_ambient_traffic(delta)
+	_update_vehicle_audio()
+	pedestrian_update_accumulator += delta
+	if pedestrian_update_accumulator >= 0.12:
+		var pedestrian_delta := pedestrian_update_accumulator
+		pedestrian_update_accumulator = 0.0
+		_update_ambient_pedestrians(pedestrian_delta)
 	if race_active:
 		race_elapsed += delta
 		race_time_label.text = "زمان: %.2f ثانیه" % race_elapsed
