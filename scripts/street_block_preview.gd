@@ -48,7 +48,9 @@ func _build_environment() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
 	sun.light_energy = 1.1
-	sun.shadow_enabled = true
+	# Realtime shadow maps are intentionally disabled for the mobile preview.
+	# This keeps the Compatibility renderer lighter on mid-range phones.
+	sun.shadow_enabled = false
 	add_child(sun)
 
 func _build_road() -> void:
