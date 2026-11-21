@@ -153,9 +153,9 @@ func _build_varied_buildings() -> void:
 	# Three restrained facade profiles give the block a varied modern-city skyline.
 	_create_facade_building("CornerResidential", Vector3(-20.5, 0.0, -20.0), 8.5, 17.0, 4, Color(0.62, 0.61, 0.56), Color(0.075, 0.15, 0.19), true)
 	_create_facade_building("MidRiseResidential", Vector3(-20.5, 0.0, 19.0), 9.5, 15.0, 5, Color(0.48, 0.51, 0.52), Color(0.065, 0.13, 0.17), false)
-	_create_facade_building("ModernShopBlock", Vector3(21.5, 0.0, 22.0), 8.0, 16.0, 3, Color(0.70, 0.68, 0.62), Color(0.055, 0.12, 0.16), true)
+	_create_facade_building("ModernShopBlock", Vector3(21.5, 0.0, 22.0), 8.0, 16.0, 3, Color(0.70, 0.68, 0.62), Color(0.055, 0.12, 0.16), true, -1.0)
 
-func _create_facade_building(building_name: String, center: Vector3, depth: float, width: float, floors: int, wall_color: Color, glass_color: Color, balconies: bool) -> void:
+func _create_facade_building(building_name: String, center: Vector3, depth: float, width: float, floors: int, wall_color: Color, glass_color: Color, balconies: bool, front_direction: float = 1.0) -> void:
 	var root := Node3D.new()
 	root.name = building_name
 	root.position = center
@@ -174,12 +174,12 @@ func _create_facade_building(building_name: String, center: Vector3, depth: floa
 	_box(root, "RoofParapet", Vector3(depth + 0.28, 0.48, width + 0.28), Vector3(0.0, total_height + 0.22, 0.0), dark_trim)
 
 	# A narrow glazed shopfront anchors the building at street level.
-	var front_x := depth * 0.5 + 0.045
+	var front_x := front_direction * (depth * 0.5 + 0.045)
 	var window_x := front_x
 	for bay in range(4):
 		var z := -width * 0.36 + float(bay) * width * 0.24
 		_box(root, "ShopGlass_%d" % bay, Vector3(0.07, 2.05, width * 0.19), Vector3(window_x, 1.48, z), glass)
-		_box(root, "ShopMullion_%d" % bay, Vector3(0.12, 2.12, 0.07), Vector3(window_x + 0.045, 1.48, z), frame)
+		_box(root, "ShopMullion_%d" % bay, Vector3(0.12, 2.12, 0.07), Vector3(window_x + front_direction * 0.045, 1.48, z), frame)
 
 	# Repeated upper-floor windows and selected balconies; shared materials keep draw cost modest.
 	for floor in range(1, floors):
@@ -187,10 +187,10 @@ func _create_facade_building(building_name: String, center: Vector3, depth: floa
 		for bay in range(4):
 			var z := -width * 0.36 + float(bay) * width * 0.24
 			_box(root, "Window_%d_%d" % [floor, bay], Vector3(0.075, 1.55, width * 0.16), Vector3(front_x, y, z), glass)
-			_box(root, "WindowSill_%d_%d" % [floor, bay], Vector3(0.16, 0.10, width * 0.18), Vector3(front_x + 0.045, y - 0.84, z), frame)
+			_box(root, "WindowSill_%d_%d" % [floor, bay], Vector3(0.16, 0.10, width * 0.18), Vector3(front_x + front_direction * 0.045, y - 0.84, z), frame)
 			if balconies and floor < floors - 1 and bay % 2 == 0:
-				_box(root, "BalconySlab_%d_%d" % [floor, bay], Vector3(1.05, 0.13, width * 0.19), Vector3(front_x + 0.48, y - 0.62, z), balcony_floor)
-				_box(root, "BalconyRail_%d_%d" % [floor, bay], Vector3(0.07, 0.58, width * 0.19), Vector3(front_x + 0.94, y - 0.25, z), frame)
+				_box(root, "BalconySlab_%d_%d" % [floor, bay], Vector3(1.05, 0.13, width * 0.19), Vector3(front_x + front_direction * 0.48, y - 0.62, z), balcony_floor)
+				_box(root, "BalconyRail_%d_%d" % [floor, bay], Vector3(0.07, 0.58, width * 0.19), Vector3(front_x + front_direction * 0.94, y - 0.25, z), frame)
 
 	# Side facade windows add depth when the player approaches from either end.
 	for floor in range(1, floors):
@@ -219,7 +219,7 @@ func _build_street_furniture() -> void:
 			trunk_mesh.bottom_radius = 0.22
 			trunk_mesh.height = 2.6
 			trunk.mesh = trunk_mesh
-			trunk.position = Vector3(side * 12.0, 1.3, z)
+			trunk.position = Vector3(side * 9.7, 1.3, z)
 			trunk.material_override = trunk_material
 			add_child(trunk)
 			var canopy := MeshInstance3D.new()
@@ -228,7 +228,7 @@ func _build_street_furniture() -> void:
 			canopy_mesh.radius = 1.35
 			canopy_mesh.height = 2.5
 			canopy.mesh = canopy_mesh
-			canopy.position = Vector3(side * 12.0, 3.1, z)
+			canopy.position = Vector3(side * 9.7, 3.1, z)
 			canopy.material_override = foliage_material
 			add_child(canopy)
 
