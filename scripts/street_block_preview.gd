@@ -10,6 +10,8 @@ func _ready() -> void:
 	_build_markings()
 	_build_street_lights()
 	_build_urban_details()
+	_build_varied_buildings()
+	_build_street_furniture()
 	_add_apartment_candidate()
 	_build_camera()
 
@@ -146,3 +148,94 @@ func _build_urban_details() -> void:
 	for side in [-1.0, 1.0]:
 		for z in [-28.0, -8.0, 12.0, 32.0]:
 			_box(self, "DrainageSlot_%s_%s" % [side, z], Vector3(0.34, 0.012, 0.9), Vector3(side * 7.55, 0.012, z), metal_material)
+
+func _build_varied_buildings() -> void:
+	# Three restrained facade profiles give the block a varied modern-city skyline.
+	_create_facade_building("CornerResidential", Vector3(-20.5, 0.0, -20.0), 8.5, 17.0, 4, Color(0.62, 0.61, 0.56), Color(0.075, 0.15, 0.19), true)
+	_create_facade_building("MidRiseResidential", Vector3(-20.5, 0.0, 19.0), 9.5, 15.0, 5, Color(0.48, 0.51, 0.52), Color(0.065, 0.13, 0.17), false)
+	_create_facade_building("ModernShopBlock", Vector3(21.5, 0.0, 22.0), 8.0, 16.0, 3, Color(0.70, 0.68, 0.62), Color(0.055, 0.12, 0.16), true)
+
+func _create_facade_building(building_name: String, center: Vector3, depth: float, width: float, floors: int, wall_color: Color, glass_color: Color, balconies: bool) -> void:
+	var root := Node3D.new()
+	root.name = building_name
+	root.position = center
+	add_child(root)
+
+	var floor_height := 3.15
+	var total_height := float(floors) * floor_height + 0.55
+	var wall := _mat(wall_color, 0.92)
+	var dark_trim := _mat(Color(0.19, 0.22, 0.23), 0.72)
+	var glass := _mat(glass_color, 0.28)
+	var frame := _mat(Color(0.30, 0.34, 0.35), 0.58)
+	var balcony_floor := _mat(Color(0.53, 0.55, 0.54), 0.82)
+
+	_box(root, "MainFacade", Vector3(depth, total_height, width), Vector3(0.0, total_height * 0.5, 0.0), wall)
+	_box(root, "GroundPlinth", Vector3(depth + 0.12, 0.42, width + 0.12), Vector3(0.0, 0.21, 0.0), dark_trim)
+	_box(root, "RoofParapet", Vector3(depth + 0.28, 0.48, width + 0.28), Vector3(0.0, total_height + 0.22, 0.0), dark_trim)
+
+	# A narrow glazed shopfront anchors the building at street level.
+	var front_x := depth * 0.5 + 0.045
+	var window_x := front_x
+	for bay in range(4):
+		var z := -width * 0.36 + float(bay) * width * 0.24
+		_box(root, "ShopGlass_%d" % bay, Vector3(0.07, 2.05, width * 0.19), Vector3(window_x, 1.48, z), glass)
+		_box(root, "ShopMullion_%d" % bay, Vector3(0.12, 2.12, 0.07), Vector3(window_x + 0.045, 1.48, z), frame)
+
+	# Repeated upper-floor windows and selected balconies; shared materials keep draw cost modest.
+	for floor in range(1, floors):
+		var y := float(floor) * floor_height + 1.75
+		for bay in range(4):
+			var z := -width * 0.36 + float(bay) * width * 0.24
+			_box(root, "Window_%d_%d" % [floor, bay], Vector3(0.075, 1.55, width * 0.16), Vector3(front_x, y, z), glass)
+			_box(root, "WindowSill_%d_%d" % [floor, bay], Vector3(0.16, 0.10, width * 0.18), Vector3(front_x + 0.045, y - 0.84, z), frame)
+			if balconies and floor < floors - 1 and bay % 2 == 0:
+				_box(root, "BalconySlab_%d_%d" % [floor, bay], Vector3(1.05, 0.13, width * 0.19), Vector3(front_x + 0.48, y - 0.62, z), balcony_floor)
+				_box(root, "BalconyRail_%d_%d" % [floor, bay], Vector3(0.07, 0.58, width * 0.19), Vector3(front_x + 0.94, y - 0.25, z), frame)
+
+	# Side facade windows add depth when the player approaches from either end.
+	for floor in range(1, floors):
+		var y := float(floor) * floor_height + 1.75
+		for side in [-1.0, 1.0]:
+			_box(root, "SideWindow_%d_%s" % [floor, side], Vector3(depth * 0.12, 1.35, 0.08), Vector3(side * depth * 0.22, y, -width * 0.5 - 0.045), glass)
+
+	# Simple rooftop service core and ventilation units.
+	_box(root, "RooftopCore", Vector3(depth * 0.42, 1.25, width * 0.30), Vector3(-depth * 0.18, total_height + 1.0, 0.0), wall)
+	for i in range(2):
+		_box(root, "VentUnit_%d" % i, Vector3(0.8, 0.55, 0.9), Vector3(depth * 0.18, total_height + 0.55, -width * 0.22 + float(i) * width * 0.44), dark_trim)
+
+func _build_street_furniture() -> void:
+	var trunk_material := _mat(Color(0.25, 0.19, 0.14), 1.0)
+	var foliage_material := _mat(Color(0.19, 0.31, 0.23), 1.0)
+	var bench_material := _mat(Color(0.28, 0.25, 0.20), 0.86)
+	var metal_material := _mat(Color(0.16, 0.19, 0.20), 0.62)
+
+	# Low-poly-count street trees: one trunk and one canopy mesh per tree.
+	for side in [-1.0, 1.0]:
+		for z in [-27.0, -2.0, 23.0]:
+			var trunk := MeshInstance3D.new()
+			trunk.name = "StreetTreeTrunk"
+			var trunk_mesh := CylinderMesh.new()
+			trunk_mesh.top_radius = 0.16
+			trunk_mesh.bottom_radius = 0.22
+			trunk_mesh.height = 2.6
+			trunk.mesh = trunk_mesh
+			trunk.position = Vector3(side * 12.0, 1.3, z)
+			trunk.material_override = trunk_material
+			add_child(trunk)
+			var canopy := MeshInstance3D.new()
+			canopy.name = "StreetTreeCanopy"
+			var canopy_mesh := SphereMesh.new()
+			canopy_mesh.radius = 1.35
+			canopy_mesh.height = 2.5
+			canopy.mesh = canopy_mesh
+			canopy.position = Vector3(side * 12.0, 3.1, z)
+			canopy.material_override = foliage_material
+			add_child(canopy)
+
+	# One simple bench and a compact bus-stop marker, without animated or realtime effects.
+	_box(self, "BenchSeat", Vector3(1.35, 0.12, 0.48), Vector3(-11.8, 0.62, 8.0), bench_material)
+	_box(self, "BenchBack", Vector3(0.12, 0.62, 0.48), Vector3(-12.35, 0.96, 8.0), bench_material)
+	_box(self, "BenchLegA", Vector3(0.10, 0.58, 0.10), Vector3(-11.35, 0.30, 7.82), metal_material)
+	_box(self, "BenchLegB", Vector3(0.10, 0.58, 0.10), Vector3(-11.35, 0.30, 8.18), metal_material)
+	_box(self, "BusStopPost", Vector3(0.10, 2.5, 0.10), Vector3(12.0, 1.25, -15.0), metal_material)
+	_box(self, "BusStopSign", Vector3(0.12, 0.72, 0.52), Vector3(12.0, 2.55, -15.0), _mat(Color(0.12, 0.36, 0.42), 0.7))
