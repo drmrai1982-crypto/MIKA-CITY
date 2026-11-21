@@ -9,9 +9,9 @@ var preview_camera_mode: int = 0 # 0 = orbit, 1 = free, 2 = top
 var preview_camera_dragging: bool = false
 var preview_camera_yaw: float = 0.48
 var preview_camera_pitch: float = 0.32
-var preview_camera_distance: float = 58.0
+var preview_camera_distance: float = 104.0
 var preview_camera_focus: Vector3 = Vector3(0.0, 5.0, 0.0)
-var preview_camera_move_speed: float = 18.0
+var preview_camera_move_speed: float = 25.0
 var preview_camera_help: Label
 
 func _ready() -> void:
@@ -66,32 +66,44 @@ func _build_environment() -> void:
 
 func _build_road() -> void:
 	var asphalt := _mat(Color(0.105, 0.115, 0.12))
-	_box(self, "AsphaltRoad", Vector3(14.0, 0.12, 72.0), Vector3(0.0, -0.06, 0.0), asphalt)
+	_box(self, "AsphaltRoad", Vector3(14.0, 0.12, 220.0), Vector3(0.0, -0.06, 0.0), asphalt)
+	for road_z in [-70.0, 0.0, 70.0]:
+		_box(self, "CrossStreet_%s" % road_z, Vector3(110.0, 0.12, 12.0), Vector3(0.0, -0.055, road_z), asphalt)
 	var verge := _mat(Color(0.24, 0.27, 0.27))
-	_box(self, "RoadShoulderLeft", Vector3(1.0, 0.1, 72.0), Vector3(-7.5, -0.055, 0.0), verge)
-	_box(self, "RoadShoulderRight", Vector3(1.0, 0.1, 72.0), Vector3(7.5, -0.055, 0.0), verge)
+	_box(self, "RoadShoulderLeft", Vector3(1.0, 0.1, 220.0), Vector3(-7.5, -0.055, 0.0), verge)
+	_box(self, "RoadShoulderRight", Vector3(1.0, 0.1, 220.0), Vector3(7.5, -0.055, 0.0), verge)
 
 func _build_sidewalks() -> void:
 	var concrete := _mat(Color(0.48, 0.49, 0.47))
 	var curb := _mat(Color(0.66, 0.67, 0.64))
 	var paving := _mat(Color(0.39, 0.41, 0.40))
 	for side in [-1.0, 1.0]:
-		_box(self, "Sidewalk_%s" % side, Vector3(5.0, 0.24, 72.0), Vector3(side * 10.0, 0.04, 0.0), concrete)
-		_box(self, "PavingStrip_%s" % side, Vector3(2.8, 0.025, 72.0), Vector3(side * 10.0, 0.175, 0.0), paving)
-		_box(self, "Curb_%s" % side, Vector3(0.22, 0.32, 72.0), Vector3(side * 7.95, 0.12, 0.0), curb)
+		_box(self, "Sidewalk_%s" % side, Vector3(5.0, 0.24, 220.0), Vector3(side * 10.0, 0.04, 0.0), concrete)
+		_box(self, "PavingStrip_%s" % side, Vector3(2.8, 0.025, 220.0), Vector3(side * 10.0, 0.175, 0.0), paving)
+		_box(self, "Curb_%s" % side, Vector3(0.22, 0.32, 220.0), Vector3(side * 7.95, 0.12, 0.0), curb)
+		for road_z in [-70.0, 0.0, 70.0]:
+			_box(self, "CrossSidewalk_%s_%s" % [side, road_z], Vector3(110.0, 0.22, 2.0), Vector3(0.0, 0.11, road_z + side * 7.0), concrete)
 
 func _build_markings() -> void:
 	var paint := _mat(Color(0.86, 0.86, 0.81), 0.75)
-	for z in range(-32, 36, 8):
+	for z in range(-104, 108, 8):
 		_box(self, "CenterDash_%d" % z, Vector3(0.14, 0.012, 3.8), Vector3(0.0, 0.008, float(z)), paint)
 	for side in [-1.0, 1.0]:
-		_box(self, "EdgeLine_%s" % side, Vector3(0.11, 0.012, 72.0), Vector3(side * 6.55, 0.008, 0.0), paint)
+		_box(self, "EdgeLine_%s" % side, Vector3(0.11, 0.012, 220.0), Vector3(side * 6.55, 0.008, 0.0), paint)
+	for road_z in [-70.0, 0.0, 70.0]:
+		for x in range(-48, 52, 8):
+			_box(self, "CrossDash_%s_%d" % [road_z, x], Vector3(3.8, 0.012, 0.14), Vector3(float(x), 0.008, road_z), paint)
+		for side in [-1.0, 1.0]:
+			_box(self, "CrossEdge_%s_%s" % [road_z, side], Vector3(110.0, 0.012, 0.11), Vector3(0.0, 0.008, road_z + side * 5.5), paint)
+		for stripe in range(6):
+			var stripe_x := -5.0 + float(stripe) * 2.0
+			_box(self, "Crosswalk_%s_%d" % [road_z, stripe], Vector3(1.0, 0.018, 3.0), Vector3(stripe_x, 0.014, road_z - 8.0), paint)
 
 func _build_street_lights() -> void:
 	var pole_material := _mat(Color(0.12, 0.14, 0.15), 0.55)
 	var lamp_material := _mat(Color(0.82, 0.78, 0.62), 0.35)
 	for side in [-1.0, 1.0]:
-		for z in [-25.0, -5.0, 15.0, 35.0]:
+		for z in [-95.0, -65.0, -35.0, 35.0, 65.0, 95.0]:
 			var pole := MeshInstance3D.new()
 			pole.name = "StreetLightPole"
 			var cylinder := CylinderMesh.new()
@@ -191,13 +203,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
 			preview_camera_dragging = event.pressed
 		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			preview_camera_distance = maxf(7.0, preview_camera_distance * 0.88)
+			preview_camera_distance = maxf(8.0, preview_camera_distance * 0.88)
 			if preview_camera_mode == 1:
 				preview_camera.position += -preview_camera.global_basis.z * 3.0
 			else:
 				_refresh_preview_camera()
 		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			preview_camera_distance = minf(115.0, preview_camera_distance * 1.14)
+			preview_camera_distance = minf(220.0, preview_camera_distance * 1.14)
 			if preview_camera_mode == 1:
 				preview_camera.position += preview_camera.global_basis.z * 3.0
 			else:
@@ -240,7 +252,7 @@ func _set_preview_camera_mode(mode: int) -> void:
 	if preview_camera_mode == 0:
 		preview_camera_yaw = 0.48
 		preview_camera_pitch = 0.32
-		preview_camera_distance = 58.0
+		preview_camera_distance = 104.0
 		_refresh_preview_camera()
 	elif preview_camera_mode == 2:
 		_refresh_preview_camera()
@@ -307,10 +319,29 @@ func _build_urban_details() -> void:
 			_box(self, "DrainageSlot_%s_%s" % [side, z], Vector3(0.34, 0.012, 0.9), Vector3(side * 7.55, 0.012, z), metal_material)
 
 func _build_varied_buildings() -> void:
-	# Three restrained facade profiles give the block a varied modern-city skyline.
-	_create_facade_building("CornerResidential", Vector3(-20.5, 0.0, -20.0), 8.5, 17.0, 4, Color(0.62, 0.61, 0.56), Color(0.075, 0.15, 0.19), true)
-	_create_facade_building("MidRiseResidential", Vector3(-20.5, 0.0, 19.0), 9.5, 15.0, 5, Color(0.48, 0.51, 0.52), Color(0.065, 0.13, 0.17), false)
-	_create_facade_building("ModernShopBlock", Vector3(21.5, 0.0, 22.0), 8.0, 16.0, 3, Color(0.70, 0.68, 0.62), Color(0.055, 0.12, 0.16), true, -1.0)
+	# Eight varied buildings frame the three cross streets without repeating one facade.
+	var rows := [-100.0, -35.0, 35.0, 100.0]
+	var wall_colors := [
+		Color(0.62, 0.61, 0.56), Color(0.48, 0.51, 0.52),
+		Color(0.70, 0.68, 0.62), Color(0.39, 0.44, 0.46)
+	]
+	var glass_colors := [
+		Color(0.075, 0.15, 0.19), Color(0.065, 0.13, 0.17),
+		Color(0.055, 0.12, 0.16), Color(0.09, 0.17, 0.20)
+	]
+	for side in [-1.0, 1.0]:
+		for i in range(rows.size()):
+			var floors := 3 + (i % 3)
+			var depth := 8.5 + float(i % 2) * 1.0
+			var width := 15.0 + float((i + 1) % 3) * 1.5
+			var building_name := "District_%s_Building_%02d" % ["West" if side < 0.0 else "East", i + 1]
+			_create_facade_building(
+				building_name,
+				Vector3(side * 20.5, 0.0, rows[i]),
+				depth, width, floors,
+				wall_colors[i], glass_colors[i],
+				i % 2 == 0, 1.0 if side < 0.0 else -1.0
+			)
 
 func _create_facade_building(building_name: String, center: Vector3, depth: float, width: float, floors: int, wall_color: Color, glass_color: Color, balconies: bool, front_direction: float = 1.0) -> void:
 	var root := Node3D.new()
@@ -368,7 +399,7 @@ func _build_street_furniture() -> void:
 
 	# Low-poly-count street trees: one trunk and one canopy mesh per tree.
 	for side in [-1.0, 1.0]:
-		for z in [-27.0, -2.0, 23.0]:
+		for z in [-95.0, -45.0, 45.0, 95.0]:
 			var trunk := MeshInstance3D.new()
 			trunk.name = "StreetTreeTrunk"
 			var trunk_mesh := CylinderMesh.new()
@@ -436,23 +467,55 @@ func _create_parked_car(car_name: String, origin: Vector3, paint: Material, glas
 	car.name = car_name
 	car.position = origin
 	add_child(car)
-	_box(car, "CarBody", Vector3(1.75, 0.62, 4.0), Vector3(0.0, 0.72, 0.0), paint)
-	_box(car, "CarCabin", Vector3(1.48, 0.64, 2.05), Vector3(0.0, 1.30, -0.12), paint)
-	_box(car, "FrontGlass", Vector3(1.38, 0.48, 0.07), Vector3(0.0, 1.32, 0.94), glass)
-	_box(car, "RearGlass", Vector3(1.38, 0.45, 0.07), Vector3(0.0, 1.32, -1.18), glass)
+	var trim := _mat(Color(0.035, 0.045, 0.052), 0.42)
+	var chrome := _mat(Color(0.52, 0.60, 0.63), 0.22)
+	var lamp := _mat(Color(0.82, 0.93, 1.0), 0.24)
+	var red_lamp := _mat(Color(0.78, 0.055, 0.035), 0.28)
+	_box(car, "LowerBody", Vector3(1.86, 0.48, 3.82), Vector3(0.0, 0.48, 0.0), paint)
+	_box(car, "Hood", Vector3(1.76, 0.22, 1.12), Vector3(0.0, 0.76, -1.22), paint)
+	_box(car, "RearDeck", Vector3(1.72, 0.20, 0.72), Vector3(0.0, 0.74, 1.47), paint)
+	_box(car, "Roof", Vector3(1.46, 0.14, 1.30), Vector3(0.0, 1.45, -0.04), paint)
+	_box(car, "CabinGlasshouse", Vector3(1.50, 0.58, 1.92), Vector3(0.0, 1.10, -0.02), glass)
+	var windshield := _box(car, "FrontWindshield", Vector3(1.37, 0.50, 0.07), Vector3(0.0, 1.10, -1.00), glass)
+	windshield.rotation_degrees.x = -24.0
+	var rear_glass := _box(car, "RearWindshield", Vector3(1.34, 0.46, 0.07), Vector3(0.0, 1.10, 0.99), glass)
+	rear_glass.rotation_degrees.x = 24.0
 	for side in [-1.0, 1.0]:
-		for z in [-1.25, 1.25]:
+		_box(car, "SideWindow_%s" % side, Vector3(0.06, 0.42, 1.30), Vector3(side * 0.77, 1.13, -0.02), glass)
+		_box(car, "DoorSill_%s" % side, Vector3(0.09, 0.20, 2.25), Vector3(side * 0.94, 0.48, 0.08), trim)
+		_box(car, "Mirror_%s" % side, Vector3(0.18, 0.12, 0.20), Vector3(side * 0.98, 1.13, -0.78), paint)
+		_box(car, "DoorHandle_%s" % side, Vector3(0.035, 0.05, 0.30), Vector3(side * 0.975, 0.80, 0.35), chrome)
+		_box(car, "Headlamp_%s" % side, Vector3(0.42, 0.14, 0.06), Vector3(side * 0.62, 0.72, -1.96), lamp)
+		_box(car, "TailLamp_%s" % side, Vector3(0.40, 0.14, 0.06), Vector3(side * 0.63, 0.70, 1.96), red_lamp)
+	_box(car, "FrontBumper", Vector3(1.90, 0.18, 0.16), Vector3(0.0, 0.34, -1.98), trim)
+	_box(car, "RearBumper", Vector3(1.88, 0.18, 0.16), Vector3(0.0, 0.34, 1.98), trim)
+	_box(car, "FrontGrille", Vector3(0.72, 0.20, 0.045), Vector3(0.0, 0.58, -2.00), trim)
+	_box(car, "GrilleTrim", Vector3(0.48, 0.035, 0.025), Vector3(0.0, 0.59, -2.03), chrome)
+	for side in [-1.0, 1.0]:
+		for z in [-1.24, 1.24]:
 			var wheel := MeshInstance3D.new()
 			wheel.name = "Wheel"
 			var wheel_mesh := CylinderMesh.new()
-			wheel_mesh.top_radius = 0.34
-			wheel_mesh.bottom_radius = 0.34
-			wheel_mesh.height = 0.20
+			wheel_mesh.top_radius = 0.35
+			wheel_mesh.bottom_radius = 0.35
+			wheel_mesh.height = 0.23
+			wheel_mesh.radial_segments = 20
 			wheel.mesh = wheel_mesh
 			wheel.rotation_degrees.z = 90.0
-			wheel.position = Vector3(side * 0.91, 0.42, z)
+			wheel.position = Vector3(side * 0.94, 0.40, z)
 			wheel.material_override = tire
 			car.add_child(wheel)
+			var rim := MeshInstance3D.new()
+			var rim_mesh := CylinderMesh.new()
+			rim_mesh.top_radius = 0.23
+			rim_mesh.bottom_radius = 0.23
+			rim_mesh.height = 0.24
+			rim_mesh.radial_segments = 20
+			rim.mesh = rim_mesh
+			rim.rotation_degrees.z = 90.0
+			rim.position = wheel.position
+			trim.material_override = chrome
+			car.add_child(trim)
 
 func _build_crossing_accessibility() -> void:
 	var ramp_material := _mat(Color(0.57, 0.57, 0.53), 0.95)
