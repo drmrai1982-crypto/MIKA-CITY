@@ -12,6 +12,7 @@ func _ready() -> void:
 	_build_urban_details()
 	_build_varied_buildings()
 	_build_street_furniture()
+	_build_parking_and_roadside_props()
 	_add_apartment_candidate()
 	_build_camera()
 
@@ -113,10 +114,10 @@ func _add_apartment_candidate() -> void:
 func _build_camera() -> void:
 	var camera := Camera3D.new()
 	camera.name = "StreetPreviewCamera"
-	camera.position = Vector3(30.0, 22.0, 34.0)
+	camera.position = Vector3(25.0, 23.0, 48.0)
 	camera.fov = 55.0
 	add_child(camera)
-	camera.look_at(Vector3(2.0, 3.0, 0.0), Vector3.UP)
+	camera.look_at(Vector3(0.0, 5.0, 0.0), Vector3.UP)
 	camera.current = true
 
 func _build_urban_details() -> void:
@@ -239,3 +240,60 @@ func _build_street_furniture() -> void:
 	_box(self, "BenchLegB", Vector3(0.10, 0.58, 0.10), Vector3(-11.35, 0.30, 8.18), metal_material)
 	_box(self, "BusStopPost", Vector3(0.10, 2.5, 0.10), Vector3(12.0, 1.25, -15.0), metal_material)
 	_box(self, "BusStopSign", Vector3(0.12, 0.72, 0.52), Vector3(12.0, 2.55, -15.0), _mat(Color(0.12, 0.36, 0.42), 0.7))
+
+func _build_parking_and_roadside_props() -> void:
+	var line_material := _mat(Color(0.78, 0.79, 0.74), 0.85)
+	var bollard_material := _mat(Color(0.22, 0.25, 0.25), 0.68)
+	var bin_body_material := _mat(Color(0.20, 0.29, 0.29), 0.78)
+	var car_paint_a := _mat(Color(0.66, 0.16, 0.12), 0.42)
+	var car_paint_b := _mat(Color(0.16, 0.23, 0.29), 0.4)
+	var car_glass := _mat(Color(0.055, 0.10, 0.13), 0.22)
+	var tire_material := _mat(Color(0.045, 0.05, 0.055), 0.96)
+
+	# Two marked curbside parking spaces.
+	for z in [-17.0, -8.0]:
+		_box(self, "ParkingBaySideA_%s" % z, Vector3(0.09, 0.012, 7.0), Vector3(-5.9, 0.012, z), line_material)
+		_box(self, "ParkingBaySideB_%s" % z, Vector3(0.09, 0.012, 7.0), Vector3(-2.0, 0.012, z), line_material)
+		_box(self, "ParkingBayEnd_%s" % z, Vector3(3.9, 0.012, 0.09), Vector3(-3.95, 0.012, z - 3.5), line_material)
+
+	# Simple static parked vehicles are built from a few shared-material meshes.
+	_create_parked_car("ParkedSedan", Vector3(-3.95, 0.0, -12.5), car_paint_a, car_glass, tire_material)
+	_create_parked_car("ParkedHatchback", Vector3(-3.95, 0.0, -3.5), car_paint_b, car_glass, tire_material)
+
+	# Short protective bollards and a litter bin add human-scale street detail.
+	for z in [-22.0, -19.5, 4.0, 6.5]:
+		var bollard := MeshInstance3D.new()
+		bollard.name = "SidewalkBollard"
+		var bollard_mesh := CylinderMesh.new()
+		bollard_mesh.top_radius = 0.075
+		bollard_mesh.bottom_radius = 0.10
+		bollard_mesh.height = 0.82
+		bollard.mesh = bollard_mesh
+		bollard.position = Vector3(-8.1, 0.41, z)
+		bollard.material_override = bollard_material
+		add_child(bollard)
+	_box(self, "LitterBinBody", Vector3(0.48, 0.82, 0.48), Vector3(12.0, 0.59, 5.0), bin_body_material)
+	_box(self, "LitterBinLid", Vector3(0.54, 0.10, 0.54), Vector3(12.0, 1.05, 5.0), bollard_material)
+
+func _create_parked_car(car_name: String, origin: Vector3, paint: Material, glass: Material, tire: Material) -> void:
+	var car := Node3D.new()
+	car.name = car_name
+	car.position = origin
+	add_child(car)
+	_box(car, "CarBody", Vector3(1.75, 0.62, 4.0), Vector3(0.0, 0.72, 0.0), paint)
+	_box(car, "CarCabin", Vector3(1.48, 0.64, 2.05), Vector3(0.0, 1.30, -0.12), paint)
+	_box(car, "FrontGlass", Vector3(1.38, 0.48, 0.07), Vector3(0.0, 1.32, 0.94), glass)
+	_box(car, "RearGlass", Vector3(1.38, 0.45, 0.07), Vector3(0.0, 1.32, -1.18), glass)
+	for side in [-1.0, 1.0]:
+		for z in [-1.25, 1.25]:
+			var wheel := MeshInstance3D.new()
+			wheel.name = "Wheel"
+			var wheel_mesh := CylinderMesh.new()
+			wheel_mesh.top_radius = 0.34
+			wheel_mesh.bottom_radius = 0.34
+			wheel_mesh.height = 0.20
+			wheel.mesh = wheel_mesh
+			wheel.rotation_degrees.z = 90.0
+			wheel.position = Vector3(side * 0.91, 0.42, z)
+			wheel.material_override = tire
+			car.add_child(wheel)
