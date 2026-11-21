@@ -632,21 +632,7 @@ func _build_vehicle() -> void:
 	_add_vehicle_panel(vehicle_visual, "GrilleAccent", Vector3(0.48, 0.035, 0.025), Vector3(0.0, 0.59, -2.045), chrome_material)
 	_add_vehicle_panel(vehicle_visual, "RearDiffuser", Vector3(1.0, 0.12, 0.06), Vector3(0.0, 0.28, 2.03), trim_material)
 
-	# Subtle body creases and lamps help the silhouette read as a real road car.
-	var headlight_material := StandardMaterial3D.new()
-	headlight_material.albedo_color = Color(0.82, 0.94, 1.0)
-	headlight_material.emission_enabled = true
-	headlight_material.emission = Color(0.55, 0.82, 1.0)
-	headlight_material.emission_energy_multiplier = 1.1
-	var taillight_material := StandardMaterial3D.new()
-	taillight_material.albedo_color = Color(0.9, 0.08, 0.045)
-	taillight_material.emission_enabled = true
-	taillight_material.emission = Color(0.8, 0.025, 0.01)
-	taillight_material.emission_energy_multiplier = 0.7
-	for side in [-1.0, 1.0]:
-		_add_vehicle_panel(vehicle_visual, "Headlamp_%s" % side, Vector3(0.48, 0.15, 0.055), Vector3(side * 0.62, 0.72, -2.02), headlight_material)
-		_add_vehicle_panel(vehicle_visual, "TailLamp_%s" % side, Vector3(0.42, 0.14, 0.055), Vector3(side * 0.65, 0.70, 2.02), taillight_material)
-
+	# Emissive headlights and rear lamps are added by _add_vehicle_lights().
 
 	# Four low-poly wheels with visible hubs; front pair can steer independently.
 	_add_vehicle_wheel(-1.0, -1.28, true)
