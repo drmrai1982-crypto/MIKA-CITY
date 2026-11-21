@@ -143,7 +143,7 @@ func _build_world() -> void:
 	ground.name = "Ground"
 	var ground_mesh := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(240.0, 240.0)
+	plane.size = Vector2(320.0, 320.0)
 	ground_mesh.mesh = plane
 	var ground_material := StandardMaterial3D.new()
 	ground_material.albedo_color = Color(0.16, 0.22, 0.20)
@@ -153,7 +153,7 @@ func _build_world() -> void:
 
 	var ground_collision := CollisionShape3D.new()
 	var ground_shape := BoxShape3D.new()
-	ground_shape.size = Vector3(240.0, 0.2, 240.0)
+	ground_shape.size = Vector3(320.0, 0.2, 320.0)
 	ground_collision.shape = ground_shape
 	ground_collision.position.y = -0.1
 	ground.add_child(ground_collision)
@@ -165,27 +165,27 @@ func _build_world() -> void:
 
 func _build_road() -> void:
 	# Main north-south avenue and two east-west connecting streets.
-	_add_city_box(Vector3(12.0, 0.08, 180.0), Vector3(0.0, 0.04, -18.0), Color(0.075, 0.085, 0.10))
-	for road_z in [-35.0, 35.0]:
-		_add_city_box(Vector3(140.0, 0.08, 12.0), Vector3(0.0, 0.04, road_z), Color(0.075, 0.085, 0.10))
+	_add_city_box(Vector3(12.0, 0.08, 260.0), Vector3(0.0, 0.04, -18.0), Color(0.075, 0.085, 0.10))
+	for road_z in [-95.0, -35.0, 35.0, 95.0]:
+		_add_city_box(Vector3(220.0, 0.08, 12.0), Vector3(0.0, 0.04, road_z), Color(0.075, 0.085, 0.10))
 
 	# Raised sidewalks along the central avenue.
 	for side in [-1.0, 1.0]:
-		_add_city_box(Vector3(2.2, 0.22, 180.0), Vector3(side * 7.2, 0.11, -18.0), Color(0.43, 0.46, 0.44))
+		_add_city_box(Vector3(2.2, 0.22, 260.0), Vector3(side * 7.2, 0.11, -18.0), Color(0.43, 0.46, 0.44))
 	# Sidewalks along the two cross streets.
-	for road_z in [-35.0, 35.0]:
+	for road_z in [-95.0, -35.0, 35.0, 95.0]:
 		for side in [-1.0, 1.0]:
-			_add_city_box(Vector3(140.0, 0.22, 2.2), Vector3(0.0, 0.11, road_z + side * 7.2), Color(0.43, 0.46, 0.44))
+			_add_city_box(Vector3(220.0, 0.22, 2.2), Vector3(0.0, 0.11, road_z + side * 7.2), Color(0.43, 0.46, 0.44))
 
 	# Dashed lane markings, kept simple to reduce rendering cost.
-	for z_pos in range(-100, 80, 12):
+	for z_pos in range(-145, 120, 12):
 		_add_city_box(Vector3(0.18, 0.025, 5.0), Vector3(0.0, 0.095, float(z_pos)), Color(0.92, 0.88, 0.66))
-	for road_z in [-35.0, 35.0]:
-		for x_pos in range(-60, 70, 12):
+	for road_z in [-95.0, -35.0, 35.0, 95.0]:
+		for x_pos in range(-100, 110, 12):
 			_add_city_box(Vector3(5.0, 0.025, 0.18), Vector3(float(x_pos), 0.095, road_z), Color(0.92, 0.88, 0.66))
 
 	# Short crosswalk bars at the two main intersections.
-	for road_z in [-35.0, 35.0]:
+	for road_z in [-95.0, -35.0, 35.0, 95.0]:
 		for stripe in range(5):
 			var x_pos := -4.5 + float(stripe) * 2.25
 			_add_city_box(Vector3(1.1, 0.035, 2.4), Vector3(x_pos, 0.105, road_z - 8.0), Color(0.82, 0.85, 0.84))
@@ -208,7 +208,7 @@ func _build_traffic_signals() -> void:
 		Color(0.88, 0.58, 0.10),
 		Color(0.12, 0.72, 0.30)
 	]
-	for road_z in [-35.0, 35.0]:
+	for road_z in [-95.0, -35.0, 35.0, 95.0]:
 		for signal_spec in [
 			{"x": -7.8, "z": road_z - 7.8, "facing": 1.0},
 			{"x": 7.8, "z": road_z + 7.8, "facing": -1.0}
@@ -250,23 +250,25 @@ func _build_traffic_signals() -> void:
 
 
 func _build_test_buildings() -> void:
+	# Four building rows on each side of the avenue create a larger, readable district.
 	var colors: Array[Color] = [
 		Color(0.22, 0.32, 0.40),
 		Color(0.34, 0.38, 0.43),
 		Color(0.27, 0.35, 0.34),
 		Color(0.39, 0.34, 0.29),
-		Color(0.30, 0.31, 0.39)
+		Color(0.30, 0.31, 0.39),
+		Color(0.48, 0.43, 0.36)
 	]
 	var positions: Array[Vector3] = []
 	for side in [-1.0, 1.0]:
-		for x_offset in [22.0, 43.0]:
-			for z_pos in [-70.0, 0.0, 70.0]:
+		for x_offset in [22.0, 43.0, 64.0, 85.0]:
+			for z_pos in [-65.0, 0.0, 65.0]:
 				positions.append(Vector3(side * x_offset, 0.0, z_pos))
 
 	for i in range(positions.size()):
-		var width := 11.0 + float(i % 3) * 2.0
-		var depth := 12.0 + float(i % 2) * 3.0
-		var height := 10.0 + float(i % 4) * 5.0
+		var width := 10.0 + float(i % 4) * 1.8
+		var depth := 11.0 + float(i % 3) * 1.6
+		var height := 11.0 + float(i % 5) * 4.2
 		_add_building(positions[i], Vector3(width, height, depth), colors[i % colors.size()])
 
 	_build_park()
@@ -378,7 +380,7 @@ func _add_building(building_position: Vector3, building_size: Vector3, color: Co
 
 
 func _build_street_lights() -> void:
-	for z_pos in [-82.0, -52.0, -18.0, 18.0, 52.0, 82.0]:
+	for z_pos in [-125.0, -95.0, -65.0, -18.0, 18.0, 65.0, 95.0, 125.0]:
 		for side in [-1.0, 1.0]:
 			var x_pos: float = float(side) * 8.8
 			_add_city_box(Vector3(0.18, 4.2, 0.18), Vector3(x_pos, 2.1, z_pos), Color(0.20, 0.24, 0.27))
@@ -398,62 +400,77 @@ func _build_ambient_traffic() -> void:
 		traffic_car.name = "AmbientTrafficCar"
 		traffic_car.position = Vector3(float(spec["x"]), 0.0, float(spec["z"]))
 		traffic_car.rotation.y = -PI * 0.5 if float(spec["direction"]) > 0.0 else PI * 0.5
-		var body := MeshInstance3D.new()
-		var body_mesh := BoxMesh.new()
-		body_mesh.size = Vector3(1.85, 0.72, 3.6)
-		body.mesh = body_mesh
-		body.position.y = 0.72
-		var body_material := StandardMaterial3D.new()
-		body_material.albedo_color = spec["color"]
-		body_material.metallic = 0.28
-		body_material.roughness = 0.34
-		body.material_override = body_material
-		traffic_car.add_child(body)
-		var cabin := MeshInstance3D.new()
-		var cabin_mesh := BoxMesh.new()
-		cabin_mesh.size = Vector3(1.48, 0.62, 1.75)
-		cabin.mesh = cabin_mesh
-		cabin.position = Vector3(0.0, 1.36, -0.12)
-		var glass := StandardMaterial3D.new()
-		glass.albedo_color = Color(0.10, 0.19, 0.24)
-		glass.metallic = 0.35
-		glass.roughness = 0.2
-		cabin.material_override = glass
-		traffic_car.add_child(cabin)
+		_build_traffic_car_model(traffic_car, spec["color"])
 		add_child(traffic_car)
 		ambient_traffic.append(traffic_car)
 		ambient_traffic_speeds.append(float(spec["speed"]) * float(spec["direction"]))
+
+
+func _build_traffic_car_model(parent: Node3D, paint_color: Color) -> void:
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = paint_color
+	paint.metallic = 0.55
+	paint.roughness = 0.25
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.025, 0.075, 0.095)
+	glass.metallic = 0.42
+	glass.roughness = 0.16
+	var trim := StandardMaterial3D.new()
+	trim.albedo_color = Color(0.035, 0.045, 0.052)
+	trim.roughness = 0.42
+	_add_vehicle_panel(parent, "TrafficBody", Vector3(1.88, 0.48, 3.72), Vector3(0.0, 0.43, 0.0), paint)
+	_add_vehicle_panel(parent, "TrafficHood", Vector3(1.78, 0.22, 1.05), Vector3(0.0, 0.70, -1.18), paint)
+	_add_vehicle_panel(parent, "TrafficRearDeck", Vector3(1.72, 0.20, 0.70), Vector3(0.0, 0.70, 1.42), paint)
+	_add_vehicle_panel(parent, "TrafficRoof", Vector3(1.42, 0.13, 1.22), Vector3(0.0, 1.37, -0.04), paint)
+	_add_vehicle_panel(parent, "TrafficCabin", Vector3(1.48, 0.55, 1.78), Vector3(0.0, 1.04, -0.04), glass)
+	for side in [-1.0, 1.0]:
+		_add_vehicle_panel(parent, "TrafficSideGlass_%s" % side, Vector3(0.06, 0.39, 1.18), Vector3(side * 0.76, 1.08, -0.04), glass)
+		_add_vehicle_panel(parent, "TrafficHeadlamp_%s" % side, Vector3(0.38, 0.13, 0.05), Vector3(side * 0.62, 0.68, -1.91), trim)
+		_add_vehicle_panel(parent, "TrafficTaillamp_%s" % side, Vector3(0.34, 0.12, 0.05), Vector3(side * 0.63, 0.66, 1.91), trim)
+	for side in [-1.0, 1.0]:
+		for z_pos in [-1.22, 1.22]:
+			var wheel := MeshInstance3D.new()
+			var wheel_mesh := CylinderMesh.new()
+			wheel_mesh.top_radius = 0.36
+			wheel_mesh.bottom_radius = 0.36
+			wheel_mesh.height = 0.22
+			wheel_mesh.radial_segments = 16
+			wheel.mesh = wheel_mesh
+			wheel.rotation_degrees.z = 90.0
+			wheel.position = Vector3(side * 0.94, 0.38, z_pos)
+			wheel.material_override = trim
+			parent.add_child(wheel)
 
 
 func _update_ambient_traffic(delta: float) -> void:
 	for index in range(ambient_traffic.size()):
 		var traffic_car := ambient_traffic[index]
 		traffic_car.position.x += ambient_traffic_speeds[index] * delta
-		if traffic_car.position.x > 76.0:
-			traffic_car.position.x = -76.0
-		elif traffic_car.position.x < -76.0:
-			traffic_car.position.x = 76.0
+		if traffic_car.position.x > 112.0:
+			traffic_car.position.x = -112.0
+		elif traffic_car.position.x < -112.0:
+			traffic_car.position.x = 112.0
 
 
 func _build_park() -> void:
 	# Small green pocket park on the eastern edge of the starter district.
-	_add_city_box(Vector3(25.0, 0.12, 27.0), Vector3(87.0, 0.07, 0.0), Color(0.12, 0.34, 0.20))
+	_add_city_box(Vector3(25.0, 0.12, 27.0), Vector3(124.0, 0.07, 0.0), Color(0.12, 0.34, 0.20))
 	# A warm stone walkway divides the lawn without blocking pedestrian movement.
-	_add_city_box(Vector3(2.0, 0.08, 23.0), Vector3(87.0, 0.16, 0.0), Color(0.65, 0.59, 0.43))
+	_add_city_box(Vector3(2.0, 0.08, 23.0), Vector3(124.0, 0.16, 0.0), Color(0.65, 0.59, 0.43))
 	for tree_position in [
-		Vector3(78.0, 0.0, -9.0), Vector3(96.0, 0.0, -9.0),
-		Vector3(78.0, 0.0, 9.0), Vector3(96.0, 0.0, 9.0),
-		Vector3(87.0, 0.0, -10.0), Vector3(87.0, 0.0, 10.0)
+		Vector3(115.0, 0.0, -9.0), Vector3(133.0, 0.0, -9.0),
+		Vector3(115.0, 0.0, 9.0), Vector3(133.0, 0.0, 9.0),
+		Vector3(124.0, 0.0, -10.0), Vector3(124.0, 0.0, 10.0)
 	]:
 		_add_tree(tree_position)
 
 	# Two simple benches face the central path.
-	_add_park_bench(Vector3(81.0, 0.0, -1.5))
-	_add_park_bench(Vector3(93.0, 0.0, 1.5))
+	_add_park_bench(Vector3(118.0, 0.0, -1.5))
+	_add_park_bench(Vector3(130.0, 0.0, 1.5))
 	# Low shrubs add greenery while keeping sightlines open.
 	for shrub_position in [
-		Vector3(75.5, 0.0, -5.0), Vector3(98.5, 0.0, -5.0),
-		Vector3(75.5, 0.0, 5.0), Vector3(98.5, 0.0, 5.0)
+		Vector3(112.5, 0.0, -5.0), Vector3(135.5, 0.0, -5.0),
+		Vector3(112.5, 0.0, 5.0), Vector3(135.5, 0.0, 5.0)
 	]:
 		_add_park_shrub(shrub_position)
 
@@ -580,28 +597,56 @@ func _build_vehicle() -> void:
 	vehicle_visual.name = "CarVisual"
 	vehicle.add_child(vehicle_visual)
 
-	var body_mesh := MeshInstance3D.new()
-	var body_shape := BoxMesh.new()
-	body_shape.size = Vector3(2.0, 0.65, 4.0)
-	body_mesh.mesh = body_shape
-	body_mesh.position.y = 0.25
 	var body_material := StandardMaterial3D.new()
 	body_material.albedo_color = Color(0.02, 0.72, 0.78)
-	body_material.metallic = 0.35
-	body_material.roughness = 0.32
-	body_mesh.material_override = body_material
-	vehicle_visual.add_child(body_mesh)
+	body_material.metallic = 0.58
+	body_material.roughness = 0.24
+	var trim_material := StandardMaterial3D.new()
+	trim_material.albedo_color = Color(0.035, 0.045, 0.052)
+	trim_material.metallic = 0.42
+	trim_material.roughness = 0.34
+	var glass_material := StandardMaterial3D.new()
+	glass_material.albedo_color = Color(0.025, 0.075, 0.095)
+	glass_material.metallic = 0.48
+	glass_material.roughness = 0.16
+	var chrome_material := StandardMaterial3D.new()
+	chrome_material.albedo_color = Color(0.48, 0.58, 0.62)
+	chrome_material.metallic = 0.82
+	chrome_material.roughness = 0.2
 
-	var cabin := MeshInstance3D.new()
-	var cabin_shape := BoxMesh.new()
-	cabin_shape.size = Vector3(1.55, 0.65, 1.8)
-	cabin.mesh = cabin_shape
-	cabin.position = Vector3(0.0, 0.82, -0.25)
-	var cabin_material := StandardMaterial3D.new()
-	cabin_material.albedo_color = Color(0.08, 0.15, 0.20)
-	cabin_material.metallic = 0.2
-	cabin.material_override = cabin_material
-	vehicle_visual.add_child(cabin)
+	_add_vehicle_panel(vehicle_visual, "LowerBody", Vector3(1.92, 0.48, 3.86), Vector3(0.0, 0.43, 0.0), body_material)
+	_add_vehicle_panel(vehicle_visual, "Hood", Vector3(1.82, 0.24, 1.12), Vector3(0.0, 0.72, -1.25), body_material)
+	_add_vehicle_panel(vehicle_visual, "RearDeck", Vector3(1.78, 0.22, 0.78), Vector3(0.0, 0.73, 1.48), body_material)
+	_add_vehicle_panel(vehicle_visual, "Roof", Vector3(1.48, 0.14, 1.34), Vector3(0.0, 1.43, -0.05), body_material)
+	_add_vehicle_panel(vehicle_visual, "CabinGlasshouse", Vector3(1.52, 0.58, 1.92), Vector3(0.0, 1.08, -0.02), glass_material)
+	_add_vehicle_panel(vehicle_visual, "FrontWindshield", Vector3(1.38, 0.52, 0.075), Vector3(0.0, 1.08, -1.00), glass_material, Vector3(-24.0, 0.0, 0.0))
+	_add_vehicle_panel(vehicle_visual, "RearWindshield", Vector3(1.36, 0.48, 0.075), Vector3(0.0, 1.08, 0.99), glass_material, Vector3(24.0, 0.0, 0.0))
+	for side in [-1.0, 1.0]:
+		_add_vehicle_panel(vehicle_visual, "SideWindow_%s" % side, Vector3(0.065, 0.42, 1.30), Vector3(side * 0.785, 1.12, -0.02), glass_material)
+		_add_vehicle_panel(vehicle_visual, "DoorSill_%s" % side, Vector3(0.10, 0.22, 2.35), Vector3(side * 0.94, 0.48, 0.08), trim_material)
+		_add_vehicle_panel(vehicle_visual, "SideMirror_%s" % side, Vector3(0.18, 0.13, 0.22), Vector3(side * 0.98, 1.12, -0.77), body_material)
+		_add_vehicle_panel(vehicle_visual, "DoorHandle_%s" % side, Vector3(0.035, 0.055, 0.34), Vector3(side * 0.975, 0.79, 0.36), chrome_material)
+	_add_vehicle_panel(vehicle_visual, "FrontBumper", Vector3(1.92, 0.20, 0.18), Vector3(0.0, 0.34, -1.99), trim_material)
+	_add_vehicle_panel(vehicle_visual, "RearBumper", Vector3(1.90, 0.18, 0.18), Vector3(0.0, 0.34, 1.99), trim_material)
+	_add_vehicle_panel(vehicle_visual, "FrontGrille", Vector3(0.82, 0.22, 0.045), Vector3(0.0, 0.58, -2.015), trim_material)
+	_add_vehicle_panel(vehicle_visual, "GrilleAccent", Vector3(0.48, 0.035, 0.025), Vector3(0.0, 0.59, -2.045), chrome_material)
+	_add_vehicle_panel(vehicle_visual, "RearDiffuser", Vector3(1.0, 0.12, 0.06), Vector3(0.0, 0.28, 2.03), trim_material)
+
+	# Subtle body creases and lamps help the silhouette read as a real road car.
+	var headlight_material := StandardMaterial3D.new()
+	headlight_material.albedo_color = Color(0.82, 0.94, 1.0)
+	headlight_material.emission_enabled = true
+	headlight_material.emission = Color(0.55, 0.82, 1.0)
+	headlight_material.emission_energy_multiplier = 1.1
+	var taillight_material := StandardMaterial3D.new()
+	taillight_material.albedo_color = Color(0.9, 0.08, 0.045)
+	taillight_material.emission_enabled = true
+	taillight_material.emission = Color(0.8, 0.025, 0.01)
+	taillight_material.emission_energy_multiplier = 0.7
+	for side in [-1.0, 1.0]:
+		_add_vehicle_panel(vehicle_visual, "Headlamp_%s" % side, Vector3(0.48, 0.15, 0.055), Vector3(side * 0.62, 0.72, -2.02), headlight_material)
+		_add_vehicle_panel(vehicle_visual, "TailLamp_%s" % side, Vector3(0.42, 0.14, 0.055), Vector3(side * 0.65, 0.70, 2.02), taillight_material)
+
 
 	# Four low-poly wheels with visible hubs; front pair can steer independently.
 	_add_vehicle_wheel(-1.0, -1.28, true)
@@ -634,7 +679,7 @@ func _build_vehicle() -> void:
 	# Lightweight fixed aerial camera for quickly inspecting the starter district.
 	overview_camera = Camera3D.new()
 	overview_camera.name = "CityOverviewCamera"
-	overview_camera.position = Vector3(0.0, 112.0, 18.0)
+	overview_camera.position = Vector3(0.0, 158.0, 18.0)
 	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 	overview_camera.fov = 68.0
 	overview_camera.current = false
@@ -734,6 +779,19 @@ func _enter_vehicle() -> void:
 	mode_label.text = "وسیله: موتور" if motorcycle_mode else "وسیله: ماشین"
 
 
+func _add_vehicle_panel(parent: Node3D, panel_name: String, panel_size: Vector3, panel_position: Vector3, material: Material, panel_rotation_degrees: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var panel := MeshInstance3D.new()
+	panel.name = panel_name
+	var mesh := BoxMesh.new()
+	mesh.size = panel_size
+	panel.mesh = mesh
+	panel.position = panel_position
+	panel.rotation_degrees = panel_rotation_degrees
+	panel.material_override = material
+	parent.add_child(panel)
+	return panel
+
+
 func _add_vehicle_wheel(side: float, z_pos: float, is_front: bool) -> void:
 	var pivot := Node3D.new()
 	pivot.position = Vector3(side * 1.02, 0.02, z_pos)
@@ -746,7 +804,7 @@ func _add_vehicle_wheel(side: float, z_pos: float, is_front: bool) -> void:
 	tire_mesh.top_radius = 0.43
 	tire_mesh.bottom_radius = 0.43
 	tire_mesh.height = 0.28
-	tire_mesh.radial_segments = 12
+	tire_mesh.radial_segments = 20
 	tire.mesh = tire_mesh
 	tire.rotation_degrees.z = 90.0
 	var tire_material := StandardMaterial3D.new()
@@ -758,18 +816,29 @@ func _add_vehicle_wheel(side: float, z_pos: float, is_front: bool) -> void:
 
 	var hub := MeshInstance3D.new()
 	var hub_mesh := CylinderMesh.new()
-	hub_mesh.top_radius = 0.20
-	hub_mesh.bottom_radius = 0.20
-	hub_mesh.height = 0.295
-	hub_mesh.radial_segments = 12
+	hub_mesh.top_radius = 0.27
+	hub_mesh.bottom_radius = 0.27
+	hub_mesh.height = 0.30
+	hub_mesh.radial_segments = 20
 	hub.mesh = hub_mesh
 	hub.rotation_degrees.z = 90.0
 	var hub_material := StandardMaterial3D.new()
-	hub_material.albedo_color = Color(0.12, 0.78, 0.82)
-	hub_material.metallic = 0.65
-	hub_material.roughness = 0.28
+	hub_material.albedo_color = Color(0.48, 0.57, 0.62)
+	hub_material.metallic = 0.88
+	hub_material.roughness = 0.20
 	hub.material_override = hub_material
 	pivot.add_child(hub)
+
+	var center_cap := MeshInstance3D.new()
+	var cap_mesh := CylinderMesh.new()
+	cap_mesh.top_radius = 0.105
+	cap_mesh.bottom_radius = 0.105
+	cap_mesh.height = 0.31
+	cap_mesh.radial_segments = 16
+	center_cap.mesh = cap_mesh
+	center_cap.rotation_degrees.z = 90.0
+	center_cap.material_override = trim_material
+	pivot.add_child(center_cap)
 
 
 func _add_vehicle_lights() -> void:
