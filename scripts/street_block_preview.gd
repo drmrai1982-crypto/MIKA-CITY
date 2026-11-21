@@ -3,6 +3,17 @@ extends Node3D
 
 const APARTMENT_PATH := "res://assets/environment/apartment_block_godot.glb"
 
+# Editor-only preview camera state. Gameplay cameras are untouched.
+var preview_camera: Camera3D
+var preview_camera_mode: int = 0 # 0 = orbit, 1 = free, 2 = top
+var preview_camera_dragging: bool = false
+var preview_camera_yaw: float = 0.48
+var preview_camera_pitch: float = 0.32
+var preview_camera_distance: float = 58.0
+var preview_camera_focus: Vector3 = Vector3(0.0, 5.0, 0.0)
+var preview_camera_move_speed: float = 18.0
+var preview_camera_help: Label
+
 func _ready() -> void:
 	_build_environment()
 	_build_road()
@@ -115,13 +126,155 @@ func _add_apartment_candidate() -> void:
 	add_child(building)
 
 func _build_camera() -> void:
-	var camera := Camera3D.new()
-	camera.name = "StreetPreviewCamera"
-	camera.position = Vector3(25.0, 23.0, 48.0)
-	camera.fov = 55.0
-	add_child(camera)
-	camera.look_at(Vector3(0.0, 5.0, 0.0), Vector3.UP)
-	camera.current = true
+	preview_camera = Camera3D.new()
+	preview_camera.name = "StreetPreviewCamera"
+	preview_camera.fov = 55.0
+	preview_camera.near = 0.1
+	preview_camera.far = 450.0
+	add_child(preview_camera)
+	_refresh_preview_camera()
+	preview_camera.current = true
+	_build_camera_controls()
+
+
+func _build_camera_controls() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "PreviewCameraControls"
+	layer.layer = 20
+	add_child(layer)
+
+	var panel := PanelContainer.new()
+	panel.position = Vector2(18.0, 18.0)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.025, 0.045, 0.065, 0.88)
+	panel_style.border_color = Color(0.20, 0.72, 0.82, 0.9)
+	panel_style.set_border_width_all(1)
+	panel_style.set_corner_radius_all(8)
+	panel_style.content_margin_left = 14.0
+	panel_style.content_margin_right = 14.0
+	panel_style.content_margin_top = 10.0
+	panel_style.content_margin_bottom = 10.0
+	panel.add_theme_stylebox_override("panel", panel_style)
+	layer.add_child(panel)
+
+	preview_camera_help = Label.new()
+	preview_camera_help.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	preview_camera_help.add_theme_color_override("font_color", Color(0.88, 0.94, 0.98))
+	preview_camera_help.add_theme_font_size_override("font_size", 15)
+	panel.add_child(preview_camera_help)
+	_update_camera_help()
+
+
+func _update_camera_help() -> void:
+	if not is_instance_valid(preview_camera_help):
+		return
+	var mode_text := "چرخش ۳۶۰ درجه" if preview_camera_mode == 0 else ("دوربین آزاد" if preview_camera_mode == 1 else "نمای بالا")
+	preview_camera_help.text = "دوربین بررسی شهر — " + mode_text + "\n" + \
+		"۱: چرخش  |  ۲: حرکت آزاد  |  ۳: نمای بالا\n" + \
+		"دکمه راست ماوس + حرکت: چرخش/نگاه  |  چرخ اسکرول: زوم\n" + \
+		"W A S D: حرکت  |  Q / E: پایین و بالا  |  Home: بازنشانی"
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_1:
+				_set_preview_camera_mode(0)
+			KEY_2:
+				_set_preview_camera_mode(1)
+			KEY_3:
+				_set_preview_camera_mode(2)
+			KEY_HOME:
+				_reset_preview_camera()
+	elif event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_RIGHT:
+			preview_camera_dragging = event.pressed
+		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			preview_camera_distance = maxf(7.0, preview_camera_distance * 0.88)
+			if preview_camera_mode == 1:
+				preview_camera.position += -preview_camera.global_basis.z * 3.0
+			else:
+				_refresh_preview_camera()
+		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			preview_camera_distance = minf(115.0, preview_camera_distance * 1.14)
+			if preview_camera_mode == 1:
+				preview_camera.position += preview_camera.global_basis.z * 3.0
+			else:
+				_refresh_preview_camera()
+	elif event is InputEventMouseMotion and preview_camera_dragging:
+		preview_camera_yaw -= event.relative.x * 0.005
+		preview_camera_pitch = clampf(preview_camera_pitch - event.relative.y * 0.005, -1.35, 1.35)
+		if preview_camera_mode == 1:
+			preview_camera.rotation = Vector3(preview_camera_pitch, preview_camera_yaw, 0.0)
+		else:
+			_refresh_preview_camera()
+
+
+func _process(delta: float) -> void:
+	if preview_camera_mode != 1 or not is_instance_valid(preview_camera):
+		return
+	var move := Vector3.ZERO
+	var forward := -preview_camera.global_basis.z
+	var right := preview_camera.global_basis.x
+	forward.y = 0.0
+	right.y = 0.0
+	if Input.is_key_pressed(KEY_W):
+		move += forward
+	if Input.is_key_pressed(KEY_S):
+		move -= forward
+	if Input.is_key_pressed(KEY_D):
+		move += right
+	if Input.is_key_pressed(KEY_A):
+		move -= right
+	if Input.is_key_pressed(KEY_E):
+		move += Vector3.UP
+	if Input.is_key_pressed(KEY_Q):
+		move -= Vector3.UP
+	if move.length_squared() > 0.001:
+		preview_camera.position += move.normalized() * preview_camera_move_speed * delta
+
+
+func _set_preview_camera_mode(mode: int) -> void:
+	preview_camera_mode = clampi(mode, 0, 2)
+	if preview_camera_mode == 0:
+		preview_camera_yaw = 0.48
+		preview_camera_pitch = 0.32
+		preview_camera_distance = 58.0
+		_refresh_preview_camera()
+	elif preview_camera_mode == 2:
+		_refresh_preview_camera()
+	else:
+		preview_camera_yaw = preview_camera.rotation.y
+		preview_camera_pitch = preview_camera.rotation.x
+	_update_camera_help()
+
+
+func _refresh_preview_camera() -> void:
+	if not is_instance_valid(preview_camera):
+		return
+	if preview_camera_mode == 2:
+		preview_camera.position = preview_camera_focus + Vector3(0.0, preview_camera_distance, 0.0)
+		preview_camera.look_at(preview_camera_focus, Vector3(0.0, 0.0, -1.0))
+	else:
+		var horizontal := cos(preview_camera_pitch) * preview_camera_distance
+		var offset := Vector3(
+			sin(preview_camera_yaw) * horizontal,
+			sin(preview_camera_pitch) * preview_camera_distance,
+			cos(preview_camera_yaw) * horizontal
+		)
+		preview_camera.position = preview_camera_focus + offset
+		preview_camera.look_at(preview_camera_focus, Vector3.UP)
+
+
+func _reset_preview_camera() -> void:
+	preview_camera_mode = 0
+	preview_camera_yaw = 0.48
+	preview_camera_pitch = 0.32
+	preview_camera_distance = 58.0
+	preview_camera_dragging = false
+	_refresh_preview_camera()
+	_update_camera_help()
 
 func _build_urban_details() -> void:
 	# Subtle construction joints make the sidewalks read as real paving slabs.
