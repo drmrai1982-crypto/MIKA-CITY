@@ -5,6 +5,7 @@ name: Validate Godot project
     branches:
       - main
       - 'work/**'
+      - 'visual-upgrade/**'
   pull_request: {}
   workflow_dispatch: {}
 
