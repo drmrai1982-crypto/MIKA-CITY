@@ -48,6 +48,20 @@ These are initial review budgets. Profile CPU, GPU, memory and frame time on a r
 
 No candidate above is silently promoted to a game asset. Each downloaded model must pass the individual asset intake gate.
 
+## Specific model shortlist (research only; not yet imported)
+| Target | Candidate | Reported geometry | Licence / concern | Current assessment |
+|---|---|---:|---|---|
+| Lamborghini player slot | [Lamborghini Sesto Elemento — ALIEEEN](https://sketchfab.com/3d-models/free-lamborghini-sesto-elemento-d96a03102e744dccae648c381a734d1c) | 54.2k triangles | Sketchfab reports CC Attribution; creator says commercial/personal use is allowed and asks not to resell the model alone. Preserve attribution and re-check the downloaded licence. | Closest current candidate to the player-tier budget; inspect materials, pivots and cabin before approval. |
+| Ferrari player slot | [Ferrari BR20 — kulonee](https://sketchfab.com/3d-models/low-poly-ferrari-br20-de4aa652d422433bb20a06c4fae62439) | 6.3k triangles | CC Attribution reported. | Too low-detail for the premium player tier as-is; possible traffic fallback only if the visual review passes. Continue searching for a better detailed commercial-use model. |
+| Peugeot 206 | [VEHICLE - PEUGEOT 206 — Thcyrax](https://sketchfab.com/3d-models/vehicle-peugeot-206-f342081c28304bf9a7c3322defc33e95) | 5.4k triangles | CC Attribution reported; creator describes separate body/wheels and 512px texture. | Strong low-tier traffic candidate; test GLB export, orientation and wheel pivots. Not premium player quality. |
+| Nissan pickup | [Nissan Datsun Sunny Truck B20 — Thcyrax](https://lowpoly3d.com/en/library/vehicle-nissan-datsun-sunny-truck-b20-47ddb2) | 5,738 faces | CC BY 4.0 reported. | Potential traffic silhouette only; it is not confirmed to match the Iranian Nissan Junior pickup. |
+| Nissan pickup alternative | [Crew-Cab Pickup — tevy](https://tevy.dev/models/pickup-truck) | 43,964 / 11,702 / 3,903 triangles across 3 LODs | CC0 1.0 reported. Generic, not a Nissan model. | Useful technical LOD reference or temporary generic traffic vehicle, not an exact selected vehicle. |
+| Nissan pickup alternative | [Pickup Truck — Innerscene](https://www.innerscene.com/tools/library/3d-parts/pickup-truck-da45aa3f) | Not specified in the search listing | CC0 reported; generic exterior, no detailed cabin/suspension. | Not a player-car replacement; possible distant traffic after inspection. |
+
+**Rejected for commercial release:** models marked CC BY-NC or CC BY-NC-SA, including the surfaced Ferrari SF90/F175 and Lamborghini V12 Vision results. A free download is not enough; non-commercial licences are not acceptable for the planned release.
+
+**Still unresolved:** no acceptable, verified free downloadable model has yet been approved for Peugeot Pars, Saipa Pride, or a high-detail Ferrari. Do not substitute a generic sedan and label it as the real car. The six player slots remain the target roster; sourcing continues per slot.
+
 ## Directory convention
 - assets/vehicles/player/<vehicle_id>/model.glb
 - assets/vehicles/player/<vehicle_id>/LICENSE.txt
