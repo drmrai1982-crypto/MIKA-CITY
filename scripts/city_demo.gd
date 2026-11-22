@@ -621,6 +621,13 @@ func _build_traffic_car_model(parent: Node3D, paint_color: Color, model_name: St
 	_add_vehicle_panel(parent, "TrafficBody", Vector3(body_width, body_height, body_length), Vector3(0.0, 0.42, 0.0), paint)
 	_add_vehicle_panel(parent, "TrafficHood", Vector3(body_width * 0.94, 0.18, body_length * 0.29), Vector3(0.0, 0.66, -body_length * 0.34), paint)
 	_add_vehicle_panel(parent, "TrafficRoof", Vector3(roof_width, 0.13, roof_length), Vector3(0.0, roof_y, -0.02), paint)
+	# Subtle hood creases and side character lines give the body more definition.
+	for side in [-1.0, 1.0]:
+		_add_vehicle_panel(parent, "TrafficHoodCrease_%s" % side, Vector3(0.045, 0.025, body_length * 0.24), Vector3(side * body_width * 0.29, 0.765, -body_length * 0.34), paint)
+		_add_vehicle_panel(parent, "TrafficBodyCharacterLine_%s" % side, Vector3(0.035, 0.045, body_length * 0.62), Vector3(side * body_width * 0.493, 0.48, 0.02), chrome)
+		_add_vehicle_panel(parent, "TrafficWheelArchFront_%s" % side, Vector3(0.11, 0.16, 0.76), Vector3(side * body_width * 0.505, 0.64, wheel_z_front), trim)
+		_add_vehicle_panel(parent, "TrafficWheelArchRear_%s" % side, Vector3(0.11, 0.16, 0.76), Vector3(side * body_width * 0.505, 0.64, wheel_z_rear), trim)
+	_add_vehicle_panel(parent, "TrafficLowerFrontGrille", Vector3(body_width * 0.56, 0.09, 0.045), Vector3(0.0, 0.34, -body_length * 0.525), trim)
 	# Separate angled windshields and side panes replace the old solid glass block.
 	_add_vehicle_panel(parent, "TrafficFrontWindshield", Vector3(roof_width * 0.88, cabin_height * 0.78, 0.055), Vector3(0.0, cabin_y + 0.015, -roof_length * 0.43), glass, Vector3(-22.0, 0.0, 0.0))
 	_add_vehicle_panel(parent, "TrafficRearWindshield", Vector3(roof_width * 0.86, cabin_height * 0.74, 0.055), Vector3(0.0, cabin_y + 0.015, roof_length * 0.43), glass, Vector3(22.0, 0.0, 0.0))
