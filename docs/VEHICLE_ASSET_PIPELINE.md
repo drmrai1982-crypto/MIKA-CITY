@@ -62,6 +62,16 @@ No candidate above is silently promoted to a game asset. Each downloaded model m
 
 **Still unresolved:** no acceptable, verified free downloadable model has yet been approved for Peugeot Pars, Saipa Pride, or a high-detail Ferrari. Do not substitute a generic sedan and label it as the real car. The six player slots remain the target roster; sourcing continues per slot.
 
+## Runtime loader contract
+
+The prototype now checks for optional local GLBs before building procedural vehicle geometry:
+- Player flagship: `res://assets/vehicles/player/lamborghini/model.glb`
+- Traffic variants: `res://assets/vehicles/traffic/<vehicle_id>/model.glb`
+
+If a file is absent or cannot be instantiated as a Node3D scene, the existing procedural builder remains active. No model is considered approved merely because the loader can open it.
+
+For the player GLB, export a Node3D root with the vehicle origin at ground center and forward along local -Z. Name front steering pivot nodes `front_left_wheel_pivot` and `front_right_wheel_pivot`; put the rotating wheel mesh nodes below them and include `wheel` in their names. The loader uses this naming convention to connect wheel animation. Normalize model dimensions to the current vehicle footprint before intake. Traffic GLBs use the same ground-center / -Z orientation but do not require wheel animation yet.
+
 ## Directory convention
 - assets/vehicles/player/<vehicle_id>/model.glb
 - assets/vehicles/player/<vehicle_id>/LICENSE.txt
