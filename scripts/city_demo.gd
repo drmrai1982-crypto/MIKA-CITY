@@ -680,7 +680,7 @@ func _build_vehicle() -> void:
 	_add_vehicle_wheel(1.0, 1.28, false)
 	_add_vehicle_lights()
 	_build_tire_smoke_emitter(vehicle_visual, "RearLeftTireSmoke", Vector3(-1.0, 0.18, 1.48), 8)
-	_add_vehicle_tire_smoke_emitter(vehicle_visual, "RearRightTireSmoke", Vector3(1.0, 0.18, 1.48), 8)
+	_build_tire_smoke_emitter(vehicle_visual, "RearRightTireSmoke", Vector3(1.0, 0.18, 1.48), 8)
 	_build_motorcycle_visual()
 
 	var collision := CollisionShape3D.new()
