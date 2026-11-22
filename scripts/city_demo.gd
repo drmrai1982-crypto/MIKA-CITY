@@ -166,6 +166,18 @@ func _build_world() -> void:
 	_build_coastal_port()
 	_build_airport_district()
 	_build_district_connectors()
+	_build_mika_branding()
+
+
+func _build_mika_branding() -> void:
+	# Consistent MIKA identity across key city destinations; lightweight static signage.
+	_add_district_sign(Vector3(-205.0, 0.0, -119.0), "MIKA CITY AIRPORT", Color(0.08, 0.24, 0.20))
+	_add_district_sign(Vector3(205.0, 0.0, 0.0), "MIKA CITY PORT", Color(0.06, 0.20, 0.30))
+	_add_district_sign(Vector3(-22.0, 0.0, -76.0), "MIKA PIZZA", Color(0.55, 0.18, 0.08))
+	_add_district_sign(Vector3(22.0, 0.0, -76.0), "MIKA STORE", Color(0.12, 0.27, 0.42))
+	_add_district_sign(Vector3(64.0, 0.0, -76.0), "MIKA CAFE", Color(0.30, 0.20, 0.12))
+	_add_district_sign(Vector3(-64.0, 0.0, 76.0), "MIKA MOTORS", Color(0.12, 0.25, 0.28))
+	_add_district_sign(Vector3(0.0, 0.0, 112.0), "MIKA CENTRAL PARK", Color(0.10, 0.30, 0.20))
 
 
 func _build_district_connectors() -> void:
