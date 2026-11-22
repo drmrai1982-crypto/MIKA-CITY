@@ -61,7 +61,7 @@ func _capture_city() -> void:
 	# Fourth capture: a clean six-vehicle lineup for silhouette and proportion review.
 	var showcase := Node3D.new()
 	showcase.name = "VehicleLineupShowcase"
-	showcase.position = Vector3(0.0, 0.0, 225.0)
+	showcase.position = Vector3(10000.0, 0.0, 10000.0)
 	gameplay.add_child(showcase)
 	for child in gameplay.get_children():
 		if child is CanvasLayer:
