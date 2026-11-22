@@ -1142,6 +1142,26 @@ func _add_traffic_wheel(parent: Node3D, x_pos: float, z_pos: float, tire_materia
 	rim.material_override = rim_material
 	wheel_root.add_child(rim)
 
+	# Five-spoke alloy face, batched into one MultiMesh draw call per wheel.
+	# The outward face is selected so the detail remains visible on both sides of the car.
+	var spoke_mesh := BoxMesh.new()
+	spoke_mesh.size = Vector3(0.035, 0.29, 0.065)
+	var spoke_multimesh := MultiMesh.new()
+	spoke_multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	spoke_multimesh.mesh = spoke_mesh
+	spoke_multimesh.instance_count = 5
+	var outer_face := signf(x_pos) * 0.128
+	for spoke_index in range(5):
+		var spoke_angle := TAU * float(spoke_index) / 5.0
+		var spoke_basis := Basis(Vector3.RIGHT, spoke_angle)
+		var spoke_origin := Vector3(outer_face, cos(spoke_angle) * 0.12, sin(spoke_angle) * 0.12)
+		spoke_multimesh.set_instance_transform(spoke_index, Transform3D(spoke_basis, spoke_origin))
+	var spokes := MultiMeshInstance3D.new()
+	spokes.name = "FiveSpokeAlloy"
+	spokes.multimesh = spoke_multimesh
+	spokes.material_override = rim_material
+	wheel_root.add_child(spokes)
+
 	var center := MeshInstance3D.new()
 	var center_mesh := CylinderMesh.new()
 	center_mesh.top_radius = 0.085
