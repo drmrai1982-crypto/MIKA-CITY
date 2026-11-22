@@ -512,7 +512,8 @@ func _build_ambient_traffic() -> void:
 		traffic_car.name = "Traffic_" + String(spec["model"])
 		traffic_car.position = Vector3(float(spec["x"]), 0.0, float(spec["z"]))
 		traffic_car.rotation.y = -PI * 0.5 if float(spec["direction"]) > 0.0 else PI * 0.5
-		_build_traffic_car_model(traffic_car, spec["color"], String(spec["model"]))
+		if not VehicleAssetLoader.attach_traffic_model(traffic_car, String(spec["model"])):
+			_build_traffic_car_model(traffic_car, spec["color"], String(spec["model"]))
 		add_child(traffic_car)
 		ambient_traffic.append(traffic_car)
 		ambient_traffic_speeds.append(float(spec["speed"]) * float(spec["direction"]))
@@ -900,60 +901,66 @@ func _build_vehicle() -> void:
 	vehicle_visual.name = "CarVisual"
 	vehicle.add_child(vehicle_visual)
 
-	# The player's signature car is a yellow, low-profile supercar inspired by the chosen Lamborghini theme.
-	var body_material := StandardMaterial3D.new()
-	body_material.albedo_color = Color(0.96, 0.68, 0.035)
-	body_material.metallic = 0.68
-	body_material.roughness = 0.22
-	var trim_material := StandardMaterial3D.new()
-	trim_material.albedo_color = Color(0.035, 0.045, 0.052)
-	trim_material.metallic = 0.42
-	trim_material.roughness = 0.34
-	var glass_material := StandardMaterial3D.new()
-	glass_material.albedo_color = Color(0.025, 0.075, 0.095)
-	glass_material.metallic = 0.48
-	glass_material.roughness = 0.16
-	var chrome_material := StandardMaterial3D.new()
-	chrome_material.albedo_color = Color(0.48, 0.58, 0.62)
-	chrome_material.metallic = 0.82
-	chrome_material.roughness = 0.2
+	const VehicleAssetLoader = preload("res://scripts/vehicle_asset_loader.gd")
+	var imported_player_model := VehicleAssetLoader.attach_player_model(
+		vehicle_visual, "lamborghini", wheel_roll_nodes, front_wheel_pivots
+	)
 
-	_add_vehicle_panel(vehicle_visual, "LowerBody", Vector3(1.92, 0.48, 3.86), Vector3(0.0, 0.43, 0.0), body_material)
-	_add_vehicle_panel(vehicle_visual, "Hood", Vector3(1.82, 0.24, 1.12), Vector3(0.0, 0.72, -1.25), body_material)
-	_add_vehicle_panel(vehicle_visual, "RearDeck", Vector3(1.78, 0.22, 0.78), Vector3(0.0, 0.73, 1.48), body_material)
-	_add_vehicle_panel(vehicle_visual, "Roof", Vector3(1.48, 0.14, 1.34), Vector3(0.0, 1.43, -0.05), body_material)
-	_add_vehicle_panel(vehicle_visual, "CabinGlasshouse", Vector3(1.52, 0.58, 1.92), Vector3(0.0, 1.08, -0.02), glass_material)
-	_add_vehicle_panel(vehicle_visual, "FrontWindshield", Vector3(1.38, 0.52, 0.075), Vector3(0.0, 1.08, -1.00), glass_material, Vector3(-24.0, 0.0, 0.0))
-	_add_vehicle_panel(vehicle_visual, "RearWindshield", Vector3(1.36, 0.48, 0.075), Vector3(0.0, 1.08, 0.99), glass_material, Vector3(24.0, 0.0, 0.0))
-	for side in [-1.0, 1.0]:
-		_add_vehicle_panel(vehicle_visual, "SideWindow_%s" % side, Vector3(0.065, 0.42, 1.30), Vector3(side * 0.785, 1.12, -0.02), glass_material)
-		_add_vehicle_panel(vehicle_visual, "DoorSill_%s" % side, Vector3(0.10, 0.22, 2.35), Vector3(side * 0.94, 0.48, 0.08), trim_material)
-		_add_vehicle_panel(vehicle_visual, "SideMirror_%s" % side, Vector3(0.18, 0.13, 0.22), Vector3(side * 0.98, 1.12, -0.77), body_material)
-		_add_vehicle_panel(vehicle_visual, "DoorHandle_%s" % side, Vector3(0.035, 0.055, 0.34), Vector3(side * 0.975, 0.79, 0.36), chrome_material)
-	_add_vehicle_panel(vehicle_visual, "FrontBumper", Vector3(1.92, 0.20, 0.18), Vector3(0.0, 0.34, -1.99), trim_material)
-	_add_vehicle_panel(vehicle_visual, "RearBumper", Vector3(1.90, 0.18, 0.18), Vector3(0.0, 0.34, 1.99), trim_material)
-	_add_vehicle_panel(vehicle_visual, "FrontGrille", Vector3(0.82, 0.22, 0.045), Vector3(0.0, 0.58, -2.015), trim_material)
-	_add_vehicle_panel(vehicle_visual, "GrilleAccent", Vector3(0.48, 0.035, 0.025), Vector3(0.0, 0.59, -2.045), chrome_material)
-	_add_vehicle_panel(vehicle_visual, "RearDiffuser", Vector3(1.0, 0.12, 0.06), Vector3(0.0, 0.28, 2.03), trim_material)
-	# Low splitter, angular hood creases and deep side intakes give the flagship car a sharper supercar silhouette.
-	_add_vehicle_panel(vehicle_visual, "FrontSplitter", Vector3(2.02, 0.065, 0.30), Vector3(0.0, 0.22, -2.02), trim_material)
-	_add_vehicle_panel(vehicle_visual, "HoodCenterCrease", Vector3(0.075, 0.035, 0.92), Vector3(0.0, 0.855, -1.28), chrome_material)
-	for side in [-1.0, 1.0]:
-		_add_vehicle_panel(vehicle_visual, "HoodVent_%s" % side, Vector3(0.30, 0.035, 0.48), Vector3(side * 0.58, 0.855, -1.30), trim_material, Vector3(-8.0, 0.0, side * -8.0))
-		_add_vehicle_panel(vehicle_visual, "SideAirIntake_%s" % side, Vector3(0.055, 0.22, 0.62), Vector3(side * 0.975, 0.61, 0.72), trim_material)
-		_add_vehicle_panel(vehicle_visual, "RearVent_%s" % side, Vector3(0.28, 0.045, 0.40), Vector3(side * 0.57, 0.855, 1.48), trim_material)
-	_add_vehicle_panel(vehicle_visual, "RearWing", Vector3(1.55, 0.075, 0.22), Vector3(0.0, 1.02, 1.83), trim_material)
-	_add_vehicle_panel(vehicle_visual, "RearWingSupport_L", Vector3(0.07, 0.25, 0.08), Vector3(-0.48, 0.88, 1.82), chrome_material)
-	_add_vehicle_panel(vehicle_visual, "RearWingSupport_R", Vector3(0.07, 0.25, 0.08), Vector3(0.48, 0.88, 1.82), chrome_material)
+	if not imported_player_model:
+		# The player's signature car is a yellow, low-profile supercar inspired by the chosen Lamborghini theme.
+		var body_material := StandardMaterial3D.new()
+		body_material.albedo_color = Color(0.96, 0.68, 0.035)
+		body_material.metallic = 0.68
+		body_material.roughness = 0.22
+		var trim_material := StandardMaterial3D.new()
+		trim_material.albedo_color = Color(0.035, 0.045, 0.052)
+		trim_material.metallic = 0.42
+		trim_material.roughness = 0.34
+		var glass_material := StandardMaterial3D.new()
+		glass_material.albedo_color = Color(0.025, 0.075, 0.095)
+		glass_material.metallic = 0.48
+		glass_material.roughness = 0.16
+		var chrome_material := StandardMaterial3D.new()
+		chrome_material.albedo_color = Color(0.48, 0.58, 0.62)
+		chrome_material.metallic = 0.82
+		chrome_material.roughness = 0.2
 
-	# Emissive headlights and rear lamps are added by _add_vehicle_lights().
+		_add_vehicle_panel(vehicle_visual, "LowerBody", Vector3(1.92, 0.48, 3.86), Vector3(0.0, 0.43, 0.0), body_material)
+		_add_vehicle_panel(vehicle_visual, "Hood", Vector3(1.82, 0.24, 1.12), Vector3(0.0, 0.72, -1.25), body_material)
+		_add_vehicle_panel(vehicle_visual, "RearDeck", Vector3(1.78, 0.22, 0.78), Vector3(0.0, 0.73, 1.48), body_material)
+		_add_vehicle_panel(vehicle_visual, "Roof", Vector3(1.48, 0.14, 1.34), Vector3(0.0, 1.43, -0.05), body_material)
+		_add_vehicle_panel(vehicle_visual, "CabinGlasshouse", Vector3(1.52, 0.58, 1.92), Vector3(0.0, 1.08, -0.02), glass_material)
+		_add_vehicle_panel(vehicle_visual, "FrontWindshield", Vector3(1.38, 0.52, 0.075), Vector3(0.0, 1.08, -1.00), glass_material, Vector3(-24.0, 0.0, 0.0))
+		_add_vehicle_panel(vehicle_visual, "RearWindshield", Vector3(1.36, 0.48, 0.075), Vector3(0.0, 1.08, 0.99), glass_material, Vector3(24.0, 0.0, 0.0))
+		for side in [-1.0, 1.0]:
+			_add_vehicle_panel(vehicle_visual, "SideWindow_%s" % side, Vector3(0.065, 0.42, 1.30), Vector3(side * 0.785, 1.12, -0.02), glass_material)
+			_add_vehicle_panel(vehicle_visual, "DoorSill_%s" % side, Vector3(0.10, 0.22, 2.35), Vector3(side * 0.94, 0.48, 0.08), trim_material)
+			_add_vehicle_panel(vehicle_visual, "SideMirror_%s" % side, Vector3(0.18, 0.13, 0.22), Vector3(side * 0.98, 1.12, -0.77), body_material)
+			_add_vehicle_panel(vehicle_visual, "DoorHandle_%s" % side, Vector3(0.035, 0.055, 0.34), Vector3(side * 0.975, 0.79, 0.36), chrome_material)
+		_add_vehicle_panel(vehicle_visual, "FrontBumper", Vector3(1.92, 0.20, 0.18), Vector3(0.0, 0.34, -1.99), trim_material)
+		_add_vehicle_panel(vehicle_visual, "RearBumper", Vector3(1.90, 0.18, 0.18), Vector3(0.0, 0.34, 1.99), trim_material)
+		_add_vehicle_panel(vehicle_visual, "FrontGrille", Vector3(0.82, 0.22, 0.045), Vector3(0.0, 0.58, -2.015), trim_material)
+		_add_vehicle_panel(vehicle_visual, "GrilleAccent", Vector3(0.48, 0.035, 0.025), Vector3(0.0, 0.59, -2.045), chrome_material)
+		_add_vehicle_panel(vehicle_visual, "RearDiffuser", Vector3(1.0, 0.12, 0.06), Vector3(0.0, 0.28, 2.03), trim_material)
+		# Low splitter, angular hood creases and deep side intakes give the flagship car a sharper supercar silhouette.
+		_add_vehicle_panel(vehicle_visual, "FrontSplitter", Vector3(2.02, 0.065, 0.30), Vector3(0.0, 0.22, -2.02), trim_material)
+		_add_vehicle_panel(vehicle_visual, "HoodCenterCrease", Vector3(0.075, 0.035, 0.92), Vector3(0.0, 0.855, -1.28), chrome_material)
+		for side in [-1.0, 1.0]:
+			_add_vehicle_panel(vehicle_visual, "HoodVent_%s" % side, Vector3(0.30, 0.035, 0.48), Vector3(side * 0.58, 0.855, -1.30), trim_material, Vector3(-8.0, 0.0, side * -8.0))
+			_add_vehicle_panel(vehicle_visual, "SideAirIntake_%s" % side, Vector3(0.055, 0.22, 0.62), Vector3(side * 0.975, 0.61, 0.72), trim_material)
+			_add_vehicle_panel(vehicle_visual, "RearVent_%s" % side, Vector3(0.28, 0.045, 0.40), Vector3(side * 0.57, 0.855, 1.48), trim_material)
+		_add_vehicle_panel(vehicle_visual, "RearWing", Vector3(1.55, 0.075, 0.22), Vector3(0.0, 1.02, 1.83), trim_material)
+		_add_vehicle_panel(vehicle_visual, "RearWingSupport_L", Vector3(0.07, 0.25, 0.08), Vector3(-0.48, 0.88, 1.82), chrome_material)
+		_add_vehicle_panel(vehicle_visual, "RearWingSupport_R", Vector3(0.07, 0.25, 0.08), Vector3(0.48, 0.88, 1.82), chrome_material)
 
-	# Four low-poly wheels with visible hubs; front pair can steer independently.
-	_add_vehicle_wheel(-1.0, -1.28, true)
-	_add_vehicle_wheel(1.0, -1.28, true)
-	_add_vehicle_wheel(-1.0, 1.28, false)
-	_add_vehicle_wheel(1.0, 1.28, false)
-	_add_vehicle_lights()
+		# Emissive headlights and rear lamps are added by _add_vehicle_lights().
+
+		# Four low-poly wheels with visible hubs; front pair can steer independently.
+		_add_vehicle_wheel(-1.0, -1.28, true)
+		_add_vehicle_wheel(1.0, -1.28, true)
+		_add_vehicle_wheel(-1.0, 1.28, false)
+		_add_vehicle_wheel(1.0, 1.28, false)
+		_add_vehicle_lights()
 	_build_tire_smoke_emitter(vehicle_visual, "RearLeftTireSmoke", Vector3(-1.0, 0.18, 1.48), 6)
 	_build_tire_smoke_emitter(vehicle_visual, "RearRightTireSmoke", Vector3(1.0, 0.18, 1.48), 6)
 	_build_motorcycle_visual()
