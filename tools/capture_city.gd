@@ -61,7 +61,13 @@ func _capture_city() -> void:
 	# Fourth capture: a clean six-vehicle lineup for silhouette and proportion review.
 	var showcase := Node3D.new()
 	showcase.name = "VehicleLineupShowcase"
+	# Keep the lineup away from the live city blocks and traffic at the origin.
+	showcase.position = Vector3(0.0, 0.0, 225.0)
 	gameplay.add_child(showcase)
+	# Hide gameplay HUD layers so the asset review image is clean.
+	for child in gameplay.get_children():
+		if child is CanvasLayer:
+			child.visible = false
 	var ground := MeshInstance3D.new()
 	var ground_mesh := PlaneMesh.new()
 	ground_mesh.size = Vector2(24.0, 20.0)
@@ -89,7 +95,7 @@ func _capture_city() -> void:
 		gameplay.call("_build_traffic_car_model", display_car, spec["color"], String(spec["model"]))
 	var lineup_camera := Camera3D.new()
 	lineup_camera.name = "PreviewVehicleLineupCamera"
-	gameplay.add_child(lineup_camera)
+	showcase.add_child(lineup_camera)
 	lineup_camera.position = Vector3(11.5, 12.0, 17.5)
 	lineup_camera.look_at(Vector3(0.0, 0.45, 0.0), Vector3.UP)
 	lineup_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
