@@ -164,6 +164,7 @@ func _build_world() -> void:
 	_build_test_buildings()
 	_build_distant_city_silhouette()
 	_build_coastal_port()
+	_build_airport_district()
 
 
 func _build_distant_city_silhouette() -> void:
@@ -1461,3 +1462,103 @@ func _build_coastal_port() -> void:
 		_add_city_box(Vector3(1.4, 1.0, 12.0), Vector3(195.0, 17.0, crane_z), crane_color)
 		_add_city_box(Vector3(15.0, 0.8, 1.0), Vector3(202.0, 17.0, crane_z), crane_color)
 		_add_city_box(Vector3(0.45, 7.0, 0.45), Vector3(207.0, 13.0, crane_z), Color(0.20, 0.22, 0.23))
+
+
+func _build_airport_district() -> void:
+	# Compact airport on the western edge, outside the dense street grid.
+	var airport_root := Node3D.new()
+	airport_root.name = "MikaInternationalAirport"
+	add_child(airport_root)
+
+	var asphalt := Color(0.105, 0.12, 0.13)
+	var concrete := Color(0.38, 0.40, 0.39)
+	var white := Color(0.88, 0.88, 0.81)
+	var yellow := Color(0.92, 0.72, 0.18)
+
+	var runway := _add_city_box(Vector3(22.0, 0.16, 168.0), Vector3(-230.0, 0.08, 18.0), asphalt)
+	runway.reparent(airport_root)
+	var apron := _add_city_box(Vector3(54.0, 0.18, 54.0), Vector3(-230.0, 0.09, -102.0), concrete)
+	apron.reparent(airport_root)
+	var taxiway := _add_city_box(Vector3(14.0, 0.15, 48.0), Vector3(-230.0, 0.08, -48.0), asphalt)
+	taxiway.reparent(airport_root)
+
+	# Runway centerline and threshold bars.
+	for z_pos in range(-56, 96, 14):
+		var dash := _add_city_box(Vector3(0.32, 0.035, 7.0), Vector3(-230.0, 0.18, float(z_pos)), white)
+		dash.reparent(airport_root)
+	for side in [-1.0, 1.0]:
+		for z_pos in [-58.0, 94.0]:
+			for stripe in range(5):
+				var mark := _add_city_box(Vector3(2.2, 0.035, 1.0), Vector3(-230.0 + (float(stripe) - 2.0) * 3.0, 0.18, z_pos + side * 2.0), white)
+				mark.reparent(airport_root)
+		for light_index in range(13):
+			var light_z := -62.0 + float(light_index) * 13.0
+			var edge_light := _add_city_box(Vector3(0.35, 0.42, 0.35), Vector3(-230.0 + side * 12.0, 0.28, light_z), Color(0.82, 0.88, 0.78))
+			edge_light.reparent(airport_root)
+
+	# Terminal building and glass frontage.
+	var terminal := _add_city_box(Vector3(38.0, 7.0, 13.0), Vector3(-230.0, 3.5, -119.0), Color(0.58, 0.61, 0.60))
+	terminal.reparent(airport_root)
+	var terminal_roof := _add_city_box(Vector3(40.0, 0.8, 15.0), Vector3(-230.0, 7.4, -119.0), Color(0.20, 0.27, 0.31))
+	terminal_roof.reparent(airport_root)
+	var glass := _add_city_box(Vector3(30.0, 3.2, 0.18), Vector3(-230.0, 3.9, -112.35), Color(0.10, 0.28, 0.36))
+	glass.reparent(airport_root)
+	for gate_x in [-242.0, -230.0, -218.0]:
+		var gate := _add_city_box(Vector3(2.2, 2.5, 7.0), Vector3(gate_x, 1.25, -105.0), Color(0.48, 0.52, 0.52))
+		gate.reparent(airport_root)
+
+	# Static passenger aircraft: low-poly silhouette, no flight physics.
+	var airliner := Node3D.new()
+	airliner.name = "ParkedPassengerAircraft"
+	airliner.position = Vector3(-230.0, 0.0, -88.0)
+	airport_root.add_child(airliner)
+	for spec in [
+		{"size": Vector3(3.2, 2.6, 23.0), "pos": Vector3(0.0, 3.2, 0.0), "color": Color(0.83, 0.85, 0.83)},
+		{"size": Vector3(31.0, 0.48, 5.2), "pos": Vector3(0.0, 2.8, 1.0), "color": Color(0.78, 0.81, 0.80)},
+		{"size": Vector3(10.0, 0.32, 3.2), "pos": Vector3(0.0, 4.3, 9.0), "color": Color(0.75, 0.79, 0.78)},
+		{"size": Vector3(1.0, 4.2, 3.4), "pos": Vector3(0.0, 4.2, 10.0), "color": Color(0.78, 0.81, 0.80)},
+		{"size": Vector3(1.0, 1.0, 2.4), "pos": Vector3(0.0, 3.0, -9.0), "color": Color(0.12, 0.25, 0.34)}
+	]:
+		var part := _add_city_box(spec["size"], spec["pos"], spec["color"])
+		part.reparent(airliner)
+	for engine_side in [-1.0, 1.0]:
+		var engine := _add_city_box(Vector3(1.5, 1.5, 4.0), Vector3(engine_side * 8.5, 1.8, 0.0), Color(0.30, 0.34, 0.36))
+		engine.reparent(airliner)
+		var gear := _add_city_box(Vector3(0.55, 1.1, 0.55), Vector3(engine_side * 1.1, 0.6, 2.0), Color(0.10, 0.11, 0.12))
+		gear.reparent(airliner)
+
+	# Helipad with a parked helicopter.
+	var helipad := _add_city_box(Vector3(25.0, 0.18, 25.0), Vector3(-194.0, 0.10, -111.0), Color(0.24, 0.28, 0.29))
+	helipad.reparent(airport_root)
+	var pad_mark := _add_city_box(Vector3(0.35, 0.04, 15.0), Vector3(-194.0, 0.22, -111.0), white)
+	pad_mark.reparent(airport_root)
+	var helicopter := Node3D.new()
+	helicopter.name = "ParkedHelicopter"
+	helicopter.position = Vector3(-194.0, 0.0, -111.0)
+	airport_root.add_child(helicopter)
+	for spec in [
+		{"size": Vector3(2.6, 2.2, 5.0), "pos": Vector3(0.0, 2.0, 0.0), "color": Color(0.20, 0.34, 0.31)},
+		{"size": Vector3(1.9, 1.2, 2.1), "pos": Vector3(0.0, 2.5, -1.8), "color": Color(0.12, 0.27, 0.34)},
+		{"size": Vector3(0.55, 0.55, 6.0), "pos": Vector3(0.0, 3.5, 0.0), "color": Color(0.12, 0.14, 0.15)},
+		{"size": Vector3(7.0, 0.28, 0.35), "pos": Vector3(0.0, 3.5, 0.0), "color": Color(0.12, 0.14, 0.15)},
+		{"size": Vector3(0.3, 0.3, 4.0), "pos": Vector3(0.0, 2.8, 3.0), "color": Color(0.12, 0.14, 0.15)}
+	]:
+		var part := _add_city_box(spec["size"], spec["pos"], spec["color"])
+		part.reparent(helicopter)
+
+	# A static fighter display stand near the terminal.
+	var display_pad := _add_city_box(Vector3(22.0, 0.22, 18.0), Vector3(-194.0, 0.11, -151.0), concrete)
+	display_pad.reparent(airport_root)
+	var fighter := Node3D.new()
+	fighter.name = "StaticFighterDisplay"
+	fighter.position = Vector3(-194.0, 0.0, -151.0)
+	fighter.rotation.y = PI * 0.5
+	airport_root.add_child(fighter)
+	for spec in [
+		{"size": Vector3(1.8, 1.4, 12.0), "pos": Vector3(0.0, 2.0, 0.0), "color": Color(0.32, 0.37, 0.39)},
+		{"size": Vector3(17.0, 0.28, 3.2), "pos": Vector3(0.0, 1.8, 0.8), "color": Color(0.29, 0.34, 0.36)},
+		{"size": Vector3(5.0, 0.24, 2.0), "pos": Vector3(0.0, 2.0, 5.0), "color": Color(0.30, 0.35, 0.37)},
+		{"size": Vector3(0.35, 1.4, 2.5), "pos": Vector3(0.0, 2.6, 5.0), "color": Color(0.30, 0.35, 0.37)}
+	]:
+		var part := _add_city_box(spec["size"], spec["pos"], spec["color"])
+		part.reparent(fighter)
