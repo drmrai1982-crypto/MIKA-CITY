@@ -35,6 +35,7 @@ var pedestrian_camera: Camera3D
 var pedestrian_visual: Node3D
 var ambient_traffic: Array[Node3D] = []
 var ambient_traffic_speeds: Array[float] = []
+var tire_smoke_emitters: Array[CPUParticles3D] = []
 
 
 func _ready() -> void:
@@ -678,6 +679,8 @@ func _build_vehicle() -> void:
 	_add_vehicle_wheel(-1.0, 1.28, false)
 	_add_vehicle_wheel(1.0, 1.28, false)
 	_add_vehicle_lights()
+	_build_tire_smoke_emitter(vehicle_visual, "RearLeftTireSmoke", Vector3(-1.0, 0.18, 1.48), 8)
+	_add_vehicle_tire_smoke_emitter(vehicle_visual, "RearRightTireSmoke", Vector3(1.0, 0.18, 1.48), 8)
 	_build_motorcycle_visual()
 
 	var collision := CollisionShape3D.new()
@@ -709,6 +712,39 @@ func _build_vehicle() -> void:
 	overview_camera.current = false
 	add_child(overview_camera)
 
+
+
+func _build_tire_smoke_emitter(parent: Node3D, emitter_name: String, emitter_position: Vector3, particle_count: int) -> void:
+	var smoke := CPUParticles3D.new()
+	smoke.name = emitter_name
+	smoke.position = emitter_position
+	smoke.amount = particle_count
+	smoke.lifetime = 0.58
+	smoke.explosiveness = 0.0
+	smoke.emitting = false
+	smoke.local_coords = true
+	smoke.visibility_aabb = AABB(Vector3(-1.8, -0.4, -1.8), Vector3(3.6, 2.6, 3.6))
+	var particle_material := ParticleProcessMaterial.new()
+	particle_material.direction = Vector3(0.0, 0.35, 1.0)
+	particle_material.spread = 28.0
+	particle_material.initial_velocity_min = 0.45
+	particle_material.initial_velocity_max = 1.25
+	particle_material.gravity = Vector3(0.0, 0.65, 0.0)
+	particle_material.scale_min = 0.18
+	particle_material.scale_max = 0.38
+	particle_material.color = Color(0.62, 0.65, 0.66, 0.48)
+	smoke.process_material = particle_material
+	var puff := SphereMesh.new()
+	puff.radius = 0.22
+	puff.height = 0.44
+	smoke.mesh = puff
+	parent.add_child(smoke)
+	tire_smoke_emitters.append(smoke)
+
+
+func _set_tire_smoke_active(active: bool) -> void:
+	for emitter in tire_smoke_emitters:
+		emitter.emitting = active
 
 
 func _build_pedestrian() -> void:
@@ -919,6 +955,7 @@ func _build_motorcycle_visual() -> void:
 	_add_bike_part(Vector3(0.12, 0.78, 0.12), Vector3(0.30, 0.88, -0.92), frame_material)
 	_add_bike_part(Vector3(1.0, 0.09, 0.09), Vector3(0.0, 1.43, -0.82), frame_material)
 	_add_bike_part(Vector3(0.48, 0.14, 0.22), Vector3(0.0, 1.18, -1.03), body_material)
+	_build_tire_smoke_emitter(motorcycle_visual, "MotorcycleRearTireSmoke", Vector3(0.0, 0.18, 1.12), 6)
 
 
 func _add_bike_wheel(z_pos: float, material: StandardMaterial3D) -> void:
@@ -1201,6 +1238,8 @@ func _physics_process(delta: float) -> void:
 	var reverse_input := Input.get_action_strength("reverse")
 	var steering := Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
 	var braking := Input.is_action_pressed("handbrake")
+	var smoke_active := not on_foot and absf(forward_speed) > 8.0 and absf(steering) > 0.32 and (braking or throttle > 0.55)
+	_set_tire_smoke_active(smoke_active)
 
 	if throttle > 0.0:
 		forward_speed = move_toward(forward_speed, max_speed, acceleration * throttle * delta)
