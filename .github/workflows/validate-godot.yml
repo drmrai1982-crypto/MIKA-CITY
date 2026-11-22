@@ -5,6 +5,7 @@ name: Validate Godot project
     branches:
       - main
       - 'work/**'
+      - 'visual-upgrade/**'
   pull_request: {}
   workflow_dispatch: {}
 
@@ -35,6 +36,14 @@ jobs:
       - name: Run project startup smoke test
         shell: bash
         run: '"$GODOT_BIN" --headless --path . --quit-after 3'
+
+      - name: Run gameplay scene smoke test
+        shell: bash
+        run: '"$GODOT_BIN" --headless --path . res://scenes/gameplay.tscn --quit-after 3'
+
+      - name: Run street preview camera smoke test
+        shell: bash
+        run: '"$GODOT_BIN" --headless --path . res://scenes/street_block_preview.tscn --quit-after 3'
 
       - name: Install software-rendering display
         shell: bash
