@@ -143,7 +143,7 @@ func _build_world() -> void:
 	ground.name = "Ground"
 	var ground_mesh := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(320.0, 320.0)
+	plane.size = Vector2(520.0, 520.0)
 	ground_mesh.mesh = plane
 	var ground_material := StandardMaterial3D.new()
 	ground_material.albedo_color = Color(0.16, 0.22, 0.20)
@@ -153,7 +153,7 @@ func _build_world() -> void:
 
 	var ground_collision := CollisionShape3D.new()
 	var ground_shape := BoxShape3D.new()
-	ground_shape.size = Vector3(320.0, 0.2, 320.0)
+	ground_shape.size = Vector3(520.0, 0.2, 520.0)
 	ground_collision.shape = ground_shape
 	ground_collision.position.y = -0.1
 	ground.add_child(ground_collision)
@@ -161,6 +161,44 @@ func _build_world() -> void:
 
 	_build_road()
 	_build_test_buildings()
+	_build_distant_city_silhouette()
+
+
+func _build_distant_city_silhouette() -> void:
+	# Low-detail perimeter blocks extend the skyline without expensive facade geometry.
+	var wall_colors: Array[Color] = [
+		Color(0.34, 0.38, 0.39),
+		Color(0.43, 0.41, 0.37),
+		Color(0.31, 0.36, 0.40),
+		Color(0.48, 0.46, 0.41)
+	]
+	var perimeter: Array[Vector3] = []
+	for z_pos in [-190.0, -120.0, -50.0, 50.0, 120.0, 190.0]:
+		perimeter.append(Vector3(-188.0, 0.0, z_pos))
+		perimeter.append(Vector3(188.0, 0.0, z_pos))
+	for x_pos in [-125.0, -55.0, 15.0, 85.0, 155.0]:
+		perimeter.append(Vector3(x_pos, 0.0, -218.0))
+		perimeter.append(Vector3(x_pos, 0.0, 218.0))
+	for i in range(perimeter.size()):
+		var center := perimeter[i]
+		var width := 22.0 + float(i % 3) * 5.0
+		var depth := 18.0 + float(i % 2) * 5.0
+		var height := 13.0 + float(i % 5) * 4.0
+		_add_city_box(
+			Vector3(width + 1.2, 0.18, depth + 1.2),
+			Vector3(center.x, 0.09, center.z),
+			Color(0.29, 0.32, 0.30)
+		)
+		_add_city_box(
+			Vector3(width, height, depth),
+			Vector3(center.x, height * 0.5, center.z),
+			wall_colors[i % wall_colors.size()]
+		)
+		_add_city_box(
+			Vector3(width + 0.3, 0.24, depth + 0.3),
+			Vector3(center.x, height + 0.12, center.z),
+			wall_colors[i % wall_colors.size()].lightened(0.12)
+		)
 
 
 func _build_road() -> void:
