@@ -163,6 +163,7 @@ func _build_world() -> void:
 	_build_road()
 	_build_test_buildings()
 	_build_distant_city_silhouette()
+	_build_coastal_port()
 
 
 func _build_distant_city_silhouette() -> void:
@@ -1394,3 +1395,69 @@ func _unhandled_input(event: InputEvent) -> void:
 				_set_camera_mode("first")
 			KEY_R:
 				_start_race()
+
+
+func _build_coastal_port() -> void:
+	# A compact east-coast harbor district. All scenery is static and collision-free.
+	var sea_material := StandardMaterial3D.new()
+	sea_material.albedo_color = Color(0.035, 0.25, 0.34)
+	sea_material.metallic = 0.18
+	sea_material.roughness = 0.24
+	sea_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sea_material.albedo_color.a = 0.94
+	_add_city_box(Vector3(92.0, 0.12, 430.0), Vector3(214.0, -0.12, 0.0), Color(0.035, 0.25, 0.34)).material_override = sea_material
+
+	var sand_material := StandardMaterial3D.new()
+	sand_material.albedo_color = Color(0.68, 0.61, 0.45)
+	sand_material.roughness = 1.0
+	_add_city_box(Vector3(12.0, 0.18, 430.0), Vector3(164.0, 0.02, 0.0), Color(0.68, 0.61, 0.45)).material_override = sand_material
+
+	var apron_material := StandardMaterial3D.new()
+	apron_material.albedo_color = Color(0.34, 0.36, 0.35)
+	apron_material.roughness = 0.96
+	_add_city_box(Vector3(28.0, 0.22, 250.0), Vector3(184.0, 0.04, 0.0), Color(0.34, 0.36, 0.35)).material_override = apron_material
+
+	var dock_material := StandardMaterial3D.new()
+	dock_material.albedo_color = Color(0.25, 0.29, 0.30)
+	dock_material.roughness = 0.88
+	for dock_index in range(2):
+		var dock_z := -58.0 + float(dock_index) * 116.0
+		_add_city_box(Vector3(62.0, 0.7, 10.0), Vector3(207.0, 0.28, dock_z), Color(0.25, 0.29, 0.30)).material_override = dock_material
+		for post_x in [180.0, 205.0, 232.0]:
+			for post_side in [-1.0, 1.0]:
+				_add_city_box(Vector3(1.0, 1.8, 1.0), Vector3(post_x, -0.2, dock_z + post_side * 4.2), Color(0.18, 0.21, 0.22))
+
+	# Stacked freight containers: repeated simple meshes, no physics or scripts.
+	var container_colors: Array[Color] = [
+		Color(0.62, 0.16, 0.10), Color(0.12, 0.28, 0.42),
+		Color(0.68, 0.52, 0.18), Color(0.20, 0.38, 0.29)
+	]
+	for i in range(12):
+		var row := int(i / 4)
+		var column := i % 4
+		var container_size := Vector3(12.0, 2.6, 2.5)
+		var container_pos := Vector3(171.0 + float(row) * 13.0, 1.35, -92.0 + float(column) * 7.0)
+		_add_city_box(container_size, container_pos, container_colors[i % container_colors.size()])
+		if i % 3 == 0:
+			_add_city_box(Vector3(12.0, 2.6, 2.5), container_pos + Vector3(0.0, 2.65, 0.0), container_colors[(i + 1) % container_colors.size()])
+
+	# One static cargo vessel silhouette alongside the outer pier.
+	var ship_root := Node3D.new()
+	ship_root.name = "HarborCargoShip"
+	ship_root.position = Vector3(235.0, 0.0, 5.0)
+	add_child(ship_root)
+	_add_city_box(Vector3(30.0, 2.0, 7.5), Vector3(0.0, 0.35, 0.0), Color(0.12, 0.19, 0.24)).reparent(ship_root)
+	_add_city_box(Vector3(7.0, 4.0, 6.0), Vector3(9.0, 3.0, 0.0), Color(0.82, 0.82, 0.76)).reparent(ship_root)
+	for i in range(3):
+		var cargo := _add_city_box(Vector3(5.2, 2.4, 5.6), Vector3(-7.0 + float(i) * 5.8, 2.55, 0.0), container_colors[i])
+		cargo.reparent(ship_root)
+
+	# Two simplified gantry cranes give the harbor a recognizable skyline.
+	for crane_index in range(2):
+		var crane_z := -72.0 + float(crane_index) * 142.0
+		var crane_color := Color(0.78, 0.48, 0.13)
+		_add_city_box(Vector3(1.1, 17.0, 1.1), Vector3(195.0, 8.5, crane_z - 5.0), crane_color)
+		_add_city_box(Vector3(1.1, 17.0, 1.1), Vector3(195.0, 8.5, crane_z + 5.0), crane_color)
+		_add_city_box(Vector3(1.4, 1.0, 12.0), Vector3(195.0, 17.0, crane_z), crane_color)
+		_add_city_box(Vector3(15.0, 0.8, 1.0), Vector3(202.0, 17.0, crane_z), crane_color)
+		_add_city_box(Vector3(0.45, 7.0, 0.45), Vector3(207.0, 13.0, crane_z), Color(0.20, 0.22, 0.23))
