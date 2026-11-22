@@ -698,6 +698,27 @@ func _build_traffic_car_model(parent: Node3D, paint_color: Color, model_name: St
 			# Narrow compact-sedan boot and simple rear lamp bar.
 			_add_vehicle_panel(parent, "PrideBootLid", Vector3(roof_width * 0.94, 0.08, 0.52), Vector3(0.0, 0.67, 1.40), paint)
 			_add_vehicle_panel(parent, "PrideRearTrim", Vector3(0.82, 0.06, 0.045), Vector3(0.0, 0.60, 1.78), chrome)
+
+	# Small shared details improve scale and readability without adding physics.
+	for door_side in [-1.0, 1.0]:
+		_add_vehicle_panel(parent, "DoorHandle_%s" % door_side, Vector3(0.22, 0.045, 0.035), Vector3(door_side * body_width * 0.505, 0.78, 0.22), chrome)
+		_add_vehicle_panel(parent, "LowerSill_%s" % door_side, Vector3(0.10, 0.13, body_length * 0.48), Vector3(door_side * body_width * 0.50, 0.30, 0.0), trim)
+	match model_name:
+		"lamborghini":
+			for side in [-1.0, 1.0]:
+				_add_vehicle_panel(parent, "LamboFrontCanard_%s" % side, Vector3(0.38, 0.055, 0.18), Vector3(side * 0.70, 0.28, -2.08), trim, Vector3(0.0, side * 10.0, 0.0))
+			_add_vehicle_panel(parent, "LamboRearDiffuser", Vector3(1.36, 0.12, 0.20), Vector3(0.0, 0.25, 2.12), trim)
+		"ferrari":
+			for side in [-1.0, 1.0]:
+				_add_vehicle_panel(parent, "FerrariExhaust_%s" % side, Vector3(0.18, 0.12, 0.07), Vector3(side * 0.52, 0.43, 2.12), chrome)
+		"peugeot_pars":
+			_add_vehicle_panel(parent, "ParsFrontLowerIntake", Vector3(0.78, 0.10, 0.055), Vector3(0.0, 0.34, -2.02), trim)
+		"peugeot_206":
+			_add_vehicle_panel(parent, "206RearWiper", Vector3(0.58, 0.035, 0.045), Vector3(0.0, 1.12, 1.72), trim)
+		"pride":
+			_add_vehicle_panel(parent, "PrideFrontLowerIntake", Vector3(0.66, 0.09, 0.055), Vector3(0.0, 0.32, -1.98), trim)
+		"nissan_pickup":
+			_add_vehicle_panel(parent, "PickupFrontBumper", Vector3(1.78, 0.16, 0.18), Vector3(0.0, 0.39, -2.02), chrome)
 func _update_ambient_traffic(delta: float) -> void:
 	# Ambient traffic is intentionally simulated at a lower rate than rendering.
 	var active_position := vehicle.global_position
