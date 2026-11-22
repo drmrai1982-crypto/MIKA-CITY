@@ -1095,6 +1095,51 @@ func _enter_vehicle() -> void:
 	mode_label.text = "وسیله: موتور" if motorcycle_mode else "وسیله: ماشین"
 
 
+	# Four visible wheels complete the traffic-car silhouettes; low segment counts keep mobile cost modest.
+	for wheel_side in [-1.0, 1.0]:
+		_add_traffic_wheel(parent, wheel_side * body_width * 0.49, wheel_z_front, trim, chrome)
+		_add_traffic_wheel(parent, wheel_side * body_width * 0.49, wheel_z_rear, trim, chrome)
+
+func _add_traffic_wheel(parent: Node3D, x_pos: float, z_pos: float, tire_material: Material, rim_material: Material) -> void:
+	var wheel_root := Node3D.new()
+	wheel_root.name = "TrafficWheel"
+	wheel_root.position = Vector3(x_pos, 0.34, z_pos)
+	parent.add_child(wheel_root)
+
+	var tire := MeshInstance3D.new()
+	var tire_mesh := CylinderMesh.new()
+	tire_mesh.top_radius = 0.36
+	tire_mesh.bottom_radius = 0.36
+	tire_mesh.height = 0.22
+	tire_mesh.radial_segments = 16
+	tire.mesh = tire_mesh
+	tire.rotation_degrees.z = 90.0
+	tire.material_override = tire_material
+	wheel_root.add_child(tire)
+
+	var rim := MeshInstance3D.new()
+	var rim_mesh := CylinderMesh.new()
+	rim_mesh.top_radius = 0.235
+	rim_mesh.bottom_radius = 0.235
+	rim_mesh.height = 0.235
+	rim_mesh.radial_segments = 12
+	rim.mesh = rim_mesh
+	rim.rotation_degrees.z = 90.0
+	rim.material_override = rim_material
+	wheel_root.add_child(rim)
+
+	var center := MeshInstance3D.new()
+	var center_mesh := CylinderMesh.new()
+	center_mesh.top_radius = 0.085
+	center_mesh.bottom_radius = 0.085
+	center_mesh.height = 0.245
+	center_mesh.radial_segments = 10
+	center.mesh = center_mesh
+	center.rotation_degrees.z = 90.0
+	center.material_override = rim_material
+	wheel_root.add_child(center)
+
+
 func _add_vehicle_panel(parent: Node3D, panel_name: String, panel_size: Vector3, panel_position: Vector3, material: Material, panel_rotation_degrees: Vector3 = Vector3.ZERO) -> MeshInstance3D:
 	var panel := MeshInstance3D.new()
 	panel.name = panel_name
