@@ -36,6 +36,8 @@ var pedestrian_visual: Node3D
 var ambient_traffic: Array[Node3D] = []
 var ambient_traffic_speeds: Array[float] = []
 var tire_smoke_emitters: Array[CPUParticles3D] = []
+var traffic_update_accumulator := 0.0
+var business_scan_accumulator := 0.0
 var nearby_business_index := -1
 var business_interact_button: Button
 var business_panel: PanelContainer
@@ -654,8 +656,15 @@ func _build_traffic_car_model(parent: Node3D, paint_color: Color, model_name: St
 
 
 func _update_ambient_traffic(delta: float) -> void:
+	# Ambient traffic is intentionally simulated at a lower rate than rendering.
+	var active_position := vehicle.global_position
+	if on_foot and is_instance_valid(pedestrian):
+		active_position = pedestrian.global_position
 	for index in range(ambient_traffic.size()):
 		var traffic_car := ambient_traffic[index]
+		# Cars outside the active play area do not need per-frame movement updates.
+		if traffic_car.global_position.distance_squared_to(active_position) > 27225.0:
+			continue
 		traffic_car.position.x += ambient_traffic_speeds[index] * delta
 		if traffic_car.position.x > 112.0:
 			traffic_car.position.x = -112.0
@@ -851,8 +860,8 @@ func _build_vehicle() -> void:
 	_add_vehicle_wheel(-1.0, 1.28, false)
 	_add_vehicle_wheel(1.0, 1.28, false)
 	_add_vehicle_lights()
-	_build_tire_smoke_emitter(vehicle_visual, "RearLeftTireSmoke", Vector3(-1.0, 0.18, 1.48), 8)
-	_build_tire_smoke_emitter(vehicle_visual, "RearRightTireSmoke", Vector3(1.0, 0.18, 1.48), 8)
+	_build_tire_smoke_emitter(vehicle_visual, "RearLeftTireSmoke", Vector3(-1.0, 0.18, 1.48), 6)
+	_build_tire_smoke_emitter(vehicle_visual, "RearRightTireSmoke", Vector3(1.0, 0.18, 1.48), 6)
 	_build_motorcycle_visual()
 
 	var collision := CollisionShape3D.new()
@@ -1127,7 +1136,7 @@ func _build_motorcycle_visual() -> void:
 	_add_bike_part(Vector3(0.12, 0.78, 0.12), Vector3(0.30, 0.88, -0.92), frame_material)
 	_add_bike_part(Vector3(1.0, 0.09, 0.09), Vector3(0.0, 1.43, -0.82), frame_material)
 	_add_bike_part(Vector3(0.48, 0.14, 0.22), Vector3(0.0, 1.18, -1.03), body_material)
-	_build_tire_smoke_emitter(motorcycle_visual, "MotorcycleRearTireSmoke", Vector3(0.0, 0.18, 1.12), 6)
+	_build_tire_smoke_emitter(motorcycle_visual, "MotorcycleRearTireSmoke", Vector3(0.0, 0.18, 1.12), 4)
 
 
 func _add_bike_wheel(z_pos: float, material: StandardMaterial3D) -> void:
@@ -1410,8 +1419,16 @@ func _set_camera_mode(mode: String) -> void:
 
 
 func _process(delta: float) -> void:
-	_update_ambient_traffic(delta)
-	_update_business_proximity()
+	# Keep non-critical world logic off the every-frame path on mid-range phones.
+	traffic_update_accumulator += delta
+	if traffic_update_accumulator >= 0.05:
+		var traffic_step := traffic_update_accumulator
+		traffic_update_accumulator = 0.0
+		_update_ambient_traffic(traffic_step)
+	business_scan_accumulator += delta
+	if business_scan_accumulator >= 0.15:
+		business_scan_accumulator = 0.0
+		_update_business_proximity()
 	if race_active:
 		race_elapsed += delta
 		race_time_label.text = "زمان: %.2f ثانیه" % race_elapsed
