@@ -518,7 +518,7 @@ func _build_ambient_traffic() -> void:
 		ambient_traffic_speeds.append(float(spec["speed"]) * float(spec["direction"]))
 
 
-func _build_traffic_car_model(parent: Node3D, paint_color: Color, model_name: String = "peugeot_405") -> void:
+func _build_traffic_car_model(parent: Node3D, paint_color: Color, model_name: String = "peugeot_pars") -> void:
 	var paint := StandardMaterial3D.new()
 	paint.albedo_color = paint_color
 	paint.metallic = 0.48
@@ -578,7 +578,7 @@ func _build_traffic_car_model(parent: Node3D, paint_color: Color, model_name: St
 			cabin_height = 0.43
 			wheel_z_front = -1.38
 			wheel_z_rear = 1.36
-		"peugeot_pars", "peugeot_405":
+		"peugeot_pars":
 			body_width = 1.82
 			body_length = 3.90
 			roof_width = 1.43
