@@ -521,8 +521,22 @@ func _build_ambient_traffic() -> void:
 func _build_traffic_car_model(parent: Node3D, paint_color: Color, model_name: String = "peugeot_pars") -> void:
 	var paint := StandardMaterial3D.new()
 	paint.albedo_color = paint_color
-	paint.metallic = 0.48
-	paint.roughness = 0.3
+	paint.metallic = 0.38
+	paint.roughness = 0.34
+	# Distinct paint response keeps sports cars glossy while local traffic looks less metallic.
+	match model_name:
+		"lamborghini", "ferrari":
+			paint.metallic = 0.62
+			paint.roughness = 0.23
+		"peugeot_pars", "peugeot_206":
+			paint.metallic = 0.36
+			paint.roughness = 0.34
+		"pride":
+			paint.metallic = 0.28
+			paint.roughness = 0.40
+		"nissan_pickup":
+			paint.metallic = 0.24
+			paint.roughness = 0.46
 	var glass := StandardMaterial3D.new()
 	glass.albedo_color = Color(0.035, 0.105, 0.13, 0.68)
 	glass.metallic = 0.22
