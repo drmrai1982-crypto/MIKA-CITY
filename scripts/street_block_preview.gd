@@ -16,6 +16,7 @@ var preview_camera_help: Label
 
 func _ready() -> void:
 	_build_environment()
+	_build_ground_and_distant_city()
 	_build_road()
 	_build_sidewalks()
 	_build_markings()
@@ -63,6 +64,63 @@ func _build_environment() -> void:
 	# This keeps the Compatibility renderer lighter on mid-range phones.
 	sun.shadow_enabled = false
 	add_child(sun)
+
+
+func _build_ground_and_distant_city() -> void:
+	# A continuous terrain base removes the isolated floating-street look.
+	var terrain := MeshInstance3D.new()
+	terrain.name = "DistrictTerrain"
+	var terrain_mesh := PlaneMesh.new()
+	terrain_mesh.size = Vector2(420.0, 420.0)
+	terrain.mesh = terrain_mesh
+	terrain.position.y = -0.145
+	terrain.material_override = _mat(Color(0.27, 0.31, 0.27), 1.0)
+	add_child(terrain)
+
+	# Quiet paved plots and low-rise blocks create a believable urban edge.
+	var plot_material := _mat(Color(0.36, 0.38, 0.35), 1.0)
+	var wall_materials: Array[Material] = [
+		_mat(Color(0.47, 0.49, 0.48), 0.94),
+		_mat(Color(0.55, 0.51, 0.45), 0.94),
+		_mat(Color(0.40, 0.45, 0.46), 0.94)
+	]
+	var roof_material := _mat(Color(0.22, 0.25, 0.26), 0.9)
+	var distant_specs: Array[Vector3] = [
+		Vector3(-78.0, 0.0, -142.0), Vector3(78.0, 0.0, -142.0),
+		Vector3(-78.0, 0.0, -48.0), Vector3(78.0, 0.0, -48.0),
+		Vector3(-78.0, 0.0, 48.0), Vector3(78.0, 0.0, 48.0),
+		Vector3(-78.0, 0.0, 142.0), Vector3(78.0, 0.0, 142.0),
+		Vector3(-145.0, 0.0, -82.0), Vector3(145.0, 0.0, 82.0)
+	]
+	for i in range(distant_specs.size()):
+		var center := distant_specs[i]
+		var width := 18.0 + float(i % 3) * 4.0
+		var depth := 15.0 + float(i % 2) * 3.0
+		var height := 10.0 + float(i % 4) * 3.2
+		var plot := MeshInstance3D.new()
+		plot.name = "DistantPlot_%02d" % i
+		var plot_mesh := BoxMesh.new()
+		plot_mesh.size = Vector3(width + 5.0, 0.10, depth + 5.0)
+		plot.mesh = plot_mesh
+		plot.position = Vector3(center.x, -0.075, center.z)
+		plot.material_override = plot_material
+		add_child(plot)
+		var block := MeshInstance3D.new()
+		block.name = "DistantBuilding_%02d" % i
+		var block_mesh := BoxMesh.new()
+		block_mesh.size = Vector3(width, height, depth)
+		block.mesh = block_mesh
+		block.position = Vector3(center.x, height * 0.5, center.z)
+		block.material_override = wall_materials[i % wall_materials.size()]
+		add_child(block)
+		var roof := MeshInstance3D.new()
+		roof.name = "DistantRoof_%02d" % i
+		var roof_mesh := BoxMesh.new()
+		roof_mesh.size = Vector3(width + 0.35, 0.22, depth + 0.35)
+		roof.mesh = roof_mesh
+		roof.position = Vector3(center.x, height + 0.11, center.z)
+		roof.material_override = roof_material
+		add_child(roof)
 
 func _build_road() -> void:
 	var asphalt := _mat(Color(0.105, 0.115, 0.12))
@@ -363,6 +421,11 @@ func _create_facade_building(building_name: String, center: Vector3, depth: floa
 
 	# A narrow glazed shopfront anchors the building at street level.
 	var front_x := front_direction * (depth * 0.5 + 0.045)
+	# Recessed entrance and a slim canopy add street-level scale.
+	_box(root, "EntranceDoor", Vector3(0.10, 1.82, 0.92), Vector3(front_x + front_direction * 0.012, 1.02, width * 0.08), dark_trim)
+	_box(root, "EntranceGlass", Vector3(0.035, 1.48, 0.62), Vector3(front_x + front_direction * 0.075, 1.08, width * 0.08), glass)
+	_box(root, "ShopCanopy", Vector3(0.92, 0.13, width * 0.92), Vector3(front_x + front_direction * 0.52, 2.62, 0.0), frame)
+	_box(root, "FacadeSignBand", Vector3(0.10, 0.34, width * 0.94), Vector3(front_x + front_direction * 0.08, 2.78, 0.0), dark_trim)
 	var window_x := front_x
 	for bay in range(4):
 		var z := -width * 0.36 + float(bay) * width * 0.24
