@@ -1090,19 +1090,43 @@ func _add_vehicle_wheel(side: float, z_pos: float, is_front: bool) -> void:
 
 
 func _add_vehicle_lights() -> void:
+	# Slim LED headlamps and compact projector details; static meshes keep the cost low.
 	var headlight_material := StandardMaterial3D.new()
 	headlight_material.albedo_color = Color(0.82, 0.94, 1.0)
 	headlight_material.emission_enabled = true
 	headlight_material.emission = Color(0.55, 0.82, 1.0)
 	headlight_material.emission_energy_multiplier = 1.4
+	var projector_material := StandardMaterial3D.new()
+	projector_material.albedo_color = Color(0.92, 0.97, 1.0)
+	projector_material.emission_enabled = true
+	projector_material.emission = Color(0.72, 0.88, 1.0)
+	projector_material.emission_energy_multiplier = 1.8
 	for side in [-1.0, 1.0]:
 		var headlight := MeshInstance3D.new()
 		var lamp_mesh := BoxMesh.new()
-		lamp_mesh.size = Vector3(0.42, 0.16, 0.08)
+		lamp_mesh.size = Vector3(0.48, 0.105, 0.075)
 		headlight.mesh = lamp_mesh
-		headlight.position = Vector3(side * 0.62, 0.34, -2.02)
+		headlight.position = Vector3(side * 0.62, 0.37, -2.02)
+		headlight.rotation.z = side * -0.10
 		headlight.material_override = headlight_material
 		vehicle_visual.add_child(headlight)
+
+		var projector := MeshInstance3D.new()
+		var projector_mesh := SphereMesh.new()
+		projector_mesh.radius = 0.075
+		projector_mesh.height = 0.15
+		projector.mesh = projector_mesh
+		projector.position = Vector3(side * 0.62, 0.37, -2.075)
+		projector.material_override = projector_material
+		vehicle_visual.add_child(projector)
+
+		var lower_drl := MeshInstance3D.new()
+		var drl_mesh := BoxMesh.new()
+		drl_mesh.size = Vector3(0.30, 0.045, 0.055)
+		lower_drl.mesh = drl_mesh
+		lower_drl.position = Vector3(side * 0.66, 0.245, -1.99)
+		lower_drl.material_override = headlight_material
+		vehicle_visual.add_child(lower_drl)
 
 	var taillight_material := StandardMaterial3D.new()
 	taillight_material.albedo_color = Color(0.9, 0.08, 0.045)
@@ -1112,7 +1136,7 @@ func _add_vehicle_lights() -> void:
 	for side in [-1.0, 1.0]:
 		var taillight := MeshInstance3D.new()
 		var lamp_mesh := BoxMesh.new()
-		lamp_mesh.size = Vector3(0.38, 0.15, 0.08)
+		lamp_mesh.size = Vector3(0.38, 0.12, 0.075)
 		taillight.mesh = lamp_mesh
 		taillight.position = Vector3(side * 0.65, 0.34, 2.02)
 		taillight.material_override = taillight_material
