@@ -165,6 +165,50 @@ func _build_world() -> void:
 	_build_distant_city_silhouette()
 	_build_coastal_port()
 	_build_airport_district()
+	_build_district_connectors()
+
+
+func _build_district_connectors() -> void:
+	# Two short access roads connect the city grid to the airport and harbor.
+	var asphalt := Color(0.075, 0.085, 0.10)
+	var lane_paint := Color(0.92, 0.88, 0.66)
+	var curb := Color(0.43, 0.46, 0.44)
+
+	# Western airport access: joins the outer city street to the terminal apron.
+	_add_city_box(Vector3(104.0, 0.09, 10.0), Vector3(-158.0, 0.045, -119.0), asphalt)
+	_add_city_box(Vector3(104.0, 0.18, 1.4), Vector3(-158.0, 0.10, -125.0), curb)
+	_add_city_box(Vector3(104.0, 0.18, 1.4), Vector3(-158.0, 0.10, -113.0), curb)
+	for x_pos in range(-202, -108, 14):
+		_add_city_box(Vector3(6.0, 0.025, 0.16), Vector3(float(x_pos), 0.105, -119.0), lane_paint)
+
+	# Eastern harbor access: a short arterial from the city edge to the port apron.
+	_add_city_box(Vector3(58.0, 0.09, 10.0), Vector3(139.0, 0.045, 0.0), asphalt)
+	_add_city_box(Vector3(58.0, 0.18, 1.4), Vector3(139.0, 0.10, -6.0), curb)
+	_add_city_box(Vector3(58.0, 0.18, 1.4), Vector3(139.0, 0.10, 6.0), curb)
+	for x_pos in range(114, 164, 12):
+		_add_city_box(Vector3(5.5, 0.025, 0.16), Vector3(float(x_pos), 0.105, 0.0), lane_paint)
+
+	# Simple, low-cost wayfinding boards at the two branch points.
+	_add_district_sign(Vector3(-112.0, 0.0, -119.0), "فرودگاه میکا", Color(0.08, 0.30, 0.22))
+	_add_district_sign(Vector3(111.0, 0.0, 0.0), "بندر تجاری", Color(0.06, 0.24, 0.34))
+
+
+func _add_district_sign(sign_position: Vector3, caption: String, sign_color: Color) -> void:
+	var sign_root := Node3D.new()
+	sign_root.position = sign_position
+	add_child(sign_root)
+	var post := _add_city_box(Vector3(0.22, 3.0, 0.22), Vector3(0.0, 1.5, 0.0), Color(0.16, 0.18, 0.18))
+	post.reparent(sign_root)
+	var board := _add_city_box(Vector3(5.8, 1.25, 0.18), Vector3(0.0, 3.1, 0.0), sign_color)
+	board.reparent(sign_root)
+	var label := Label3D.new()
+	label.text = caption
+	label.position = Vector3(0.0, 3.1, 0.13)
+	label.font_size = 32
+	label.modulate = Color(0.95, 0.96, 0.88)
+	label.outline_size = 4
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sign_root.add_child(label)
 
 
 func _build_distant_city_silhouette() -> void:
