@@ -719,6 +719,11 @@ func _build_traffic_car_model(parent: Node3D, paint_color: Color, model_name: St
 			_add_vehicle_panel(parent, "PrideFrontLowerIntake", Vector3(0.66, 0.09, 0.055), Vector3(0.0, 0.32, -1.98), trim)
 		"nissan_pickup":
 			_add_vehicle_panel(parent, "PickupFrontBumper", Vector3(1.78, 0.16, 0.18), Vector3(0.0, 0.39, -2.02), chrome)
+	# Four visible wheels complete each traffic-car silhouette with low-cost meshes.
+	for wheel_side in [-1.0, 1.0]:
+		_add_traffic_wheel(parent, wheel_side * body_width * 0.49, wheel_z_front, trim, chrome)
+		_add_traffic_wheel(parent, wheel_side * body_width * 0.49, wheel_z_rear, trim, chrome)
+
 func _update_ambient_traffic(delta: float) -> void:
 	# Ambient traffic is intentionally simulated at a lower rate than rendering.
 	var active_position := vehicle.global_position
@@ -1094,11 +1099,6 @@ func _enter_vehicle() -> void:
 	forward_speed = 0.0
 	mode_label.text = "وسیله: موتور" if motorcycle_mode else "وسیله: ماشین"
 
-
-	# Four visible wheels complete the traffic-car silhouettes; low segment counts keep mobile cost modest.
-	for wheel_side in [-1.0, 1.0]:
-		_add_traffic_wheel(parent, wheel_side * body_width * 0.49, wheel_z_front, trim, chrome)
-		_add_traffic_wheel(parent, wheel_side * body_width * 0.49, wheel_z_rear, trim, chrome)
 
 func _add_traffic_wheel(parent: Node3D, x_pos: float, z_pos: float, tire_material: Material, rim_material: Material) -> void:
 	var wheel_root := Node3D.new()
