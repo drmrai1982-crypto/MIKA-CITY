@@ -849,10 +849,11 @@ func _build_vehicle() -> void:
 	vehicle_visual.name = "CarVisual"
 	vehicle.add_child(vehicle_visual)
 
+	# The player's signature car is a yellow, low-profile supercar inspired by the chosen Lamborghini theme.
 	var body_material := StandardMaterial3D.new()
-	body_material.albedo_color = Color(0.02, 0.72, 0.78)
-	body_material.metallic = 0.58
-	body_material.roughness = 0.24
+	body_material.albedo_color = Color(0.96, 0.68, 0.035)
+	body_material.metallic = 0.68
+	body_material.roughness = 0.22
 	var trim_material := StandardMaterial3D.new()
 	trim_material.albedo_color = Color(0.035, 0.045, 0.052)
 	trim_material.metallic = 0.42
@@ -883,6 +884,16 @@ func _build_vehicle() -> void:
 	_add_vehicle_panel(vehicle_visual, "FrontGrille", Vector3(0.82, 0.22, 0.045), Vector3(0.0, 0.58, -2.015), trim_material)
 	_add_vehicle_panel(vehicle_visual, "GrilleAccent", Vector3(0.48, 0.035, 0.025), Vector3(0.0, 0.59, -2.045), chrome_material)
 	_add_vehicle_panel(vehicle_visual, "RearDiffuser", Vector3(1.0, 0.12, 0.06), Vector3(0.0, 0.28, 2.03), trim_material)
+	# Low splitter, angular hood creases and deep side intakes give the flagship car a sharper supercar silhouette.
+	_add_vehicle_panel(vehicle_visual, "FrontSplitter", Vector3(2.02, 0.065, 0.30), Vector3(0.0, 0.22, -2.02), trim_material)
+	_add_vehicle_panel(vehicle_visual, "HoodCenterCrease", Vector3(0.075, 0.035, 0.92), Vector3(0.0, 0.855, -1.28), chrome_material)
+	for side in [-1.0, 1.0]:
+		_add_vehicle_panel(vehicle_visual, "HoodVent_%s" % side, Vector3(0.30, 0.035, 0.48), Vector3(side * 0.58, 0.855, -1.30), trim_material, Vector3(-8.0, 0.0, side * -8.0))
+		_add_vehicle_panel(vehicle_visual, "SideAirIntake_%s" % side, Vector3(0.055, 0.22, 0.62), Vector3(side * 0.975, 0.61, 0.72), trim_material)
+		_add_vehicle_panel(vehicle_visual, "RearVent_%s" % side, Vector3(0.28, 0.045, 0.40), Vector3(side * 0.57, 0.855, 1.48), trim_material)
+	_add_vehicle_panel(vehicle_visual, "RearWing", Vector3(1.55, 0.075, 0.22), Vector3(0.0, 1.02, 1.83), trim_material)
+	_add_vehicle_panel(vehicle_visual, "RearWingSupport_L", Vector3(0.07, 0.25, 0.08), Vector3(-0.48, 0.88, 1.82), chrome_material)
+	_add_vehicle_panel(vehicle_visual, "RearWingSupport_R", Vector3(0.07, 0.25, 0.08), Vector3(0.48, 0.88, 1.82), chrome_material)
 
 	# Emissive headlights and rear lamps are added by _add_vehicle_lights().
 
