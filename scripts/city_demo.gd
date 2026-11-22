@@ -427,29 +427,32 @@ func _build_street_lights() -> void:
 
 
 func _build_ambient_traffic() -> void:
-	# Lightweight decorative traffic on the two cross streets.
+	# A compact mix of international sports cars and familiar Iranian road cars.
 	var traffic_specs: Array[Dictionary] = [
-		{"x": -48.0, "z": -37.0, "direction": 1.0, "speed": 7.0, "color": Color(0.72, 0.20, 0.16)},
-		{"x": 22.0, "z": -33.0, "direction": -1.0, "speed": 8.0, "color": Color(0.78, 0.78, 0.72)},
-		{"x": -18.0, "z": 33.0, "direction": 1.0, "speed": 6.5, "color": Color(0.16, 0.38, 0.58)},
-		{"x": 55.0, "z": 37.0, "direction": -1.0, "speed": 7.5, "color": Color(0.68, 0.55, 0.20)}
+		{"x": -58.0, "z": -37.0, "direction": 1.0, "speed": 7.0, "color": Color(0.82, 0.12, 0.08), "model": "lamborghini"},
+		{"x": 28.0, "z": -33.0, "direction": -1.0, "speed": 8.0, "color": Color(0.78, 0.08, 0.06), "model": "ferrari"},
+		{"x": -20.0, "z": 33.0, "direction": 1.0, "speed": 6.5, "color": Color(0.15, 0.34, 0.62), "model": "peugeot_pars"},
+		{"x": 62.0, "z": 37.0, "direction": -1.0, "speed": 7.5, "color": Color(0.72, 0.72, 0.68), "model": "peugeot_206"},
+		{"x": -78.0, "z": -95.0, "direction": 1.0, "speed": 6.0, "color": Color(0.18, 0.20, 0.22), "model": "pride"},
+		{"x": 82.0, "z": 95.0, "direction": -1.0, "speed": 6.8, "color": Color(0.05, 0.20, 0.48), "model": "nissan_pickup"},
+		{"x": -92.0, "z": 95.0, "direction": 1.0, "speed": 6.4, "color": Color(0.68, 0.70, 0.72), "model": "peugeot_405"}
 	]
 	for spec in traffic_specs:
 		var traffic_car := Node3D.new()
-		traffic_car.name = "AmbientTrafficCar"
+		traffic_car.name = "Traffic_" + String(spec["model"])
 		traffic_car.position = Vector3(float(spec["x"]), 0.0, float(spec["z"]))
 		traffic_car.rotation.y = -PI * 0.5 if float(spec["direction"]) > 0.0 else PI * 0.5
-		_build_traffic_car_model(traffic_car, spec["color"])
+		_build_traffic_car_model(traffic_car, spec["color"], String(spec["model"]))
 		add_child(traffic_car)
 		ambient_traffic.append(traffic_car)
 		ambient_traffic_speeds.append(float(spec["speed"]) * float(spec["direction"]))
 
 
-func _build_traffic_car_model(parent: Node3D, paint_color: Color) -> void:
+func _build_traffic_car_model(parent: Node3D, paint_color: Color, model_name: String = "peugeot_405") -> void:
 	var paint := StandardMaterial3D.new()
 	paint.albedo_color = paint_color
-	paint.metallic = 0.55
-	paint.roughness = 0.25
+	paint.metallic = 0.48
+	paint.roughness = 0.3
 	var glass := StandardMaterial3D.new()
 	glass.albedo_color = Color(0.025, 0.075, 0.095)
 	glass.metallic = 0.42
@@ -457,28 +460,128 @@ func _build_traffic_car_model(parent: Node3D, paint_color: Color) -> void:
 	var trim := StandardMaterial3D.new()
 	trim.albedo_color = Color(0.035, 0.045, 0.052)
 	trim.roughness = 0.42
-	_add_vehicle_panel(parent, "TrafficBody", Vector3(1.88, 0.48, 3.72), Vector3(0.0, 0.43, 0.0), paint)
-	_add_vehicle_panel(parent, "TrafficHood", Vector3(1.78, 0.22, 1.05), Vector3(0.0, 0.70, -1.18), paint)
-	_add_vehicle_panel(parent, "TrafficRearDeck", Vector3(1.72, 0.20, 0.70), Vector3(0.0, 0.70, 1.42), paint)
-	_add_vehicle_panel(parent, "TrafficRoof", Vector3(1.42, 0.13, 1.22), Vector3(0.0, 1.37, -0.04), paint)
-	_add_vehicle_panel(parent, "TrafficCabin", Vector3(1.48, 0.55, 1.78), Vector3(0.0, 1.04, -0.04), glass)
+	var chrome := StandardMaterial3D.new()
+	chrome.albedo_color = Color(0.52, 0.58, 0.60)
+	chrome.metallic = 0.82
+	chrome.roughness = 0.22
+
+	var body_width := 1.82
+	var body_length := 3.78
+	var body_height := 0.48
+	var roof_width := 1.42
+	var roof_length := 1.62
+	var roof_y := 1.34
+	var cabin_y := 1.03
+	var cabin_height := 0.54
+	var wheel_z_front := -1.22
+	var wheel_z_rear := 1.22
+	match model_name:
+		"lamborghini":
+			body_width = 1.98
+			body_length = 4.30
+			body_height = 0.38
+			roof_width = 1.38
+			roof_length = 1.28
+			roof_y = 1.13
+			cabin_y = 0.96
+			cabin_height = 0.40
+			wheel_z_front = -1.43
+			wheel_z_rear = 1.38
+		"ferrari":
+			body_width = 1.94
+			body_length = 4.22
+			body_height = 0.40
+			roof_width = 1.40
+			roof_length = 1.42
+			roof_y = 1.18
+			cabin_y = 0.98
+			cabin_height = 0.43
+			wheel_z_front = -1.38
+			wheel_z_rear = 1.36
+		"peugeot_pars", "peugeot_405":
+			body_width = 1.82
+			body_length = 3.90
+			roof_width = 1.43
+			roof_length = 1.70
+			roof_y = 1.40
+			cabin_y = 1.06
+			cabin_height = 0.58
+		"peugeot_206":
+			body_width = 1.76
+			body_length = 3.55
+			roof_width = 1.45
+			roof_length = 1.78
+			roof_y = 1.37
+			cabin_y = 1.04
+			cabin_height = 0.55
+			wheel_z_front = -1.12
+			wheel_z_rear = 1.10
+		"pride":
+			body_width = 1.66
+			body_length = 3.48
+			roof_width = 1.34
+			roof_length = 1.58
+			roof_y = 1.30
+			cabin_y = 0.99
+			cabin_height = 0.52
+			wheel_z_front = -1.08
+			wheel_z_rear = 1.08
+		"nissan_pickup":
+			body_width = 1.86
+			body_length = 4.20
+			roof_width = 1.45
+			roof_length = 1.42
+			roof_y = 1.40
+			cabin_y = 1.06
+			cabin_height = 0.57
+			wheel_z_front = -1.38
+			wheel_z_rear = 1.42
+
+	_add_vehicle_panel(parent, "TrafficBody", Vector3(body_width, body_height, body_length), Vector3(0.0, 0.42, 0.0), paint)
+	_add_vehicle_panel(parent, "TrafficHood", Vector3(body_width * 0.94, 0.18, body_length * 0.29), Vector3(0.0, 0.66, -body_length * 0.34), paint)
+	_add_vehicle_panel(parent, "TrafficRoof", Vector3(roof_width, 0.13, roof_length), Vector3(0.0, roof_y, -0.02), paint)
+	_add_vehicle_panel(parent, "TrafficCabinGlass", Vector3(roof_width * 1.02, cabin_height, roof_length * 1.10), Vector3(0.0, cabin_y, -0.02), glass)
+	_add_vehicle_panel(parent, "TrafficFrontBumper", Vector3(body_width * 0.98, 0.16, 0.14), Vector3(0.0, 0.30, -body_length * 0.51), trim)
+	_add_vehicle_panel(parent, "TrafficRearBumper", Vector3(body_width * 0.98, 0.16, 0.14), Vector3(0.0, 0.30, body_length * 0.51), trim)
+	_add_vehicle_panel(parent, "TrafficGrille", Vector3(0.62, 0.16, 0.045), Vector3(0.0, 0.52, -body_length * 0.52), chrome)
 	for side in [-1.0, 1.0]:
-		_add_vehicle_panel(parent, "TrafficSideGlass_%s" % side, Vector3(0.06, 0.39, 1.18), Vector3(side * 0.76, 1.08, -0.04), glass)
-		_add_vehicle_panel(parent, "TrafficHeadlamp_%s" % side, Vector3(0.38, 0.13, 0.05), Vector3(side * 0.62, 0.68, -1.91), trim)
-		_add_vehicle_panel(parent, "TrafficTaillamp_%s" % side, Vector3(0.34, 0.12, 0.05), Vector3(side * 0.63, 0.66, 1.91), trim)
-	for side in [-1.0, 1.0]:
-		for z_pos in [-1.22, 1.22]:
+		_add_vehicle_panel(parent, "TrafficSideGlass_%s" % side, Vector3(0.055, cabin_height * 0.76, roof_length * 0.80), Vector3(side * roof_width * 0.51, cabin_y + 0.02, -0.02), glass)
+		_add_vehicle_panel(parent, "TrafficHeadlamp_%s" % side, Vector3(0.34, 0.12, 0.055), Vector3(side * body_width * 0.32, 0.58, -body_length * 0.52), chrome)
+		_add_vehicle_panel(parent, "TrafficTaillamp_%s" % side, Vector3(0.28, 0.13, 0.055), Vector3(side * body_width * 0.34, 0.58, body_length * 0.52), paint)
+		for wheel_z in [wheel_z_front, wheel_z_rear]:
 			var wheel := MeshInstance3D.new()
 			var wheel_mesh := CylinderMesh.new()
-			wheel_mesh.top_radius = 0.36
-			wheel_mesh.bottom_radius = 0.36
+			wheel_mesh.top_radius = 0.35
+			wheel_mesh.bottom_radius = 0.35
 			wheel_mesh.height = 0.22
 			wheel_mesh.radial_segments = 16
 			wheel.mesh = wheel_mesh
 			wheel.rotation_degrees.z = 90.0
-			wheel.position = Vector3(side * 0.94, 0.38, z_pos)
+			wheel.position = Vector3(side * body_width * 0.51, 0.36, wheel_z)
 			wheel.material_override = trim
 			parent.add_child(wheel)
+			var hub := MeshInstance3D.new()
+			var hub_mesh := CylinderMesh.new()
+			hub_mesh.top_radius = 0.17
+			hub_mesh.bottom_radius = 0.17
+			hub_mesh.height = 0.24
+			hub_mesh.radial_segments = 12
+			hub.mesh = hub_mesh
+			hub.rotation_degrees.z = 90.0
+			hub.position = wheel.position
+			hub.material_override = chrome
+			parent.add_child(hub)
+
+	if model_name == "nissan_pickup":
+		# Open cargo bed and raised side rails make the blue pickup recognizable.
+		_add_vehicle_panel(parent, "PickupBedFloor", Vector3(1.55, 0.10, 1.22), Vector3(0.0, 0.72, 1.35), trim)
+		for side in [-1.0, 1.0]:
+			_add_vehicle_panel(parent, "PickupBedSide_%s" % side, Vector3(0.10, 0.42, 1.35), Vector3(side * 0.82, 0.88, 1.34), paint)
+		_add_vehicle_panel(parent, "PickupTailgate", Vector3(1.65, 0.42, 0.10), Vector3(0.0, 0.88, 2.00), paint)
+	elif model_name == "lamborghini" or model_name == "ferrari":
+		# Low wedge nose and rear aero lip distinguish the sports-car silhouettes.
+		_add_vehicle_panel(parent, "SportsFrontSplitter", Vector3(2.02, 0.07, 0.36), Vector3(0.0, 0.20, -2.12), trim)
+		_add_vehicle_panel(parent, "SportsRearAero", Vector3(1.45, 0.08, 0.30), Vector3(0.0, 0.84, 1.82), trim)
 
 
 func _update_ambient_traffic(delta: float) -> void:
