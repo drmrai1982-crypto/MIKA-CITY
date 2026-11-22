@@ -36,6 +36,17 @@ var pedestrian_visual: Node3D
 var ambient_traffic: Array[Node3D] = []
 var ambient_traffic_speeds: Array[float] = []
 var tire_smoke_emitters: Array[CPUParticles3D] = []
+var nearby_business_index := -1
+var business_interact_button: Button
+var business_panel: PanelContainer
+var business_panel_title: Label
+var business_panel_description: Label
+var business_locations: Array[Dictionary] = [
+	{"name": "MIKA PIZZA", "position": Vector3(-22.0, 0.0, -72.0), "description": "به پیتزا میکا خوش آمدید! اینجا محل استراحت و سفارش غذا در شهر است."},
+	{"name": "MIKA STORE", "position": Vector3(22.0, 0.0, -72.0), "description": "فروشگاه میکا؛ در نسخه‌های بعدی خرید تجهیزات و لوازم شهری به اینجا اضافه می‌شود."},
+	{"name": "MIKA CAFE", "position": Vector3(64.0, 0.0, -72.0), "description": "کافه میکا؛ مکانی برای توقف کوتاه و دیدار دوستان."},
+	{"name": "MIKA MOTORS", "position": Vector3(-64.0, 0.0, 72.0), "description": "نمایشگاه میکا موتورز؛ در آینده انتخاب و خرید خودرو از این مکان فعال می‌شود."}
+]
 
 
 func _ready() -> void:
@@ -1207,6 +1218,39 @@ func _build_hud() -> void:
 	race_button.pressed.connect(_start_race)
 	layout.add_child(race_button)
 
+	business_interact_button = Button.new()
+	business_interact_button.text = "تعامل با مکان"
+	business_interact_button.visible = false
+	business_interact_button.focus_mode = Control.FOCUS_NONE
+	business_interact_button.pressed.connect(_open_nearby_business)
+	layout.add_child(business_interact_button)
+
+	business_panel = PanelContainer.new()
+	business_panel.visible = false
+	business_panel.anchor_left = 0.5
+	business_panel.anchor_top = 0.5
+	business_panel.anchor_right = 0.5
+	business_panel.anchor_bottom = 0.5
+	business_panel.offset_left = -210.0
+	business_panel.offset_top = -105.0
+	business_panel.offset_right = 210.0
+	business_panel.offset_bottom = 105.0
+	var business_layout := VBoxContainer.new()
+	business_panel.add_child(business_layout)
+	business_panel_title = Label.new()
+	business_panel_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	business_panel_title.add_theme_font_size_override("font_size", 24)
+	business_layout.add_child(business_panel_title)
+	business_panel_description = Label.new()
+	business_panel_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	business_panel_description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	business_layout.add_child(business_panel_description)
+	var close_business_button := Button.new()
+	close_business_button.text = "بازگشت به شهر"
+	close_business_button.pressed.connect(_close_business_panel)
+	business_layout.add_child(close_business_button)
+	canvas.add_child(business_panel)
+
 	var help := Label.new()
 	help.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	help.text = "حرکت: W A S D  |  دوربین: C  |  خودرو/موتور: V  |  پیاده‌روی: F  |  نمای شهر: F2"
@@ -1367,9 +1411,39 @@ func _set_camera_mode(mode: String) -> void:
 
 func _process(delta: float) -> void:
 	_update_ambient_traffic(delta)
+	_update_business_proximity()
 	if race_active:
 		race_elapsed += delta
 		race_time_label.text = "زمان: %.2f ثانیه" % race_elapsed
+
+
+func _update_business_proximity() -> void:
+	if not is_instance_valid(business_interact_button):
+		return
+	var next_index := -1
+	if on_foot and not business_panel.visible:
+		for index in range(business_locations.size()):
+			var shop_position: Vector3 = business_locations[index]["position"]
+			if pedestrian.global_position.distance_to(shop_position) <= 8.0:
+				next_index = index
+				break
+	nearby_business_index = next_index
+	business_interact_button.visible = nearby_business_index >= 0 and not business_panel.visible
+
+
+func _open_nearby_business() -> void:
+	if not on_foot or nearby_business_index < 0 or business_panel.visible:
+		return
+	var business: Dictionary = business_locations[nearby_business_index]
+	business_panel_title.text = str(business["name"])
+	business_panel_description.text = str(business["description"])
+	business_panel.visible = true
+	business_interact_button.visible = false
+
+
+func _close_business_panel() -> void:
+	business_panel.visible = false
+	_update_business_proximity()
 
 
 func _physics_process(delta: float) -> void:
@@ -1452,6 +1526,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_set_camera_mode("first")
 			KEY_R:
 				_start_race()
+			KEY_E:
+				_open_nearby_business()
 
 
 func _build_coastal_port() -> void:
