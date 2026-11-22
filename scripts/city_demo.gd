@@ -651,42 +651,6 @@ func _build_traffic_car_model(parent: Node3D, paint_color: Color, model_name: St
 		for side in [-1.0, 1.0]:
 			_add_vehicle_panel(parent, "PickupBedSide_%s" % side, Vector3(0.10, 0.42, 1.35), Vector3(side * 0.82, 0.88, 1.34), paint)
 		_add_vehicle_panel(parent, "PickupTailgate", Vector3(1.65, 0.42, 0.10), Vector3(0.0, 0.88, 2.00), paint)
-		for wheel_z in [wheel_z_front, wheel_z_rear]:
-			var wheel := MeshInstance3D.new()
-			var wheel_mesh := CylinderMesh.new()
-			wheel_mesh.top_radius = 0.35
-			wheel_mesh.bottom_radius = 0.35
-			wheel_mesh.height = 0.22
-			wheel_mesh.radial_segments = 16
-			wheel.mesh = wheel_mesh
-			wheel.rotation_degrees.z = 90.0
-			wheel.position = Vector3(side * body_width * 0.51, 0.36, wheel_z)
-			wheel.material_override = trim
-			parent.add_child(wheel)
-			var hub := MeshInstance3D.new()
-			var hub_mesh := CylinderMesh.new()
-			hub_mesh.top_radius = 0.17
-			hub_mesh.bottom_radius = 0.17
-			hub_mesh.height = 0.24
-			hub_mesh.radial_segments = 12
-			hub.mesh = hub_mesh
-			hub.rotation_degrees.z = 90.0
-			hub.position = wheel.position
-			hub.material_override = chrome
-			parent.add_child(hub)
-
-	if model_name == "nissan_pickup":
-		# Open cargo bed and raised side rails make the blue pickup recognizable.
-		_add_vehicle_panel(parent, "PickupBedFloor", Vector3(1.55, 0.10, 1.22), Vector3(0.0, 0.72, 1.35), trim)
-		for side in [-1.0, 1.0]:
-			_add_vehicle_panel(parent, "PickupBedSide_%s" % side, Vector3(0.10, 0.42, 1.35), Vector3(side * 0.82, 0.88, 1.34), paint)
-		_add_vehicle_panel(parent, "PickupTailgate", Vector3(1.65, 0.42, 0.10), Vector3(0.0, 0.88, 2.00), paint)
-	elif model_name == "lamborghini" or model_name == "ferrari":
-		# Low wedge nose and rear aero lip distinguish the sports-car silhouettes.
-		_add_vehicle_panel(parent, "SportsFrontSplitter", Vector3(2.02, 0.07, 0.36), Vector3(0.0, 0.20, -2.12), trim)
-		_add_vehicle_panel(parent, "SportsRearAero", Vector3(1.45, 0.08, 0.30), Vector3(0.0, 0.84, 1.82), trim)
-
-
 func _update_ambient_traffic(delta: float) -> void:
 	# Ambient traffic is intentionally simulated at a lower rate than rendering.
 	var active_position := vehicle.global_position
