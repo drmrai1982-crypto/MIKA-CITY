@@ -524,9 +524,10 @@ func _build_traffic_car_model(parent: Node3D, paint_color: Color, model_name: St
 	paint.metallic = 0.48
 	paint.roughness = 0.3
 	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color(0.025, 0.075, 0.095)
-	glass.metallic = 0.42
-	glass.roughness = 0.16
+	glass.albedo_color = Color(0.035, 0.105, 0.13, 0.68)
+	glass.metallic = 0.22
+	glass.roughness = 0.12
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	var trim := StandardMaterial3D.new()
 	trim.albedo_color = Color(0.035, 0.045, 0.052)
 	trim.roughness = 0.42
@@ -620,18 +621,25 @@ func _build_traffic_car_model(parent: Node3D, paint_color: Color, model_name: St
 	_add_vehicle_panel(parent, "TrafficBody", Vector3(body_width, body_height, body_length), Vector3(0.0, 0.42, 0.0), paint)
 	_add_vehicle_panel(parent, "TrafficHood", Vector3(body_width * 0.94, 0.18, body_length * 0.29), Vector3(0.0, 0.66, -body_length * 0.34), paint)
 	_add_vehicle_panel(parent, "TrafficRoof", Vector3(roof_width, 0.13, roof_length), Vector3(0.0, roof_y, -0.02), paint)
-	_add_vehicle_panel(parent, "TrafficCabinGlass", Vector3(roof_width * 1.02, cabin_height, roof_length * 1.10), Vector3(0.0, cabin_y, -0.02), glass)
+	# Separate angled windshields and side panes replace the old solid glass block.
+	_add_vehicle_panel(parent, "TrafficFrontWindshield", Vector3(roof_width * 0.88, cabin_height * 0.78, 0.055), Vector3(0.0, cabin_y + 0.015, -roof_length * 0.43), glass, Vector3(-22.0, 0.0, 0.0))
+	_add_vehicle_panel(parent, "TrafficRearWindshield", Vector3(roof_width * 0.86, cabin_height * 0.74, 0.055), Vector3(0.0, cabin_y + 0.015, roof_length * 0.43), glass, Vector3(22.0, 0.0, 0.0))
 	_add_vehicle_panel(parent, "TrafficFrontBumper", Vector3(body_width * 0.98, 0.16, 0.14), Vector3(0.0, 0.30, -body_length * 0.51), trim)
 	_add_vehicle_panel(parent, "TrafficRearBumper", Vector3(body_width * 0.98, 0.16, 0.14), Vector3(0.0, 0.30, body_length * 0.51), trim)
 	_add_vehicle_panel(parent, "TrafficGrille", Vector3(0.62, 0.16, 0.045), Vector3(0.0, 0.52, -body_length * 0.52), chrome)
 	_add_vehicle_panel(parent, "TrafficFrontLip", Vector3(body_width * 0.86, 0.07, 0.16), Vector3(0.0, 0.22, -body_length * 0.52), trim)
 	_add_vehicle_panel(parent, "TrafficRearValance", Vector3(body_width * 0.82, 0.09, 0.10), Vector3(0.0, 0.22, body_length * 0.52), trim)
 	for side in [-1.0, 1.0]:
-		_add_vehicle_panel(parent, "TrafficSideGlass_%s" % side, Vector3(0.055, cabin_height * 0.76, roof_length * 0.80), Vector3(side * roof_width * 0.51, cabin_y + 0.02, -0.02), glass)
+		_add_vehicle_panel(parent, "TrafficSideGlass_%s" % side, Vector3(0.055, cabin_height * 0.70, roof_length * 0.68), Vector3(side * roof_width * 0.51, cabin_y + 0.015, -0.02), glass)
+		# Slim dark pillars frame the glass and visually connect the roof to the body.
+		_add_vehicle_panel(parent, "TrafficFrontPillar_%s" % side, Vector3(0.075, cabin_height * 0.94, 0.09), Vector3(side * roof_width * 0.47, cabin_y + 0.01, -roof_length * 0.39), trim, Vector3(-12.0, 0.0, 0.0))
+		_add_vehicle_panel(parent, "TrafficRearPillar_%s" % side, Vector3(0.075, cabin_height * 0.94, 0.09), Vector3(side * roof_width * 0.47, cabin_y + 0.01, roof_length * 0.39), trim, Vector3(12.0, 0.0, 0.0))
+		_add_vehicle_panel(parent, "TrafficCenterPillar_%s" % side, Vector3(0.065, cabin_height * 0.92, 0.075), Vector3(side * roof_width * 0.51, cabin_y + 0.01, 0.02), trim)
 		_add_vehicle_panel(parent, "TrafficHeadlamp_%s" % side, Vector3(0.34, 0.12, 0.055), Vector3(side * body_width * 0.32, 0.58, -body_length * 0.52), headlamp_material)
 		_add_vehicle_panel(parent, "TrafficTaillamp_%s" % side, Vector3(0.28, 0.13, 0.055), Vector3(side * body_width * 0.34, 0.58, body_length * 0.52), taillamp_material)
 		_add_vehicle_panel(parent, "TrafficSideSill_%s" % side, Vector3(0.09, 0.13, body_length * 0.58), Vector3(side * body_width * 0.50, 0.28, 0.0), trim)
-		_add_vehicle_panel(parent, "TrafficMirror_%s" % side, Vector3(0.16, 0.11, 0.20), Vector3(side * (roof_width * 0.58), cabin_y + 0.02, -roof_length * 0.46), paint)
+		_add_vehicle_panel(parent, "TrafficMirrorStem_%s" % side, Vector3(0.07, 0.07, 0.16), Vector3(side * (roof_width * 0.55), cabin_y - 0.06, -roof_length * 0.43), trim)
+		_add_vehicle_panel(parent, "TrafficMirror_%s" % side, Vector3(0.19, 0.13, 0.23), Vector3(side * (roof_width * 0.61), cabin_y + 0.02, -roof_length * 0.46), paint)
 	if model_name == "lamborghini":
 		_add_vehicle_panel(parent, "LamboFrontSplitter", Vector3(body_width * 1.04, 0.055, 0.30), Vector3(0.0, 0.19, -body_length * 0.53), trim)
 		for side in [-1.0, 1.0]:
