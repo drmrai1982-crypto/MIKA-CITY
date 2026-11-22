@@ -506,7 +506,6 @@ func _build_ambient_traffic() -> void:
 		{"x": 62.0, "z": 37.0, "direction": -1.0, "speed": 7.5, "color": Color(0.72, 0.72, 0.68), "model": "peugeot_206"},
 		{"x": -78.0, "z": -95.0, "direction": 1.0, "speed": 6.0, "color": Color(0.18, 0.20, 0.22), "model": "pride"},
 		{"x": 82.0, "z": 95.0, "direction": -1.0, "speed": 6.8, "color": Color(0.05, 0.20, 0.48), "model": "nissan_pickup"},
-		{"x": -92.0, "z": 95.0, "direction": 1.0, "speed": 6.4, "color": Color(0.68, 0.70, 0.72), "model": "peugeot_405"}
 	]
 	for spec in traffic_specs:
 		var traffic_car := Node3D.new()
@@ -535,6 +534,16 @@ func _build_traffic_car_model(parent: Node3D, paint_color: Color, model_name: St
 	chrome.albedo_color = Color(0.52, 0.58, 0.60)
 	chrome.metallic = 0.82
 	chrome.roughness = 0.22
+	var headlamp_material := StandardMaterial3D.new()
+	headlamp_material.albedo_color = Color(0.86, 0.92, 1.0)
+	headlamp_material.emission_enabled = true
+	headlamp_material.emission = Color(0.72, 0.84, 1.0)
+	headlamp_material.emission_energy_multiplier = 0.7
+	var taillamp_material := StandardMaterial3D.new()
+	taillamp_material.albedo_color = Color(0.72, 0.035, 0.025)
+	taillamp_material.emission_enabled = true
+	taillamp_material.emission = Color(0.48, 0.012, 0.008)
+	taillamp_material.emission_energy_multiplier = 0.45
 
 	var body_width := 1.82
 	var body_length := 3.78
@@ -615,10 +624,33 @@ func _build_traffic_car_model(parent: Node3D, paint_color: Color, model_name: St
 	_add_vehicle_panel(parent, "TrafficFrontBumper", Vector3(body_width * 0.98, 0.16, 0.14), Vector3(0.0, 0.30, -body_length * 0.51), trim)
 	_add_vehicle_panel(parent, "TrafficRearBumper", Vector3(body_width * 0.98, 0.16, 0.14), Vector3(0.0, 0.30, body_length * 0.51), trim)
 	_add_vehicle_panel(parent, "TrafficGrille", Vector3(0.62, 0.16, 0.045), Vector3(0.0, 0.52, -body_length * 0.52), chrome)
+	_add_vehicle_panel(parent, "TrafficFrontLip", Vector3(body_width * 0.86, 0.07, 0.16), Vector3(0.0, 0.22, -body_length * 0.52), trim)
+	_add_vehicle_panel(parent, "TrafficRearValance", Vector3(body_width * 0.82, 0.09, 0.10), Vector3(0.0, 0.22, body_length * 0.52), trim)
 	for side in [-1.0, 1.0]:
 		_add_vehicle_panel(parent, "TrafficSideGlass_%s" % side, Vector3(0.055, cabin_height * 0.76, roof_length * 0.80), Vector3(side * roof_width * 0.51, cabin_y + 0.02, -0.02), glass)
-		_add_vehicle_panel(parent, "TrafficHeadlamp_%s" % side, Vector3(0.34, 0.12, 0.055), Vector3(side * body_width * 0.32, 0.58, -body_length * 0.52), chrome)
-		_add_vehicle_panel(parent, "TrafficTaillamp_%s" % side, Vector3(0.28, 0.13, 0.055), Vector3(side * body_width * 0.34, 0.58, body_length * 0.52), paint)
+		_add_vehicle_panel(parent, "TrafficHeadlamp_%s" % side, Vector3(0.34, 0.12, 0.055), Vector3(side * body_width * 0.32, 0.58, -body_length * 0.52), headlamp_material)
+		_add_vehicle_panel(parent, "TrafficTaillamp_%s" % side, Vector3(0.28, 0.13, 0.055), Vector3(side * body_width * 0.34, 0.58, body_length * 0.52), taillamp_material)
+		_add_vehicle_panel(parent, "TrafficSideSill_%s" % side, Vector3(0.09, 0.13, body_length * 0.58), Vector3(side * body_width * 0.50, 0.28, 0.0), trim)
+		_add_vehicle_panel(parent, "TrafficMirror_%s" % side, Vector3(0.16, 0.11, 0.20), Vector3(side * (roof_width * 0.58), cabin_y + 0.02, -roof_length * 0.46), paint)
+	if model_name == "lamborghini":
+		_add_vehicle_panel(parent, "LamboFrontSplitter", Vector3(body_width * 1.04, 0.055, 0.30), Vector3(0.0, 0.19, -body_length * 0.53), trim)
+		for side in [-1.0, 1.0]:
+			_add_vehicle_panel(parent, "LamboSideIntake_%s" % side, Vector3(0.045, 0.20, 0.56), Vector3(side * body_width * 0.505, 0.57, 0.52), trim)
+	elif model_name == "ferrari":
+		_add_vehicle_panel(parent, "FerrariFrontNose", Vector3(body_width * 0.72, 0.10, 0.34), Vector3(0.0, 0.57, -body_length * 0.43), paint)
+		_add_vehicle_panel(parent, "FerrariRearDiffuser", Vector3(body_width * 0.72, 0.10, 0.20), Vector3(0.0, 0.23, body_length * 0.50), trim)
+	elif model_name == "peugeot_pars":
+		_add_vehicle_panel(parent, "ParsChromeGrille", Vector3(0.92, 0.12, 0.055), Vector3(0.0, 0.55, -body_length * 0.525), chrome)
+		_add_vehicle_panel(parent, "ParsTrunkTrim", Vector3(0.90, 0.055, 0.045), Vector3(0.0, 0.72, body_length * 0.48), chrome)
+	elif model_name == "peugeot_206":
+		_add_vehicle_panel(parent, "206HatchGlass", Vector3(roof_width * 0.92, 0.34, 0.06), Vector3(0.0, cabin_y + 0.04, body_length * 0.31), glass, Vector3(18.0, 0.0, 0.0))
+	elif model_name == "pride":
+		_add_vehicle_panel(parent, "PrideFrontGrille", Vector3(0.72, 0.12, 0.055), Vector3(0.0, 0.51, -body_length * 0.525), chrome)
+	elif model_name == "nissan_pickup":
+		_add_vehicle_panel(parent, "PickupBedFloor", Vector3(1.55, 0.10, 1.22), Vector3(0.0, 0.72, 1.35), trim)
+		for side in [-1.0, 1.0]:
+			_add_vehicle_panel(parent, "PickupBedSide_%s" % side, Vector3(0.10, 0.42, 1.35), Vector3(side * 0.82, 0.88, 1.34), paint)
+		_add_vehicle_panel(parent, "PickupTailgate", Vector3(1.65, 0.42, 0.10), Vector3(0.0, 0.88, 2.00), paint)
 		for wheel_z in [wheel_z_front, wheel_z_rear]:
 			var wheel := MeshInstance3D.new()
 			var wheel_mesh := CylinderMesh.new()
