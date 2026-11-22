@@ -54,6 +54,9 @@ static func _collect_wheel_nodes(
 			var node_name := String(child.name).to_lower()
 			if node_name.contains("wheel") and node_name.contains("pivot") and node_name.contains("front"):
 				front_wheel_pivots.append(child)
-			elif node_name.contains("wheel") and not node_name.contains("pivot"):
-				wheel_roll_nodes.append(child)
+			elif child is MeshInstance3D:
+				var is_rolling_wheel := node_name.contains("wheel") or node_name.contains("tire") or node_name.contains("tyre")
+				var is_non_rolling_wheel := node_name.contains("steering") or node_name.contains("spare")
+				if is_rolling_wheel and not is_non_rolling_wheel:
+					wheel_roll_nodes.append(child)
 		_collect_wheel_nodes(child, wheel_roll_nodes, front_wheel_pivots)
