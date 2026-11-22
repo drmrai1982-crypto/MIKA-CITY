@@ -6,6 +6,7 @@ name: Validate Godot project
       - main
       - 'work/**'
       - 'visual-upgrade/**'
+      - 'vehicle-upgrade/**'
   pull_request: {}
   workflow_dispatch: {}
 
