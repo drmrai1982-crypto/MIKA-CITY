@@ -81,3 +81,13 @@ For the player GLB, export a Node3D root with the vehicle origin at ground cente
 - assets/vehicles/traffic/<vehicle_family>/LICENSE.txt
 
 Do not add placeholder binary files or claim a vehicle is replaced until the real model, licence record, import check and in-game preview are present.
+
+## Additional candidate findings (2026-11-23; research only)
+
+The following newly surfaced candidates are leads for inspection, not approved game assets:
+
+- **Ferrari 458 Italia (giosassets)** — Sketchfab reports 144,066 triangles and a CC BY licence. The listing describes an exterior-only model and says tyres/doors are not rigged. It is above the current player-tier geometry target; if the downloadable package and licence file match the listing, test a decimated/LOD version and build wheel pivots separately. Do not import the full-resolution mesh into Android gameplay without profiling. Source: https://sketchfab.com/3d-models/low-poly-ferrari-458-italia-2010-6cdac367a3a746eeaa824aab99046338
+- **Saipa 131 / Pride-inspired model (Dara_mehr)** — Sketchfab reports 3.7k triangles and CC BY. The creator describes it as inspired by Saipa 131/Kia Pride, not necessarily an exact production-accurate model. It may be suitable for lightweight traffic after silhouette/material review, but it is not suitable for the premium player tier as-is. Verify the downloadable files, licence and attribution before use. Source: https://sketchfab.com/3d-models/low-poly-coupe-car-saipa-131-a55dcf2069c947179bf2cf27be2f32d7
+- **Peugeot Pars (Soroush Shokouhi)** — A matching vehicle listing exists, but the indexed page reports approximately 2.6M triangles and did not expose a clear licence in the available listing. Do not download/use it for the mobile build unless the creator provides a clear commercial-use permission; it would require substantial optimization regardless. Source: https://sketchfab.com/3d-models/peugeot-pars-62f046b9361242a9a06966489b8acf30
+
+**Decision:** no candidate above is added to the repository as a binary asset or marked approved. The Pride-inspired model is a possible traffic-only candidate; the Ferrari is a possible optimization candidate; the Peugeot Pars remains blocked on licence clarity and extreme geometry. The asset intake gate above still applies.
