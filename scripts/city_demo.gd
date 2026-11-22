@@ -1405,7 +1405,7 @@ func _build_coastal_port() -> void:
 	sea_material.roughness = 0.24
 	sea_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	sea_material.albedo_color.a = 0.94
-	_add_city_box(Vector3(92.0, 0.12, 430.0), Vector3(214.0, -0.12, 0.0), Color(0.035, 0.25, 0.34)).material_override = sea_material
+	_add_city_box(Vector3(92.0, 0.12, 430.0), Vector3(214.0, 0.08, 0.0), Color(0.035, 0.25, 0.34)).material_override = sea_material
 
 	var sand_material := StandardMaterial3D.new()
 	sand_material.albedo_color = Color(0.68, 0.61, 0.45)
