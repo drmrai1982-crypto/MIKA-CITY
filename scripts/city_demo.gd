@@ -666,6 +666,38 @@ func _build_traffic_car_model(parent: Node3D, paint_color: Color, model_name: St
 		for side in [-1.0, 1.0]:
 			_add_vehicle_panel(parent, "PickupBedSide_%s" % side, Vector3(0.10, 0.42, 1.35), Vector3(side * 0.82, 0.88, 1.34), paint)
 		_add_vehicle_panel(parent, "PickupTailgate", Vector3(1.65, 0.42, 0.10), Vector3(0.0, 0.88, 2.00), paint)
+		_add_vehicle_panel(parent, "PickupBedFrontBulkhead", Vector3(1.62, 0.40, 0.10), Vector3(0.0, 0.88, 0.70), paint)
+		for rail_side in [-1.0, 1.0]:
+			_add_vehicle_panel(parent, "PickupBedRail_%s" % rail_side, Vector3(0.12, 0.12, 1.48), Vector3(rail_side * 0.82, 1.14, 1.34), chrome)
+		_add_vehicle_panel(parent, "PickupRearBumperStep", Vector3(1.78, 0.10, 0.20), Vector3(0.0, 0.55, 2.12), chrome)
+
+	# Model-specific silhouette accents: restrained geometry, no extra physics or lights.
+	match model_name:
+		"lamborghini":
+			# Low wedge nose, sharply raked screen and broad rear haunch.
+			_add_vehicle_panel(parent, "LamboNoseUpper", Vector3(body_width * 0.78, 0.11, 0.72), Vector3(0.0, 0.57, -1.55), paint, Vector3(-7.0, 0.0, 0.0))
+			_add_vehicle_panel(parent, "LamboRearDeck", Vector3(body_width * 0.82, 0.10, 0.62), Vector3(0.0, 0.68, 1.48), paint, Vector3(5.0, 0.0, 0.0))
+			for side in [-1.0, 1.0]:
+				_add_vehicle_panel(parent, "LamboCanopyRail_%s" % side, Vector3(0.075, 0.11, 1.15), Vector3(side * roof_width * 0.49, 1.02, -0.02), chrome, Vector3(-8.0, 0.0, 0.0))
+		"ferrari":
+			# Longer rounded-looking bonnet and a separate rear engine-cover accent.
+			_add_vehicle_panel(parent, "FerrariLongBonnet", Vector3(body_width * 0.84, 0.09, 1.02), Vector3(0.0, 0.69, -1.25), paint, Vector3(-3.0, 0.0, 0.0))
+			_add_vehicle_panel(parent, "FerrariRearDeck", Vector3(body_width * 0.80, 0.09, 0.70), Vector3(0.0, 0.67, 1.43), paint, Vector3(3.0, 0.0, 0.0))
+			for side in [-1.0, 1.0]:
+				_add_vehicle_panel(parent, "FerrariSideVent_%s" % side, Vector3(0.045, 0.22, 0.42), Vector3(side * body_width * 0.505, 0.53, 0.72), chrome)
+		"peugeot_pars":
+			# Sedan boot and shoulder line emphasize the three-box profile.
+			_add_vehicle_panel(parent, "ParsBootLid", Vector3(roof_width * 0.96, 0.10, 0.62), Vector3(0.0, 0.69, 1.48), paint)
+			_add_vehicle_panel(parent, "ParsRearPlateRecess", Vector3(0.54, 0.18, 0.045), Vector3(0.0, 0.47, 1.99), trim)
+		"peugeot_206":
+			# Tall hatchback tail and compact roof spoiler.
+			_add_vehicle_panel(parent, "206HatchTail", Vector3(roof_width * 0.94, 0.42, 0.12), Vector3(0.0, 0.91, 1.62), paint, Vector3(14.0, 0.0, 0.0))
+			_add_vehicle_panel(parent, "206RoofSpoiler", Vector3(roof_width * 1.02, 0.09, 0.28), Vector3(0.0, 1.42, 1.32), trim)
+			_add_vehicle_panel(parent, "206RearPlateRecess", Vector3(0.48, 0.16, 0.045), Vector3(0.0, 0.48, 1.83), trim)
+		"pride":
+			# Narrow compact-sedan boot and simple rear lamp bar.
+			_add_vehicle_panel(parent, "PrideBootLid", Vector3(roof_width * 0.94, 0.08, 0.52), Vector3(0.0, 0.67, 1.40), paint)
+			_add_vehicle_panel(parent, "PrideRearTrim", Vector3(0.82, 0.06, 0.045), Vector3(0.0, 0.60, 1.78), chrome)
 func _update_ambient_traffic(delta: float) -> void:
 	# Ambient traffic is intentionally simulated at a lower rate than rendering.
 	var active_position := vehicle.global_position
