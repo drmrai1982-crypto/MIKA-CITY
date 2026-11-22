@@ -1,4 +1,6 @@
 extends Node3D
+
+const VehicleAssetLoader = preload("res://scripts/vehicle_asset_loader.gd")
 ## MIKA CITY — first technical prototype. Primitive geometry keeps it lightweight.
 
 const CAR_ACCELERATION := 24.0
@@ -901,7 +903,6 @@ func _build_vehicle() -> void:
 	vehicle_visual.name = "CarVisual"
 	vehicle.add_child(vehicle_visual)
 
-	const VehicleAssetLoader = preload("res://scripts/vehicle_asset_loader.gd")
 	var imported_player_model := VehicleAssetLoader.attach_player_model(
 		vehicle_visual, "lamborghini", wheel_roll_nodes, front_wheel_pivots
 	)
