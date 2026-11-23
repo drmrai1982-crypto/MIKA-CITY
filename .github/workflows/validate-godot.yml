@@ -5,6 +5,13 @@ name: Validate Godot project
     branches:
       - main
       - 'work/**'
+    paths:
+      - 'assets/tevy/**'
+      - 'scripts/**'
+      - 'scenes/**'
+      - 'tools/capture_city.gd'
+      - 'project.godot'
+      - '.github/workflows/validate-godot.yml'
   pull_request: {}
   workflow_dispatch: {}
 
