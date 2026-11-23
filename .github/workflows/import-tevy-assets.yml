@@ -31,6 +31,20 @@ jobs:
           set -euo pipefail
           mkdir -p assets/tevy/airport assets/tevy/city assets/tevy/harbour assets/tevy/people assets/tevy/vehicles
 
+          # Godot 4.4.1 cannot import the Tevy meshopt/quantized GLBs directly.
+          # Use the official meshoptimizer gltfpack release to decode and emit
+          # ordinary GLB files without KHR_mesh_quantization.
+          GLTFPACK_VERSION="v1.3"
+          curl --fail --location --retry 3 \
+            "https://github.com/zeux/meshoptimizer/releases/download/${GLTFPACK_VERSION}/gltfpack-ubuntu.zip" \
+            --output /tmp/gltfpack-ubuntu.zip
+          mkdir -p /tmp/gltfpack-bin
+          unzip -q /tmp/gltfpack-ubuntu.zip -d /tmp/gltfpack-bin
+          GLTFPACK="$(find /tmp/gltfpack-bin -type f -name gltfpack -print -quit)"
+          test -n "$GLTFPACK"
+          chmod +x "$GLTFPACK"
+          "$GLTFPACK" 2>&1 | head -n 2 || true
+
           download_model() {
             local slug="$1" version="$2" lod="$3" output="$4"
             local url="https://tevy.dev/models/${slug}/${version}/lod${lod}.glb"
@@ -38,14 +52,33 @@ jobs:
             curl --fail --location --retry 3 --retry-delay 2 --connect-timeout 20 --max-time 180 \
               --user-agent "MIKA-CITY-asset-import/1.0" "$url" --output "$output"
             test -s "$output"
+            local converted="${output%.glb}.godot.glb"
+            "$GLTFPACK" -i "$output" -o "$converted" -noq -kn -km
+            test -s "$converted"
+            mv "$converted" "$output"
             python3 - "$output" <<'PY'
-          import pathlib, sys
+          import json, pathlib, struct, sys
           p = pathlib.Path(sys.argv[1])
-          with p.open("rb") as f:
-              magic = f.read(4)
-          if magic != b"glTF":
-              raise SystemExit(f"Invalid GLB header in {p}: {magic!r}")
-          print(f"Validated {p}: {p.stat().st_size:,} bytes")
+          data = p.read_bytes()
+          if data[:4] != b"glTF":
+              raise SystemExit(f"Invalid GLB header in {p}")
+          offset = 12
+          doc = None
+          while offset + 8 <= len(data):
+              size, kind = struct.unpack_from("<I4s", data, offset)
+              offset += 8
+              chunk = data[offset:offset + size]
+              offset += size
+              if kind == b"JSON":
+                  doc = json.loads(chunk.rstrip(b" \\t\\r\\n\\0"))
+                  break
+          if doc is None:
+              raise SystemExit(f"Missing JSON chunk in {p}")
+          extensions = set(doc.get("extensionsRequired", []))
+          unsupported = extensions.intersection({"EXT_meshopt_compression", "KHR_mesh_quantization"})
+          if unsupported:
+              raise SystemExit(f"Godot-incompatible extensions remain in {p}: {sorted(unsupported)}")
+          print(f"Godot-ready {p}: {p.stat().st_size:,} bytes; required extensions={sorted(extensions)}")
           PY
             sha256sum "$output"
           }
@@ -84,7 +117,7 @@ jobs:
 
           Source: https://tevy.dev/models
           License: CC0 1.0 as stated on the individual Tevy model pages.
-          These are pinned source GLB files. Do not overwrite them during conversion.
+          These are pinned CC0 GLB assets converted with the official meshoptimizer gltfpack v1.3 for Godot 4.4.1 compatibility. The downloaded source files are used only during the import workflow.
 
           ## Airport
           - Twin-Jet Airliner v1 LOD1
@@ -113,7 +146,7 @@ jobs:
           - Casual Walker v1 LOD2 (single animation/import prototype)
 
           ## Import and performance policy
-          All downloads are checked for a GLB binary header and SHA-256 is printed in the workflow log.
+          All downloads are checked for a GLB binary header, converted to regular Godot-compatible GLB files (meshopt compression decoded; KHR_mesh_quantization disabled), checked for unsupported required extensions, and SHA-256 is printed in the workflow log.
           This pack contains source assets only. Verify GLB extensions, materials, scale, skeleton/animation,
           collision, and Android GL Compatibility rendering in Godot before placing models in gameplay scenes.
           Use LOD1 for the player hero supercar (44,632 triangles); keep LOD0 out of the default mobile build. Use LOD2 for distant traffic
