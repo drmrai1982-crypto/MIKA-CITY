@@ -281,13 +281,27 @@ func _build_road() -> void:
 	for road_z in [-95.0, -35.0, 35.0, 95.0]:
 		_add_city_box(Vector3(220.0, 0.08, 12.0), Vector3(0.0, 0.04, road_z), Color(0.075, 0.085, 0.10))
 
-	# Raised sidewalks along the central avenue.
-	for side in [-1.0, 1.0]:
-		_add_city_box(Vector3(2.2, 0.22, 260.0), Vector3(side * 7.2, 0.11, -18.0), Color(0.43, 0.46, 0.44))
-	# Sidewalks along the two cross streets.
+	# Sidewalks are split at every junction so they never cover the road surface.
+	var sidewalk_color := Color(0.43, 0.46, 0.44)
+	var avenue_start := -148.0
+	var avenue_end := 112.0
+	var cursor_z := avenue_start
+	for road_z in [-95.0, -35.0, 35.0, 95.0]:
+		var segment_end := road_z - 6.0
+		if segment_end > cursor_z:
+			var segment_length := segment_end - cursor_z
+			for side in [-1.0, 1.0]:
+				_add_city_box(Vector3(2.2, 0.22, segment_length), Vector3(side * 7.2, 0.11, (cursor_z + segment_end) * 0.5), sidewalk_color)
+		cursor_z = road_z + 6.0
+	if avenue_end > cursor_z:
+		for side in [-1.0, 1.0]:
+			_add_city_box(Vector3(2.2, 0.22, avenue_end - cursor_z), Vector3(side * 7.2, 0.11, (cursor_z + avenue_end) * 0.5), sidewalk_color)
+
+	# Cross-street sidewalks stop at both edges of the central avenue.
 	for road_z in [-95.0, -35.0, 35.0, 95.0]:
 		for side in [-1.0, 1.0]:
-			_add_city_box(Vector3(220.0, 0.22, 2.2), Vector3(0.0, 0.11, road_z + side * 7.2), Color(0.43, 0.46, 0.44))
+			_add_city_box(Vector3(104.0, 0.22, 2.2), Vector3(-58.0, 0.11, road_z + side * 7.2), sidewalk_color)
+			_add_city_box(Vector3(104.0, 0.22, 2.2), Vector3(58.0, 0.11, road_z + side * 7.2), sidewalk_color)
 
 	# Dashed lane markings, kept simple to reduce rendering cost.
 	for z_pos in range(-145, 120, 12):
@@ -492,11 +506,12 @@ func _add_building(building_position: Vector3, building_size: Vector3, color: Co
 
 
 func _build_street_lights() -> void:
-	for z_pos in [-125.0, -95.0, -65.0, -18.0, 18.0, 65.0, 95.0, 125.0]:
+	# Keep lamp posts on the central-avenue sidewalks and clear of junction mouths.
+	for z_pos in [-125.0, -65.0, -18.0, 18.0, 65.0, 108.0]:
 		for side in [-1.0, 1.0]:
-			var x_pos: float = float(side) * 8.8
+			var x_pos: float = float(side) * 7.35
 			_add_city_box(Vector3(0.18, 4.2, 0.18), Vector3(x_pos, 2.1, z_pos), Color(0.20, 0.24, 0.27))
-			_add_city_box(Vector3(1.0, 0.14, 0.35), Vector3(x_pos + side * 0.38, 4.15, z_pos), Color(0.72, 0.76, 0.72))
+			_add_city_box(Vector3(1.0, 0.14, 0.35), Vector3(x_pos - side * 0.38, 4.15, z_pos), Color(0.72, 0.76, 0.72))
 
 
 func _build_ambient_traffic() -> void:
