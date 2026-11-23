@@ -250,12 +250,15 @@ func _build_traffic_signals() -> void:
 
 
 func _build_test_buildings() -> void:
-	var colors: Array[Color] = [
-		Color(0.22, 0.32, 0.40),
-		Color(0.34, 0.38, 0.43),
-		Color(0.27, 0.35, 0.34),
-		Color(0.39, 0.34, 0.29),
-		Color(0.30, 0.31, 0.39)
+	# Real Tevy architecture replaces the old primitive box-only skyline.
+	# Keep a procedural fallback so the game still starts if an asset fails to import.
+	var asset_specs: Array[Dictionary] = [
+		{"path": "res://assets/tevy/city/apartment-block_lod1.glb", "size": Vector3(14.0, 32.0, 12.0), "color": Color(0.22, 0.32, 0.40)},
+		{"path": "res://assets/tevy/city/office-tower_lod1.glb", "size": Vector3(15.0, 42.0, 14.0), "color": Color(0.34, 0.38, 0.43)},
+		{"path": "res://assets/tevy/city/corner-shop-block_lod1.glb", "size": Vector3(13.0, 12.0, 12.0), "color": Color(0.27, 0.35, 0.34)},
+		{"path": "res://assets/tevy/city/hospital-building_lod1.glb", "size": Vector3(18.0, 20.0, 16.0), "color": Color(0.39, 0.34, 0.29)},
+		{"path": "res://assets/tevy/city/fire-station_lod1.glb", "size": Vector3(15.0, 12.0, 14.0), "color": Color(0.30, 0.31, 0.39)},
+		{"path": "res://assets/tevy/city/fuel-station_lod1.glb", "size": Vector3(13.0, 8.0, 12.0), "color": Color(0.36, 0.34, 0.28)}
 	]
 	var positions: Array[Vector3] = []
 	for side in [-1.0, 1.0]:
@@ -264,12 +267,40 @@ func _build_test_buildings() -> void:
 				positions.append(Vector3(side * x_offset, 0.0, z_pos))
 
 	for i in range(positions.size()):
-		var width := 11.0 + float(i % 3) * 2.0
-		var depth := 12.0 + float(i % 2) * 3.0
-		var height := 10.0 + float(i % 4) * 5.0
-		_add_building(positions[i], Vector3(width, height, depth), colors[i % colors.size()])
+		var spec: Dictionary = asset_specs[i % asset_specs.size()]
+		_add_tevy_building(str(spec["path"]), positions[i], spec["size"], spec["color"])
 
 	_build_park()
+
+
+func _add_tevy_building(asset_path: String, building_position: Vector3, collision_size: Vector3, fallback_color: Color) -> void:
+	var packed_scene := load(asset_path) as PackedScene
+	if packed_scene == null:
+		push_warning("MIKA CITY: Tevy asset could not be loaded; using lightweight fallback: " + asset_path)
+		_add_building(building_position, collision_size, fallback_color)
+		return
+
+	var building := StaticBody3D.new()
+	building.name = asset_path.get_file().get_basename().replace("-", "_")
+	building.position = building_position
+	var visual := packed_scene.instantiate()
+	if visual is Node3D:
+		building.add_child(visual)
+	else:
+		push_warning("MIKA CITY: Imported asset root is not Node3D: " + asset_path)
+		visual.queue_free()
+		_add_building(building_position, collision_size, fallback_color)
+		return
+
+	# Tevy models use metre-scale units. Keep source proportions and use a simple
+	# low-cost box collider rather than generating expensive per-mesh collision.
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = collision_size
+	collision.shape = shape
+	collision.position.y = collision_size.y * 0.5
+	building.add_child(collision)
+	add_child(building)
 
 
 func _add_city_box(box_size: Vector3, box_position: Vector3, color: Color) -> MeshInstance3D:
