@@ -16,6 +16,30 @@ func _capture_city() -> void:
 	await process_frame
 	await process_frame
 
+	# Asset integration is part of validation: fail instead of silently
+	# accepting primitive fallbacks when imported GLB models are missing.
+	var hero_car := gameplay.get_node_or_null("PlayerVehicle/CarVisual/MidEngineSupercar")
+	if hero_car == null:
+		push_error("Hero supercar GLB did not load; refusing to capture fallback vehicle.")
+		quit(1)
+		return
+
+	var expected_buildings := [
+		"apartment_block_lod1",
+		"office_tower_lod1",
+		"corner_shop_block_lod1",
+		"hospital_building_lod1",
+		"fire_station_lod1",
+		"fuel_station_lod1"
+	]
+	for building_name in expected_buildings:
+		if gameplay.get_node_or_null(building_name) == null:
+			push_error("Imported city building is missing: " + building_name)
+			quit(1)
+			return
+
+	print("Verified hero supercar and all six Tevy city buildings.")
+
 	var output_dir := OS.get_environment("GITHUB_WORKSPACE").path_join("city-preview")
 	var mkdir_error := DirAccess.make_dir_recursive_absolute(output_dir)
 	if mkdir_error != OK and mkdir_error != ERR_ALREADY_EXISTS:
