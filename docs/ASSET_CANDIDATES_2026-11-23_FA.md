@@ -27,6 +27,17 @@ Status: research shortlist only — none of these candidates is imported or appr
 - A Kenney prototype vehicle is available as CC0 GLB at https://flockbay.com/assets/vehicle/ (860 triangles, 78.6 KB), but its prototype appearance is too simple for close traffic in the agreed visual style. It may be useful only as a distant placeholder/impostor if visually acceptable.
 - Search for a better realistic low-poly traffic sedan/compact asset; inspect each model and licence individually.
 
+
+
+### C. Vinish.dev — Low-poly Cars (traffic candidate)
+- Source: https://vinish.dev/free-3d-models/low-poly-cars
+- Set: 12 original unbranded vehicles, including sports car and city bus.
+- Format: GLB; approximately 94–122 KB each; 2,479–3,093 triangles per vehicle.
+- Construction: four separate rotating wheel parts; flat colours and no texture maps.
+- Licence: CC BY 4.0; commercial use and modification allowed with creator credit.
+- Assessment: strong performance candidate for medium/far traffic and background parking. Do not use as the selected player/showcase vehicle, and do not assume it meets the close-range visual target until previewed in Godot. If used, preserve the creator credit for each selected model.
+- Example credit format: "Sports Car 01" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0.
+
 ## City / architecture
 
 - First priority remains the user-provided Tevy apartment candidate already recorded in `FREE_ASSET_AUDIT.md`. Its converted GLB must be visually verified in Godot before use.
