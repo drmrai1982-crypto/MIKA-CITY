@@ -29,7 +29,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p assets/tevy/airport assets/tevy/city assets/tevy/harbour assets/tevy/people
+          mkdir -p assets/tevy/airport assets/tevy/city assets/tevy/harbour assets/tevy/people assets/tevy/vehicles
 
           download_model() {
             local slug="$1" version="$2" lod="$3" output="$4"
@@ -65,6 +65,9 @@ jobs:
           download_model city-taxi v1 2 assets/tevy/city/city-taxi_lod2.glb
           download_model family-minivan v1 2 assets/tevy/city/family-minivan_lod2.glb
 
+          # Player hero vehicle: LOD1 balances close-up detail and mobile performance.
+          download_model supercar v2 1 assets/tevy/vehicles/mid-engine-supercar_lod1.glb
+
           # Harbour: use LOD1 for the control office and LOD2 for large distant vessels.
           download_model harbour-office v1 1 assets/tevy/harbour/harbour-office_lod1.glb
           download_model container-ship v1 2 assets/tevy/harbour/container-ship_lod2.glb
@@ -98,7 +101,10 @@ jobs:
           - City Taxi v1 LOD2
           - Family Minivan v1 LOD2
 
-          ## Harbour
+          ## Hero vehicle
+- Mid-Engine Supercar v2 LOD1 (44,632 triangles; CC0 1.0)
+
+## Harbour
           - Harbour Control Office v1 LOD1
           - Container Ship v1 LOD2
           - Car Ferry v1 LOD2
@@ -110,7 +116,7 @@ jobs:
           All downloads are checked for a GLB binary header and SHA-256 is printed in the workflow log.
           This pack contains source assets only. Verify GLB extensions, materials, scale, skeleton/animation,
           collision, and Android GL Compatibility rendering in Godot before placing models in gameplay scenes.
-          Keep LOD0 for close-up hero assets only where profiling allows it. Use LOD2 for distant traffic
+          Use LOD1 for the player hero supercar (44,632 triangles); keep LOD0 out of the default mobile build. Use LOD2 for distant traffic
           and large distant vessels. Do not create dense animated crowds from the pedestrian prototype.
           EOF
 
