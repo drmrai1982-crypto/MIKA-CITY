@@ -2,7 +2,7 @@
 
 Source: https://tevy.dev/models
 License: CC0 1.0 as stated on the individual Tevy model pages.
-These are pinned source GLB files. Do not overwrite them during conversion.
+These are pinned CC0 GLB assets converted with the official meshoptimizer gltfpack v1.3 for Godot 4.4.1 compatibility. The downloaded source files are used only during the import workflow.
 
 ## Airport
 - Twin-Jet Airliner v1 LOD1
@@ -31,7 +31,7 @@ These are pinned source GLB files. Do not overwrite them during conversion.
 - Casual Walker v1 LOD2 (single animation/import prototype)
 
 ## Import and performance policy
-All downloads are checked for a GLB binary header and SHA-256 is printed in the workflow log.
+All downloads are checked for a GLB binary header, converted to regular Godot-compatible GLB files (meshopt compression decoded; KHR_mesh_quantization disabled), checked for unsupported required extensions, and SHA-256 is printed in the workflow log.
 This pack contains source assets only. Verify GLB extensions, materials, scale, skeleton/animation,
 collision, and Android GL Compatibility rendering in Godot before placing models in gameplay scenes.
 Use LOD1 for the player hero supercar (44,632 triangles); keep LOD0 out of the default mobile build. Use LOD2 for distant traffic
