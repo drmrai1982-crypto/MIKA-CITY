@@ -284,8 +284,10 @@ func _build_test_buildings() -> void:
 		{"path": "res://assets/tevy/city/fuel-station_lod1.glb", "size": Vector3(13.0, 8.0, 12.0), "color": Color(0.36, 0.34, 0.28)}
 	]
 	var positions: Array[Vector3] = []
+	# Leave a generous clear corridor beside the avenue. Imported architecture
+	# can have wider footprints than its nominal collision boxes.
 	for side in [-1.0, 1.0]:
-		for x_offset in [22.0, 43.0]:
+		for x_offset in [32.0, 54.0]:
 			for z_pos in [-70.0, 0.0, 70.0]:
 				positions.append(Vector3(side * x_offset, 0.0, z_pos))
 
