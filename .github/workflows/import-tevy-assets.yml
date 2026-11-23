@@ -102,9 +102,9 @@ jobs:
           - Family Minivan v1 LOD2
 
           ## Hero vehicle
-- Mid-Engine Supercar v2 LOD1 (44,632 triangles; CC0 1.0)
+          - Mid-Engine Supercar v2 LOD1 (44,632 triangles; CC0 1.0)
 
-## Harbour
+          ## Harbour
           - Harbour Control Office v1 LOD1
           - Container Ship v1 LOD2
           - Car Ferry v1 LOD2
