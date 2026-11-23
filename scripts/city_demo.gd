@@ -37,7 +37,7 @@ var pedestrian_camera: Camera3D
 var pedestrian_visual: Node3D
 var ambient_traffic: Array[Node3D] = []
 var ambient_traffic_speeds: Array[float] = []
-var tire_smoke_emitters: Array[CPUParticles3D] = []
+var tire_smoke_emitters: Array[GPUParticles3D] = []
 var traffic_update_accumulator := 0.0
 var business_scan_accumulator := 0.0
 var nearby_business_index := -1
@@ -287,9 +287,9 @@ func _build_road() -> void:
 	var avenue_end := 112.0
 	var cursor_z := avenue_start
 	for road_z in [-95.0, -35.0, 35.0, 95.0]:
-		var segment_end := road_z - 6.0
+		var segment_end: float = float(road_z) - 6.0
 		if segment_end > cursor_z:
-			var segment_length := segment_end - cursor_z
+			var segment_length: float = segment_end - cursor_z
 			for side in [-1.0, 1.0]:
 				_add_city_box(Vector3(2.2, 0.22, segment_length), Vector3(side * 7.2, 0.11, (cursor_z + segment_end) * 0.5), sidewalk_color)
 		cursor_z = road_z + 6.0
@@ -1013,7 +1013,7 @@ func _build_vehicle() -> void:
 
 
 func _build_tire_smoke_emitter(parent: Node3D, emitter_name: String, emitter_position: Vector3, particle_count: int) -> void:
-	var smoke := CPUParticles3D.new()
+	var smoke := GPUParticles3D.new()
 	smoke.name = emitter_name
 	smoke.position = emitter_position
 	smoke.amount = particle_count
