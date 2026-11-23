@@ -56,8 +56,9 @@ func _capture_city() -> void:
 	street_camera.current = true
 	# Frame the player car and the avenue ahead instead of the nearby facade.
 	var player_vehicle := gameplay.get_node("PlayerVehicle") as Node3D
-	street_camera.global_position = player_vehicle.global_position + Vector3(0.0, 12.0, 30.0)
-	street_camera.look_at(player_vehicle.global_position + Vector3(0.0, 4.0, -45.0), Vector3.UP)
+	street_camera.global_position = player_vehicle.global_position + Vector3(4.0, 6.0, 12.0)
+	street_camera.look_at(player_vehicle.global_position + Vector3(0.0, 1.0, -18.0), Vector3.UP)
+	street_camera.fov = 78.0
 	await create_timer(1.0).timeout
 	var street_image := root.get_texture().get_image()
 	var street_error := street_image.save_png(output_dir.path_join("mika-city-street-level.png"))
