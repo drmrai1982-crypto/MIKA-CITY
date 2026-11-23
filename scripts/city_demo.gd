@@ -625,35 +625,23 @@ func _build_vehicle() -> void:
 	vehicle_visual.name = "CarVisual"
 	vehicle.add_child(vehicle_visual)
 
-	var body_mesh := MeshInstance3D.new()
-	var body_shape := BoxMesh.new()
-	body_shape.size = Vector3(2.0, 0.65, 4.0)
-	body_mesh.mesh = body_shape
-	body_mesh.position.y = 0.25
-	var body_material := StandardMaterial3D.new()
-	body_material.albedo_color = Color(0.02, 0.72, 0.78)
-	body_material.metallic = 0.35
-	body_material.roughness = 0.32
-	body_mesh.material_override = body_material
-	vehicle_visual.add_child(body_mesh)
+	# Load the pinned CC0 hero car when available. Keep the physics body and cameras separate.
+	var hero_car_path := "res://assets/tevy/vehicles/mid-engine-supercar_lod1.glb"
+	var hero_car_loaded := false
+	if ResourceLoader.exists(hero_car_path):
+		var hero_car_scene := load(hero_car_path) as PackedScene
+		if hero_car_scene != null:
+			var hero_car := hero_car_scene.instantiate() as Node3D
+			if hero_car != null:
+				hero_car.name = "MidEngineSupercar"
+				# Tevy source vehicles face +Z; the driving controller moves toward -Z.
+				hero_car.rotation.y = PI
+				vehicle_visual.add_child(hero_car)
+				hero_car_loaded = true
 
-	var cabin := MeshInstance3D.new()
-	var cabin_shape := BoxMesh.new()
-	cabin_shape.size = Vector3(1.55, 0.65, 1.8)
-	cabin.mesh = cabin_shape
-	cabin.position = Vector3(0.0, 0.82, -0.25)
-	var cabin_material := StandardMaterial3D.new()
-	cabin_material.albedo_color = Color(0.08, 0.15, 0.20)
-	cabin_material.metallic = 0.2
-	cabin.material_override = cabin_material
-	vehicle_visual.add_child(cabin)
-
-	# Four low-poly wheels with visible hubs; front pair can steer independently.
-	_add_vehicle_wheel(-1.0, -1.28, true)
-	_add_vehicle_wheel(1.0, -1.28, true)
-	_add_vehicle_wheel(-1.0, 1.28, false)
-	_add_vehicle_wheel(1.0, 1.28, false)
-	_add_vehicle_lights()
+	# Safe fallback for editor/import failures; never blocks the player from spawning.
+	if not hero_car_loaded:
+		_build_fallback_player_car()
 	_build_motorcycle_visual()
 
 	var collision := CollisionShape3D.new()
@@ -685,6 +673,38 @@ func _build_vehicle() -> void:
 	overview_camera.current = false
 	add_child(overview_camera)
 
+
+
+
+func _build_fallback_player_car() -> void:
+	var body_mesh := MeshInstance3D.new()
+	var body_shape := BoxMesh.new()
+	body_shape.size = Vector3(2.0, 0.65, 4.0)
+	body_mesh.mesh = body_shape
+	body_mesh.position.y = 0.25
+	var body_material := StandardMaterial3D.new()
+	body_material.albedo_color = Color(0.02, 0.72, 0.78)
+	body_material.metallic = 0.35
+	body_material.roughness = 0.32
+	body_mesh.material_override = body_material
+	vehicle_visual.add_child(body_mesh)
+
+	var cabin := MeshInstance3D.new()
+	var cabin_shape := BoxMesh.new()
+	cabin_shape.size = Vector3(1.55, 0.65, 1.8)
+	cabin.mesh = cabin_shape
+	cabin.position = Vector3(0.0, 0.82, -0.25)
+	var cabin_material := StandardMaterial3D.new()
+	cabin_material.albedo_color = Color(0.08, 0.15, 0.20)
+	cabin_material.metallic = 0.2
+	cabin.material_override = cabin_material
+	vehicle_visual.add_child(cabin)
+
+	_add_vehicle_wheel(-1.0, -1.28, true)
+	_add_vehicle_wheel(1.0, -1.28, true)
+	_add_vehicle_wheel(-1.0, 1.28, false)
+	_add_vehicle_wheel(1.0, 1.28, false)
+	_add_vehicle_lights()
 
 
 func _build_pedestrian() -> void:
