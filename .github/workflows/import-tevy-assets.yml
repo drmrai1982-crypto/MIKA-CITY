@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - docs/TEVY_ASSET_IMPORT.md
+      - .github/workflows/import-tevy-assets.yml
 
 permissions:
   contents: write
@@ -24,7 +25,7 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      - name: Download and validate selected GLB assets
+      - name: Download and validate pinned GLB assets
         shell: bash
         run: |
           set -euo pipefail
@@ -32,12 +33,7 @@ jobs:
 
           download_model() {
             local slug="$1" version="$2" lod="$3" output="$4"
-            local url
-            if [[ "$version" == "latest" ]]; then
-              url="https://tevy.dev/models/${slug}/lod${lod}.glb"
-            else
-              url="https://tevy.dev/models/${slug}/${version}/lod${lod}.glb"
-            fi
+            local url="https://tevy.dev/models/${slug}/${version}/lod${lod}.glb"
             echo "Downloading ${slug} LOD${lod} from ${url}"
             curl --fail --location --retry 3 --retry-delay 2 --connect-timeout 20 --max-time 180 \
               --user-agent "MIKA-CITY-asset-import/1.0" "$url" --output "$output"
@@ -51,54 +47,71 @@ jobs:
               raise SystemExit(f"Invalid GLB header in {p}: {magic!r}")
           print(f"Validated {p}: {p.stat().st_size:,} bytes")
           PY
+            sha256sum "$output"
           }
 
-          # Airport: close-view LODs for the two hero aircraft/buildings.
+          # Airport: pinned versions, LOD1 for landmark assets.
           download_model narrowbody-airliner v1 1 assets/tevy/airport/narrowbody-airliner_lod1.glb
           download_model light-helicopter v1 1 assets/tevy/airport/light-helicopter_lod1.glb
           download_model control-tower v2 1 assets/tevy/airport/control-tower_lod1.glb
-          download_model aircraft-hangar v2 2 assets/tevy/airport/aircraft-hangar_lod2.glb
 
-          # City: LOD1 for main skyline/building landmarks; LOD2 for supporting traffic/props.
+          # City: landmark buildings at LOD1; traffic/support models at LOD2.
           download_model apartment-block v2 1 assets/tevy/city/apartment-block_lod1.glb
           download_model office-tower v2 1 assets/tevy/city/office-tower_lod1.glb
-          download_model corner-shop-block latest 2 assets/tevy/city/corner-shop-block_lod2.glb
-          download_model hospital-building latest 2 assets/tevy/city/hospital-building_lod2.glb
-          download_model fire-station latest 2 assets/tevy/city/fire-station_lod2.glb
-          download_model fuel-station latest 2 assets/tevy/city/fuel-station_lod2.glb
-          download_model city-taxi latest 2 assets/tevy/city/city-taxi_lod2.glb
-          download_model family-minivan latest 2 assets/tevy/city/family-minivan_lod2.glb
+          download_model corner-shop-block v2 1 assets/tevy/city/corner-shop-block_lod1.glb
+          download_model hospital-building v2 1 assets/tevy/city/hospital-building_lod1.glb
+          download_model fire-station v1 1 assets/tevy/city/fire-station_lod1.glb
+          download_model fuel-station v2 1 assets/tevy/city/fuel-station_lod1.glb
+          download_model city-taxi v1 2 assets/tevy/city/city-taxi_lod2.glb
+          download_model family-minivan v1 2 assets/tevy/city/family-minivan_lod2.glb
 
-          # Harbour: keep distant ship/ferry meshes light; use LOD1 for the control building.
+          # Harbour: use LOD1 for the control office and LOD2 for large distant vessels.
           download_model harbour-office v1 1 assets/tevy/harbour/harbour-office_lod1.glb
           download_model container-ship v1 2 assets/tevy/harbour/container-ship_lod2.glb
-          download_model car-ferry latest 2 assets/tevy/harbour/car-ferry_lod2.glb
-          download_model container-stack-20-ft-three-high latest 2 assets/tevy/harbour/container-stack-20-ft-three-high_lod2.glb
+          download_model car-ferry v1 2 assets/tevy/harbour/car-ferry_lod2.glb
 
-          # People: one rigged pedestrian prototype; test animation/import in Godot before crowd instancing.
-          download_model casual-walker latest 2 assets/tevy/people/casual-walker_lod2.glb
+          # Pedestrian: one animated character prototype, not a full crowd.
+          download_model casual-walker v1 2 assets/tevy/people/casual-walker_lod2.glb
 
-      - name: Add asset inventory and CC0 attribution
+      - name: Write asset inventory and license notes
         shell: bash
         run: |
           cat > assets/tevy/README.md <<'EOF'
-          # MIKA CITY — Tevy asset pack
+          # MIKA CITY — Tevy CC0 asset pack
 
           Source: https://tevy.dev/models
-          License: CC0 1.0 (public domain dedication as stated on each Tevy model page).
-          Imported files are GLB. Keep the original filenames and do not overwrite source assets during Godot conversion.
+          License: CC0 1.0 as stated on the individual Tevy model pages.
+          These are pinned source GLB files. Do not overwrite them during conversion.
 
-          ## Included assets
-          - Airport: narrowbody airliner, light helicopter, control tower, aircraft hangar.
-          - City: apartment block, office tower, corner shop block, hospital, fire station, fuel station, taxi, family minivan.
-          - Harbour: harbour office, container ship, car ferry, three-high 20 ft container stack.
-          - People: casual walker.
+          ## Airport
+          - Twin-Jet Airliner v1 LOD1
+          - Light Helicopter v1 LOD1
+          - Airport Control Tower v2 LOD1
 
-          ## Performance/import policy
-          This initial pack deliberately uses LOD1 for major landmarks and LOD2 for distant/supporting assets.
-          The files are source assets only: they are not yet placed into gameplay scenes. Verify scale, materials,
-          skeleton/animation import, collision, and Android GL Compatibility rendering in Godot before scene integration.
-          Use MultiMesh/instance batching for repeated static props where appropriate; do not instantiate dense animated crowds.
+          ## City
+          - Apartment Block v2 LOD1
+          - Office Tower v2 LOD1
+          - Corner Shop Block v2 LOD1
+          - Hospital Building v2 LOD1
+          - Fire Station v1 LOD1
+          - Fuel Station v2 LOD1
+          - City Taxi v1 LOD2
+          - Family Minivan v1 LOD2
+
+          ## Harbour
+          - Harbour Control Office v1 LOD1
+          - Container Ship v1 LOD2
+          - Car Ferry v1 LOD2
+
+          ## People
+          - Casual Walker v1 LOD2 (single animation/import prototype)
+
+          ## Import and performance policy
+          All downloads are checked for a GLB binary header and SHA-256 is printed in the workflow log.
+          This pack contains source assets only. Verify GLB extensions, materials, scale, skeleton/animation,
+          collision, and Android GL Compatibility rendering in Godot before placing models in gameplay scenes.
+          Keep LOD0 for close-up hero assets only where profiling allows it. Use LOD2 for distant traffic
+          and large distant vessels. Do not create dense animated crowds from the pedestrian prototype.
           EOF
 
       - name: Commit downloaded assets
@@ -112,5 +125,5 @@ jobs:
             echo "No asset changes to commit."
             exit 0
           fi
-          git commit -m "Add optimized Tevy CC0 city expansion assets"
+          git commit -m "Add validated Tevy CC0 airport city and harbour assets"
           git push origin HEAD:main
