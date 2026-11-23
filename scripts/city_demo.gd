@@ -193,6 +193,7 @@ func _build_road() -> void:
 
 	_build_street_lights()
 	_build_traffic_signals()
+	_build_street_furniture()
 
 
 func _build_traffic_signals() -> void:
@@ -247,6 +248,28 @@ func _build_traffic_signals() -> void:
 				lens.material_override = lens_material
 				traffic_signal_node.add_child(lens)
 			add_child(traffic_signal_node)
+
+
+
+func _build_street_furniture() -> void:
+	# Small, static props add street scale without dynamic physics or extra lights.
+	var sign_post := Color(0.16, 0.19, 0.20)
+	var sign_face := Color(0.12, 0.30, 0.25)
+	for sign_spec in [
+		{"x": -8.8, "z": -20.0}, {"x": 8.8, "z": 20.0},
+		{"x": -8.8, "z": 50.0}, {"x": 8.8, "z": -50.0}
+	]:
+		var pos := Vector3(float(sign_spec["x"]), 0.0, float(sign_spec["z"]))
+		_add_city_box(Vector3(0.12, 2.4, 0.12), pos + Vector3(0.0, 1.2, 0.0), sign_post)
+		_add_city_box(Vector3(0.95, 0.72, 0.10), pos + Vector3(0.0, 2.55, 0.0), sign_face)
+		_add_city_box(Vector3(0.66, 0.07, 0.12), pos + Vector3(0.0, 2.55, 0.07), Color(0.82, 0.79, 0.62))
+
+	# Two compact litter bins and planters near the main pedestrian crossings.
+	for prop_position in [
+		Vector3(-8.7, 0.0, -28.0), Vector3(8.7, 0.0, 28.0)
+	]:
+		_add_city_box(Vector3(0.62, 0.9, 0.62), prop_position + Vector3(0.0, 0.45, 0.0), Color(0.18, 0.24, 0.23))
+		_add_city_box(Vector3(0.72, 0.12, 0.72), prop_position + Vector3(0.0, 0.93, 0.0), Color(0.34, 0.39, 0.34))
 
 
 func _build_test_buildings() -> void:
@@ -481,26 +504,42 @@ func _update_ambient_traffic(delta: float) -> void:
 
 
 func _build_park() -> void:
-	# Small green pocket park on the eastern edge of the starter district.
-	_add_city_box(Vector3(25.0, 0.12, 27.0), Vector3(87.0, 0.07, 0.0), Color(0.12, 0.34, 0.20))
-	# A warm stone walkway divides the lawn without blocking pedestrian movement.
-	_add_city_box(Vector3(2.0, 0.08, 23.0), Vector3(87.0, 0.16, 0.0), Color(0.65, 0.59, 0.43))
+	# Expanded neighbourhood park: broad lawn, cross paths and a small plaza.
+	_add_city_box(Vector3(42.0, 0.12, 48.0), Vector3(87.0, 0.07, 0.0), Color(0.10, 0.31, 0.17))
+	var path_material := Color(0.67, 0.61, 0.48)
+	_add_city_box(Vector3(2.6, 0.08, 42.0), Vector3(87.0, 0.16, 0.0), path_material)
+	_add_city_box(Vector3(35.0, 0.08, 2.4), Vector3(87.0, 0.17, 0.0), path_material)
+	_add_city_box(Vector3(9.0, 0.09, 9.0), Vector3(87.0, 0.19, 0.0), Color(0.58, 0.51, 0.39))
+
 	for tree_position in [
-		Vector3(78.0, 0.0, -9.0), Vector3(96.0, 0.0, -9.0),
-		Vector3(78.0, 0.0, 9.0), Vector3(96.0, 0.0, 9.0),
-		Vector3(87.0, 0.0, -10.0), Vector3(87.0, 0.0, 10.0)
+		Vector3(70.0, 0.0, -18.0), Vector3(104.0, 0.0, -18.0),
+		Vector3(70.0, 0.0, 18.0), Vector3(104.0, 0.0, 18.0),
+		Vector3(78.0, 0.0, -19.0), Vector3(96.0, 0.0, -19.0),
+		Vector3(78.0, 0.0, 19.0), Vector3(96.0, 0.0, 19.0),
+		Vector3(70.0, 0.0, 0.0), Vector3(104.0, 0.0, 0.0)
 	]:
 		_add_tree(tree_position)
 
-	# Two simple benches face the central path.
-	_add_park_bench(Vector3(81.0, 0.0, -1.5))
-	_add_park_bench(Vector3(93.0, 0.0, 1.5))
-	# Low shrubs add greenery while keeping sightlines open.
+	# Seating and bins are placed beside paths, not in pedestrian lanes.
+	for bench_position in [
+		Vector3(78.0, 0.0, -5.0), Vector3(96.0, 0.0, 5.0),
+		Vector3(78.0, 0.0, 5.0), Vector3(96.0, 0.0, -5.0)
+	]:
+		_add_park_bench(bench_position)
 	for shrub_position in [
-		Vector3(75.5, 0.0, -5.0), Vector3(98.5, 0.0, -5.0),
-		Vector3(75.5, 0.0, 5.0), Vector3(98.5, 0.0, 5.0)
+		Vector3(68.0, 0.0, -10.0), Vector3(106.0, 0.0, -10.0),
+		Vector3(68.0, 0.0, 10.0), Vector3(106.0, 0.0, 10.0),
+		Vector3(84.0, 0.0, -21.0), Vector3(90.0, 0.0, 21.0)
 	]:
 		_add_park_shrub(shrub_position)
+
+	# Four low bollard lights define the plaza at night without expensive lighting.
+	for light_position in [
+		Vector3(82.0, 0.0, -3.5), Vector3(92.0, 0.0, -3.5),
+		Vector3(82.0, 0.0, 3.5), Vector3(92.0, 0.0, 3.5)
+	]:
+		_add_city_box(Vector3(0.18, 1.1, 0.18), light_position + Vector3(0.0, 0.55, 0.0), Color(0.22, 0.27, 0.24))
+		_add_city_box(Vector3(0.28, 0.10, 0.28), light_position + Vector3(0.0, 1.12, 0.0), Color(0.85, 0.76, 0.48))
 
 
 func _add_park_bench(bench_position: Vector3) -> void:
