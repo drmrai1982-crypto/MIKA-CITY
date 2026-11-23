@@ -1,8 +1,8 @@
 # MIKA CITY — Tevy CC0 asset pack
 
 Source: https://tevy.dev/models
-License: CC0 1.0 as stated on the individual Tevy model pages.
-These are pinned source GLB files. Do not overwrite them during conversion.
+License: CC0 1.0 as stated on the selected individual Tevy model pages.
+These are pinned source GLB files. Keep originals unchanged; convert copies for Godot if needed.
 
 ## Airport
 - Twin-Jet Airliner v1 LOD1
@@ -25,11 +25,11 @@ These are pinned source GLB files. Do not overwrite them during conversion.
 - Car Ferry v1 LOD2
 
 ## People
-- Casual Walker v1 LOD2 (single animation/import prototype)
+- Casual Walker v1 LOD2 (single-character animation/import prototype)
 
 ## Import and performance policy
-All downloads are checked for a GLB binary header and SHA-256 is printed in the workflow log.
-This pack contains source assets only. Verify GLB extensions, materials, scale, skeleton/animation,
-collision, and Android GL Compatibility rendering in Godot before placing models in gameplay scenes.
-Keep LOD0 for close-up hero assets only where profiling allows it. Use LOD2 for distant traffic
-and large distant vessels. Do not create dense animated crowds from the pedestrian prototype.
+The workflow pins model versions, downloads selected LODs, checks the GLB binary header, and prints SHA-256 checksums.
+These source files are not yet placed into gameplay scenes. Verify GLB extensions, materials, scale, skeleton/animation,
+collision, and Android GL Compatibility rendering in Godot before scene integration.
+Use LOD0 only for close-up hero assets where profiling allows it. Use LOD2 for distant traffic and large distant vessels.
+Do not create dense animated crowds from the pedestrian prototype.
