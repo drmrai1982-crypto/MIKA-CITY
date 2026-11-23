@@ -1035,7 +1035,7 @@ func _build_tire_smoke_emitter(parent: Node3D, emitter_name: String, emitter_pos
 	var puff := SphereMesh.new()
 	puff.radius = 0.22
 	puff.height = 0.44
-	smoke.mesh = puff
+	smoke.draw_pass_1 = puff
 	parent.add_child(smoke)
 	tire_smoke_emitters.append(smoke)
 
