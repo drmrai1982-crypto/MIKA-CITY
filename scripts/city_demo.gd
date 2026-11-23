@@ -417,43 +417,57 @@ func _build_street_lights() -> void:
 
 
 func _build_ambient_traffic() -> void:
-	# Lightweight decorative traffic on the two cross streets.
+	# Use imported low-cost LOD2 traffic vehicles; keep primitive fallback for resilience.
 	var traffic_specs: Array[Dictionary] = [
-		{"x": -48.0, "z": -37.0, "direction": 1.0, "speed": 7.0, "color": Color(0.72, 0.20, 0.16)},
-		{"x": 22.0, "z": -33.0, "direction": -1.0, "speed": 8.0, "color": Color(0.78, 0.78, 0.72)},
-		{"x": -18.0, "z": 33.0, "direction": 1.0, "speed": 6.5, "color": Color(0.16, 0.38, 0.58)},
-		{"x": 55.0, "z": 37.0, "direction": -1.0, "speed": 7.5, "color": Color(0.68, 0.55, 0.20)}
+		{"x": -48.0, "z": -37.0, "direction": 1.0, "speed": 7.0, "asset": "res://assets/tevy/city/city-taxi_lod2.glb", "color": Color(0.72, 0.20, 0.16)},
+		{"x": 22.0, "z": -33.0, "direction": -1.0, "speed": 8.0, "asset": "res://assets/tevy/city/family-minivan_lod2.glb", "color": Color(0.78, 0.78, 0.72)},
+		{"x": -18.0, "z": 33.0, "direction": 1.0, "speed": 6.5, "asset": "res://assets/tevy/city/city-taxi_lod2.glb", "color": Color(0.16, 0.38, 0.58)},
+		{"x": 55.0, "z": 37.0, "direction": -1.0, "speed": 7.5, "asset": "res://assets/tevy/city/family-minivan_lod2.glb", "color": Color(0.68, 0.55, 0.20)}
 	]
 	for spec in traffic_specs:
 		var traffic_car := Node3D.new()
 		traffic_car.name = "AmbientTrafficCar"
 		traffic_car.position = Vector3(float(spec["x"]), 0.0, float(spec["z"]))
 		traffic_car.rotation.y = -PI * 0.5 if float(spec["direction"]) > 0.0 else PI * 0.5
-		var body := MeshInstance3D.new()
-		var body_mesh := BoxMesh.new()
-		body_mesh.size = Vector3(1.85, 0.72, 3.6)
-		body.mesh = body_mesh
-		body.position.y = 0.72
-		var body_material := StandardMaterial3D.new()
-		body_material.albedo_color = spec["color"]
-		body_material.metallic = 0.28
-		body_material.roughness = 0.34
-		body.material_override = body_material
-		traffic_car.add_child(body)
-		var cabin := MeshInstance3D.new()
-		var cabin_mesh := BoxMesh.new()
-		cabin_mesh.size = Vector3(1.48, 0.62, 1.75)
-		cabin.mesh = cabin_mesh
-		cabin.position = Vector3(0.0, 1.36, -0.12)
-		var glass := StandardMaterial3D.new()
-		glass.albedo_color = Color(0.10, 0.19, 0.24)
-		glass.metallic = 0.35
-		glass.roughness = 0.2
-		cabin.material_override = glass
-		traffic_car.add_child(cabin)
+		var packed_vehicle := load(str(spec["asset"])) as PackedScene
+		if packed_vehicle != null:
+			var vehicle_visual_node := packed_vehicle.instantiate()
+			if vehicle_visual_node is Node3D:
+				traffic_car.add_child(vehicle_visual_node)
+			else:
+				vehicle_visual_node.queue_free()
+				_add_traffic_fallback(traffic_car, spec["color"])
+		else:
+			push_warning("MIKA CITY: traffic model unavailable; using fallback: " + str(spec["asset"]))
+			_add_traffic_fallback(traffic_car, spec["color"])
 		add_child(traffic_car)
 		ambient_traffic.append(traffic_car)
 		ambient_traffic_speeds.append(float(spec["speed"]) * float(spec["direction"]))
+
+
+func _add_traffic_fallback(traffic_car: Node3D, body_color: Color) -> void:
+	var body := MeshInstance3D.new()
+	var body_mesh := BoxMesh.new()
+	body_mesh.size = Vector3(1.85, 0.72, 3.6)
+	body.mesh = body_mesh
+	body.position.y = 0.72
+	var body_material := StandardMaterial3D.new()
+	body_material.albedo_color = body_color
+	body_material.metallic = 0.28
+	body_material.roughness = 0.34
+	body.material_override = body_material
+	traffic_car.add_child(body)
+	var cabin := MeshInstance3D.new()
+	var cabin_mesh := BoxMesh.new()
+	cabin_mesh.size = Vector3(1.48, 0.62, 1.75)
+	cabin.mesh = cabin_mesh
+	cabin.position = Vector3(0.0, 1.36, -0.12)
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.10, 0.19, 0.24)
+	glass.metallic = 0.35
+	glass.roughness = 0.2
+	cabin.material_override = glass
+	traffic_car.add_child(cabin)
 
 
 func _update_ambient_traffic(delta: float) -> void:
