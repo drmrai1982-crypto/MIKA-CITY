@@ -184,7 +184,7 @@ func _build_road() -> void:
 		_add_city_box(Vector3(140.0, 0.08, 12.0), Vector3(0.0, 0.04, road_z), Color(0.075, 0.085, 0.10))
 
 	# Sidewalks stop before each junction so crosswalks remain fully visible.
-	var sidewalk_color := Color(0.43, 0.46, 0.44)
+	var sidewalk_color := Color(0.31, 0.33, 0.32)
 	for side in [-1.0, 1.0]:
 		for segment in [
 			{"center": -75.5, "length": 65.0},
