@@ -178,10 +178,11 @@ func _build_world() -> void:
 
 
 func _build_road() -> void:
-	# Main north-south avenue and two east-west connecting streets.
-	_add_city_box(Vector3(12.0, 0.08, 180.0), Vector3(0.0, 0.04, -18.0), Color(0.075, 0.085, 0.10))
-	for road_z in [-35.0]:
-		_add_city_box(Vector3(140.0, 0.08, 12.0), Vector3(0.0, 0.04, road_z), Color(0.075, 0.085, 0.10))
+	# Main north-south avenue and both east-west streets, including the roundabout approach.
+	var asphalt := Color(0.075, 0.085, 0.10)
+	_add_city_box(Vector3(12.0, 0.08, 180.0), Vector3(0.0, 0.04, -18.0), asphalt)
+	for road_z in [-35.0, 35.0]:
+		_add_city_box(Vector3(140.0, 0.08, 12.0), Vector3(0.0, 0.04, road_z), asphalt)
 
 	# Sidewalks stop before each junction so crosswalks remain fully visible.
 	var sidewalk_color := Color(0.31, 0.33, 0.32)
@@ -199,6 +200,16 @@ func _build_road() -> void:
 				{"center": 42.0, "length": 56.0}
 			]:
 				_add_city_box(Vector3(float(segment["length"]), 0.22, 2.2), Vector3(float(segment["center"]), 0.11, road_z + side * 7.2), sidewalk_color)
+
+	# Complete the four pedestrian corner returns at the northern four-way junction.
+	# Keep the central carriageway and zebra crossings unobstructed.
+	for corner_x in [-1.0, 1.0]:
+		for corner_z in [-1.0, 1.0]:
+			_add_city_box(
+				Vector3(5.0, 0.22, 5.0),
+				Vector3(corner_x * 10.0, 0.11, -35.0 + corner_z * 10.0),
+				sidewalk_color
+			)
 
 	# Dashed lane markings, kept simple to reduce rendering cost.
 	for z_pos in range(-100, 80, 12):
