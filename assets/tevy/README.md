@@ -27,6 +27,12 @@ These are pinned CC0 GLB assets converted with the official meshoptimizer gltfpa
 - Container Ship v1 LOD2
 - Car Ferry v1 LOD2
 
+## Park vegetation
+- Aspen v1 LOD1 (6,126 triangles)
+- Bald Cypress v1 LOD2 (7,216 triangles)
+- Bamboo Clump v1 LOD2 (2,508 triangles)
+- Bracken Fern v1 LOD1 (4,170 triangles)
+
 ## People
 - Casual Walker v1 LOD2 (single animation/import prototype)
 
