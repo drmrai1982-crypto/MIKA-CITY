@@ -302,7 +302,7 @@ func _build_test_buildings() -> void:
 
 	for i in range(positions.size()):
 		var building_position := positions[i]
-		# Keep the park footprint (x=66..108, z=-24..24) free of buildings.
+		# Keep the expanded park footprint (x=16..110, z=-25..25) free of buildings.
 		if building_position.x > 0.0 and building_position.x >= 32.0 and absf(building_position.z) < 25.0:
 			continue
 		var spec: Dictionary = asset_specs[i % asset_specs.size()]
@@ -519,19 +519,22 @@ func _update_ambient_traffic(delta: float) -> void:
 
 
 func _build_park() -> void:
-	# Expanded neighbourhood park: broad lawn, cross paths and a small plaza.
-	_add_city_box(Vector3(42.0, 0.12, 48.0), Vector3(87.0, 0.07, 0.0), Color(0.10, 0.31, 0.17))
+	# Expanded neighbourhood park fills the vacant frontage between the avenue and the east-west streets.
+	# The west edge stays clear of the avenue sidewalk; north/south edges stay clear of both carriageways.
+	var park_center_x := 63.0
+	_add_city_box(Vector3(94.0, 0.12, 50.0), Vector3(park_center_x, 0.07, 0.0), Color(0.10, 0.31, 0.17))
 	var path_material := Color(0.67, 0.61, 0.48)
-	_add_city_box(Vector3(2.6, 0.08, 42.0), Vector3(87.0, 0.16, 0.0), path_material)
-	_add_city_box(Vector3(35.0, 0.08, 2.4), Vector3(87.0, 0.17, 0.0), path_material)
-	# A low, round paved plaza replaces the square block-like centre piece.
+	_add_city_box(Vector3(2.8, 0.08, 44.0), Vector3(park_center_x, 0.16, 0.0), path_material)
+	_add_city_box(Vector3(86.0, 0.08, 2.6), Vector3(park_center_x, 0.17, 0.0), path_material)
+
+	# A low, round paved plaza anchors the larger park without resembling a building.
 	var plaza := MeshInstance3D.new()
 	var plaza_mesh := CylinderMesh.new()
-	plaza_mesh.top_radius = 3.8
-	plaza_mesh.bottom_radius = 3.8
+	plaza_mesh.top_radius = 4.2
+	plaza_mesh.bottom_radius = 4.2
 	plaza_mesh.height = 0.10
 	plaza.mesh = plaza_mesh
-	plaza.position = Vector3(87.0, 0.22, 0.0)
+	plaza.position = Vector3(park_center_x, 0.22, 0.0)
 	var plaza_material := StandardMaterial3D.new()
 	plaza_material.albedo_color = Color(0.62, 0.56, 0.44)
 	plaza_material.roughness = 0.95
@@ -539,43 +542,44 @@ func _build_park() -> void:
 	add_child(plaza)
 	var planter := MeshInstance3D.new()
 	var planter_mesh := CylinderMesh.new()
-	planter_mesh.top_radius = 1.25
-	planter_mesh.bottom_radius = 1.45
+	planter_mesh.top_radius = 1.35
+	planter_mesh.bottom_radius = 1.55
 	planter_mesh.height = 0.42
 	planter.mesh = planter_mesh
-	planter.position = Vector3(87.0, 0.48, 0.0)
+	planter.position = Vector3(park_center_x, 0.48, 0.0)
 	var planter_material := StandardMaterial3D.new()
 	planter_material.albedo_color = Color(0.20, 0.36, 0.20)
 	planter.material_override = planter_material
 	add_child(planter)
-	_add_city_box(Vector3(0.7, 0.08, 0.7), Vector3(87.0, 0.76, 0.0), Color(0.55, 0.63, 0.42))
+	_add_city_box(Vector3(0.7, 0.08, 0.7), Vector3(park_center_x, 0.76, 0.0), Color(0.55, 0.63, 0.42))
 
+	# Tree rows define the perimeter while leaving the main walking paths open.
 	for tree_position in [
-		Vector3(70.0, 0.0, -18.0), Vector3(104.0, 0.0, -18.0),
-		Vector3(70.0, 0.0, 18.0), Vector3(104.0, 0.0, 18.0),
-		Vector3(78.0, 0.0, -19.0), Vector3(96.0, 0.0, -19.0),
-		Vector3(78.0, 0.0, 19.0), Vector3(96.0, 0.0, 19.0),
-		Vector3(70.0, 0.0, 0.0), Vector3(104.0, 0.0, 0.0)
+		Vector3(30.0, 0.0, -18.0), Vector3(96.0, 0.0, -18.0),
+		Vector3(30.0, 0.0, 18.0), Vector3(96.0, 0.0, 18.0),
+		Vector3(42.0, 0.0, -19.0), Vector3(84.0, 0.0, -19.0),
+		Vector3(42.0, 0.0, 19.0), Vector3(84.0, 0.0, 19.0),
+		Vector3(30.0, 0.0, 0.0), Vector3(96.0, 0.0, 0.0)
 	]:
 		_add_tree(tree_position)
 
-	# Seating and bins are placed beside paths, not in pedestrian lanes.
+	# Seating and planting pockets are distributed along the enlarged paths.
 	for bench_position in [
-		Vector3(78.0, 0.0, -5.0), Vector3(96.0, 0.0, 5.0),
-		Vector3(78.0, 0.0, 5.0), Vector3(96.0, 0.0, -5.0)
+		Vector3(42.0, 0.0, -5.0), Vector3(84.0, 0.0, 5.0),
+		Vector3(42.0, 0.0, 5.0), Vector3(84.0, 0.0, -5.0)
 	]:
 		_add_park_bench(bench_position)
 	for shrub_position in [
-		Vector3(68.0, 0.0, -10.0), Vector3(106.0, 0.0, -10.0),
-		Vector3(68.0, 0.0, 10.0), Vector3(106.0, 0.0, 10.0),
-		Vector3(84.0, 0.0, -21.0), Vector3(90.0, 0.0, 21.0)
+		Vector3(28.0, 0.0, -10.0), Vector3(98.0, 0.0, -10.0),
+		Vector3(28.0, 0.0, 10.0), Vector3(98.0, 0.0, 10.0),
+		Vector3(56.0, 0.0, -21.0), Vector3(70.0, 0.0, 21.0)
 	]:
 		_add_park_shrub(shrub_position)
 
-	# Four low bollard lights define the plaza at night without expensive lighting.
+	# Four low bollard lights define the plaza at night without expensive real-time lights.
 	for light_position in [
-		Vector3(82.0, 0.0, -3.5), Vector3(92.0, 0.0, -3.5),
-		Vector3(82.0, 0.0, 3.5), Vector3(92.0, 0.0, 3.5)
+		Vector3(58.0, 0.0, -3.5), Vector3(68.0, 0.0, -3.5),
+		Vector3(58.0, 0.0, 3.5), Vector3(68.0, 0.0, 3.5)
 	]:
 		_add_city_box(Vector3(0.18, 1.1, 0.18), light_position + Vector3(0.0, 0.55, 0.0), Color(0.22, 0.27, 0.24))
 		_add_city_box(Vector3(0.28, 0.10, 0.28), light_position + Vector3(0.0, 1.12, 0.0), Color(0.85, 0.76, 0.48))
