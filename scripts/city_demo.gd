@@ -169,13 +169,22 @@ func _build_road() -> void:
 	for road_z in [-35.0, 35.0]:
 		_add_city_box(Vector3(140.0, 0.08, 12.0), Vector3(0.0, 0.04, road_z), Color(0.075, 0.085, 0.10))
 
-	# Raised sidewalks along the central avenue.
+	# Sidewalks stop before each junction so crosswalks remain fully visible.
+	var sidewalk_color := Color(0.43, 0.46, 0.44)
 	for side in [-1.0, 1.0]:
-		_add_city_box(Vector3(2.2, 0.22, 180.0), Vector3(side * 7.2, 0.11, -18.0), Color(0.43, 0.46, 0.44))
-	# Sidewalks along the two cross streets.
+		for segment in [
+			{"center": -76.0, "length": 64.0},
+			{"center": 0.0, "length": 58.0},
+			{"center": 58.0, "length": 28.0}
+		]:
+			_add_city_box(Vector3(2.2, 0.22, float(segment["length"])), Vector3(side * 7.2, 0.11, float(segment["center"]) - 18.0), sidewalk_color)
 	for road_z in [-35.0, 35.0]:
 		for side in [-1.0, 1.0]:
-			_add_city_box(Vector3(140.0, 0.22, 2.2), Vector3(0.0, 0.11, road_z + side * 7.2), Color(0.43, 0.46, 0.44))
+			for segment in [
+				{"center": -42.0, "length": 56.0},
+				{"center": 42.0, "length": 56.0}
+			]:
+				_add_city_box(Vector3(float(segment["length"]), 0.22, 2.2), Vector3(float(segment["center"]), 0.11, road_z + side * 7.2), sidewalk_color)
 
 	# Dashed lane markings, kept simple to reduce rendering cost.
 	for z_pos in range(-100, 80, 12):
@@ -292,8 +301,12 @@ func _build_test_buildings() -> void:
 				positions.append(Vector3(side * x_offset, 0.0, z_pos))
 
 	for i in range(positions.size()):
+		var building_position := positions[i]
+		# Keep the park footprint (x=66..108, z=-24..24) free of buildings.
+		if building_position.x > 0.0 and building_position.x >= 32.0 and absf(building_position.z) < 25.0:
+			continue
 		var spec: Dictionary = asset_specs[i % asset_specs.size()]
-		_add_tevy_building(str(spec["path"]), positions[i], spec["size"], spec["color"])
+		_add_tevy_building(str(spec["path"]), building_position, spec["size"], spec["color"])
 
 	_build_park()
 
@@ -596,6 +609,8 @@ func _build_race_course() -> void:
 		var gate := Node3D.new()
 		gate.name = "RaceGate_%02d" % (i + 1)
 		gate.position = checkpoints[i]
+		# Race checkpoint frames are hidden during normal driving and city overview.
+		gate.visible = false
 		if i == 1 or i == 2 or i == 3:
 			gate.rotation.y = PI * 0.5
 		add_child(gate)
@@ -639,6 +654,8 @@ func _on_race_checkpoint_entered(body: Node3D, checkpoint_index: int) -> void:
 	if race_next_checkpoint >= race_checkpoint_areas.size():
 		race_active = false
 		race_status_label.text = "مسابقه تمام شد!"
+		for gate_node in race_gate_nodes:
+			gate_node.visible = false
 		race_status_label.add_theme_color_override("font_color", Color(0.25, 1.0, 0.55))
 		race_time_label.text = "زمان نهایی: %.2f ثانیه" % race_elapsed
 		return
@@ -650,6 +667,8 @@ func _start_race() -> void:
 		mode_label.text = "برای شروع مسابقه ابتدا سوار وسیله شوید"
 		return
 	race_active = true
+	for gate_node in race_gate_nodes:
+		gate_node.visible = true
 	race_elapsed = 0.0
 	race_next_checkpoint = 0
 	race_status_label.text = "نقطه کنترل ۱ از %d" % race_checkpoint_areas.size()
