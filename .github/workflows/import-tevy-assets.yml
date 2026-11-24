@@ -29,7 +29,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p assets/tevy/airport assets/tevy/city assets/tevy/harbour assets/tevy/people assets/tevy/vehicles
+          mkdir -p assets/tevy/airport assets/tevy/city assets/tevy/harbour assets/tevy/people assets/tevy/vehicles assets/tevy/park
 
           # Godot 4.4.1 cannot import the Tevy meshopt/quantized GLBs directly.
           # Use the official meshoptimizer gltfpack release to decode and emit
@@ -106,6 +106,12 @@ jobs:
           download_model container-ship v1 2 assets/tevy/harbour/container-ship_lod2.glb
           download_model car-ferry v1 2 assets/tevy/harbour/car-ferry_lod2.glb
 
+          # Park vegetation: LOD1 focal trees and ferns; LOD2 for lighter background planting.
+          download_model aspen v1 1 assets/tevy/park/aspen_lod1.glb
+          download_model bald-cypress v1 2 assets/tevy/park/bald-cypress_lod2.glb
+          download_model bamboo-clump v1 2 assets/tevy/park/bamboo-clump_lod2.glb
+          download_model bracken-fern v1 1 assets/tevy/park/bracken-fern_lod1.glb
+
           # Pedestrian: one animated character prototype, not a full crowd.
           download_model casual-walker v1 2 assets/tevy/people/casual-walker_lod2.glb
 
@@ -141,6 +147,12 @@ jobs:
           - Harbour Control Office v1 LOD1
           - Container Ship v1 LOD2
           - Car Ferry v1 LOD2
+
+          ## Park vegetation
+          - Aspen v1 LOD1 (6,126 triangles)
+          - Bald Cypress v1 LOD2 (7,216 triangles)
+          - Bamboo Clump v1 LOD2 (2,508 triangles)
+          - Bracken Fern v1 LOD1 (4,170 triangles)
 
           ## People
           - Casual Walker v1 LOD2 (single animation/import prototype)
