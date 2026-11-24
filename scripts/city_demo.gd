@@ -527,7 +527,7 @@ func _build_park() -> void:
 	_add_city_box(Vector3(2.8, 0.08, 44.0), Vector3(park_center_x, 0.16, 0.0), path_material)
 	_add_city_box(Vector3(86.0, 0.08, 2.6), Vector3(park_center_x, 0.17, 0.0), path_material)
 
-	# A low, round paved plaza anchors the larger park without resembling a building.
+	# A compact fountain replaces the plain central planter and acts as a clear landmark.
 	var plaza := MeshInstance3D.new()
 	var plaza_mesh := CylinderMesh.new()
 	plaza_mesh.top_radius = 4.2
@@ -540,18 +540,75 @@ func _build_park() -> void:
 	plaza_material.roughness = 0.95
 	plaza.material_override = plaza_material
 	add_child(plaza)
-	var planter := MeshInstance3D.new()
-	var planter_mesh := CylinderMesh.new()
-	planter_mesh.top_radius = 1.35
-	planter_mesh.bottom_radius = 1.55
-	planter_mesh.height = 0.42
-	planter.mesh = planter_mesh
-	planter.position = Vector3(park_center_x, 0.48, 0.0)
-	var planter_material := StandardMaterial3D.new()
-	planter_material.albedo_color = Color(0.20, 0.36, 0.20)
-	planter.material_override = planter_material
-	add_child(planter)
-	_add_city_box(Vector3(0.7, 0.08, 0.7), Vector3(park_center_x, 0.76, 0.0), Color(0.55, 0.63, 0.42))
+
+	var fountain_basin := MeshInstance3D.new()
+	var basin_mesh := CylinderMesh.new()
+	basin_mesh.top_radius = 2.15
+	basin_mesh.bottom_radius = 2.35
+	basin_mesh.height = 0.48
+	fountain_basin.mesh = basin_mesh
+	fountain_basin.position = Vector3(park_center_x, 0.49, 0.0)
+	var basin_material := StandardMaterial3D.new()
+	basin_material.albedo_color = Color(0.55, 0.59, 0.57)
+	basin_material.roughness = 0.72
+	fountain_basin.material_override = basin_material
+	add_child(fountain_basin)
+
+	var fountain_water := MeshInstance3D.new()
+	var water_mesh := CylinderMesh.new()
+	water_mesh.top_radius = 1.92
+	water_mesh.bottom_radius = 1.92
+	water_mesh.height = 0.045
+	fountain_water.mesh = water_mesh
+	fountain_water.position = Vector3(park_center_x, 0.75, 0.0)
+	var water_material := StandardMaterial3D.new()
+	water_material.albedo_color = Color(0.12, 0.43, 0.53)
+	water_material.metallic = 0.22
+	water_material.roughness = 0.2
+	fountain_water.material_override = water_material
+	add_child(fountain_water)
+
+	var fountain_column := MeshInstance3D.new()
+	var column_mesh := CylinderMesh.new()
+	column_mesh.top_radius = 0.16
+	column_mesh.bottom_radius = 0.24
+	column_mesh.height = 0.95
+	fountain_column.mesh = column_mesh
+	fountain_column.position = Vector3(park_center_x, 1.22, 0.0)
+	var stone_material := StandardMaterial3D.new()
+	stone_material.albedo_color = Color(0.68, 0.66, 0.57)
+	fountain_column.material_override = stone_material
+	add_child(fountain_column)
+	var fountain_cap := MeshInstance3D.new()
+	var cap_mesh := SphereMesh.new()
+	cap_mesh.radius = 0.30
+	cap_mesh.height = 0.60
+	fountain_cap.mesh = cap_mesh
+	fountain_cap.position = Vector3(park_center_x, 1.78, 0.0)
+	fountain_cap.material_override = stone_material
+	add_child(fountain_cap)
+
+	# Four planted beds add colour and break up the large lawn into readable spaces.
+	var flower_colors: Array[Color] = [
+		Color(0.86, 0.48, 0.25), Color(0.88, 0.76, 0.36), Color(0.72, 0.48, 0.68)
+	]
+	for bed_position in [
+		Vector3(38.0, 0.0, -11.0), Vector3(88.0, 0.0, -11.0),
+		Vector3(38.0, 0.0, 11.0), Vector3(88.0, 0.0, 11.0)
+	]:
+		_add_city_box(Vector3(8.5, 0.20, 2.8), bed_position + Vector3(0.0, 0.17, 0.0), Color(0.28, 0.25, 0.17))
+		for flower_index in range(5):
+			var flower := MeshInstance3D.new()
+			var flower_mesh := SphereMesh.new()
+			flower_mesh.radius = 0.20
+			flower_mesh.height = 0.30
+			flower.mesh = flower_mesh
+			flower.position = bed_position + Vector3(-3.2 + float(flower_index) * 1.6, 0.43, 0.0)
+			var flower_material := StandardMaterial3D.new()
+			flower_material.albedo_color = flower_colors[flower_index % flower_colors.size()]
+			flower_material.roughness = 0.85
+			flower.material_override = flower_material
+			add_child(flower)
 
 	# Tree rows define the perimeter while leaving the main walking paths open.
 	for tree_position in [
@@ -583,7 +640,6 @@ func _build_park() -> void:
 	]:
 		_add_city_box(Vector3(0.18, 1.1, 0.18), light_position + Vector3(0.0, 0.55, 0.0), Color(0.22, 0.27, 0.24))
 		_add_city_box(Vector3(0.28, 0.10, 0.28), light_position + Vector3(0.0, 1.12, 0.0), Color(0.85, 0.76, 0.48))
-
 
 func _add_park_bench(bench_position: Vector3) -> void:
 	var wood := Color(0.40, 0.25, 0.14)
