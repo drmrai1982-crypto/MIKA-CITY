@@ -310,7 +310,9 @@ func _build_test_buildings() -> void:
 	# Leave a generous clear corridor beside the avenue. Imported architecture
 	# can have wider footprints than its nominal collision boxes.
 	for side in [-1.0, 1.0]:
-		for x_offset in [32.0, 54.0]:
+		# Three building depths per side make the starter district feel like a
+		# connected neighbourhood while leaving the central park unobstructed.
+		for x_offset in [32.0, 54.0, 76.0]:
 			for z_pos in [-70.0, 0.0, 70.0]:
 				positions.append(Vector3(side * x_offset, 0.0, z_pos))
 
