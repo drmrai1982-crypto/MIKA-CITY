@@ -653,13 +653,15 @@ func _build_park() -> void:
 	# bamboo accents and fern beds. Keep the central paths and play corner open.
 	for tree_position in [
 		Vector3(32.0, 0.0, -19.0), Vector3(32.0, 0.0, 19.0),
+		Vector3(52.0, 0.0, -19.0), Vector3(78.0, 0.0, 19.0),
 		Vector3(101.0, 0.0, -19.0), Vector3(101.0, 0.0, 19.0)
 	]:
 		_add_park_asset("res://assets/tevy/park/aspen_lod1.glb", tree_position)
 
-	_add_park_asset("res://assets/tevy/park/bald-cypress_lod2.glb", Vector3(51.0, 0.0, 15.0))
+	# Keep the larger cypress on the far side of the central plaza as a focal tree.
+	_add_park_asset("res://assets/tevy/park/bald-cypress_lod2.glb", Vector3(63.0, 0.0, 18.0))
 	for bamboo_position in [
-		Vector3(45.0, 0.0, 17.0), Vector3(77.0, 0.0, 18.0),
+		Vector3(43.0, 0.0, 17.0), Vector3(83.0, 0.0, 17.0),
 		Vector3(105.0, 0.0, 0.0)
 	]:
 		_add_park_asset("res://assets/tevy/park/bamboo-clump_lod2.glb", bamboo_position)
@@ -671,11 +673,9 @@ func _build_park() -> void:
 	]:
 		_add_park_bench(bench_position)
 	for fern_position in [
-		Vector3(34.0, 0.0, -10.0), Vector3(42.0, 0.0, -12.0),
-		Vector3(34.0, 0.0, 12.0), Vector3(42.0, 0.0, 12.0),
-		Vector3(70.0, 0.0, -20.0), Vector3(77.0, 0.0, -20.0),
-		Vector3(91.0, 0.0, 13.0), Vector3(98.0, 0.0, 13.0),
-		Vector3(55.0, 0.0, -20.0), Vector3(70.0, 0.0, 20.0)
+		Vector3(35.0, 0.0, -12.0), Vector3(43.0, 0.0, -12.0),
+		Vector3(35.0, 0.0, 12.0), Vector3(43.0, 0.0, 12.0),
+		Vector3(91.0, 0.0, 13.0), Vector3(99.0, 0.0, 13.0)
 	]:
 		_add_park_asset("res://assets/tevy/park/bracken-fern_lod1.glb", fern_position)
 
