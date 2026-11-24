@@ -593,7 +593,7 @@ func _build_park() -> void:
 		Color(0.86, 0.48, 0.25), Color(0.88, 0.76, 0.36), Color(0.72, 0.48, 0.68)
 	]
 	for bed_position in [
-		Vector3(38.0, 0.0, -11.0), Vector3(88.0, 0.0, -11.0),
+		Vector3(38.0, 0.0, -11.0),
 		Vector3(38.0, 0.0, 11.0), Vector3(88.0, 0.0, 11.0)
 	]:
 		_add_city_box(Vector3(8.5, 0.20, 2.8), bed_position + Vector3(0.0, 0.17, 0.0), Color(0.28, 0.25, 0.17))
@@ -609,6 +609,29 @@ func _build_park() -> void:
 			flower_material.roughness = 0.85
 			flower.material_override = flower_material
 			add_child(flower)
+
+	# Compact children's play corner: simple low-poly equipment keeps mobile rendering inexpensive.
+	_add_city_box(Vector3(13.0, 0.16, 8.5), Vector3(87.0, 0.20, -11.0), Color(0.22, 0.34, 0.34))
+	# Safety-coloured play surface strips.
+	_add_city_box(Vector3(11.8, 0.035, 0.22), Vector3(87.0, 0.30, -14.7), Color(0.78, 0.55, 0.28))
+	_add_city_box(Vector3(11.8, 0.035, 0.22), Vector3(87.0, 0.30, -7.3), Color(0.78, 0.55, 0.28))
+	# Swing frame and two seats.
+	var swing_frame := Color(0.82, 0.48, 0.20)
+	for swing_x in [84.0, 90.0]:
+		_add_city_box(Vector3(0.16, 3.1, 0.16), Vector3(swing_x, 1.85, -11.0), swing_frame)
+	_add_city_box(Vector3(6.4, 0.18, 0.18), Vector3(87.0, 3.35, -11.0), swing_frame)
+	for seat_x in [85.5, 88.5]:
+		_add_city_box(Vector3(0.07, 2.1, 0.07), Vector3(seat_x, 2.25, -11.0), Color(0.22, 0.23, 0.24))
+		_add_city_box(Vector3(0.9, 0.16, 0.48), Vector3(seat_x, 1.18, -11.0), Color(0.86, 0.68, 0.30))
+	# Small slide: platform, ladder supports and inclined chute.
+	_add_city_box(Vector3(2.0, 0.18, 1.8), Vector3(80.8, 1.65, -11.0), Color(0.86, 0.68, 0.30))
+	_add_city_box(Vector3(0.16, 1.8, 0.16), Vector3(80.0, 0.9, -11.5), Color(0.22, 0.34, 0.42))
+	_add_city_box(Vector3(0.16, 1.8, 0.16), Vector3(81.6, 0.9, -11.5), Color(0.22, 0.34, 0.42))
+	var slide := _add_city_box(Vector3(1.5, 0.12, 3.2), Vector3(80.8, 0.78, -9.0), Color(0.24, 0.53, 0.67))
+	slide.rotation.x = deg_to_rad(-24.0)
+	# Low climbing blocks on the west side of the play pad.
+	_add_city_box(Vector3(1.2, 0.7, 1.2), Vector3(93.0, 0.55, -12.0), Color(0.65, 0.37, 0.28))
+	_add_city_box(Vector3(1.2, 1.1, 1.2), Vector3(93.0, 0.75, -9.5), Color(0.73, 0.60, 0.31))
 
 	# Tree rows define the perimeter while leaving the main walking paths open.
 	for tree_position in [
