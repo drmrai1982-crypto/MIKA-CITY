@@ -160,7 +160,7 @@ func _build_world() -> void:
 	plane.size = Vector2(240.0, 240.0)
 	ground_mesh.mesh = plane
 	var ground_material := StandardMaterial3D.new()
-	ground_material.albedo_color = Color(0.16, 0.22, 0.20)
+	ground_material.albedo_color = Color(0.27, 0.265, 0.245)
 	ground_material.roughness = 1.0
 	ground_mesh.material_override = ground_material
 	ground.add_child(ground_mesh)
