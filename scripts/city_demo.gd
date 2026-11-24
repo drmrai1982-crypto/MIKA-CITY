@@ -206,8 +206,8 @@ func _build_road() -> void:
 	for corner_x in [-1.0, 1.0]:
 		for corner_z in [-1.0, 1.0]:
 			_add_city_box(
-				Vector3(5.0, 0.22, 5.0),
-				Vector3(corner_x * 10.0, 0.11, -35.0 + corner_z * 10.0),
+				Vector3(6.8, 0.22, 6.8),
+				Vector3(corner_x * 10.5, 0.11, -35.0 + corner_z * 10.5),
 				sidewalk_color
 			)
 
