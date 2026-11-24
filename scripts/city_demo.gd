@@ -649,15 +649,20 @@ func _build_park() -> void:
 	_add_city_box(Vector3(1.2, 0.7, 1.2), Vector3(93.0, 0.55, -12.0), Color(0.65, 0.37, 0.28))
 	_add_city_box(Vector3(1.2, 1.1, 1.2), Vector3(93.0, 0.75, -9.5), Color(0.73, 0.60, 0.31))
 
-	# Tree rows define the perimeter while leaving the main walking paths open.
+	# Real CC0 Tevy vegetation: tall perimeter trees, a landmark cypress,
+	# bamboo accents and fern beds. Keep the central paths and play corner open.
 	for tree_position in [
-		Vector3(30.0, 0.0, -18.0), Vector3(96.0, 0.0, -18.0),
-		Vector3(30.0, 0.0, 18.0), Vector3(96.0, 0.0, 18.0),
-		Vector3(42.0, 0.0, -19.0), Vector3(84.0, 0.0, -19.0),
-		Vector3(42.0, 0.0, 19.0), Vector3(84.0, 0.0, 19.0),
-		Vector3(30.0, 0.0, 0.0), Vector3(96.0, 0.0, 0.0)
+		Vector3(32.0, 0.0, -19.0), Vector3(32.0, 0.0, 19.0),
+		Vector3(101.0, 0.0, -19.0), Vector3(101.0, 0.0, 19.0)
 	]:
-		_add_tree(tree_position)
+		_add_park_asset("res://assets/tevy/park/aspen_lod1.glb", tree_position)
+
+	_add_park_asset("res://assets/tevy/park/bald-cypress_lod2.glb", Vector3(51.0, 0.0, 15.0))
+	for bamboo_position in [
+		Vector3(45.0, 0.0, 17.0), Vector3(77.0, 0.0, 18.0),
+		Vector3(105.0, 0.0, 0.0)
+	]:
+		_add_park_asset("res://assets/tevy/park/bamboo-clump_lod2.glb", bamboo_position)
 
 	# Seating and planting pockets are distributed along the enlarged paths.
 	for bench_position in [
@@ -665,12 +670,14 @@ func _build_park() -> void:
 		Vector3(42.0, 0.0, 5.0), Vector3(84.0, 0.0, -5.0)
 	]:
 		_add_park_bench(bench_position)
-	for shrub_position in [
-		Vector3(28.0, 0.0, -10.0), Vector3(98.0, 0.0, -10.0),
-		Vector3(28.0, 0.0, 10.0), Vector3(98.0, 0.0, 10.0),
-		Vector3(56.0, 0.0, -21.0), Vector3(70.0, 0.0, 21.0)
+	for fern_position in [
+		Vector3(34.0, 0.0, -10.0), Vector3(42.0, 0.0, -12.0),
+		Vector3(34.0, 0.0, 12.0), Vector3(42.0, 0.0, 12.0),
+		Vector3(70.0, 0.0, -20.0), Vector3(77.0, 0.0, -20.0),
+		Vector3(91.0, 0.0, 13.0), Vector3(98.0, 0.0, 13.0),
+		Vector3(55.0, 0.0, -20.0), Vector3(70.0, 0.0, 20.0)
 	]:
-		_add_park_shrub(shrub_position)
+		_add_park_asset("res://assets/tevy/park/bracken-fern_lod1.glb", fern_position)
 
 	# Four low bollard lights define the plaza at night without expensive real-time lights.
 	for light_position in [
@@ -679,6 +686,21 @@ func _build_park() -> void:
 	]:
 		_add_city_box(Vector3(0.18, 1.1, 0.18), light_position + Vector3(0.0, 0.55, 0.0), Color(0.22, 0.27, 0.24))
 		_add_city_box(Vector3(0.28, 0.10, 0.28), light_position + Vector3(0.0, 1.12, 0.0), Color(0.85, 0.76, 0.48))
+
+func _add_park_asset(asset_path: String, asset_position: Vector3) -> void:
+	var packed_scene := load(asset_path) as PackedScene
+	if packed_scene == null:
+		push_warning("MIKA CITY: Park vegetation could not be loaded: " + asset_path)
+		return
+	var visual := packed_scene.instantiate()
+	if not visual is Node3D:
+		push_warning("MIKA CITY: Park vegetation root is not Node3D: " + asset_path)
+		visual.queue_free()
+		return
+	visual.name = asset_path.get_file().get_basename().replace("-", "_")
+	visual.position = asset_position
+	add_child(visual)
+
 
 func _add_park_bench(bench_position: Vector3) -> void:
 	var wood := Color(0.40, 0.25, 0.14)
