@@ -202,12 +202,13 @@ func _build_road() -> void:
 
 	# Extend the northern junction sidewalks so the north-south and east-west
 	# pavement bands overlap cleanly instead of relying on square corner blocks.
-	for side in [-1.0, 1.0]:
-		_add_city_box(
-			Vector3(61.7, 0.22, 2.2),
-			Vector3(side * 39.15, 0.11, -35.0 + side * 7.2),
-			sidewalk_color
-		)
+	for x_side in [-1.0, 1.0]:
+		for z_side in [-1.0, 1.0]:
+			_add_city_box(
+				Vector3(5.7, 0.22, 2.2),
+				Vector3(x_side * 11.15, 0.11, -35.0 + z_side * 7.2),
+				sidewalk_color
+			)
 
 	# Dashed lane markings, kept simple to reduce rendering cost.
 	for z_pos in range(-100, 80, 12):
@@ -304,7 +305,7 @@ func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, m
 		for step in range(steps):
 			var base := step * 2
 			# Up-facing triangle winding for the X/Z plane.
-			indices.append_array(PackedInt32Array([base, base + 2, base + 1, base + 1, base + 2, base + 3]))
+			indices.append_array(PackedInt32Array([base, base + 1, base + 2, base + 1, base + 3, base + 2]))
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = vertices
@@ -337,7 +338,7 @@ func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, m
 			normals.append(Vector3.UP)
 		for step in range(steps):
 			var base := step * 2
-			indices.append_array(PackedInt32Array([base, base + 2, base + 1, base + 1, base + 2, base + 3]))
+			indices.append_array(PackedInt32Array([base, base + 1, base + 2, base + 1, base + 3, base + 2]))
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = vertices
