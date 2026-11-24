@@ -173,11 +173,11 @@ func _build_road() -> void:
 	var sidewalk_color := Color(0.43, 0.46, 0.44)
 	for side in [-1.0, 1.0]:
 		for segment in [
-			{"center": -76.0, "length": 64.0},
-			{"center": 0.0, "length": 58.0},
-			{"center": 58.0, "length": 28.0}
+			{"center": -75.5, "length": 65.0},
+			{"center": 0.0, "length": 54.0},
+			{"center": 57.5, "length": 29.0}
 		]:
-			_add_city_box(Vector3(2.2, 0.22, float(segment["length"])), Vector3(side * 7.2, 0.11, float(segment["center"]) - 18.0), sidewalk_color)
+			_add_city_box(Vector3(2.2, 0.22, float(segment["length"])), Vector3(side * 7.2, 0.11, float(segment["center"])), sidewalk_color)
 	for road_z in [-35.0, 35.0]:
 		for side in [-1.0, 1.0]:
 			for segment in [
@@ -524,7 +524,31 @@ func _build_park() -> void:
 	var path_material := Color(0.67, 0.61, 0.48)
 	_add_city_box(Vector3(2.6, 0.08, 42.0), Vector3(87.0, 0.16, 0.0), path_material)
 	_add_city_box(Vector3(35.0, 0.08, 2.4), Vector3(87.0, 0.17, 0.0), path_material)
-	_add_city_box(Vector3(9.0, 0.09, 9.0), Vector3(87.0, 0.19, 0.0), Color(0.58, 0.51, 0.39))
+	# A low, round paved plaza replaces the square block-like centre piece.
+	var plaza := MeshInstance3D.new()
+	var plaza_mesh := CylinderMesh.new()
+	plaza_mesh.top_radius = 3.8
+	plaza_mesh.bottom_radius = 3.8
+	plaza_mesh.height = 0.10
+	plaza.mesh = plaza_mesh
+	plaza.position = Vector3(87.0, 0.22, 0.0)
+	var plaza_material := StandardMaterial3D.new()
+	plaza_material.albedo_color = Color(0.62, 0.56, 0.44)
+	plaza_material.roughness = 0.95
+	plaza.material_override = plaza_material
+	add_child(plaza)
+	var planter := MeshInstance3D.new()
+	var planter_mesh := CylinderMesh.new()
+	planter_mesh.top_radius = 1.25
+	planter_mesh.bottom_radius = 1.45
+	planter_mesh.height = 0.42
+	planter.mesh = planter_mesh
+	planter.position = Vector3(87.0, 0.48, 0.0)
+	var planter_material := StandardMaterial3D.new()
+	planter_material.albedo_color = Color(0.20, 0.36, 0.20)
+	planter.material_override = planter_material
+	add_child(planter)
+	_add_city_box(Vector3(0.7, 0.08, 0.7), Vector3(87.0, 0.76, 0.0), Color(0.55, 0.63, 0.42))
 
 	for tree_position in [
 		Vector3(70.0, 0.0, -18.0), Vector3(104.0, 0.0, -18.0),
