@@ -234,10 +234,12 @@ func _build_roundabout(center: Vector3, island_radius: float, outer_radius: floa
 		var angle := TAU * float(i) / float(ring_segments)
 		var next_angle := TAU * float(i + 1) / float(ring_segments)
 		var mid_angle := (angle + next_angle) * 0.5
-		var segment_length := outer_radius * (next_angle - angle) * 1.05
+		var angular_step := next_angle - angle
+		var segment_length := ((outer_radius + island_radius) * 0.5) * angular_step * 1.12
 		var segment := _add_city_box(Vector3(outer_radius - island_radius, 0.09, segment_length), center + Vector3(cos(mid_angle) * (outer_radius + island_radius) * 0.5, 0.10, sin(mid_angle) * (outer_radius + island_radius) * 0.5), road_material)
 		segment.rotation.y = -mid_angle
-		var curb := _add_city_box(Vector3(0.34, 0.16, segment_length), center + Vector3(cos(mid_angle) * (island_radius + 0.20), 0.17, sin(mid_angle) * (island_radius + 0.20)), curb_material)
+		var curb_length := (island_radius + 0.20) * angular_step * 1.12
+		var curb := _add_city_box(Vector3(0.34, 0.16, curb_length), center + Vector3(cos(mid_angle) * (island_radius + 0.20), 0.17, sin(mid_angle) * (island_radius + 0.20)), curb_material)
 		curb.rotation.y = -mid_angle
 	var island := MeshInstance3D.new()
 	var island_mesh := CylinderMesh.new()
@@ -742,7 +744,9 @@ func _build_park() -> void:
 		Vector3(104.0, 0.0, -20.0), Vector3(25.0, 0.0, 20.0),
 		Vector3(43.0, 0.0, 21.0), Vector3(83.0, 0.0, 21.0),
 		Vector3(104.0, 0.0, 20.0), Vector3(31.0, 0.0, -4.0),
-		Vector3(31.0, 0.0, 5.0), Vector3(104.0, 0.0, 5.0)
+		Vector3(31.0, 0.0, 5.0), Vector3(104.0, 0.0, 5.0),
+		Vector3(55.0, 0.0, -21.0), Vector3(75.0, 0.0, -21.0),
+		Vector3(55.0, 0.0, 21.0), Vector3(75.0, 0.0, 21.0)
 	]:
 		_add_park_asset("res://assets/tevy/park/aspen_lod1.glb", tree_position)
 
@@ -769,6 +773,28 @@ func _build_park() -> void:
 		Vector3(91.0, 0.0, -19.0), Vector3(99.0, 0.0, -19.0)
 	]:
 		_add_park_asset("res://assets/tevy/park/bracken-fern_lod1.glb", fern_position)
+
+	# Curved garden walks soften the rigid cross-shaped paths and form small loops around the fountain.
+	var diagonal_walk := Color(0.59, 0.54, 0.44)
+	for walk_spec in [
+		{"position": Vector3(49.0, 0.17, -10.0), "angle": -0.42},
+		{"position": Vector3(77.0, 0.17, -10.0), "angle": 0.42},
+		{"position": Vector3(49.0, 0.17, 10.0), "angle": 0.42},
+		{"position": Vector3(77.0, 0.17, 10.0), "angle": -0.42}
+	]:
+		var walk := _add_city_box(Vector3(1.8, 0.07, 16.0), walk_spec["position"], diagonal_walk)
+		walk.rotation.y = float(walk_spec["angle"])
+
+	# Low shrubs and flower clusters create layered planting beds along the walkways.
+	for shrub_position in [
+		Vector3(34.0, 0.0, -16.0), Vector3(38.0, 0.0, -16.0), Vector3(46.0, 0.0, -16.0),
+		Vector3(34.0, 0.0, 16.0), Vector3(38.0, 0.0, 16.0), Vector3(46.0, 0.0, 16.0),
+		Vector3(79.0, 0.0, -16.0), Vector3(84.0, 0.0, -16.0), Vector3(94.0, 0.0, -16.0),
+		Vector3(79.0, 0.0, 16.0), Vector3(84.0, 0.0, 16.0), Vector3(94.0, 0.0, 16.0),
+		Vector3(57.0, 0.0, -9.0), Vector3(69.0, 0.0, -9.0),
+		Vector3(57.0, 0.0, 9.0), Vector3(69.0, 0.0, 9.0)
+	]:
+		_add_park_shrub(shrub_position)
 
 	# Four low bollard lights define the plaza at night without expensive real-time lights.
 	for light_position in [
