@@ -189,8 +189,7 @@ func _build_road() -> void:
 	for side in [-1.0, 1.0]:
 		for segment in [
 			{"center": -75.5, "length": 65.0},
-			{"center": 0.0, "length": 54.0},
-			{"center": 57.5, "length": 29.0}
+			{"center": 0.0, "length": 54.0}
 		]:
 			_add_city_box(Vector3(2.2, 0.22, float(segment["length"])), Vector3(side * 7.2, 0.11, float(segment["center"])), sidewalk_color)
 	for road_z in [-35.0, 35.0]:
@@ -227,6 +226,7 @@ func _build_road() -> void:
 
 	# A landscaped roundabout replaces the plain four-way feel at the southern junction.
 	_build_roundabout(Vector3(0.0, 0.0, 35.0), 7.2, 13.8)
+	_build_roundabout_sidewalks(Vector3(0.0, 0.0, 35.0), 16.0, 2.2, sidewalk_color)
 	# A sweeping S-curve creates a second route through the west district.
 	_add_curved_road(Vector3(-66.0, 0.10, -35.0), Vector3(-116.0, 0.10, -35.0), Vector3(-66.0, 0.10, 35.0), 8.0)
 
@@ -281,6 +281,26 @@ func _build_roundabout(center: Vector3, island_radius: float, outer_radius: floa
 		var arrow_angle := float(arrow_index) * PI * 0.5
 		var arrow := _add_city_box(Vector3(1.8, 0.035, 0.30), center + Vector3(cos(arrow_angle) * (island_radius + 3.0), 0.17, sin(arrow_angle) * (island_radius + 3.0)), Color(0.88, 0.86, 0.73))
 		arrow.rotation.y = -arrow_angle
+
+
+func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, material_color: Color) -> void:
+	# Four diagonal sidewalk arcs sit outside the roundabout asphalt.
+	# Cardinal openings keep all four vehicle approaches unobstructed.
+	var arc_segments := 8
+	var arc_centers := [PI * 0.25, PI * 0.75, PI * 1.25, PI * 1.75]
+	var half_arc := deg_to_rad(24.0)
+	for arc_center in arc_centers:
+		for segment_index in range(arc_segments):
+			var t0 := -half_arc + (2.0 * half_arc) * float(segment_index) / float(arc_segments)
+			var t1 := -half_arc + (2.0 * half_arc) * float(segment_index + 1) / float(arc_segments)
+			var angle := float(arc_center) + (t0 + t1) * 0.5
+			var segment_length := radius * (t1 - t0) * 1.08
+			var tile := _add_city_box(
+				Vector3(width, 0.22, segment_length),
+				center + Vector3(cos(angle) * radius, 0.11, sin(angle) * radius),
+				material_color
+			)
+			tile.rotation.y = -angle
 
 
 func _add_curved_road(start_point: Vector3, control_point: Vector3, end_point: Vector3, road_width: float) -> void:
