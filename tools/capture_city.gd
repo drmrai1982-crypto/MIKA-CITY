@@ -86,5 +86,29 @@ func _capture_city() -> void:
 		quit(1)
 		return
 
+	# Close top-down inspection of the northern four-way junction.
+	overview_camera.global_position = Vector3(0.0, 58.0, -35.0)
+	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	overview_camera.fov = 38.0
+	await create_timer(0.6).timeout
+	var north_image := root.get_texture().get_image()
+	var north_error := north_image.save_png(output_dir.path_join("north-junction-zoom.png"))
+	if north_error != OK:
+		push_error("Could not save north-junction zoom: %s" % north_error)
+		quit(1)
+		return
+
+	# Close top-down inspection of the roundabout sidewalks and four open entries.
+	overview_camera.global_position = Vector3(0.0, 58.0, 35.0)
+	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	overview_camera.fov = 38.0
+	await create_timer(0.6).timeout
+	var roundabout_image := root.get_texture().get_image()
+	var roundabout_error := roundabout_image.save_png(output_dir.path_join("roundabout-zoom.png"))
+	if roundabout_error != OK:
+		push_error("Could not save roundabout zoom: %s" % roundabout_error)
+		quit(1)
+		return
+
 	print("MIKA CITY preview captures saved: ", output_dir)
 	quit()
