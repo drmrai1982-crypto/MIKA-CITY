@@ -268,6 +268,7 @@ func _add_curved_road(start_point: Vector3, control_point: Vector3, end_point: V
 		var p := one_minus * one_minus * start_point + 2.0 * one_minus * t * control_point + t * t * end_point
 		points.append(p)
 	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
 	var indices := PackedInt32Array()
 	for i in range(points.size()):
 		var tangent: Vector3
@@ -280,12 +281,16 @@ func _add_curved_road(start_point: Vector3, control_point: Vector3, end_point: V
 		var side := Vector3(-tangent.z, 0.0, tangent.x) * road_width * 0.5
 		vertices.append(points[i] - side)
 		vertices.append(points[i] + side)
+		normals.append(Vector3.UP)
+		normals.append(Vector3.UP)
 	for i in range(points.size() - 1):
 		var base := i * 2
-		indices.append_array(PackedInt32Array([base, base + 2, base + 1, base + 1, base + 2, base + 3]))
+		# Counter-clockwise winding keeps the road visible from above.
+		indices.append_array(PackedInt32Array([base, base + 1, base + 2, base + 1, base + 3, base + 2]))
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
