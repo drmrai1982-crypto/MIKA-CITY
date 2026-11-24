@@ -180,7 +180,7 @@ func _build_world() -> void:
 func _build_road() -> void:
 	# Main north-south avenue and two east-west connecting streets.
 	_add_city_box(Vector3(12.0, 0.08, 180.0), Vector3(0.0, 0.04, -18.0), Color(0.075, 0.085, 0.10))
-	for road_z in [-35.0, 35.0]:
+	for road_z in [-35.0]:
 		_add_city_box(Vector3(140.0, 0.08, 12.0), Vector3(0.0, 0.04, road_z), Color(0.075, 0.085, 0.10))
 
 	# Sidewalks stop before each junction so crosswalks remain fully visible.
@@ -214,9 +214,89 @@ func _build_road() -> void:
 			_add_city_box(Vector3(1.1, 0.035, 2.4), Vector3(x_pos, 0.105, road_z - 8.0), Color(0.82, 0.85, 0.84))
 			_add_city_box(Vector3(1.1, 0.035, 2.4), Vector3(x_pos, 0.105, road_z + 8.0), Color(0.82, 0.85, 0.84))
 
+	# A landscaped roundabout replaces the plain four-way feel at the southern junction.
+	_build_roundabout(Vector3(0.0, 0.0, 35.0), 7.2, 13.8)
+	# A sweeping S-curve creates a second route through the west district.
+	_add_curved_road(Vector3(-66.0, 0.10, -35.0), Vector3(-116.0, 0.10, -35.0), Vector3(-66.0, 0.10, 35.0), 8.0)
+
 	_build_street_lights()
 	_build_traffic_signals()
 	_build_street_furniture()
+
+
+func _build_roundabout(center: Vector3, island_radius: float, outer_radius: float) -> void:
+	# Low-poly circular asphalt ring, central planted island and a pale curb.
+	var road_material := Color(0.075, 0.085, 0.10)
+	var curb_material := Color(0.64, 0.66, 0.62)
+	var island_material := Color(0.18, 0.38, 0.20)
+	var ring_segments := 40
+	for i in range(ring_segments):
+		var angle := TAU * float(i) / float(ring_segments)
+		var next_angle := TAU * float(i + 1) / float(ring_segments)
+		var mid_angle := (angle + next_angle) * 0.5
+		var segment_length := outer_radius * (next_angle - angle) * 1.05
+		var segment := _add_city_box(Vector3(outer_radius - island_radius, 0.09, segment_length), center + Vector3(cos(mid_angle) * (outer_radius + island_radius) * 0.5, 0.10, sin(mid_angle) * (outer_radius + island_radius) * 0.5), road_material)
+		segment.rotation.y = -mid_angle
+		var curb := _add_city_box(Vector3(0.34, 0.16, segment_length), center + Vector3(cos(mid_angle) * (island_radius + 0.20), 0.17, sin(mid_angle) * (island_radius + 0.20)), curb_material)
+		curb.rotation.y = -mid_angle
+	var island := MeshInstance3D.new()
+	var island_mesh := CylinderMesh.new()
+	island_mesh.top_radius = island_radius
+	island_mesh.bottom_radius = island_radius
+	island_mesh.height = 0.22
+	island.mesh = island_mesh
+	island.position = center + Vector3(0.0, 0.20, 0.0)
+	var island_mat := StandardMaterial3D.new()
+	island_mat.albedo_color = island_material
+	island_mat.roughness = 1.0
+	island.material_override = island_mat
+	add_child(island)
+	_add_park_asset("res://assets/tevy/park/bamboo-clump_lod2.glb", center + Vector3(0.0, 0.32, 0.0))
+	# Four simple directional arrows make the roundabout readable to drivers.
+	for arrow_index in range(4):
+		var arrow_angle := float(arrow_index) * PI * 0.5
+		var arrow := _add_city_box(Vector3(1.8, 0.035, 0.30), center + Vector3(cos(arrow_angle) * (island_radius + 3.0), 0.17, sin(arrow_angle) * (island_radius + 3.0)), Color(0.88, 0.86, 0.73))
+		arrow.rotation.y = -arrow_angle
+
+
+func _add_curved_road(start_point: Vector3, control_point: Vector3, end_point: Vector3, road_width: float) -> void:
+	# Smooth quadratic Bézier road mesh, built once as a single lightweight surface.
+	var points := PackedVector3Array()
+	for i in range(33):
+		var t := float(i) / 32.0
+		var one_minus := 1.0 - t
+		var p := one_minus * one_minus * start_point + 2.0 * one_minus * t * control_point + t * t * end_point
+		points.append(p)
+	var vertices := PackedVector3Array()
+	var indices := PackedInt32Array()
+	for i in range(points.size()):
+		var tangent: Vector3
+		if i == 0:
+			tangent = (points[1] - points[0]).normalized()
+		elif i == points.size() - 1:
+			tangent = (points[i] - points[i - 1]).normalized()
+		else:
+			tangent = (points[i + 1] - points[i - 1]).normalized()
+		var side := Vector3(-tangent.z, 0.0, tangent.x) * road_width * 0.5
+		vertices.append(points[i] - side)
+		vertices.append(points[i] + side)
+	for i in range(points.size() - 1):
+		var base := i * 2
+		indices.append_array(PackedInt32Array([base, base + 2, base + 1, base + 1, base + 2, base + 3]))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var road := MeshInstance3D.new()
+	road.mesh = mesh
+	road.position.y = 0.0
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.075, 0.085, 0.10)
+	material.roughness = 0.98
+	road.material_override = material
+	add_child(road)
 
 
 func _build_traffic_signals() -> void:
@@ -649,24 +729,27 @@ func _build_park() -> void:
 	_add_city_box(Vector3(1.2, 0.7, 1.2), Vector3(93.0, 0.55, -12.0), Color(0.65, 0.37, 0.28))
 	_add_city_box(Vector3(1.2, 1.1, 1.2), Vector3(93.0, 0.75, -9.5), Color(0.73, 0.60, 0.31))
 
-	# Real CC0 Tevy vegetation: tall perimeter trees, a landmark cypress,
-	# bamboo accents and fern beds. Keep the central paths and play corner open.
+	# Denser botanical layout: a continuous tree canopy around the perimeter,
+	# layered bamboo pockets and fern borders. The two main paths remain open.
 	for tree_position in [
-		Vector3(32.0, 0.0, -19.0), Vector3(32.0, 0.0, 19.0),
-		Vector3(52.0, 0.0, -19.0), Vector3(78.0, 0.0, 19.0),
-		Vector3(101.0, 0.0, -19.0), Vector3(101.0, 0.0, 19.0)
+		Vector3(25.0, 0.0, -20.0), Vector3(43.0, 0.0, -21.0),
+		Vector3(63.0, 0.0, -21.0), Vector3(83.0, 0.0, -21.0),
+		Vector3(104.0, 0.0, -20.0), Vector3(25.0, 0.0, 20.0),
+		Vector3(43.0, 0.0, 21.0), Vector3(83.0, 0.0, 21.0),
+		Vector3(104.0, 0.0, 20.0), Vector3(31.0, 0.0, -4.0),
+		Vector3(31.0, 0.0, 5.0), Vector3(104.0, 0.0, 5.0)
 	]:
 		_add_park_asset("res://assets/tevy/park/aspen_lod1.glb", tree_position)
 
-	# Keep the larger cypress on the far side of the central plaza as a focal tree.
-	_add_park_asset("res://assets/tevy/park/bald-cypress_lod2.glb", Vector3(63.0, 0.0, 18.0))
+	# A single large cypress remains the park's signature tree, away from the play area.
+	_add_park_asset("res://assets/tevy/park/bald-cypress_lod2.glb", Vector3(70.0, 0.0, 17.0))
 	for bamboo_position in [
-		Vector3(43.0, 0.0, 17.0), Vector3(83.0, 0.0, 17.0),
-		Vector3(105.0, 0.0, 0.0)
+		Vector3(39.0, 0.0, 17.0), Vector3(48.0, 0.0, 17.0),
+		Vector3(88.0, 0.0, 17.0), Vector3(98.0, 0.0, 17.0),
+		Vector3(109.0, 0.0, -5.0), Vector3(109.0, 0.0, 8.0)
 	]:
 		_add_park_asset("res://assets/tevy/park/bamboo-clump_lod2.glb", bamboo_position)
 
-	# Seating and planting pockets are distributed along the enlarged paths.
 	for bench_position in [
 		Vector3(42.0, 0.0, -5.0), Vector3(84.0, 0.0, 5.0),
 		Vector3(42.0, 0.0, 5.0), Vector3(84.0, 0.0, -5.0)
@@ -674,8 +757,11 @@ func _build_park() -> void:
 		_add_park_bench(bench_position)
 	for fern_position in [
 		Vector3(35.0, 0.0, -12.0), Vector3(43.0, 0.0, -12.0),
-		Vector3(35.0, 0.0, 12.0), Vector3(43.0, 0.0, 12.0),
-		Vector3(91.0, 0.0, 13.0), Vector3(99.0, 0.0, 13.0)
+		Vector3(52.0, 0.0, -13.0), Vector3(35.0, 0.0, 12.0),
+		Vector3(43.0, 0.0, 12.0), Vector3(52.0, 0.0, 13.0),
+		Vector3(77.0, 0.0, -13.0), Vector3(91.0, 0.0, 13.0),
+		Vector3(99.0, 0.0, 13.0), Vector3(77.0, 0.0, 13.0),
+		Vector3(91.0, 0.0, -19.0), Vector3(99.0, 0.0, -19.0)
 	]:
 		_add_park_asset("res://assets/tevy/park/bracken-fern_lod1.glb", fern_position)
 
