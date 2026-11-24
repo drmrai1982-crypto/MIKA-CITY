@@ -253,13 +253,13 @@ func _build_roundabout(center: Vector3, island_radius: float, outer_radius: floa
 		var curb := _add_city_box(Vector3(0.34, 0.16, curb_length), center + Vector3(cos(mid_angle) * (island_radius + 0.20), 0.17, sin(mid_angle) * (island_radius + 0.20)), curb_material)
 		curb.rotation.y = -mid_angle
 	# Dashed circular lane guide makes the roundabout ring readable from the aerial camera.
-	for mark_index in range(24):
-		var mark_angle := TAU * float(mark_index) / 24.0
+	for mark_index in range(32):
+		var mark_angle := TAU * float(mark_index) / 32.0
 		var mark_radius := (island_radius + outer_radius) * 0.5
 		var lane_mark := _add_city_box(
-			Vector3(0.16, 0.035, 0.82),
-			center + Vector3(cos(mark_angle) * mark_radius, 0.17, sin(mark_angle) * mark_radius),
-			Color(0.84, 0.86, 0.82)
+			Vector3(0.28, 0.045, 1.35),
+			center + Vector3(cos(mark_angle) * mark_radius, 0.19, sin(mark_angle) * mark_radius),
+			Color(0.92, 0.91, 0.82)
 		)
 		lane_mark.rotation.y = -mark_angle
 
