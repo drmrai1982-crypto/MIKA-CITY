@@ -192,6 +192,11 @@ func _build_road() -> void:
 			{"center": 0.0, "length": 54.0}
 		]:
 			_add_city_box(Vector3(2.2, 0.22, float(segment["length"])), Vector3(side * 7.2, 0.11, float(segment["center"])), sidewalk_color)
+			# Raised curb along the carriageway edge of the sidewalk.
+			_add_city_box(Vector3(0.26, 0.28, float(segment["length"])), Vector3(side * 6.12, 0.14, float(segment["center"])), Color(0.62, 0.65, 0.62))
+		# Complete the southern avenue sidewalk run (the previous layout stopped early).
+		_add_city_box(Vector3(2.2, 0.22, 31.0), Vector3(side * 7.2, 0.11, 56.5), sidewalk_color)
+		_add_city_box(Vector3(0.26, 0.28, 31.0), Vector3(side * 6.12, 0.14, 56.5), Color(0.62, 0.65, 0.62))
 	for road_z in [-35.0, 35.0]:
 		for side in [-1.0, 1.0]:
 			for segment in [
@@ -199,6 +204,7 @@ func _build_road() -> void:
 				{"center": 42.0, "length": 56.0}
 			]:
 				_add_city_box(Vector3(float(segment["length"]), 0.22, 2.2), Vector3(float(segment["center"]), 0.11, road_z + side * 7.2), sidewalk_color)
+				_add_city_box(Vector3(float(segment["length"]), 0.28, 0.26), Vector3(float(segment["center"]), 0.14, road_z + side * 6.12), Color(0.62, 0.65, 0.62))
 
 	# Extend the northern junction sidewalks so the north-south and east-west
 	# pavement bands overlap cleanly instead of relying on square corner blocks.
@@ -284,10 +290,9 @@ func _build_roundabout(center: Vector3, island_radius: float, outer_radius: floa
 
 
 func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, material_color: Color) -> void:
-	# Four smooth annular sidewalk sectors. Each sector is one indexed mesh,
-	# avoiding the seams and overlaps caused by many small rotated boxes.
-	# The four cardinal gaps remain open for vehicle approaches.
-	var inner_radius := 13.98
+	# Four 2.2m sidewalk sectors sit outside the circular asphalt lane.
+	# Cardinal openings are deliberately preserved for the four road entrances.
+	var inner_radius := 14.02
 	var outer_radius := inner_radius + width
 	var sector_centers := [PI * 0.25, PI * 0.75, PI * 1.25, PI * 1.75]
 	var half_sector := deg_to_rad(24.0)
@@ -304,7 +309,6 @@ func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, m
 			normals.append(Vector3.UP)
 		for step in range(steps):
 			var base := step * 2
-			# Up-facing triangle winding for the X/Z plane.
 			indices.append_array(PackedInt32Array([base, base + 1, base + 2, base + 1, base + 3, base + 2]))
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
@@ -320,39 +324,22 @@ func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, m
 		sector_material.roughness = 1.0
 		sector.material_override = sector_material
 		add_child(sector)
-	# A low inner curb makes the sidewalk/asphalt boundary legible without
-	# placing pavement on top of the circular carriageway.
-	var curb_color := Color(0.58, 0.61, 0.58)
+
+	# Raised, segmented curb on the road-facing edge, matching the street curbs.
+	# Twelve short pieces per quadrant follow the curve without a heavy physics mesh.
+	var curb_color := Color(0.62, 0.65, 0.62)
+	var curb_radius := 14.02
+	var curb_width := 0.28
 	for sector_center in sector_centers:
-		var vertices := PackedVector3Array()
-		var normals := PackedVector3Array()
-		var indices := PackedInt32Array()
-		var steps := 24
-		var curb_inner := 13.82
-		var curb_outer := 14.08
-		for step in range(steps + 1):
-			var angle := float(sector_center) - half_sector + (2.0 * half_sector) * float(step) / float(steps)
-			vertices.append(center + Vector3(cos(angle) * curb_inner, 0.18, sin(angle) * curb_inner))
-			vertices.append(center + Vector3(cos(angle) * curb_outer, 0.18, sin(angle) * curb_outer))
-			normals.append(Vector3.UP)
-			normals.append(Vector3.UP)
-		for step in range(steps):
-			var base := step * 2
-			indices.append_array(PackedInt32Array([base, base + 1, base + 2, base + 1, base + 3, base + 2]))
-		var arrays := []
-		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = vertices
-		arrays[Mesh.ARRAY_NORMAL] = normals
-		arrays[Mesh.ARRAY_INDEX] = indices
-		var curb_mesh := ArrayMesh.new()
-		curb_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		var curb := MeshInstance3D.new()
-		curb.mesh = curb_mesh
-		var curb_material := StandardMaterial3D.new()
-		curb_material.albedo_color = curb_color
-		curb_material.roughness = 1.0
-		curb.material_override = curb_material
-		add_child(curb)
+		for piece in range(12):
+			var angle := float(sector_center) - half_sector + (2.0 * half_sector) * (float(piece) + 0.5) / 12.0
+			var arc_length := curb_radius * (2.0 * half_sector / 12.0) * 1.08
+			var curb := _add_city_box(
+				Vector3(curb_width, 0.28, arc_length),
+				center + Vector3(cos(angle) * curb_radius, 0.14, sin(angle) * curb_radius),
+				curb_color
+			)
+			curb.rotation.y = -angle
 
 
 func _add_curved_road(start_point: Vector3, control_point: Vector3, end_point: Vector3, road_width: float) -> void:
