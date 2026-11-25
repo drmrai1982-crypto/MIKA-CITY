@@ -627,6 +627,14 @@ func _build_test_buildings() -> void:
 		{"path": "res://assets/tevy/city/fire-station_lod1.glb", "size": Vector3(15.0, 12.0, 14.0), "color": Color(0.30, 0.31, 0.39)},
 		{"path": "res://assets/tevy/city/fuel-station_lod1.glb", "size": Vector3(13.0, 8.0, 12.0), "color": Color(0.36, 0.34, 0.28)}
 	]
+	# Distinct landmarks are assigned to the edge blocks so their footprints do
+	# not collide with the existing central buildings or the 3x3 road junctions.
+	var special_specs: Dictionary = {
+		"-90,-90": {"path": "res://assets/tevy/city/korean-apartment-tower_lod2.glb", "size": Vector3(32.0, 48.0, 14.0), "scale": Vector3(0.76, 0.76, 0.76), "color": Color(0.72, 0.73, 0.70)},
+		"-90,90": {"path": "res://assets/tevy/civic/school-building_lod2.glb", "size": Vector3(34.0, 8.2, 19.5), "scale": Vector3(0.80, 0.80, 0.80), "color": Color(0.66, 0.55, 0.39)},
+		"90,90": {"path": "res://assets/tevy/civic/police-station_lod2.glb", "size": Vector3(28.0, 7.8, 17.5), "scale": Vector3(0.90, 0.90, 0.90), "color": Color(0.30, 0.37, 0.45)},
+		"90,-90": {"path": "res://assets/tevy/roadside/roadside-motel_lod2.glb", "size": Vector3(31.0, 7.7, 15.5), "scale": Vector3(0.76, 0.76, 0.76), "color": Color(0.63, 0.55, 0.43)}
+	}
 	var positions: Array[Vector3] = []
 	# Buildings sit in the blocks between the three-by-three road grid.
 	for x_pos in [-90.0, -30.0, 30.0, 90.0]:
@@ -637,19 +645,26 @@ func _build_test_buildings() -> void:
 	for i in range(positions.size()):
 		var building_position := positions[i]
 		var spec: Dictionary = asset_specs[i % asset_specs.size()]
-		_add_tevy_building(str(spec["path"]), building_position, spec["size"], spec["color"])
+		var position_key := "%d,%d" % [int(building_position.x), int(building_position.z)]
+		if special_specs.has(position_key):
+			spec = special_specs[position_key]
+		var visual_scale: Vector3 = spec.get("scale", Vector3.ONE)
+		_add_tevy_building(str(spec["path"]), building_position, spec["size"], spec["color"], visual_scale)
 
-		# Add one compact LOD2 neighborhood building in each block. The diagonal
-		# placement keeps a clear pedestrian/service lane around the main landmark
-		# while making the city read as a lived-in district rather than empty plots.
-		var secondary_offset := 13.5 if i % 2 == 0 else -13.5
-		var secondary_path := "res://assets/tevy/city/corner-shop-block_lod2.glb" if i % 2 == 0 else "res://assets/tevy/city/fuel-station_lod2.glb"
-		var secondary_color := Color(0.27, 0.35, 0.34) if i % 2 == 0 else Color(0.36, 0.34, 0.28)
-		_add_tevy_building(secondary_path, building_position + Vector3(secondary_offset, 0.0, secondary_offset), Vector3(10.0, 9.0, 10.0), secondary_color)
+	# A truck-stop canopy belongs beside the harbour access road, outside the
+	# compact city blocks. It is a lightweight roadside landmark, not a full
+	# extra fuel-station building in the residential grid.
+	_add_tevy_building(
+		"res://assets/tevy/roadside/truck-stop-canopy_lod2.glb",
+		Vector3(-151.0, 0.0, 108.0),
+		Vector3(28.0, 5.7, 16.0),
+		Color(0.70, 0.70, 0.66),
+		Vector3(0.85, 0.85, 0.85)
+	)
 	_build_grid_park()
 
 
-func _add_tevy_building(asset_path: String, building_position: Vector3, collision_size: Vector3, fallback_color: Color) -> void:
+func _add_tevy_building(asset_path: String, building_position: Vector3, collision_size: Vector3, fallback_color: Color, visual_scale: Vector3 = Vector3.ONE) -> void:
 	var packed_scene := load(asset_path) as PackedScene
 	if packed_scene == null:
 		push_warning("MIKA CITY: Tevy asset could not be loaded; using lightweight fallback: " + asset_path)
@@ -661,6 +676,7 @@ func _add_tevy_building(asset_path: String, building_position: Vector3, collisio
 	building.position = building_position
 	var visual := packed_scene.instantiate()
 	if visual is Node3D:
+		visual.scale = visual_scale
 		_disable_shadows_recursive(visual)
 		building.add_child(visual)
 	else:
