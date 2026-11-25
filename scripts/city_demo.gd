@@ -206,15 +206,12 @@ func _build_road() -> void:
 				_add_city_box(Vector3(float(segment["length"]), 0.22, 2.2), Vector3(float(segment["center"]), 0.11, road_z + side * 7.2), sidewalk_color)
 				_add_city_box(Vector3(float(segment["length"]), 0.28, 0.26), Vector3(float(segment["center"]), 0.14, road_z + side * 6.12), Color(0.62, 0.65, 0.62))
 
-	# Extend the northern junction sidewalks so the north-south and east-west
-	# pavement bands overlap cleanly instead of relying on square corner blocks.
-	for x_side in [-1.0, 1.0]:
-		for z_side in [-1.0, 1.0]:
-			_add_city_box(
-				Vector3(7.0, 0.22, 2.2),
-				Vector3(x_side * 10.65, 0.11, -35.0 + z_side * 7.2),
-				sidewalk_color
-			)
+	# Carry the avenue sidewalks and their raised curbs through the north junction.
+	# The perpendicular sidewalk bands overlap these strips, producing continuous
+	# pavement at all four corners without narrowing the road or covering crosswalks.
+	for side in [-1.0, 1.0]:
+		_add_city_box(Vector3(2.2, 0.22, 14.4), Vector3(side * 7.2, 0.11, -35.0), sidewalk_color)
+		_add_city_box(Vector3(0.26, 0.28, 14.4), Vector3(side * 6.12, 0.14, -35.0), Color(0.62, 0.65, 0.62))
 
 	# Dashed lane markings, kept simple to reduce rendering cost.
 	for z_pos in range(-100, 80, 12):
