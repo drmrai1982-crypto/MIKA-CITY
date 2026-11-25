@@ -356,6 +356,8 @@ func _build_harbour_terminal(center: Vector3) -> void:
 
 	# Recreational boat stays near the quieter outer edge of the basin.
 	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(45.0, 0.0, 52.0), Vector3(1.0, 1.0, 1.0), -0.45)
+	# A compact leisure speedboat is moored on the quieter side of the basin.
+	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(16.0, 0.0, 48.0), Vector3(0.90, 0.90, 0.90), -0.25)
 	_add_terminal_asset("res://assets/tevy/harbour/harbour-office_lod2.glb", center + Vector3(48.0, 0.0, -30.0), Vector3(0.68, 0.68, 0.68), 0.0)
 
 	# Container stacks are arranged as a compact logistics yard, clear of the quay edge.
@@ -1078,6 +1080,14 @@ func _build_park() -> void:
 		Vector3(100.0, 0.0, -5.0), Vector3(100.0, 0.0, 5.0)
 	]:
 		_add_park_asset("res://assets/tevy/park/young-spruce_lod2.glb", spruce_position)
+
+	# Tropical broad-leaf accents add variety around planted beds without costly geometry.
+	for monstera_position in [
+		Vector3(31.0, 0.0, -13.0), Vector3(48.0, 0.0, -13.0),
+		Vector3(31.0, 0.0, 13.0), Vector3(48.0, 0.0, 13.0),
+		Vector3(82.0, 0.0, -13.0), Vector3(96.0, 0.0, 13.0)
+	]:
+		_add_park_asset("res://assets/tevy/park/split-leaf-monstera_lod2.glb", monstera_position)
 
 	# Existing cypress remains the park's signature specimen.
 	_add_park_asset("res://assets/tevy/park/bald-cypress_lod2.glb", Vector3(70.0, 0.0, 17.0))
