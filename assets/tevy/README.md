@@ -27,6 +27,7 @@ These are pinned CC0 GLB assets converted with the official meshoptimizer gltfpa
 - School Building v1 LOD2
 - Roadside Motel v2 LOD2
 - Truck Stop Canopy v1 LOD2
+- Korean Villa Block v1 LOD2
 
 ## Hero vehicle
 - Mid-Engine Supercar v2 LOD1 (44,632 triangles; CC0 1.0)
