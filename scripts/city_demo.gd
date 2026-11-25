@@ -597,6 +597,7 @@ func _add_tevy_building(asset_path: String, building_position: Vector3, collisio
 	building.position = building_position
 	var visual := packed_scene.instantiate()
 	if visual is Node3D:
+		_disable_shadows_recursive(visual)
 		building.add_child(visual)
 	else:
 		push_warning("MIKA CITY: Imported asset root is not Node3D: " + asset_path)
@@ -995,7 +996,15 @@ func _add_park_asset(asset_path: String, asset_position: Vector3) -> void:
 		return
 	visual.name = asset_path.get_file().get_basename().replace("-", "_")
 	visual.position = asset_position
+	_disable_shadows_recursive(visual)
 	add_child(visual)
+
+
+func _disable_shadows_recursive(node: Node) -> void:
+	if node is GeometryInstance3D:
+		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for child in node.get_children():
+		_disable_shadows_recursive(child)
 
 
 func _add_park_bench(bench_position: Vector3) -> void:
