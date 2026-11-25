@@ -358,8 +358,10 @@ func _build_roundabout(center: Vector3, island_radius: float, outer_radius: floa
 	var ring := MeshInstance3D.new()
 	ring.mesh = ring_mesh
 	var road_material := StandardMaterial3D.new()
-	road_material.albedo_color = Color(0.18, 0.20, 0.22)
+	road_material.albedo_color = Color(0.28, 0.30, 0.32)
 	road_material.roughness = 0.98
+	# Keep the ring visually consistent with the lit straight asphalt on all renderers.
+	road_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	road_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	ring.material_override = road_material
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
