@@ -287,14 +287,13 @@ func _build_roundabout(center: Vector3, island_radius: float, outer_radius: floa
 
 
 func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, material_color: Color) -> void:
-	# Four cardinal sidewalk arcs align with the four street approaches.
-	# The inner edge follows the roundabout asphalt; the 2.2m pavement
-	# continues into each approach instead of ending as diagonal isolated wedges.
+	# Four diagonal corner arcs connect the two parallel sidewalks at each
+	# approach. Keep the four cardinal road mouths open for vehicles.
 	var inner_radius := 14.06
 	var outer_radius := inner_radius + width
 	var curb_radius := 13.92
-	var half_sector := deg_to_rad(26.0)
-	var sector_centers := [0.0, PI * 0.5, PI, PI * 1.5]
+	var half_sector := deg_to_rad(24.0)
+	var sector_centers := [PI * 0.25, PI * 0.75, PI * 1.25, PI * 1.75]
 	for sector_center in sector_centers:
 		var vertices := PackedVector3Array()
 		var normals := PackedVector3Array()
