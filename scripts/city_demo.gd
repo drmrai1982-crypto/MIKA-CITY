@@ -33,6 +33,7 @@ var on_foot := false
 var pedestrian: CharacterBody3D
 var pedestrian_camera: Camera3D
 var pedestrian_visual: Node3D
+var pedestrian_animation_name := ""
 var ambient_traffic: Array[Node3D] = []
 var ambient_traffic_speeds: Array[float] = []
 var performance_label: Label
@@ -352,7 +353,8 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	_add_city_box(Vector3(142.0, 0.08, 88.0), center + Vector3(-12.0, 0.02, 22.0), Color(0.035, 0.22, 0.31))
 	_add_city_box(Vector3(126.0, 0.22, 16.0), center + Vector3(8.0, 0.11, -30.0), Color(0.42, 0.44, 0.43))
 	_add_city_box(Vector3(126.0, 0.22, 16.0), center + Vector3(8.0, 0.11, 74.0), Color(0.42, 0.44, 0.43))
-	_add_terminal_asset("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(-12.0, 0.0, 22.0), Vector3(0.85, 0.85, 0.85), 0.0)
+	# Rotate the ship so its long hull lies along the basin's 142 m axis, not across the 88 m width.
+	_add_terminal_asset("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(-12.0, 0.0, 22.0), Vector3(0.85, 0.85, 0.85), PI * 0.5)
 
 	# Recreational boat stays near the quieter outer edge of the basin.
 	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(45.0, 0.0, 52.0), Vector3(1.0, 1.0, 1.0), -0.45)
@@ -893,7 +895,7 @@ func _build_ambient_traffic() -> void:
 		var traffic_car := Node3D.new()
 		traffic_car.name = "AmbientTrafficCar"
 		traffic_car.position = Vector3(float(spec["x"]), 0.0, float(spec["z"]))
-		traffic_car.rotation.y = -PI * 0.5 if float(spec["direction"]) > 0.0 else PI * 0.5
+		traffic_car.rotation.y = PI * 0.5 if float(spec["direction"]) > 0.0 else -PI * 0.5
 		var packed_vehicle := load(str(spec["asset"])) as PackedScene
 		if packed_vehicle != null:
 			var vehicle_visual_node := packed_vehicle.instantiate()
@@ -1490,12 +1492,20 @@ func _spawn_animated_character(asset_path: String, character_position: Vector3, 
 	return character
 
 
+func _set_pedestrian_animation(animation_name: String) -> void:
+	if pedestrian_animation_name == animation_name:
+		return
+	pedestrian_animation_name = animation_name
+	if is_instance_valid(pedestrian_visual):
+		_play_character_animation(pedestrian_visual, animation_name)
+
+
 func _play_character_animation(node: Node, preferred_animation: String) -> void:
 	if node is AnimationPlayer:
 		var player := node as AnimationPlayer
 		for animation in player.get_animation_list():
 			var animation_lower := String(animation).to_lower()
-			if animation_lower.ends_with(preferred_animation.to_lower()):
+			if animation_lower.contains(preferred_animation.to_lower()):
 				player.play(animation)
 				return
 	for child in node.get_children():
@@ -1522,7 +1532,8 @@ func _toggle_on_foot() -> void:
 		pedestrian.global_position = vehicle.global_position + side * 2.8
 		pedestrian.global_position.y = 0.95
 		pedestrian.rotation.y = vehicle.rotation.y
-		vehicle.visible = false
+		# Keep the parked vehicle visible while the player is on foot.
+		vehicle.visible = true
 		pedestrian.visible = true
 		pedestrian_camera.current = true
 		on_foot = true
@@ -1949,11 +1960,13 @@ func _physics_process(delta: float) -> void:
 		)
 		var walk_direction := (pedestrian.global_transform.basis.x * walk_input.x - pedestrian.global_transform.basis.z * walk_input.y).normalized()
 		if walk_direction.length_squared() > 0.01:
+			_set_pedestrian_animation("walk")
 			var target_angle := atan2(-walk_direction.x, -walk_direction.z)
 			pedestrian.rotation.y = lerp_angle(pedestrian.rotation.y, target_angle, 8.0 * delta)
 			pedestrian.velocity.x = walk_direction.x * 5.2
 			pedestrian.velocity.z = walk_direction.z * 5.2
 		else:
+			_set_pedestrian_animation("idle")
 			pedestrian.velocity.x = move_toward(pedestrian.velocity.x, 0.0, 18.0 * delta)
 			pedestrian.velocity.z = move_toward(pedestrian.velocity.z, 0.0, 18.0 * delta)
 		pedestrian.velocity.y -= 24.0 * delta
