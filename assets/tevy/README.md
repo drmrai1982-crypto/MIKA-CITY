@@ -7,6 +7,7 @@ These are pinned CC0 GLB assets converted with the official meshoptimizer gltfpa
 ## Airport
 - Twin-Jet Airliner v1 LOD1
 - Light Helicopter v1 LOD1
+- Twin-Engine Utility Helicopter v1 LOD2
 - Airport Control Tower v2 LOD1
 
 ## City
@@ -36,6 +37,7 @@ These are pinned CC0 GLB assets converted with the official meshoptimizer gltfpa
 - Harbour Control Office v1 LOD1
 - Container Ship v1 LOD2
 - Car Ferry v1 LOD2
+- Rowing Boat v1 LOD2
 
 ## Park vegetation
 - Aspen v1 LOD1 (6,126 triangles)
