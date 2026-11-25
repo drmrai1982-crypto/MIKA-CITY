@@ -86,6 +86,7 @@ jobs:
           # Airport: pinned versions, LOD1 for landmark assets.
           download_model narrowbody-airliner v1 1 assets/tevy/airport/narrowbody-airliner_lod1.glb
           download_model utility-helicopter v1 2 assets/tevy/airport/utility-helicopter_lod2.glb
+          download_model tandem-rotor-helicopter v1 2 assets/tevy/airport/tandem-rotor-helicopter_lod2.glb
           download_model light-helicopter v1 1 assets/tevy/airport/light-helicopter_lod1.glb
           download_model control-tower v2 1 assets/tevy/airport/control-tower_lod1.glb
 
@@ -164,6 +165,7 @@ jobs:
           - Twin-Jet Airliner v1 LOD1
           - Light Helicopter v1 LOD1
           - Twin-Engine Utility Helicopter v1 LOD2
+          - Tandem-Rotor Heavy Helicopter v1 LOD2 (4,632 triangles; 355 KB)
           - Airport Control Tower v2 LOD1
 
           ## City
