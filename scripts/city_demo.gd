@@ -157,7 +157,7 @@ func _build_world() -> void:
 	ground.name = "Ground"
 	var ground_mesh := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(240.0, 240.0)
+	plane.size = Vector2(420.0, 420.0)
 	ground_mesh.mesh = plane
 	var ground_material := StandardMaterial3D.new()
 	ground_material.albedo_color = Color(0.27, 0.265, 0.245)
@@ -167,7 +167,7 @@ func _build_world() -> void:
 
 	var ground_collision := CollisionShape3D.new()
 	var ground_shape := BoxShape3D.new()
-	ground_shape.size = Vector3(240.0, 0.2, 240.0)
+	ground_shape.size = Vector3(420.0, 0.2, 420.0)
 	ground_collision.shape = ground_shape
 	ground_collision.position.y = -0.1
 	ground.add_child(ground_collision)
@@ -178,99 +178,160 @@ func _build_world() -> void:
 
 
 func _build_road() -> void:
-	# Main north-south avenue and both east-west streets, including the roundabout approach.
+	# Unified 3 x 3 street grid. Every street shares the same road, curb and sidewalk dimensions.
 	var asphalt := Color(0.075, 0.085, 0.10)
-	_add_city_box(Vector3(12.0, 0.08, 180.0), Vector3(0.0, 0.04, -18.0), asphalt)
-	for road_z in [-35.0, 35.0]:
-		_add_city_box(Vector3(140.0, 0.08, 12.0), Vector3(0.0, 0.04, road_z), asphalt)
-
-	# Sidewalks stop before each junction so crosswalks remain fully visible.
 	var sidewalk_color := Color(0.31, 0.33, 0.32)
-	for side in [-1.0, 1.0]:
-		for segment in [
-			{"center": -75.5, "length": 65.0},
-			# Northern approach ends before the roundabout corner arcs.
-			{"center": -3.3, "length": 47.4}
-		]:
-			_add_city_box(Vector3(2.2, 0.22, float(segment["length"])), Vector3(side * 7.2, 0.11, float(segment["center"])), sidewalk_color)
-			# Raised curb follows the approach and slightly overlaps the arc endpoint.
-			var curb_length := float(segment["length"])
-			var curb_center := float(segment["center"])
-			if is_equal_approx(curb_center, -3.3):
-				curb_length = 49.5
-				curb_center = -2.25
-			_add_city_box(Vector3(0.26, 0.28, curb_length), Vector3(side * 6.12, 0.14, curb_center), Color(0.62, 0.65, 0.62))
-		# Southern approach resumes beyond the roundabout corner arcs.
-		_add_city_box(Vector3(2.2, 0.22, 22.4), Vector3(side * 7.2, 0.11, 60.8), sidewalk_color)
-		_add_city_box(Vector3(0.26, 0.28, 24.5), Vector3(side * 6.12, 0.14, 59.75), Color(0.62, 0.65, 0.62))
-	for road_z in [-35.0, 35.0]:
+	var curb_color := Color(0.62, 0.65, 0.62)
+	var road_centers: Array[float] = [-60.0, 0.0, 60.0]
+	var road_start := -108.0
+	var road_end := 108.0
+	var road_width := 12.0
+	var sidewalk_width := 2.2
+	var curb_offset := road_width * 0.5 + 0.13
+	var sidewalk_offset := road_width * 0.5 + sidewalk_width * 0.5 + 0.27
+	var junction_gap := 18.0
+
+	# Six straight road corridors; junctions remain open and are finished below.
+	for z_pos in road_centers:
+		_add_city_box(Vector3(road_end - road_start, 0.08, road_width), Vector3((road_start + road_end) * 0.5, 0.04, z_pos), asphalt)
+	for x_pos in road_centers:
+		_add_city_box(Vector3(road_width, 0.08, road_end - road_start), Vector3(x_pos, 0.04, (road_start + road_end) * 0.5), asphalt)
+
+	# Sidewalk and curb runs are split at every junction to prevent overlapping corners.
+	for z_pos in road_centers:
 		for side in [-1.0, 1.0]:
-			for segment in [
-				{"center": -42.0, "length": 56.0},
-				{"center": 42.0, "length": 56.0}
-			]:
-				_add_city_box(Vector3(float(segment["length"]), 0.22, 2.2), Vector3(float(segment["center"]), 0.11, road_z + side * 7.2), sidewalk_color)
-				_add_city_box(Vector3(float(segment["length"]), 0.28, 0.26), Vector3(float(segment["center"]), 0.14, road_z + side * 6.12), Color(0.62, 0.65, 0.62))
+			var cursor := road_start
+			for junction_x in road_centers:
+				var segment_end: float = junction_x - junction_gap
+				if segment_end > cursor:
+					_add_city_box(Vector3(segment_end - cursor, 0.22, sidewalk_width), Vector3((cursor + segment_end) * 0.5, 0.11, z_pos + side * sidewalk_offset), sidewalk_color)
+					_add_city_box(Vector3(segment_end - cursor, 0.28, 0.26), Vector3((cursor + segment_end) * 0.5, 0.14, z_pos + side * curb_offset), curb_color)
+				cursor = junction_x + junction_gap
+			if road_end > cursor:
+				_add_city_box(Vector3(road_end - cursor, 0.22, sidewalk_width), Vector3((cursor + road_end) * 0.5, 0.11, z_pos + side * sidewalk_offset), sidewalk_color)
+				_add_city_box(Vector3(road_end - cursor, 0.28, 0.26), Vector3((cursor + road_end) * 0.5, 0.14, z_pos + side * curb_offset), curb_color)
 
-	# Carry the avenue sidewalks and their raised curbs through the north junction.
-	# The perpendicular sidewalk bands overlap these strips, producing continuous
-	# pavement at all four corners without narrowing the road or covering crosswalks.
-	for side in [-1.0, 1.0]:
-		_add_city_box(Vector3(2.2, 0.22, 14.4), Vector3(side * 7.2, 0.11, -35.0), sidewalk_color)
-		_add_city_box(Vector3(0.26, 0.28, 14.4), Vector3(side * 6.12, 0.14, -35.0), Color(0.62, 0.65, 0.62))
+	for x_pos in road_centers:
+		for side in [-1.0, 1.0]:
+			var cursor := road_start
+			for junction_z in road_centers:
+				var segment_end: float = junction_z - junction_gap
+				if segment_end > cursor:
+					_add_city_box(Vector3(sidewalk_width, 0.22, segment_end - cursor), Vector3(x_pos + side * sidewalk_offset, 0.11, (cursor + segment_end) * 0.5), sidewalk_color)
+					_add_city_box(Vector3(0.26, 0.28, segment_end - cursor), Vector3(x_pos + side * curb_offset, 0.14, (cursor + segment_end) * 0.5), curb_color)
+				cursor = junction_z + junction_gap
+			if road_end > cursor:
+				_add_city_box(Vector3(sidewalk_width, 0.22, road_end - cursor), Vector3(x_pos + side * sidewalk_offset, 0.11, (cursor + road_end) * 0.5), sidewalk_color)
+				_add_city_box(Vector3(0.26, 0.28, road_end - cursor), Vector3(x_pos + side * curb_offset, 0.14, (cursor + road_end) * 0.5), curb_color)
 
-	# Dashed lane markings, kept simple to reduce rendering cost.
-	for z_pos in range(-100, 80, 12):
-		_add_city_box(Vector3(0.18, 0.025, 5.0), Vector3(0.0, 0.095, float(z_pos)), Color(0.92, 0.88, 0.66))
-	for road_z in [-35.0, 35.0]:
-		for x_pos in range(-60, 70, 12):
-			_add_city_box(Vector3(5.0, 0.025, 0.18), Vector3(float(x_pos), 0.095, road_z), Color(0.92, 0.88, 0.66))
+	# Six ordinary four-way junction corners use four independent, non-overlapping sidewalk pads.
+	var roundabout_nodes: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(-60.0, 60.0), Vector2(60.0, -60.0)]
+	for z_pos in road_centers:
+		for x_pos in road_centers:
+			var node := Vector2(x_pos, z_pos)
+			if roundabout_nodes.has(node):
+				_build_roundabout(Vector3(x_pos, 0.0, z_pos), 7.2, 13.8)
+				_build_roundabout_sidewalks(Vector3(x_pos, 0.0, z_pos), 16.0, sidewalk_width, sidewalk_color)
+			else:
+				for sx in [-1.0, 1.0]:
+					for sz in [-1.0, 1.0]:
+						_add_city_box(Vector3(5.6, 0.22, 5.6), Vector3(x_pos + sx * 9.2, 0.11, z_pos + sz * 9.2), sidewalk_color)
+						_add_city_box(Vector3(0.26, 0.28, 5.6), Vector3(x_pos + sx * 6.12, 0.14, z_pos + sz * 9.2), curb_color)
+						_add_city_box(Vector3(5.6, 0.28, 0.26), Vector3(x_pos + sx * 9.2, 0.14, z_pos + sz * 6.12), curb_color)
 
-	# Short crosswalk bars at the two main intersections.
-	for road_z in [-35.0, 35.0]:
-		for stripe in range(5):
-			var x_pos := -4.5 + float(stripe) * 2.25
-			_add_city_box(Vector3(1.1, 0.035, 2.4), Vector3(x_pos, 0.105, road_z - 8.0), Color(0.82, 0.85, 0.84))
-			_add_city_box(Vector3(1.1, 0.035, 2.4), Vector3(x_pos, 0.105, road_z + 8.0), Color(0.82, 0.85, 0.84))
+	# Dashed center lines and compact zebra crossings at all nine intersections.
+	var marking := Color(0.92, 0.88, 0.66)
+	for z_pos in road_centers:
+		for x_mark in range(-102, 103, 12):
+			var near_junction := false
+			for junction_x in road_centers:
+				if absf(float(x_mark) - junction_x) < 11.0:
+					near_junction = true
+			if not near_junction:
+				_add_city_box(Vector3(5.0, 0.025, 0.18), Vector3(float(x_mark), 0.095, z_pos), marking)
+	for x_pos in road_centers:
+		for z_mark in range(-102, 103, 12):
+			var near_junction := false
+			for junction_z in road_centers:
+				if absf(float(z_mark) - junction_z) < 11.0:
+					near_junction = true
+			if not near_junction:
+				_add_city_box(Vector3(0.18, 0.025, 5.0), Vector3(x_pos, 0.095, float(z_mark)), marking)
+	for z_pos in road_centers:
+		for x_pos in road_centers:
+			for stripe in range(5):
+				var cross_offset := -4.5 + float(stripe) * 2.25
+				for side in [-1.0, 1.0]:
+					_add_city_box(Vector3(1.1, 0.035, 2.2), Vector3(x_pos + cross_offset, 0.105, z_pos + side * 8.2), Color(0.82, 0.85, 0.84))
+					_add_city_box(Vector3(2.2, 0.035, 1.1), Vector3(x_pos + side * 8.2, 0.105, z_pos + cross_offset), Color(0.82, 0.85, 0.84))
 
-	# A landscaped roundabout replaces the plain four-way feel at the southern junction.
-	_build_roundabout(Vector3(0.0, 0.0, 35.0), 7.2, 13.8)
-	_build_roundabout_sidewalks(Vector3(0.0, 0.0, 35.0), 16.0, 2.2, sidewalk_color)
-	# A sweeping S-curve creates a second route through the west district.
-	_add_curved_road(Vector3(-66.0, 0.10, -35.0), Vector3(-116.0, 0.10, -35.0), Vector3(-66.0, 0.10, 35.0), 8.0)
-
+	# Two smooth peripheral connectors: airport to the north-east, port to the south-west.
+	_add_curved_road(Vector3(60.0, 0.10, -108.0), Vector3(83.0, 0.10, -139.0), Vector3(128.0, 0.10, -150.0), 12.0)
+	_add_curved_road(Vector3(-60.0, 0.10, 108.0), Vector3(-84.0, 0.10, 139.0), Vector3(-128.0, 0.10, 150.0), 12.0)
+	_build_terminal_marker(Vector3(128.0, 0.0, -150.0), "فرودگاه")
+	_build_terminal_marker(Vector3(-128.0, 0.0, 150.0), "بندر")
 	_build_street_lights()
 	_build_traffic_signals()
 	_build_street_furniture()
 
 
+func _build_terminal_marker(position: Vector3, caption: String) -> void:
+	var apron := _add_city_box(Vector3(34.0, 0.10, 24.0), position + Vector3(0.0, 0.05, 0.0), Color(0.20, 0.22, 0.23))
+	var label := Label3D.new()
+	label.text = caption
+	label.position = position + Vector3(0.0, 5.0, 0.0)
+	label.font_size = 64
+	label.pixel_size = 0.012
+	label.modulate = Color(0.95, 0.88, 0.62)
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	add_child(label)
+
+
 func _build_roundabout(center: Vector3, island_radius: float, outer_radius: float) -> void:
-	# Low-poly circular asphalt ring, central planted island and a pale curb.
-	var road_material := Color(0.075, 0.085, 0.10)
-	var curb_material := Color(0.64, 0.66, 0.62)
-	var island_material := Color(0.18, 0.38, 0.20)
-	var ring_segments := 40
-	for i in range(ring_segments):
-		var angle := TAU * float(i) / float(ring_segments)
-		var next_angle := TAU * float(i + 1) / float(ring_segments)
-		var mid_angle := (angle + next_angle) * 0.5
-		var angular_step := next_angle - angle
-		var segment_length := ((outer_radius + island_radius) * 0.5) * angular_step * 1.12
-		var segment := _add_city_box(Vector3(outer_radius - island_radius, 0.09, segment_length), center + Vector3(cos(mid_angle) * (outer_radius + island_radius) * 0.5, 0.10, sin(mid_angle) * (outer_radius + island_radius) * 0.5), road_material)
-		segment.rotation.y = -mid_angle
-		var curb_length := (island_radius + 0.20) * angular_step * 1.12
-		var curb := _add_city_box(Vector3(0.34, 0.16, curb_length), center + Vector3(cos(mid_angle) * (island_radius + 0.20), 0.17, sin(mid_angle) * (island_radius + 0.20)), curb_material)
-		curb.rotation.y = -mid_angle
-	# Dashed circular lane guide makes the roundabout ring readable from the aerial camera.
-	for mark_index in range(32):
-		var mark_angle := TAU * float(mark_index) / 32.0
-		var mark_radius := (island_radius + outer_radius) * 0.5
-		var lane_mark := _add_city_box(
-			Vector3(0.28, 0.045, 1.35),
-			center + Vector3(cos(mark_angle) * mark_radius, 0.19, sin(mark_angle) * mark_radius),
-			Color(0.92, 0.91, 0.82)
-		)
-		lane_mark.rotation.y = -mark_angle
+	# One continuous annular mesh avoids the wedge gaps caused by overlapping boxes.
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var indices := PackedInt32Array()
+	var segments := 64
+	for i in range(segments + 1):
+		var angle := TAU * float(i) / float(segments)
+		vertices.append(center + Vector3(cos(angle) * island_radius, 0.105, sin(angle) * island_radius))
+		vertices.append(center + Vector3(cos(angle) * outer_radius, 0.105, sin(angle) * outer_radius))
+		normals.append(Vector3.UP)
+		normals.append(Vector3.UP)
+	for i in range(segments):
+		var base := i * 2
+		indices.append_array(PackedInt32Array([base, base + 2, base + 1, base + 1, base + 2, base + 3]))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var ring_mesh := ArrayMesh.new()
+	ring_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var ring := MeshInstance3D.new()
+	ring.mesh = ring_mesh
+	var road_material := StandardMaterial3D.new()
+	road_material.albedo_color = Color(0.075, 0.085, 0.10)
+	road_material.roughness = 0.98
+	road_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	ring.material_override = road_material
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(ring)
+
+	# Continuous inner curb ring and landscaped island.
+	var curb := MeshInstance3D.new()
+	var curb_mesh := CylinderMesh.new()
+	curb_mesh.top_radius = island_radius + 0.22
+	curb_mesh.bottom_radius = island_radius + 0.22
+	curb_mesh.height = 0.28
+	curb.mesh = curb_mesh
+	curb.position = center + Vector3(0.0, 0.14, 0.0)
+	var curb_mat := StandardMaterial3D.new()
+	curb_mat.albedo_color = Color(0.64, 0.66, 0.62)
+	curb.material_override = curb_mat
+	curb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(curb)
 
 	var island := MeshInstance3D.new()
 	var island_mesh := CylinderMesh.new()
@@ -278,35 +339,34 @@ func _build_roundabout(center: Vector3, island_radius: float, outer_radius: floa
 	island_mesh.bottom_radius = island_radius
 	island_mesh.height = 0.22
 	island.mesh = island_mesh
-	island.position = center + Vector3(0.0, 0.20, 0.0)
+	island.position = center + Vector3(0.0, 0.24, 0.0)
 	var island_mat := StandardMaterial3D.new()
-	island_mat.albedo_color = island_material
+	island_mat.albedo_color = Color(0.18, 0.38, 0.20)
 	island_mat.roughness = 1.0
 	island.material_override = island_mat
 	add_child(island)
-	_add_park_asset("res://assets/tevy/park/bamboo-clump_lod2.glb", center + Vector3(0.0, 0.32, 0.0))
-	# Four simple directional arrows make the roundabout readable to drivers.
-	for arrow_index in range(4):
-		var arrow_angle := float(arrow_index) * PI * 0.5
-		var arrow := _add_city_box(Vector3(1.8, 0.035, 0.30), center + Vector3(cos(arrow_angle) * (island_radius + 3.0), 0.17, sin(arrow_angle) * (island_radius + 3.0)), Color(0.88, 0.86, 0.73))
-		arrow.rotation.y = -arrow_angle
+	_add_park_asset("res://assets/tevy/park/bamboo-clump_lod2.glb", center + Vector3(0.0, 0.36, 0.0))
+
+	# Short lane dashes are placed tangent to the ring.
+	for mark_index in range(32):
+		var angle := TAU * float(mark_index) / 32.0
+		var mark_radius := (island_radius + outer_radius) * 0.5
+		var mark := _add_city_box(Vector3(0.22, 0.035, 1.3), center + Vector3(cos(angle) * mark_radius, 0.18, sin(angle) * mark_radius), Color(0.92, 0.91, 0.82))
+		mark.rotation.y = -angle
 
 
 func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, material_color: Color) -> void:
-	# Four diagonal corner arcs connect the two parallel sidewalks at each
-	# approach. Keep the four cardinal road mouths open for vehicles.
-	var inner_radius := 14.06
+	# Four separate curved corner sectors, leaving the four road entries completely open.
+	var inner_radius := 14.15
 	var outer_radius := inner_radius + width
-	var curb_radius := 13.92
-	var half_sector := deg_to_rad(19.0)
-	var sector_centers := [PI * 0.25, PI * 0.75, PI * 1.25, PI * 1.75]
-	for sector_center in sector_centers:
+	var half_sector := deg_to_rad(34.0)
+	for sector_center in [PI * 0.25, PI * 0.75, PI * 1.25, PI * 1.75]:
 		var vertices := PackedVector3Array()
 		var normals := PackedVector3Array()
 		var indices := PackedInt32Array()
-		var steps := 32
+		var steps := 16
 		for step in range(steps + 1):
-			var angle := float(sector_center) - half_sector + (2.0 * half_sector) * float(step) / float(steps)
+			var angle := float(sector_center) - half_sector + 2.0 * half_sector * float(step) / float(steps)
 			vertices.append(center + Vector3(cos(angle) * inner_radius, 0.16, sin(angle) * inner_radius))
 			vertices.append(center + Vector3(cos(angle) * outer_radius, 0.16, sin(angle) * outer_radius))
 			normals.append(Vector3.UP)
@@ -323,32 +383,22 @@ func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, m
 		sector_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		var sector := MeshInstance3D.new()
 		sector.mesh = sector_mesh
-		var sector_material := StandardMaterial3D.new()
-		sector_material.albedo_color = material_color
-		sector_material.roughness = 1.0
-		# Keep the annular pavement visible from either winding direction and
-		# prevent thin arc surfaces from casting distracting wedge-shaped shadows.
-		sector_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-		sector.material_override = sector_material
+		var material := StandardMaterial3D.new()
+		material.albedo_color = material_color
+		material.roughness = 1.0
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		sector.material_override = material
 		sector.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(sector)
 
-	# A continuous-looking raised inner curb follows each arc in short,
-	# overlapping sections; its endpoints meet the straight approach curbs.
-	var curb_color := Color(0.62, 0.65, 0.62)
-	var curb_width := 0.28
-	for sector_center in sector_centers:
-		var pieces := 20
-		for piece in range(pieces):
-			var angle := float(sector_center) - half_sector + (2.0 * half_sector) * (float(piece) + 0.5) / float(pieces)
-			var arc_length := curb_radius * (2.0 * half_sector / float(pieces)) * 1.06
-			var curb := _add_city_box(
-				Vector3(curb_width, 0.28, arc_length),
-				center + Vector3(cos(angle) * curb_radius, 0.14, sin(angle) * curb_radius),
-				curb_color
-			)
-			curb.rotation.y = -angle
-			curb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Raised curb segments follow the inner sidewalk edge without creating shadow wedges.
+	for sector_center in [PI * 0.25, PI * 0.75, PI * 1.25, PI * 1.75]:
+		for piece in range(16):
+			var angle := float(sector_center) - half_sector + 2.0 * half_sector * (float(piece) + 0.5) / 16.0
+			var arc_length := 14.0 * (2.0 * half_sector / 16.0) * 1.03
+			var edge := _add_city_box(Vector3(0.26, 0.24, arc_length), center + Vector3(cos(angle) * 14.0, 0.13, sin(angle) * 14.0), Color(0.62, 0.65, 0.62))
+			edge.rotation.y = -angle
+			edge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _add_curved_road(start_point: Vector3, control_point: Vector3, end_point: Vector3, road_width: float) -> void:
@@ -397,26 +447,21 @@ func _add_curved_road(start_point: Vector3, control_point: Vector3, end_point: V
 
 
 func _build_traffic_signals() -> void:
-	# Compact traffic_signal_node poles at the two main intersections.
+	# Six signalized four-way junctions; the other three nodes are roundabouts.
+	var signal_nodes: Array[Vector2] = [
+		Vector2(-60.0, -60.0), Vector2(0.0, -60.0), Vector2(-60.0, 0.0),
+		Vector2(60.0, 0.0), Vector2(0.0, 60.0), Vector2(60.0, 60.0)
+	]
 	var pole_material := StandardMaterial3D.new()
 	pole_material.albedo_color = Color(0.12, 0.15, 0.17)
-	pole_material.roughness = 0.72
 	var housing_material := StandardMaterial3D.new()
 	housing_material.albedo_color = Color(0.055, 0.065, 0.075)
-	housing_material.roughness = 0.55
-	var signal_colors: Array[Color] = [
-		Color(0.85, 0.12, 0.09),
-		Color(0.88, 0.58, 0.10),
-		Color(0.12, 0.72, 0.30)
-	]
-	for road_z in [-35.0, 35.0]:
-		for signal_spec in [
-			{"x": -7.8, "z": road_z - 7.8, "facing": 1.0},
-			{"x": 7.8, "z": road_z + 7.8, "facing": -1.0}
-		]:
-			var traffic_signal_node := Node3D.new()
-			traffic_signal_node.position = Vector3(float(signal_spec["x"]), 0.0, float(signal_spec["z"]))
-			traffic_signal_node.rotation.y = 0.0 if float(signal_spec["facing"]) > 0.0 else PI
+	var signal_colors: Array[Color] = [Color(0.85, 0.12, 0.09), Color(0.88, 0.58, 0.10), Color(0.12, 0.72, 0.30)]
+	for junction in signal_nodes:
+		for corner in [Vector2(-1.0, -1.0), Vector2(1.0, 1.0)]:
+			var signal_root := Node3D.new()
+			signal_root.position = Vector3(junction.x + corner.x * 8.2, 0.0, junction.y + corner.y * 8.2)
+			signal_root.rotation.y = 0.0 if corner.x < 0.0 else PI
 			var pole := MeshInstance3D.new()
 			var pole_mesh := CylinderMesh.new()
 			pole_mesh.top_radius = 0.07
@@ -425,14 +470,14 @@ func _build_traffic_signals() -> void:
 			pole.mesh = pole_mesh
 			pole.position.y = 1.9
 			pole.material_override = pole_material
-			traffic_signal_node.add_child(pole)
+			signal_root.add_child(pole)
 			var housing := MeshInstance3D.new()
 			var housing_mesh := BoxMesh.new()
 			housing_mesh.size = Vector3(0.48, 1.25, 0.38)
 			housing.mesh = housing_mesh
 			housing.position = Vector3(0.0, 3.45, 0.0)
 			housing.material_override = housing_material
-			traffic_signal_node.add_child(housing)
+			signal_root.add_child(housing)
 			for light_index in range(3):
 				var lens := MeshInstance3D.new()
 				var lens_mesh := SphereMesh.new()
@@ -444,11 +489,9 @@ func _build_traffic_signals() -> void:
 				lens_material.albedo_color = signal_colors[light_index]
 				lens_material.emission_enabled = true
 				lens_material.emission = signal_colors[light_index] * 0.35
-				lens_material.emission_energy_multiplier = 0.45
 				lens.material_override = lens_material
-				traffic_signal_node.add_child(lens)
-			add_child(traffic_signal_node)
-
+				signal_root.add_child(lens)
+			add_child(signal_root)
 
 
 func _build_street_furniture() -> void:
@@ -472,6 +515,28 @@ func _build_street_furniture() -> void:
 		_add_city_box(Vector3(0.72, 0.12, 0.72), prop_position + Vector3(0.0, 0.93, 0.0), Color(0.34, 0.39, 0.34))
 
 
+func _build_grid_park() -> void:
+	# Compact park fits inside the south-east city block without touching streets.
+	var center := Vector3(30.0, 0.0, 30.0)
+	_add_city_box(Vector3(34.0, 0.12, 34.0), center + Vector3(0.0, 0.07, 0.0), Color(0.10, 0.31, 0.17))
+	_add_city_box(Vector3(2.2, 0.08, 30.0), center + Vector3(0.0, 0.16, 0.0), Color(0.67, 0.61, 0.48))
+	_add_city_box(Vector3(30.0, 0.08, 2.2), center + Vector3(0.0, 0.17, 0.0), Color(0.67, 0.61, 0.48))
+	var fountain := MeshInstance3D.new()
+	var fountain_mesh := CylinderMesh.new()
+	fountain_mesh.top_radius = 2.6
+	fountain_mesh.bottom_radius = 2.6
+	fountain_mesh.height = 0.55
+	fountain.mesh = fountain_mesh
+	fountain.position = center + Vector3(0.0, 0.40, 0.0)
+	var fountain_material := StandardMaterial3D.new()
+	fountain_material.albedo_color = Color(0.12, 0.43, 0.53)
+	fountain_material.roughness = 0.25
+	fountain.material_override = fountain_material
+	add_child(fountain)
+	for tree_offset in [Vector2(-12.0, -12.0), Vector2(12.0, -12.0), Vector2(-12.0, 12.0), Vector2(12.0, 12.0)]:
+		_add_park_asset("res://assets/tevy/park/tree_oak_lod2.glb", center + Vector3(tree_offset.x, 0.0, tree_offset.y))
+
+
 func _build_test_buildings() -> void:
 	# Real Tevy architecture replaces the old primitive box-only skyline.
 	# Keep a procedural fallback so the game still starts if an asset fails to import.
@@ -484,24 +549,15 @@ func _build_test_buildings() -> void:
 		{"path": "res://assets/tevy/city/fuel-station_lod1.glb", "size": Vector3(13.0, 8.0, 12.0), "color": Color(0.36, 0.34, 0.28)}
 	]
 	var positions: Array[Vector3] = []
-	# Leave a generous clear corridor beside the avenue. Imported architecture
-	# can have wider footprints than its nominal collision boxes.
-	for side in [-1.0, 1.0]:
-		# Three building depths per side make the starter district feel like a
-		# connected neighbourhood while leaving the central park unobstructed.
-		for x_offset in [32.0, 54.0, 76.0]:
-			for z_pos in [-70.0, 0.0, 70.0]:
-				positions.append(Vector3(side * x_offset, 0.0, z_pos))
-
+	# Buildings sit in the blocks between the three-by-three road grid.
+	for x_pos in [-90.0, -30.0, 30.0, 90.0]:
+		for z_pos in [-90.0, -30.0, 30.0, 90.0]:
+			positions.append(Vector3(x_pos, 0.0, z_pos))
 	for i in range(positions.size()):
 		var building_position := positions[i]
-		# Keep the expanded park footprint (x=16..110, z=-25..25) free of buildings.
-		if building_position.x > 0.0 and building_position.x >= 32.0 and absf(building_position.z) < 25.0:
-			continue
 		var spec: Dictionary = asset_specs[i % asset_specs.size()]
 		_add_tevy_building(str(spec["path"]), building_position, spec["size"], spec["color"])
-
-	_build_park()
+	_build_grid_park()
 
 
 func _add_tevy_building(asset_path: String, building_position: Vector3, collision_size: Vector3, fallback_color: Color) -> void:
@@ -640,11 +696,19 @@ func _add_building(building_position: Vector3, building_size: Vector3, color: Co
 
 
 func _build_street_lights() -> void:
-	for z_pos in [-82.0, -52.0, -18.0, 18.0, 52.0, 82.0]:
-		for side in [-1.0, 1.0]:
-			var x_pos: float = float(side) * 8.8
-			_add_city_box(Vector3(0.18, 4.2, 0.18), Vector3(x_pos, 2.1, z_pos), Color(0.20, 0.24, 0.27))
-			_add_city_box(Vector3(1.0, 0.14, 0.35), Vector3(x_pos + side * 0.38, 4.15, z_pos), Color(0.72, 0.76, 0.72))
+	# Evenly spaced lights on each corridor; no realtime point lights are used.
+	for road_pos in [-96.0, -78.0, -42.0, -18.0, 18.0, 42.0, 78.0, 96.0]:
+		for street_center in [-60.0, 0.0, 60.0]:
+			for side in [-1.0, 1.0]:
+				var position := Vector3(street_center + side * 8.8, 0.0, road_pos)
+				_add_city_box(Vector3(0.18, 4.2, 0.18), position + Vector3(0.0, 2.1, 0.0), Color(0.20, 0.24, 0.27))
+				_add_city_box(Vector3(1.0, 0.14, 0.35), position + Vector3(side * 0.38, 4.15, 0.0), Color(0.72, 0.76, 0.72))
+	for road_pos in [-96.0, -78.0, -42.0, -18.0, 18.0, 42.0, 78.0, 96.0]:
+		for street_center in [-60.0, 0.0, 60.0]:
+			for side in [-1.0, 1.0]:
+				var position := Vector3(road_pos, 0.0, street_center + side * 8.8)
+				_add_city_box(Vector3(0.18, 4.2, 0.18), position + Vector3(0.0, 2.1, 0.0), Color(0.20, 0.24, 0.27))
+				_add_city_box(Vector3(0.35, 0.14, 1.0), position + Vector3(0.0, 4.15, side * 0.38), Color(0.72, 0.76, 0.72))
 
 
 func _build_ambient_traffic() -> void:
