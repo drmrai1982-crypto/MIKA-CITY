@@ -340,6 +340,12 @@ func _build_airport_terminal(center: Vector3) -> void:
 	_add_city_box(Vector3(12.0, 0.035, 0.24), center + Vector3(-54.0, 0.21, 58.0), Color(0.92, 0.92, 0.86))
 	_add_terminal_asset("res://assets/tevy/airport/utility-helicopter_lod2.glb", center + Vector3(-54.0, 0.20, 58.0), Vector3(0.92, 0.92, 0.92), 0.0)
 
+	# Heavy-lift cargo helicopter on a separate apron, away from the rescue pad.
+	_add_city_box(Vector3(34.0, 0.18, 28.0), center + Vector3(36.0, 0.10, 58.0), Color(0.29, 0.31, 0.32))
+	_add_city_box(Vector3(18.0, 0.035, 0.24), center + Vector3(36.0, 0.21, 58.0), Color(0.92, 0.92, 0.86))
+	_add_city_box(Vector3(0.24, 0.035, 12.0), center + Vector3(36.0, 0.21, 58.0), Color(0.92, 0.92, 0.86))
+	_add_terminal_asset("res://assets/tevy/airport/tandem-rotor-helicopter_lod2.glb", center + Vector3(36.0, 0.20, 58.0), Vector3(0.78, 0.78, 0.78), 0.0)
+
 
 func _build_harbour_terminal(center: Vector3) -> void:
 	# Wider working harbour with a deep basin, long quays and a visible cargo yard.
