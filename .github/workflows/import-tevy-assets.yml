@@ -111,6 +111,17 @@ jobs:
           # Player hero vehicle: LOD1 balances close-up detail and mobile performance.
           download_model supercar v2 1 assets/tevy/vehicles/mid-engine-supercar_lod1.glb
 
+          # Player-selectable cars: LOD1 for close-up player vehicles, with LOD2 reserved for future distant traffic.
+          download_model family-sedan v1 1 assets/tevy/vehicles/family-sedan_lod1.glb
+          download_model muscle-car v1 1 assets/tevy/vehicles/muscle-car_lod1.glb
+          download_model classic-coupe v1 1 assets/tevy/vehicles/classic-coupe_lod1.glb
+          download_model electric-gt v1 1 assets/tevy/vehicles/electric-gt_lod1.glb
+
+          # Player-selectable motorcycles: LOD1 balances visible detail and mobile cost.
+          download_model dirt-bike v1 1 assets/tevy/vehicles/dirt-bike_lod1.glb
+          download_model cruiser-motorcycle v1 1 assets/tevy/vehicles/cruiser-motorcycle_lod1.glb
+          download_model sport-motorcycle v1 1 assets/tevy/vehicles/sport-motorcycle_lod1.glb
+
           # Harbour: use LOD1 for the control office and LOD2 for large distant vessels.
           download_model harbour-office v1 2 assets/tevy/harbour/harbour-office_lod2.glb
           download_model container-ship v1 2 assets/tevy/harbour/container-ship_lod2.glb
