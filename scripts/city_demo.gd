@@ -326,7 +326,11 @@ func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, m
 		var sector_material := StandardMaterial3D.new()
 		sector_material.albedo_color = material_color
 		sector_material.roughness = 1.0
+		# Keep the annular pavement visible from either winding direction and
+		# prevent thin arc surfaces from casting distracting wedge-shaped shadows.
+		sector_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 		sector.material_override = sector_material
+		sector.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(sector)
 
 	# A continuous-looking raised inner curb follows each arc in short,
@@ -344,6 +348,7 @@ func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, m
 				curb_color
 			)
 			curb.rotation.y = -angle
+			curb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _add_curved_road(start_point: Vector3, control_point: Vector3, end_point: Vector3, road_width: float) -> void:
