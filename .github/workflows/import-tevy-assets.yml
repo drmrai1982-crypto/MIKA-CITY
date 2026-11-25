@@ -98,7 +98,7 @@ jobs:
           download_model city-taxi v1 2 assets/tevy/city/city-taxi_lod2.glb
           download_model family-minivan v1 2 assets/tevy/city/family-minivan_lod2.glb
 
-          # New city district landmarks and civic buildings: low-cost LOD2 for mobile.
+          # New city district landmarks and civic buildings: low-cost LOD2 for mobile. Re-run after each asset manifest update.
           download_model korean-apartment-tower v1 2 assets/tevy/city/korean-apartment-tower_lod2.glb
           download_model office-tower v2 2 assets/tevy/city/office-tower_lod2.glb
           download_model corner-shop-block v2 2 assets/tevy/city/corner-shop-block_lod2.glb
