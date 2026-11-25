@@ -590,7 +590,7 @@ func _build_street_furniture() -> void:
 func _build_grid_park() -> void:
 	# Compact park fits inside the south-east city block without touching streets.
 	var center := Vector3(30.0, 0.0, 30.0)
-	_add_city_box(Vector3(34.0, 0.12, 34.0), center + Vector3(0.0, 0.07, 0.0), Color(0.10, 0.31, 0.17))
+	_add_city_box(Vector3(34.0, 0.12, 34.0), center + Vector3(0.0, 0.07, 0.0), Color(0.07, 0.20, 0.11))
 	_add_city_box(Vector3(2.2, 0.08, 30.0), center + Vector3(0.0, 0.16, 0.0), Color(0.67, 0.61, 0.48))
 	_add_city_box(Vector3(30.0, 0.08, 2.2), center + Vector3(0.0, 0.17, 0.0), Color(0.67, 0.61, 0.48))
 	var fountain := MeshInstance3D.new()
@@ -601,7 +601,7 @@ func _build_grid_park() -> void:
 	fountain.mesh = fountain_mesh
 	fountain.position = center + Vector3(0.0, 0.40, 0.0)
 	var fountain_material := StandardMaterial3D.new()
-	fountain_material.albedo_color = Color(0.12, 0.43, 0.53)
+	fountain_material.albedo_color = Color(0.07, 0.25, 0.31)
 	fountain_material.roughness = 0.25
 	fountain.material_override = fountain_material
 	add_child(fountain)
