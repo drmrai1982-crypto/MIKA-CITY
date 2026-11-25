@@ -42,6 +42,10 @@ These are pinned CC0 GLB assets converted with the official meshoptimizer gltfpa
 - Bald Cypress v1 LOD2 (7,216 triangles)
 - Bamboo Clump v1 LOD2 (2,508 triangles)
 - Bracken Fern v1 LOD1 (4,170 triangles)
+- Horse Chestnut v1 LOD2 (9,212 triangles; focal park trees)
+- Common Juniper v1 LOD2 (1,184 triangles; shrubs and planting borders)
+- Plane Tree v1 LOD2 (4,736 triangles; street and park perimeter trees)
+- Young Norway Spruce v1 LOD2 (532 triangles; lightweight accent planting)
 
 ## People
 - Casual Walker v1 LOD2 (single animation/import prototype)
