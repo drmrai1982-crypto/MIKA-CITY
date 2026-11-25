@@ -608,6 +608,13 @@ func _build_grid_park() -> void:
 	for tree_offset in [Vector2(-12.0, -12.0), Vector2(12.0, -12.0), Vector2(-12.0, 12.0), Vector2(12.0, 12.0)]:
 		_add_park_asset("res://assets/tevy/park/bald-cypress_lod2.glb", center + Vector3(tree_offset.x, 0.0, tree_offset.y))
 
+	# Four benches sit beside, not on, the crossing paths. Low shrubs soften
+	# the park corners without adding animated objects or realtime lighting.
+	for bench_offset in [Vector2(-6.0, -3.4), Vector2(6.0, 3.4), Vector2(-3.4, 6.0), Vector2(3.4, -6.0)]:
+		_add_park_bench(center + Vector3(bench_offset.x, 0.0, bench_offset.y))
+	for shrub_offset in [Vector2(0.0, -15.0), Vector2(15.0, 0.0), Vector2(0.0, 15.0), Vector2(-15.0, 0.0)]:
+		_add_park_shrub(center + Vector3(shrub_offset.x, 0.0, shrub_offset.y))
+
 
 func _build_test_buildings() -> void:
 	# Real Tevy architecture replaces the old primitive box-only skyline.
