@@ -312,7 +312,7 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	_add_city_box(Vector3(76.0, 0.22, 13.0), center + Vector3(8.0, 0.11, -22.0), Color(0.42, 0.44, 0.43))
 	_add_city_box(Vector3(76.0, 0.22, 13.0), center + Vector3(8.0, 0.11, 48.0), Color(0.42, 0.44, 0.43))
 	_add_terminal_asset("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(-12.0, 0.0, 18.0), Vector3(0.85, 0.85, 0.85), 0.0)
-	_add_terminal_asset("res://assets/tevy/harbour/harbour-office_lod1.glb", center + Vector3(34.0, 0.0, -22.0), Vector3(0.68, 0.68, 0.68), 0.0)
+	_add_terminal_asset("res://assets/tevy/harbour/harbour-office_lod2.glb", center + Vector3(34.0, 0.0, -22.0), Vector3(0.68, 0.68, 0.68), 0.0)
 	_add_terminal_asset("res://assets/tevy/harbour/container-stack-20-ft-three-high_lod2.glb", center + Vector3(-20.0, 0.0, -22.0), Vector3(0.9, 0.9, 0.9), 0.0)
 	_add_terminal_asset("res://assets/tevy/harbour/container-stack-20-ft-three-high_lod2.glb", center + Vector3(-4.0, 0.0, -22.0), Vector3(0.9, 0.9, 0.9), 0.0)
 
