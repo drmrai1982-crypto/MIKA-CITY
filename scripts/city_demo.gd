@@ -1013,21 +1013,28 @@ func _build_park() -> void:
 	_add_city_box(Vector3(1.2, 0.7, 1.2), Vector3(93.0, 0.55, -12.0), Color(0.65, 0.37, 0.28))
 	_add_city_box(Vector3(1.2, 1.1, 1.2), Vector3(93.0, 0.75, -9.5), Color(0.73, 0.60, 0.31))
 
-	# Denser botanical layout: a continuous tree canopy around the perimeter,
-	# layered bamboo pockets and fern borders. The two main paths remain open.
+	# Mobile-friendly botanical layout using the newly imported Tevy CC0 LOD2 models.
+	# Plane trees form a spaced perimeter canopy; gaps preserve sightlines and paths.
 	for tree_position in [
-		Vector3(25.0, 0.0, -20.0), Vector3(43.0, 0.0, -21.0),
-		Vector3(63.0, 0.0, -21.0), Vector3(83.0, 0.0, -21.0),
-		Vector3(104.0, 0.0, -20.0), Vector3(25.0, 0.0, 20.0),
-		Vector3(43.0, 0.0, 21.0), Vector3(83.0, 0.0, 21.0),
-		Vector3(104.0, 0.0, 20.0), Vector3(31.0, 0.0, -4.0),
-		Vector3(31.0, 0.0, 5.0), Vector3(104.0, 0.0, 5.0),
-		Vector3(55.0, 0.0, -21.0), Vector3(75.0, 0.0, -21.0),
-		Vector3(55.0, 0.0, 21.0), Vector3(75.0, 0.0, 21.0)
+		Vector3(28.0, 0.0, -21.0), Vector3(55.0, 0.0, -21.0),
+		Vector3(83.0, 0.0, -21.0), Vector3(105.0, 0.0, -20.0),
+		Vector3(28.0, 0.0, 21.0), Vector3(55.0, 0.0, 21.0),
+		Vector3(83.0, 0.0, 21.0), Vector3(105.0, 0.0, 20.0)
 	]:
-		_add_park_asset("res://assets/tevy/park/aspen_lod1.glb", tree_position)
+		_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", tree_position)
 
-	# A single large cypress remains the park's signature tree, away from the play area.
+	# Two broad-canopy horse chestnuts act as focal trees without crowding the fountain.
+	_add_park_asset("res://assets/tevy/park/horse-chestnut_lod2.glb", Vector3(42.0, 0.0, -19.0))
+	_add_park_asset("res://assets/tevy/park/horse-chestnut_lod2.glb", Vector3(94.0, 0.0, 19.0))
+
+	# Small spruce accents fill the outer planting pockets with a very low triangle cost.
+	for spruce_position in [
+		Vector3(34.0, 0.0, -5.0), Vector3(34.0, 0.0, 5.0),
+		Vector3(100.0, 0.0, -5.0), Vector3(100.0, 0.0, 5.0)
+	]:
+		_add_park_asset("res://assets/tevy/park/young-spruce_lod2.glb", spruce_position)
+
+	# Existing cypress remains the park's signature specimen.
 	_add_park_asset("res://assets/tevy/park/bald-cypress_lod2.glb", Vector3(70.0, 0.0, 17.0))
 	for bamboo_position in [
 		Vector3(39.0, 0.0, 17.0), Vector3(48.0, 0.0, 17.0),
@@ -1062,7 +1069,7 @@ func _build_park() -> void:
 		var walk := _add_city_box(Vector3(1.8, 0.07, 16.0), walk_spec["position"], diagonal_walk)
 		walk.rotation.y = float(walk_spec["angle"])
 
-	# Low shrubs and flower clusters create layered planting beds along the walkways.
+	# Real juniper models replace the procedural sphere shrubs for a more natural finish.
 	for shrub_position in [
 		Vector3(34.0, 0.0, -16.0), Vector3(38.0, 0.0, -16.0), Vector3(46.0, 0.0, -16.0),
 		Vector3(34.0, 0.0, 16.0), Vector3(38.0, 0.0, 16.0), Vector3(46.0, 0.0, 16.0),
@@ -1071,7 +1078,7 @@ func _build_park() -> void:
 		Vector3(57.0, 0.0, -9.0), Vector3(69.0, 0.0, -9.0),
 		Vector3(57.0, 0.0, 9.0), Vector3(69.0, 0.0, 9.0)
 	]:
-		_add_park_shrub(shrub_position)
+		_add_park_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", shrub_position)
 
 	# Four low bollard lights define the plaza at night without expensive real-time lights.
 	for light_position in [
