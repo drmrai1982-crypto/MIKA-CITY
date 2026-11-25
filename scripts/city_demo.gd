@@ -287,17 +287,19 @@ func _build_roundabout(center: Vector3, island_radius: float, outer_radius: floa
 
 
 func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, material_color: Color) -> void:
-	# Four 2.2m sidewalk sectors sit outside the circular asphalt lane.
-	# Cardinal openings are deliberately preserved for the four road entrances.
-	var inner_radius := 14.02
+	# Four cardinal sidewalk arcs align with the four street approaches.
+	# The inner edge follows the roundabout asphalt; the 2.2m pavement
+	# continues into each approach instead of ending as diagonal isolated wedges.
+	var inner_radius := 14.06
 	var outer_radius := inner_radius + width
-	var sector_centers := [PI * 0.25, PI * 0.75, PI * 1.25, PI * 1.75]
-	var half_sector := deg_to_rad(24.0)
+	var curb_radius := 13.92
+	var half_sector := deg_to_rad(26.0)
+	var sector_centers := [0.0, PI * 0.5, PI, PI * 1.5]
 	for sector_center in sector_centers:
 		var vertices := PackedVector3Array()
 		var normals := PackedVector3Array()
 		var indices := PackedInt32Array()
-		var steps := 24
+		var steps := 32
 		for step in range(steps + 1):
 			var angle := float(sector_center) - half_sector + (2.0 * half_sector) * float(step) / float(steps)
 			vertices.append(center + Vector3(cos(angle) * inner_radius, 0.16, sin(angle) * inner_radius))
@@ -322,15 +324,15 @@ func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, m
 		sector.material_override = sector_material
 		add_child(sector)
 
-	# Raised, segmented curb on the road-facing edge, matching the street curbs.
-	# Twelve short pieces per quadrant follow the curve without a heavy physics mesh.
+	# A continuous-looking raised inner curb follows each arc in short,
+	# overlapping sections; its endpoints meet the straight approach curbs.
 	var curb_color := Color(0.62, 0.65, 0.62)
-	var curb_radius := 14.02
 	var curb_width := 0.28
 	for sector_center in sector_centers:
-		for piece in range(12):
-			var angle := float(sector_center) - half_sector + (2.0 * half_sector) * (float(piece) + 0.5) / 12.0
-			var arc_length := curb_radius * (2.0 * half_sector / 12.0) * 1.08
+		var pieces := 20
+		for piece in range(pieces):
+			var angle := float(sector_center) - half_sector + (2.0 * half_sector) * (float(piece) + 0.5) / float(pieces)
+			var arc_length := curb_radius * (2.0 * half_sector / float(pieces)) * 1.06
 			var curb := _add_city_box(
 				Vector3(curb_width, 0.28, arc_length),
 				center + Vector3(cos(angle) * curb_radius, 0.14, sin(angle) * curb_radius),
