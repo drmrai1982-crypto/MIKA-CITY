@@ -312,34 +312,49 @@ func _build_terminal_marker(position: Vector3, caption: String) -> void:
 
 
 func _build_airport_terminal(center: Vector3) -> void:
-	# Compact airport apron and runway sized for the current city outskirts.
-	_add_city_box(Vector3(112.0, 0.10, 18.0), center + Vector3(0.0, 0.05, -16.0), Color(0.16, 0.18, 0.20))
-	_add_city_box(Vector3(78.0, 0.10, 38.0), center + Vector3(-4.0, 0.05, 18.0), Color(0.24, 0.26, 0.27))
-	for x_mark in range(-50, 55, 10):
-		_add_city_box(Vector3(4.0, 0.035, 0.24), center + Vector3(float(x_mark), 0.12, -16.0), Color(0.92, 0.92, 0.86))
-	_add_city_box(Vector3(0.28, 0.035, 10.0), center + Vector3(-51.0, 0.12, -16.0), Color(0.92, 0.92, 0.86))
-	_add_city_box(Vector3(0.28, 0.035, 10.0), center + Vector3(51.0, 0.12, -16.0), Color(0.92, 0.92, 0.86))
-	_add_terminal_asset("res://assets/tevy/airport/control-tower_lod1.glb", center + Vector3(34.0, 0.0, 22.0), Vector3(0.72, 0.72, 0.72), 0.0)
-	_add_terminal_asset("res://assets/tevy/airport/aircraft-hangar_lod2.glb", center + Vector3(-26.0, 0.0, 24.0), Vector3(0.9, 0.9, 0.9), 0.0)
-	_add_terminal_asset("res://assets/tevy/airport/narrowbody-airliner_lod1.glb", center + Vector3(0.0, 0.0, -16.0), Vector3(0.58, 0.58, 0.58), 0.0)
+	# Expanded compact regional airport: runway, taxiway, apron and helicopter pad.
+	_add_city_box(Vector3(152.0, 0.10, 24.0), center + Vector3(0.0, 0.05, -22.0), Color(0.16, 0.18, 0.20))
+	_add_city_box(Vector3(112.0, 0.10, 52.0), center + Vector3(-2.0, 0.05, 24.0), Color(0.24, 0.26, 0.27))
 
-	# Small helicopter apron beside the hangar; low-cost LOD2 keeps the landmark light.
-	_add_city_box(Vector3(22.0, 0.18, 18.0), center + Vector3(-38.0, 0.10, 38.0), Color(0.29, 0.31, 0.32))
-	_add_terminal_asset("res://assets/tevy/airport/utility-helicopter_lod2.glb", center + Vector3(-38.0, 0.20, 38.0), Vector3(0.92, 0.92, 0.92), 0.0)
+	# Runway centerline and threshold markings.
+	for x_mark in range(-70, 75, 10):
+		_add_city_box(Vector3(4.5, 0.035, 0.24), center + Vector3(float(x_mark), 0.12, -22.0), Color(0.92, 0.92, 0.86))
+	for side in [-1.0, 1.0]:
+		_add_city_box(Vector3(0.28, 0.035, 12.0), center + Vector3(side * 72.0, 0.12, -22.0), Color(0.92, 0.92, 0.86))
+
+	# Taxiway links the runway to the expanded aircraft apron.
+	_add_city_box(Vector3(15.0, 0.10, 42.0), center + Vector3(-42.0, 0.11, 0.0), Color(0.20, 0.22, 0.23))
+	_add_city_box(Vector3(5.0, 0.035, 0.22), center + Vector3(-42.0, 0.18, -1.0), Color(0.94, 0.82, 0.38))
+	# Apron stand guides and safety lines.
+	for stand_x in [-34.0, -8.0, 18.0, 42.0]:
+		_add_city_box(Vector3(0.22, 0.035, 22.0), center + Vector3(stand_x, 0.12, 25.0), Color(0.94, 0.82, 0.38))
+		_add_city_box(Vector3(12.0, 0.035, 0.22), center + Vector3(stand_x + 6.0, 0.12, 14.0), Color(0.94, 0.82, 0.38))
+
+	_add_terminal_asset("res://assets/tevy/airport/control-tower_lod1.glb", center + Vector3(48.0, 0.0, 32.0), Vector3(0.72, 0.72, 0.72), 0.0)
+	_add_terminal_asset("res://assets/tevy/airport/aircraft-hangar_lod2.glb", center + Vector3(-48.0, 0.0, 34.0), Vector3(0.9, 0.9, 0.9), 0.0)
+	_add_terminal_asset("res://assets/tevy/airport/narrowbody-airliner_lod1.glb", center + Vector3(8.0, 0.0, -22.0), Vector3(0.58, 0.58, 0.58), 0.0)
+
+	# Separate helicopter apron and marked landing pad.
+	_add_city_box(Vector3(26.0, 0.18, 22.0), center + Vector3(-54.0, 0.10, 58.0), Color(0.29, 0.31, 0.32))
+	_add_city_box(Vector3(12.0, 0.035, 0.24), center + Vector3(-54.0, 0.21, 58.0), Color(0.92, 0.92, 0.86))
+	_add_terminal_asset("res://assets/tevy/airport/utility-helicopter_lod2.glb", center + Vector3(-54.0, 0.20, 58.0), Vector3(0.92, 0.92, 0.92), 0.0)
 
 
 func _build_harbour_terminal(center: Vector3) -> void:
-	# Water basin, quay, cargo stacks and a low-poly container vessel.
-	_add_city_box(Vector3(94.0, 0.08, 58.0), center + Vector3(-12.0, 0.02, 18.0), Color(0.035, 0.22, 0.31))
-	_add_city_box(Vector3(76.0, 0.22, 13.0), center + Vector3(8.0, 0.11, -22.0), Color(0.42, 0.44, 0.43))
-	_add_city_box(Vector3(76.0, 0.22, 13.0), center + Vector3(8.0, 0.11, 48.0), Color(0.42, 0.44, 0.43))
-	_add_terminal_asset("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(-12.0, 0.0, 18.0), Vector3(0.85, 0.85, 0.85), 0.0)
+	# Wider working harbour with a deep basin, long quays and a visible cargo yard.
+	_add_city_box(Vector3(142.0, 0.08, 88.0), center + Vector3(-12.0, 0.02, 22.0), Color(0.035, 0.22, 0.31))
+	_add_city_box(Vector3(126.0, 0.22, 16.0), center + Vector3(8.0, 0.11, -30.0), Color(0.42, 0.44, 0.43))
+	_add_city_box(Vector3(126.0, 0.22, 16.0), center + Vector3(8.0, 0.11, 74.0), Color(0.42, 0.44, 0.43))
+	_add_terminal_asset("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(-12.0, 0.0, 22.0), Vector3(0.85, 0.85, 0.85), 0.0)
 
-	# A small recreational rowboat adds scale and life to the quieter water edge.
-	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(27.0, 0.0, 39.0), Vector3(1.0, 1.0, 1.0), -0.45)
-	_add_terminal_asset("res://assets/tevy/harbour/harbour-office_lod2.glb", center + Vector3(34.0, 0.0, -22.0), Vector3(0.68, 0.68, 0.68), 0.0)
-	_add_terminal_asset("res://assets/tevy/harbour/container-stack-20-ft-three-high_lod2.glb", center + Vector3(-20.0, 0.0, -22.0), Vector3(0.9, 0.9, 0.9), 0.0)
-	_add_terminal_asset("res://assets/tevy/harbour/container-stack-20-ft-three-high_lod2.glb", center + Vector3(-4.0, 0.0, -22.0), Vector3(0.9, 0.9, 0.9), 0.0)
+	# Recreational boat stays near the quieter outer edge of the basin.
+	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(45.0, 0.0, 52.0), Vector3(1.0, 1.0, 1.0), -0.45)
+	_add_terminal_asset("res://assets/tevy/harbour/harbour-office_lod2.glb", center + Vector3(48.0, 0.0, -30.0), Vector3(0.68, 0.68, 0.68), 0.0)
+
+	# Container stacks are arranged as a compact logistics yard, clear of the quay edge.
+	for stack_x in [-42.0, -24.0, -6.0, 12.0]:
+		_add_terminal_asset("res://assets/tevy/harbour/container-stack-20-ft-three-high_lod2.glb", center + Vector3(stack_x, 0.0, -48.0), Vector3(0.9, 0.9, 0.9), 0.0)
+	_add_city_box(Vector3(104.0, 0.12, 3.0), center + Vector3(0.0, 0.08, -57.0), Color(0.82, 0.78, 0.64))
 
 
 func _add_terminal_asset(asset_path: String, asset_position: Vector3, asset_scale: Vector3, rotation_y: float) -> void:
