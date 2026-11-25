@@ -39,6 +39,7 @@ These are pinned CC0 GLB assets converted with the official meshoptimizer gltfpa
 - Container Ship v1 LOD2
 - Car Ferry v1 LOD2
 - Rowing Boat v1 LOD2
+- Speedboat v1 LOD2 (3,261 triangles; 150 KB)
 
 ## Park vegetation
 - Aspen v1 LOD1 (6,126 triangles)
@@ -49,6 +50,7 @@ These are pinned CC0 GLB assets converted with the official meshoptimizer gltfpa
 - Common Juniper v1 LOD2 (1,184 triangles; shrubs and planting borders)
 - Plane Tree v1 LOD2 (4,736 triangles; street and park perimeter trees)
 - Young Norway Spruce v1 LOD2 (532 triangles; lightweight accent planting)
+- Split Leaf Monstera v1 LOD2 (382 triangles; tropical accent planting)
 
 ## People and race staff
 - Casual Walker v1 LOD1 (8,999 triangles; near player) and LOD2 (1,799 triangles; distant pedestrians)
