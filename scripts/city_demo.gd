@@ -60,6 +60,7 @@ func _ready() -> void:
 	_build_ambient_traffic()
 	_build_vehicle()
 	_build_pedestrian()
+	_build_city_people()
 	_build_race_course()
 	_build_hud()
 	_build_touch_controls()
@@ -1238,6 +1239,12 @@ func _build_race_course() -> void:
 		trigger.body_entered.connect(_on_race_checkpoint_entered.bind(i))
 		race_checkpoint_areas.append(trigger)
 
+	# The user's requested Pit Crew model is a permanent visual feature of the race area.
+	_spawn_animated_character("res://assets/tevy/people/pit-crew_lod1.glb", Vector3(-12.0, 0.0, -27.0), PI, 1.0, "idle", "PitCrew_MikaCity_01")
+	_spawn_animated_character("res://assets/tevy/people/pit-crew_lod2.glb", Vector3(-6.0, 0.0, -27.0), PI, 1.0, "look_around", "PitCrew_MikaCity_02")
+	_spawn_animated_character("res://assets/tevy/people/race-marshal_lod2.glb", Vector3(70.0, 0.0, 34.0), -PI * 0.5, 1.0, "wave", "RaceMarshal_01")
+	_spawn_animated_character("res://assets/tevy/people/race-marshal_lod2.glb", Vector3(70.0, 0.0, -34.0), -PI * 0.5, 1.0, "look_around", "RaceMarshal_02")
+
 
 func _on_race_checkpoint_entered(body: Node3D, checkpoint_index: int) -> void:
 	if body != vehicle or not race_active or checkpoint_index != race_next_checkpoint:
@@ -1396,28 +1403,35 @@ func _build_pedestrian() -> void:
 	pedestrian_visual.name = "CharacterVisual"
 	pedestrian.add_child(pedestrian_visual)
 
-	var torso := MeshInstance3D.new()
-	var torso_mesh := CapsuleMesh.new()
-	torso_mesh.radius = 0.32
-	torso_mesh.height = 1.05
-	torso.mesh = torso_mesh
-	torso.position.y = 0.82
-	var clothing := StandardMaterial3D.new()
-	clothing.albedo_color = Color(0.04, 0.48, 0.55)
-	clothing.roughness = 0.82
-	torso.material_override = clothing
-	pedestrian_visual.add_child(torso)
-
-	var head := MeshInstance3D.new()
-	var head_mesh := SphereMesh.new()
-	head_mesh.radius = 0.23
-	head_mesh.height = 0.46
-	head.mesh = head_mesh
-	head.position.y = 1.52
-	var skin := StandardMaterial3D.new()
-	skin.albedo_color = Color(0.72, 0.57, 0.43)
-	head.material_override = skin
-	pedestrian_visual.add_child(head)
+	var character_scene := load("res://assets/tevy/people/casual-walker_lod1.glb") as PackedScene
+	if character_scene != null:
+		var character_model := character_scene.instantiate()
+		character_model.name = "CasualWalkerModel"
+		character_model.position.y = -0.9
+		pedestrian_visual.add_child(character_model)
+		_play_character_animation(character_model, "idle")
+	else:
+		# Resilient primitive fallback if the imported character is unavailable.
+		var torso := MeshInstance3D.new()
+		var torso_mesh := CapsuleMesh.new()
+		torso_mesh.radius = 0.32
+		torso_mesh.height = 1.05
+		torso.mesh = torso_mesh
+		torso.position.y = 0.82
+		var clothing := StandardMaterial3D.new()
+		clothing.albedo_color = Color(0.04, 0.48, 0.55)
+		torso.material_override = clothing
+		pedestrian_visual.add_child(torso)
+		var head := MeshInstance3D.new()
+		var head_mesh := SphereMesh.new()
+		head_mesh.radius = 0.23
+		head_mesh.height = 0.46
+		head.mesh = head_mesh
+		head.position.y = 1.52
+		var skin := StandardMaterial3D.new()
+		skin.albedo_color = Color(0.72, 0.57, 0.43)
+		head.material_override = skin
+		pedestrian_visual.add_child(head)
 
 	var collision := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
@@ -1432,6 +1446,44 @@ func _build_pedestrian() -> void:
 	pedestrian_camera.rotation_degrees = Vector3(-20.0, 0.0, 0.0)
 	pedestrian_camera.current = false
 	pedestrian.add_child(pedestrian_camera)
+
+
+func _build_city_people() -> void:
+	# Lightweight ambient characters: one instance per role in this first pass.
+	_spawn_animated_character("res://assets/tevy/people/casual-walker_lod2.glb", Vector3(-14.0, 0.0, 9.4), 0.0, 1.0, "idle", "Pedestrian_Casual_01")
+	_spawn_animated_character("res://assets/tevy/people/dog-walker_lod2.glb", Vector3(46.0, 0.0, 68.0), -0.8, 1.0, "idle", "Pedestrian_DogWalker_01")
+	_spawn_animated_character("res://assets/tevy/people/road-worker_lod2.glb", Vector3(-49.0, 0.0, 9.4), PI * 0.5, 1.0, "look_around", "RoadWorker_01")
+
+
+func _spawn_animated_character(asset_path: String, character_position: Vector3, rotation_y: float, character_scale: float, animation_name: String, node_name: String) -> Node3D:
+	var packed_character := load(asset_path) as PackedScene
+	if packed_character == null:
+		push_warning("MIKA CITY: Character asset could not be loaded: " + asset_path)
+		return null
+	var character := packed_character.instantiate()
+	if not character is Node3D:
+		character.queue_free()
+		return null
+	character.name = node_name
+	character.position = character_position
+	character.rotation.y = rotation_y
+	character.scale = Vector3.ONE * character_scale
+	_disable_shadows_recursive(character)
+	add_child(character)
+	_play_character_animation(character, animation_name)
+	return character
+
+
+func _play_character_animation(node: Node, preferred_animation: String) -> void:
+	if node is AnimationPlayer:
+		var player := node as AnimationPlayer
+		for animation in player.get_animation_list():
+			var animation_lower := String(animation).to_lower()
+			if animation_lower.ends_with(preferred_animation.to_lower()):
+				player.play(animation)
+				return
+	for child in node.get_children():
+		_play_character_animation(child, preferred_animation)
 
 
 func _toggle_on_foot() -> void:
