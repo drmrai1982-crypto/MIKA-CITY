@@ -298,7 +298,7 @@ func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, m
 	var inner_radius := 14.06
 	var outer_radius := inner_radius + width
 	var curb_radius := 13.92
-	var half_sector := deg_to_rad(24.0)
+	var half_sector := deg_to_rad(19.0)
 	var sector_centers := [PI * 0.25, PI * 0.75, PI * 1.25, PI * 1.75]
 	for sector_center in sector_centers:
 		var vertices := PackedVector3Array()
@@ -313,7 +313,7 @@ func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, m
 			normals.append(Vector3.UP)
 		for step in range(steps):
 			var base := step * 2
-			indices.append_array(PackedInt32Array([base, base + 1, base + 2, base + 1, base + 3, base + 2]))
+			indices.append_array(PackedInt32Array([base, base + 2, base + 1, base + 1, base + 2, base + 3]))
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = vertices
