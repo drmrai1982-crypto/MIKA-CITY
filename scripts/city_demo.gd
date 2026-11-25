@@ -661,6 +661,21 @@ func _build_test_buildings() -> void:
 		Color(0.70, 0.70, 0.66),
 		Vector3(0.85, 0.85, 0.85)
 	)
+
+	# Two Korean villa blocks add a smaller, lived-in residential scale beside
+	# the larger apartment assets. LOD2 is only 860 triangles per instance.
+	_add_tevy_building(
+		"res://assets/tevy/city/korean-villa-block_lod2.glb",
+		Vector3(-22.0, 0.0, -82.0),
+		Vector3(12.6, 15.7, 11.9),
+		Color(0.58, 0.31, 0.24)
+	)
+	_add_tevy_building(
+		"res://assets/tevy/city/korean-villa-block_lod2.glb",
+		Vector3(38.0, 0.0, -82.0),
+		Vector3(12.6, 15.7, 11.9),
+		Color(0.58, 0.31, 0.24)
+	)
 	_build_grid_park()
 
 
