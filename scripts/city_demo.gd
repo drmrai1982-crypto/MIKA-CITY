@@ -319,16 +319,31 @@ func _build_roundabout(center: Vector3, island_radius: float, outer_radius: floa
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ring)
 
-	# Continuous inner curb ring and landscaped island.
+	# Annular raised curb; unlike a solid cylinder it leaves the planted island visible.
+	var curb_vertices := PackedVector3Array()
+	var curb_normals := PackedVector3Array()
+	var curb_indices := PackedInt32Array()
+	for i in range(segments + 1):
+		var angle := TAU * float(i) / float(segments)
+		curb_vertices.append(center + Vector3(cos(angle) * (island_radius - 0.02), 0.16, sin(angle) * (island_radius - 0.02)))
+		curb_vertices.append(center + Vector3(cos(angle) * (island_radius + 0.30), 0.16, sin(angle) * (island_radius + 0.30)))
+		curb_normals.append(Vector3.UP)
+		curb_normals.append(Vector3.UP)
+	for i in range(segments):
+		var base := i * 2
+		curb_indices.append_array(PackedInt32Array([base, base + 2, base + 1, base + 1, base + 2, base + 3]))
+	var curb_arrays := []
+	curb_arrays.resize(Mesh.ARRAY_MAX)
+	curb_arrays[Mesh.ARRAY_VERTEX] = curb_vertices
+	curb_arrays[Mesh.ARRAY_NORMAL] = curb_normals
+	curb_arrays[Mesh.ARRAY_INDEX] = curb_indices
+	var curb_mesh := ArrayMesh.new()
+	curb_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, curb_arrays)
 	var curb := MeshInstance3D.new()
-	var curb_mesh := CylinderMesh.new()
-	curb_mesh.top_radius = island_radius + 0.22
-	curb_mesh.bottom_radius = island_radius + 0.22
-	curb_mesh.height = 0.28
 	curb.mesh = curb_mesh
-	curb.position = center + Vector3(0.0, 0.14, 0.0)
 	var curb_mat := StandardMaterial3D.new()
 	curb_mat.albedo_color = Color(0.64, 0.66, 0.62)
+	curb_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	curb.material_override = curb_mat
 	curb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(curb)
@@ -402,13 +417,19 @@ func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, m
 
 
 func _add_curved_road(start_point: Vector3, control_point: Vector3, end_point: Vector3, road_width: float) -> void:
-	# Smooth quadratic Bézier road mesh, built once as a single lightweight surface.
+	# The same Bézier centerline drives asphalt, raised curbs and sidewalks.
+	_add_curved_strip(start_point, control_point, end_point, road_width, 0.0, 0.10, Color(0.075, 0.085, 0.10))
+	for side in [-1.0, 1.0]:
+		_add_curved_strip(start_point, control_point, end_point, 0.26, side * (road_width * 0.5 + 0.13), 0.14, Color(0.62, 0.65, 0.62))
+		_add_curved_strip(start_point, control_point, end_point, 2.2, side * (road_width * 0.5 + 1.23), 0.11, Color(0.31, 0.33, 0.32))
+
+
+func _add_curved_strip(start_point: Vector3, control_point: Vector3, end_point: Vector3, strip_width: float, lateral_offset: float, height: float, color: Color) -> void:
 	var points := PackedVector3Array()
-	for i in range(33):
-		var t := float(i) / 32.0
+	for i in range(49):
+		var t := float(i) / 48.0
 		var one_minus := 1.0 - t
-		var p := one_minus * one_minus * start_point + 2.0 * one_minus * t * control_point + t * t * end_point
-		points.append(p)
+		points.append(one_minus * one_minus * start_point + 2.0 * one_minus * t * control_point + t * t * end_point)
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var indices := PackedInt32Array()
@@ -420,15 +441,16 @@ func _add_curved_road(start_point: Vector3, control_point: Vector3, end_point: V
 			tangent = (points[i] - points[i - 1]).normalized()
 		else:
 			tangent = (points[i + 1] - points[i - 1]).normalized()
-		var side := Vector3(-tangent.z, 0.0, tangent.x) * road_width * 0.5
-		vertices.append(points[i] - side)
-		vertices.append(points[i] + side)
+		var side := Vector3(-tangent.z, 0.0, tangent.x)
+		var strip_center := points[i] + side * lateral_offset
+		var half_width := side * strip_width * 0.5
+		vertices.append(strip_center - half_width + Vector3.UP * height)
+		vertices.append(strip_center + half_width + Vector3.UP * height)
 		normals.append(Vector3.UP)
 		normals.append(Vector3.UP)
 	for i in range(points.size() - 1):
 		var base := i * 2
-		# Counter-clockwise winding keeps the road visible from above.
-		indices.append_array(PackedInt32Array([base, base + 1, base + 2, base + 1, base + 3, base + 2]))
+		indices.append_array(PackedInt32Array([base, base + 2, base + 1, base + 1, base + 2, base + 3]))
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
@@ -436,14 +458,15 @@ func _add_curved_road(start_point: Vector3, control_point: Vector3, end_point: V
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	var road := MeshInstance3D.new()
-	road.mesh = mesh
-	road.position.y = 0.0
+	var strip := MeshInstance3D.new()
+	strip.mesh = mesh
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.075, 0.085, 0.10)
+	material.albedo_color = color
 	material.roughness = 0.98
-	road.material_override = material
-	add_child(road)
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	strip.material_override = material
+	strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(strip)
 
 
 func _build_traffic_signals() -> void:
@@ -552,6 +575,8 @@ func _build_test_buildings() -> void:
 	# Buildings sit in the blocks between the three-by-three road grid.
 	for x_pos in [-90.0, -30.0, 30.0, 90.0]:
 		for z_pos in [-90.0, -30.0, 30.0, 90.0]:
+			if is_equal_approx(x_pos, 30.0) and is_equal_approx(z_pos, 30.0):
+				continue
 			positions.append(Vector3(x_pos, 0.0, z_pos))
 	for i in range(positions.size()):
 		var building_position := positions[i]
