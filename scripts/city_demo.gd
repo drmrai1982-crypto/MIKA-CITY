@@ -631,6 +631,14 @@ func _build_test_buildings() -> void:
 		var building_position := positions[i]
 		var spec: Dictionary = asset_specs[i % asset_specs.size()]
 		_add_tevy_building(str(spec["path"]), building_position, spec["size"], spec["color"])
+
+		# Add one compact LOD2 neighborhood building in each block. The diagonal
+		# placement keeps a clear pedestrian/service lane around the main landmark
+		# while making the city read as a lived-in district rather than empty plots.
+		var secondary_offset := 13.5 if i % 2 == 0 else -13.5
+		var secondary_path := "res://assets/tevy/city/corner-shop-block_lod2.glb" if i % 2 == 0 else "res://assets/tevy/city/fuel-station_lod2.glb"
+		var secondary_color := Color(0.27, 0.35, 0.34) if i % 2 == 0 else Color(0.36, 0.34, 0.28)
+		_add_tevy_building(secondary_path, building_position + Vector3(secondary_offset, 0.0, secondary_offset), Vector3(10.0, 9.0, 10.0), secondary_color)
 	_build_grid_park()
 
 
