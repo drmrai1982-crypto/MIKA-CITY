@@ -129,6 +129,7 @@ jobs:
           download_model harbour-office v1 2 assets/tevy/harbour/harbour-office_lod2.glb
           download_model container-ship v1 2 assets/tevy/harbour/container-ship_lod2.glb
           download_model car-ferry v1 2 assets/tevy/harbour/car-ferry_lod2.glb
+          download_model speedboat v1 2 assets/tevy/harbour/speedboat_lod2.glb
 
           # Park vegetation: LOD1 focal trees and ferns; LOD2 for lighter background planting.
           download_model aspen v1 1 assets/tevy/park/aspen_lod1.glb
@@ -141,6 +142,7 @@ jobs:
           download_model juniper-shrub v1 2 assets/tevy/park/juniper-shrub_lod2.glb
           download_model plane-tree v1 2 assets/tevy/park/plane-tree_lod2.glb
           download_model young-spruce v1 2 assets/tevy/park/young-spruce_lod2.glb
+          download_model split-leaf-monstera v1 2 assets/tevy/park/split-leaf-monstera_lod2.glb
 
           # Pedestrian: one animated character prototype, not a full crowd.
           download_model casual-walker v1 1 assets/tevy/people/casual-walker_lod1.glb
@@ -196,6 +198,7 @@ jobs:
           - Container Ship v1 LOD2
           - Car Ferry v1 LOD2
           - Rowing Boat v1 LOD2
+          - Speedboat v1 LOD2 (3,261 triangles; 150 KB)
 
           ## Park vegetation
           - Aspen v1 LOD1 (6,126 triangles)
@@ -206,6 +209,7 @@ jobs:
           - Common Juniper v1 LOD2 (1,184 triangles; shrubs and planting borders)
           - Plane Tree v1 LOD2 (4,736 triangles; street and park perimeter trees)
           - Young Norway Spruce v1 LOD2 (532 triangles; lightweight accent planting)
+          - Split Leaf Monstera v1 LOD2 (382 triangles; tropical accent planting)
 
           ## People and race staff
           - Casual Walker v1 LOD1 (8,999 triangles; near player) and LOD2 (1,799 triangles; distant pedestrians)
