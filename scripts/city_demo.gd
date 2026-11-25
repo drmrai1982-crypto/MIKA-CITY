@@ -308,13 +308,13 @@ func _build_airport_terminal(center: Vector3) -> void:
 
 func _build_harbour_terminal(center: Vector3) -> void:
 	# Water basin, quay, cargo stacks and a low-poly container vessel.
-	_add_city_box(Vector3(94.0, 0.08, 58.0), center + Vector3(0.0, 0.02, 0.0), Color(0.035, 0.22, 0.31))
-	_add_city_box(Vector3(76.0, 0.22, 13.0), center + Vector3(0.0, 0.11, -24.0), Color(0.42, 0.44, 0.43))
-	_add_city_box(Vector3(76.0, 0.22, 13.0), center + Vector3(0.0, 0.11, 24.0), Color(0.42, 0.44, 0.43))
-	_add_terminal_asset("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(0.0, 0.0, 0.0), Vector3(0.85, 0.85, 0.85), 0.0)
-	_add_terminal_asset("res://assets/tevy/harbour/harbour-office_lod1.glb", center + Vector3(-38.0, 0.0, -22.0), Vector3(0.68, 0.68, 0.68), 0.0)
-	_add_terminal_asset("res://assets/tevy/harbour/container-stack-20-ft-three-high_lod2.glb", center + Vector3(24.0, 0.0, -23.0), Vector3(0.9, 0.9, 0.9), 0.0)
-	_add_terminal_asset("res://assets/tevy/harbour/container-stack-20-ft-three-high_lod2.glb", center + Vector3(38.0, 0.0, -23.0), Vector3(0.9, 0.9, 0.9), 0.0)
+	_add_city_box(Vector3(94.0, 0.08, 58.0), center + Vector3(-12.0, 0.02, 18.0), Color(0.035, 0.22, 0.31))
+	_add_city_box(Vector3(76.0, 0.22, 13.0), center + Vector3(8.0, 0.11, -22.0), Color(0.42, 0.44, 0.43))
+	_add_city_box(Vector3(76.0, 0.22, 13.0), center + Vector3(8.0, 0.11, 48.0), Color(0.42, 0.44, 0.43))
+	_add_terminal_asset("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(-12.0, 0.0, 18.0), Vector3(0.85, 0.85, 0.85), 0.0)
+	_add_terminal_asset("res://assets/tevy/harbour/harbour-office_lod1.glb", center + Vector3(34.0, 0.0, -22.0), Vector3(0.68, 0.68, 0.68), 0.0)
+	_add_terminal_asset("res://assets/tevy/harbour/container-stack-20-ft-three-high_lod2.glb", center + Vector3(-20.0, 0.0, -22.0), Vector3(0.9, 0.9, 0.9), 0.0)
+	_add_terminal_asset("res://assets/tevy/harbour/container-stack-20-ft-three-high_lod2.glb", center + Vector3(-4.0, 0.0, -22.0), Vector3(0.9, 0.9, 0.9), 0.0)
 
 
 func _add_terminal_asset(asset_path: String, asset_position: Vector3, asset_scale: Vector3, rotation_y: float) -> void:
@@ -402,7 +402,7 @@ func _build_roundabout(center: Vector3, island_radius: float, outer_radius: floa
 	island.mesh = island_mesh
 	island.position = center + Vector3(0.0, 0.24, 0.0)
 	var island_mat := StandardMaterial3D.new()
-	island_mat.albedo_color = Color(0.18, 0.38, 0.20)
+	island_mat.albedo_color = Color(0.10, 0.24, 0.12)
 	island_mat.roughness = 1.0
 	island.material_override = island_mat
 	add_child(island)
