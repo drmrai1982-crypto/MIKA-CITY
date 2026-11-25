@@ -85,6 +85,7 @@ jobs:
 
           # Airport: pinned versions, LOD1 for landmark assets.
           download_model narrowbody-airliner v1 1 assets/tevy/airport/narrowbody-airliner_lod1.glb
+          download_model utility-helicopter v1 2 assets/tevy/airport/utility-helicopter_lod2.glb
           download_model light-helicopter v1 1 assets/tevy/airport/light-helicopter_lod1.glb
           download_model control-tower v2 1 assets/tevy/airport/control-tower_lod1.glb
 
@@ -123,6 +124,7 @@ jobs:
           download_model sport-motorcycle v1 1 assets/tevy/vehicles/sport-motorcycle_lod1.glb
 
           # Harbour: use LOD1 for the control office and LOD2 for large distant vessels.
+          download_model rowboat v1 2 assets/tevy/harbour/rowboat_lod2.glb
           download_model harbour-office v1 2 assets/tevy/harbour/harbour-office_lod2.glb
           download_model container-ship v1 2 assets/tevy/harbour/container-ship_lod2.glb
           download_model car-ferry v1 2 assets/tevy/harbour/car-ferry_lod2.glb
@@ -155,6 +157,7 @@ jobs:
           ## Airport
           - Twin-Jet Airliner v1 LOD1
           - Light Helicopter v1 LOD1
+          - Twin-Engine Utility Helicopter v1 LOD2
           - Airport Control Tower v2 LOD1
 
           ## City
@@ -184,6 +187,7 @@ jobs:
           - Harbour Control Office v1 LOD1
           - Container Ship v1 LOD2
           - Car Ferry v1 LOD2
+          - Rowing Boat v1 LOD2
 
           ## Park vegetation
           - Aspen v1 LOD1 (6,126 triangles)
