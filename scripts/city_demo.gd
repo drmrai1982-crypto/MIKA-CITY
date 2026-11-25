@@ -35,6 +35,8 @@ var pedestrian_camera: Camera3D
 var pedestrian_visual: Node3D
 var ambient_traffic: Array[Node3D] = []
 var ambient_traffic_speeds: Array[float] = []
+var performance_label: Label
+var performance_update_timer := 0.0
 
 
 func _ready() -> void:
@@ -1579,6 +1581,16 @@ func _build_hud() -> void:
 	race_time_label = Label.new()
 	race_time_label.text = "زمان: --"
 	layout.add_child(race_time_label)
+	var performance_button := Button.new()
+	performance_button.text = "نمایش آمار عملکرد"
+	performance_button.focus_mode = Control.FOCUS_NONE
+	performance_button.pressed.connect(_toggle_performance_overlay)
+	layout.add_child(performance_button)
+	performance_label = Label.new()
+	performance_label.text = "FPS: --  |  RAM: --"
+	performance_label.visible = false
+	performance_label.add_theme_font_size_override("font_size", 13)
+	layout.add_child(performance_label)
 	var race_button := Button.new()
 	race_button.text = "شروع مسابقه"
 	race_button.focus_mode = Control.FOCUS_NONE
@@ -1592,6 +1604,13 @@ func _build_hud() -> void:
 	help.position = Vector2(18.0, 680.0)
 	canvas.add_child(help)
 
+
+
+func _toggle_performance_overlay() -> void:
+	if performance_label == null:
+		return
+	performance_label.visible = not performance_label.visible
+	performance_update_timer = 0.5
 
 
 func _build_touch_controls() -> void:
@@ -1749,6 +1768,14 @@ func _process(delta: float) -> void:
 	if race_active:
 		race_elapsed += delta
 		race_time_label.text = "زمان: %.2f ثانیه" % race_elapsed
+	if performance_label != null and performance_label.visible:
+		performance_update_timer += delta
+		if performance_update_timer >= 0.5:
+			performance_update_timer = 0.0
+			var memory_mb := Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
+			var objects := int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))
+			var primitives := int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
+			performance_label.text = "FPS: %d  |  RAM موتور: %.0f MB\\nاشیای رندر: %d  |  مثلث‌ها: %d" % [Engine.get_frames_per_second(), memory_mb, objects, primitives]
 
 
 func _physics_process(delta: float) -> void:
@@ -1829,3 +1856,5 @@ func _unhandled_input(event: InputEvent) -> void:
 				_set_camera_mode("first")
 			KEY_R:
 				_start_race()
+			KEY_F4:
+				_toggle_performance_overlay()
