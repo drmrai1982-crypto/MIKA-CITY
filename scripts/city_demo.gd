@@ -739,10 +739,10 @@ func _build_street_lights() -> void:
 func _build_ambient_traffic() -> void:
 	# Use imported low-cost LOD2 traffic vehicles; keep primitive fallback for resilience.
 	var traffic_specs: Array[Dictionary] = [
-		{"x": -48.0, "z": -37.0, "direction": 1.0, "speed": 7.0, "asset": "res://assets/tevy/city/city-taxi_lod2.glb", "color": Color(0.72, 0.20, 0.16)},
-		{"x": 22.0, "z": -33.0, "direction": -1.0, "speed": 8.0, "asset": "res://assets/tevy/city/family-minivan_lod2.glb", "color": Color(0.78, 0.78, 0.72)},
-		{"x": -18.0, "z": 33.0, "direction": 1.0, "speed": 6.5, "asset": "res://assets/tevy/city/city-taxi_lod2.glb", "color": Color(0.16, 0.38, 0.58)},
-		{"x": 55.0, "z": 37.0, "direction": -1.0, "speed": 7.5, "asset": "res://assets/tevy/city/family-minivan_lod2.glb", "color": Color(0.68, 0.55, 0.20)}
+		{"x": -48.0, "z": -62.0, "direction": 1.0, "speed": 7.0, "asset": "res://assets/tevy/city/city-taxi_lod2.glb", "color": Color(0.72, 0.20, 0.16)},
+		{"x": 22.0, "z": -58.0, "direction": -1.0, "speed": 8.0, "asset": "res://assets/tevy/city/family-minivan_lod2.glb", "color": Color(0.78, 0.78, 0.72)},
+		{"x": -18.0, "z": 2.0, "direction": 1.0, "speed": 6.5, "asset": "res://assets/tevy/city/city-taxi_lod2.glb", "color": Color(0.16, 0.38, 0.58)},
+		{"x": 55.0, "z": -2.0, "direction": -1.0, "speed": 7.5, "asset": "res://assets/tevy/city/family-minivan_lod2.glb", "color": Color(0.68, 0.55, 0.20)}
 	]
 	for spec in traffic_specs:
 		var traffic_car := Node3D.new()
@@ -794,10 +794,10 @@ func _update_ambient_traffic(delta: float) -> void:
 	for index in range(ambient_traffic.size()):
 		var traffic_car := ambient_traffic[index]
 		traffic_car.position.x += ambient_traffic_speeds[index] * delta
-		if traffic_car.position.x > 76.0:
-			traffic_car.position.x = -76.0
-		elif traffic_car.position.x < -76.0:
-			traffic_car.position.x = 76.0
+		if traffic_car.position.x > 108.0:
+			traffic_car.position.x = -108.0
+		elif traffic_car.position.x < -108.0:
+			traffic_car.position.x = 108.0
 
 
 func _build_park() -> void:
@@ -1168,9 +1168,9 @@ func _build_vehicle() -> void:
 	# Lightweight fixed aerial camera for quickly inspecting the starter district.
 	overview_camera = Camera3D.new()
 	overview_camera.name = "CityOverviewCamera"
-	overview_camera.position = Vector3(0.0, 112.0, 18.0)
+	overview_camera.position = Vector3(0.0, 235.0, 0.0)
 	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-	overview_camera.fov = 68.0
+	overview_camera.fov = 72.0
 	overview_camera.current = false
 	add_child(overview_camera)
 
