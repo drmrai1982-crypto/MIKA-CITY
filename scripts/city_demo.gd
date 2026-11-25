@@ -557,7 +557,7 @@ func _build_grid_park() -> void:
 	fountain.material_override = fountain_material
 	add_child(fountain)
 	for tree_offset in [Vector2(-12.0, -12.0), Vector2(12.0, -12.0), Vector2(-12.0, 12.0), Vector2(12.0, 12.0)]:
-		_add_park_asset("res://assets/tevy/park/tree_oak_lod2.glb", center + Vector3(tree_offset.x, 0.0, tree_offset.y))
+		_add_park_asset("res://assets/tevy/park/bald-cypress_lod2.glb", center + Vector3(tree_offset.x, 0.0, tree_offset.y))
 
 
 func _build_test_buildings() -> void:
