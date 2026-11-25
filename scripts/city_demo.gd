@@ -323,6 +323,10 @@ func _build_airport_terminal(center: Vector3) -> void:
 	_add_terminal_asset("res://assets/tevy/airport/aircraft-hangar_lod2.glb", center + Vector3(-26.0, 0.0, 24.0), Vector3(0.9, 0.9, 0.9), 0.0)
 	_add_terminal_asset("res://assets/tevy/airport/narrowbody-airliner_lod1.glb", center + Vector3(0.0, 0.0, -16.0), Vector3(0.58, 0.58, 0.58), 0.0)
 
+	# Small helicopter apron beside the hangar; low-cost LOD2 keeps the landmark light.
+	_add_city_box(Vector3(22.0, 0.18, 18.0), center + Vector3(-38.0, 0.10, 38.0), Color(0.29, 0.31, 0.32))
+	_add_terminal_asset("res://assets/tevy/airport/utility-helicopter_lod2.glb", center + Vector3(-38.0, 0.20, 38.0), Vector3(0.92, 0.92, 0.92), 0.0)
+
 
 func _build_harbour_terminal(center: Vector3) -> void:
 	# Water basin, quay, cargo stacks and a low-poly container vessel.
@@ -330,6 +334,9 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	_add_city_box(Vector3(76.0, 0.22, 13.0), center + Vector3(8.0, 0.11, -22.0), Color(0.42, 0.44, 0.43))
 	_add_city_box(Vector3(76.0, 0.22, 13.0), center + Vector3(8.0, 0.11, 48.0), Color(0.42, 0.44, 0.43))
 	_add_terminal_asset("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(-12.0, 0.0, 18.0), Vector3(0.85, 0.85, 0.85), 0.0)
+
+	# A small recreational rowboat adds scale and life to the quieter water edge.
+	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(27.0, 0.0, 39.0), Vector3(1.0, 1.0, 1.0), -0.45)
 	_add_terminal_asset("res://assets/tevy/harbour/harbour-office_lod2.glb", center + Vector3(34.0, 0.0, -22.0), Vector3(0.68, 0.68, 0.68), 0.0)
 	_add_terminal_asset("res://assets/tevy/harbour/container-stack-20-ft-three-high_lod2.glb", center + Vector3(-20.0, 0.0, -22.0), Vector3(0.9, 0.9, 0.9), 0.0)
 	_add_terminal_asset("res://assets/tevy/harbour/container-stack-20-ft-three-high_lod2.glb", center + Vector3(-4.0, 0.0, -22.0), Vector3(0.9, 0.9, 0.9), 0.0)
