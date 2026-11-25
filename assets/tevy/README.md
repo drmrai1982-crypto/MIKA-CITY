@@ -49,12 +49,17 @@ These are pinned CC0 GLB assets converted with the official meshoptimizer gltfpa
 - Plane Tree v1 LOD2 (4,736 triangles; street and park perimeter trees)
 - Young Norway Spruce v1 LOD2 (532 triangles; lightweight accent planting)
 
-## People
-- Casual Walker v1 LOD2 (single animation/import prototype)
+## People and race staff
+- Casual Walker v1 LOD1 (8,999 triangles; near player) and LOD2 (1,799 triangles; distant pedestrians)
+- Dog Walker v1 LOD2 (1,800 triangles; dog is not included in this model)
+- Race Marshal v1 LOD2 (1,799 triangles)
+- Road Worker v1 LOD2 (1,799 triangles)
+- Pit Crew Member v1 LOD1 (9,000 triangles; close race/pit scene) and LOD2 (1,800 triangles; distant staff)
+All five characters are rigged with looping idle, walk, wave and look-around animations and are CC0 1.0.
 
 ## Import and performance policy
 All downloads are checked for a GLB binary header, converted to regular Godot-compatible GLB files (meshopt compression decoded; KHR_mesh_quantization disabled), checked for unsupported required extensions, and SHA-256 is printed in the workflow log.
 This pack contains source assets only. Verify GLB extensions, materials, scale, skeleton/animation,
 collision, and Android GL Compatibility rendering in Godot before placing models in gameplay scenes.
-Use LOD1 for the player hero supercar (44,632 triangles); keep LOD0 out of the default mobile build. Use LOD2 for distant traffic
+Use LOD1 for the player hero supercar (44,632 triangles) and close pit crew/casual pedestrian; keep LOD0 out of the default mobile build. Use LOD2 for distant people and traffic
 and large distant vessels. Do not create dense animated crowds from the pedestrian prototype.
