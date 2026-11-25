@@ -122,6 +122,12 @@ jobs:
           download_model bamboo-clump v1 2 assets/tevy/park/bamboo-clump_lod2.glb
           download_model bracken-fern v1 1 assets/tevy/park/bracken-fern_lod1.glb
 
+          # New CC0 park and street vegetation: all selected at mobile-friendly LOD2.
+          download_model horse-chestnut v1 2 assets/tevy/park/horse-chestnut_lod2.glb
+          download_model juniper-shrub v1 2 assets/tevy/park/juniper-shrub_lod2.glb
+          download_model plane-tree v1 2 assets/tevy/park/plane-tree_lod2.glb
+          download_model young-spruce v1 2 assets/tevy/park/young-spruce_lod2.glb
+
           # Pedestrian: one animated character prototype, not a full crowd.
           download_model casual-walker v1 2 assets/tevy/people/casual-walker_lod2.glb
 
@@ -173,6 +179,10 @@ jobs:
           - Bald Cypress v1 LOD2 (7,216 triangles)
           - Bamboo Clump v1 LOD2 (2,508 triangles)
           - Bracken Fern v1 LOD1 (4,170 triangles)
+          - Horse Chestnut v1 LOD2 (9,212 triangles; focal park trees)
+          - Common Juniper v1 LOD2 (1,184 triangles; shrubs and planting borders)
+          - Plane Tree v1 LOD2 (4,736 triangles; street and park perimeter trees)
+          - Young Norway Spruce v1 LOD2 (532 triangles; lightweight accent planting)
 
           ## People
           - Casual Walker v1 LOD2 (single animation/import prototype)
