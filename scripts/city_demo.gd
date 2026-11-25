@@ -130,16 +130,16 @@ func _build_world() -> void:
 	var sky_material := ProceduralSkyMaterial.new()
 	# Brighter natural daylight keeps imported GLB materials readable on
 	# Compatibility renderer and mid-range Android GPUs.
-	sky_material.sky_top_color = Color(0.30, 0.48, 0.68)
-	sky_material.sky_horizon_color = Color(0.72, 0.80, 0.88)
+	sky_material.sky_top_color = Color(0.26, 0.43, 0.62)
+	sky_material.sky_horizon_color = Color(0.64, 0.73, 0.82)
 	sky_material.ground_bottom_color = Color(0.20, 0.25, 0.24)
 	sky_material.ground_horizon_color = Color(0.58, 0.63, 0.62)
 	sky_material.sun_angle_max = 18.0
 	sky.sky_material = sky_material
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.82, 0.86, 0.92)
-	environment.ambient_light_energy = 1.0
+	environment.ambient_light_color = Color(0.72, 0.76, 0.82)
+	environment.ambient_light_energy = 0.78
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	world_environment.environment = environment
@@ -148,9 +148,9 @@ func _build_world() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
 	sun.light_color = Color(1.0, 0.94, 0.84)
-	sun.light_energy = 1.35
+	sun.light_energy = 1.12
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 90.0
+	sun.directional_shadow_max_distance = 65.0
 	add_child(sun)
 
 	var ground := StaticBody3D.new()
