@@ -106,6 +106,7 @@ jobs:
           download_model school-building v1 2 assets/tevy/civic/school-building_lod2.glb
           download_model roadside-motel v2 2 assets/tevy/roadside/roadside-motel_lod2.glb
           download_model truck-stop-canopy v1 2 assets/tevy/roadside/truck-stop-canopy_lod2.glb
+          download_model korean-villa-block v1 2 assets/tevy/city/korean-villa-block_lod2.glb
 
           # Player hero vehicle: LOD1 balances close-up detail and mobile performance.
           download_model supercar v2 1 assets/tevy/vehicles/mid-engine-supercar_lod1.glb
@@ -157,6 +158,7 @@ jobs:
           - School Building v1 LOD2
           - Roadside Motel v2 LOD2
           - Truck Stop Canopy v1 LOD2
+          - Korean Villa Block v1 LOD2
 
           ## Hero vehicle
           - Mid-Engine Supercar v2 LOD1 (44,632 triangles; CC0 1.0)
