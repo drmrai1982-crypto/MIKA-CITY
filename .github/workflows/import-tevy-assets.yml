@@ -112,7 +112,7 @@ jobs:
           download_model supercar v2 1 assets/tevy/vehicles/mid-engine-supercar_lod1.glb
 
           # Harbour: use LOD1 for the control office and LOD2 for large distant vessels.
-          download_model harbour-office v1 1 assets/tevy/harbour/harbour-office_lod1.glb
+          download_model harbour-office v1 2 assets/tevy/harbour/harbour-office_lod2.glb
           download_model container-ship v1 2 assets/tevy/harbour/container-ship_lod2.glb
           download_model car-ferry v1 2 assets/tevy/harbour/car-ferry_lod2.glb
 
