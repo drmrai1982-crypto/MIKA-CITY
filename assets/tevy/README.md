@@ -19,6 +19,15 @@ These are pinned CC0 GLB assets converted with the official meshoptimizer gltfpa
 - City Taxi v1 LOD2
 - Family Minivan v1 LOD2
 
+## New city and civic landmarks
+- Korean Apartment Tower v1 LOD2
+- Office Tower v2 LOD2
+- Corner Shop Block v2 LOD2
+- Police Station v1 LOD2
+- School Building v1 LOD2
+- Roadside Motel v2 LOD2
+- Truck Stop Canopy v1 LOD2
+
 ## Hero vehicle
 - Mid-Engine Supercar v2 LOD1 (44,632 triangles; CC0 1.0)
 
