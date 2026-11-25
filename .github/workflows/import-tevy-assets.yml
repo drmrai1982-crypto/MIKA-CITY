@@ -142,7 +142,13 @@ jobs:
           download_model young-spruce v1 2 assets/tevy/park/young-spruce_lod2.glb
 
           # Pedestrian: one animated character prototype, not a full crowd.
+          download_model casual-walker v1 1 assets/tevy/people/casual-walker_lod1.glb
           download_model casual-walker v1 2 assets/tevy/people/casual-walker_lod2.glb
+          download_model dog-walker v1 2 assets/tevy/people/dog-walker_lod2.glb
+          download_model race-marshal v1 2 assets/tevy/people/race-marshal_lod2.glb
+          download_model road-worker v1 2 assets/tevy/people/road-worker_lod2.glb
+          download_model pit-crew v1 1 assets/tevy/people/pit-crew_lod1.glb
+          download_model pit-crew v1 2 assets/tevy/people/pit-crew_lod2.glb
 
       - name: Write asset inventory and license notes
         shell: bash
@@ -199,14 +205,19 @@ jobs:
           - Plane Tree v1 LOD2 (4,736 triangles; street and park perimeter trees)
           - Young Norway Spruce v1 LOD2 (532 triangles; lightweight accent planting)
 
-          ## People
-          - Casual Walker v1 LOD2 (single animation/import prototype)
+          ## People and race staff
+          - Casual Walker v1 LOD1 (8,999 triangles; near player) and LOD2 (1,799 triangles; distant pedestrians)
+          - Dog Walker v1 LOD2 (1,800 triangles; dog is not included in this model)
+          - Race Marshal v1 LOD2 (1,799 triangles)
+          - Road Worker v1 LOD2 (1,799 triangles)
+          - Pit Crew Member v1 LOD1 (9,000 triangles; close race/pit scene) and LOD2 (1,800 triangles; distant staff)
+          All five characters are rigged with looping idle, walk, wave and look-around animations and are CC0 1.0.
 
           ## Import and performance policy
           All downloads are checked for a GLB binary header, converted to regular Godot-compatible GLB files (meshopt compression decoded; KHR_mesh_quantization disabled), checked for unsupported required extensions, and SHA-256 is printed in the workflow log.
           This pack contains source assets only. Verify GLB extensions, materials, scale, skeleton/animation,
           collision, and Android GL Compatibility rendering in Godot before placing models in gameplay scenes.
-          Use LOD1 for the player hero supercar (44,632 triangles); keep LOD0 out of the default mobile build. Use LOD2 for distant traffic
+          Use LOD1 for the player hero supercar (44,632 triangles) and close pit crew/casual pedestrian; keep LOD0 out of the default mobile build. Use LOD2 for distant people and traffic
           and large distant vessels. Do not create dense animated crowds from the pedestrian prototype.
           EOF
 
