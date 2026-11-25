@@ -259,6 +259,9 @@ func _build_road() -> void:
 				_add_city_box(Vector3(0.18, 0.025, 5.0), Vector3(x_pos, 0.095, float(z_mark)), marking)
 	for z_pos in road_centers:
 		for x_pos in road_centers:
+			# Roundabouts have circulating traffic; do not paint zebra crossings across their ring.
+			if roundabout_nodes.has(Vector2(x_pos, z_pos)):
+				continue
 			for stripe in range(5):
 				var cross_offset := -4.5 + float(stripe) * 2.25
 				for side in [-1.0, 1.0]:
@@ -276,15 +279,58 @@ func _build_road() -> void:
 
 
 func _build_terminal_marker(position: Vector3, caption: String) -> void:
-	var apron := _add_city_box(Vector3(34.0, 0.10, 24.0), position + Vector3(0.0, 0.05, 0.0), Color(0.20, 0.22, 0.23))
 	var label := Label3D.new()
 	label.text = caption
-	label.position = position + Vector3(0.0, 5.0, 0.0)
-	label.font_size = 64
+	label.position = position + Vector3(0.0, 8.0, 0.0)
+	label.font_size = 72
 	label.pixel_size = 0.012
 	label.modulate = Color(0.95, 0.88, 0.62)
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(label)
+	if caption == "فرودگاه":
+		_build_airport_terminal(position)
+	else:
+		_build_harbour_terminal(position)
+
+
+func _build_airport_terminal(center: Vector3) -> void:
+	# Compact airport apron and runway sized for the current city outskirts.
+	_add_city_box(Vector3(112.0, 0.10, 18.0), center + Vector3(0.0, 0.05, -16.0), Color(0.16, 0.18, 0.20))
+	_add_city_box(Vector3(78.0, 0.10, 38.0), center + Vector3(-4.0, 0.05, 18.0), Color(0.24, 0.26, 0.27))
+	for x_mark in range(-50, 55, 10):
+		_add_city_box(Vector3(4.0, 0.035, 0.24), center + Vector3(float(x_mark), 0.12, -16.0), Color(0.92, 0.92, 0.86))
+	_add_city_box(Vector3(0.28, 0.035, 10.0), center + Vector3(-51.0, 0.12, -16.0), Color(0.92, 0.92, 0.86))
+	_add_city_box(Vector3(0.28, 0.035, 10.0), center + Vector3(51.0, 0.12, -16.0), Color(0.92, 0.92, 0.86))
+	_add_terminal_asset("res://assets/tevy/airport/control-tower_lod1.glb", center + Vector3(34.0, 0.0, 22.0), Vector3(0.72, 0.72, 0.72), 0.0)
+	_add_terminal_asset("res://assets/tevy/airport/aircraft-hangar_lod2.glb", center + Vector3(-26.0, 0.0, 24.0), Vector3(0.9, 0.9, 0.9), 0.0)
+	_add_terminal_asset("res://assets/tevy/airport/narrowbody-airliner_lod1.glb", center + Vector3(0.0, 0.0, -16.0), Vector3(0.58, 0.58, 0.58), 0.0)
+
+
+func _build_harbour_terminal(center: Vector3) -> void:
+	# Water basin, quay, cargo stacks and a low-poly container vessel.
+	_add_city_box(Vector3(94.0, 0.08, 58.0), center + Vector3(0.0, 0.02, 0.0), Color(0.035, 0.22, 0.31))
+	_add_city_box(Vector3(76.0, 0.22, 13.0), center + Vector3(0.0, 0.11, -24.0), Color(0.42, 0.44, 0.43))
+	_add_city_box(Vector3(76.0, 0.22, 13.0), center + Vector3(0.0, 0.11, 24.0), Color(0.42, 0.44, 0.43))
+	_add_terminal_asset("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(0.0, 0.0, 0.0), Vector3(0.85, 0.85, 0.85), 0.0)
+	_add_terminal_asset("res://assets/tevy/harbour/harbour-office_lod1.glb", center + Vector3(-38.0, 0.0, -22.0), Vector3(0.68, 0.68, 0.68), 0.0)
+	_add_terminal_asset("res://assets/tevy/harbour/container-stack-20-ft-three-high_lod2.glb", center + Vector3(24.0, 0.0, -23.0), Vector3(0.9, 0.9, 0.9), 0.0)
+	_add_terminal_asset("res://assets/tevy/harbour/container-stack-20-ft-three-high_lod2.glb", center + Vector3(38.0, 0.0, -23.0), Vector3(0.9, 0.9, 0.9), 0.0)
+
+
+func _add_terminal_asset(asset_path: String, asset_position: Vector3, asset_scale: Vector3, rotation_y: float) -> void:
+	var packed_scene := load(asset_path) as PackedScene
+	if packed_scene == null:
+		push_warning("MIKA CITY: Terminal asset could not be loaded: " + asset_path)
+		return
+	var visual := packed_scene.instantiate()
+	if not visual is Node3D:
+		visual.queue_free()
+		return
+	visual.position = asset_position
+	visual.scale = asset_scale
+	visual.rotation.y = rotation_y
+	_disable_shadows_recursive(visual)
+	add_child(visual)
 
 
 func _build_roundabout(center: Vector3, island_radius: float, outer_radius: float) -> void:
