@@ -37,6 +37,22 @@ var ambient_traffic: Array[Node3D] = []
 var ambient_traffic_speeds: Array[float] = []
 var performance_label: Label
 var performance_update_timer := 0.0
+var selected_car_index := 0
+var selected_bike_index := 0
+var car_selector: OptionButton
+var bike_selector: OptionButton
+const PLAYER_CARS := [
+	{"name": "سوپرکار", "path": "res://assets/tevy/vehicles/mid-engine-supercar_lod1.glb"},
+	{"name": "سدان خانوادگی", "path": "res://assets/tevy/vehicles/family-sedan_lod1.glb"},
+	{"name": "ماسل‌کار کلاسیک", "path": "res://assets/tevy/vehicles/muscle-car_lod1.glb"},
+	{"name": "کوپه کلاسیک", "path": "res://assets/tevy/vehicles/classic-coupe_lod1.glb"},
+	{"name": "گرندتورر برقی", "path": "res://assets/tevy/vehicles/electric-gt_lod1.glb"}
+]
+const PLAYER_BIKES := [
+	{"name": "موتور کراس", "path": "res://assets/tevy/vehicles/dirt-bike_lod1.glb"},
+	{"name": "موتور کروزر", "path": "res://assets/tevy/vehicles/cruiser-motorcycle_lod1.glb"},
+	{"name": "موتور اسپرت", "path": "res://assets/tevy/vehicles/sport-motorcycle_lod1.glb"}
+]
 
 
 func _ready() -> void:
@@ -1239,23 +1255,7 @@ func _build_vehicle() -> void:
 	vehicle_visual.name = "CarVisual"
 	vehicle.add_child(vehicle_visual)
 
-	# Load the pinned CC0 hero car when available. Keep the physics body and cameras separate.
-	var hero_car_path := "res://assets/tevy/vehicles/mid-engine-supercar_lod1.glb"
-	var hero_car_loaded := false
-	if ResourceLoader.exists(hero_car_path):
-		var hero_car_scene := load(hero_car_path) as PackedScene
-		if hero_car_scene != null:
-			var hero_car := hero_car_scene.instantiate() as Node3D
-			if hero_car != null:
-				hero_car.name = "MidEngineSupercar"
-				# Tevy source vehicles face +Z; the driving controller moves toward -Z.
-				hero_car.rotation.y = PI
-				vehicle_visual.add_child(hero_car)
-				hero_car_loaded = true
-
-	# Safe fallback for editor/import failures; never blocks the player from spawning.
-	if not hero_car_loaded:
-		_build_fallback_player_car()
+	_load_player_car(0)
 	_build_motorcycle_visual()
 
 	var collision := CollisionShape3D.new()
@@ -1288,6 +1288,48 @@ func _build_vehicle() -> void:
 	add_child(overview_camera)
 
 
+
+
+func _load_player_car(index: int) -> void:
+	selected_car_index = clampi(index, 0, PLAYER_CARS.size() - 1)
+	for child in vehicle_visual.get_children():
+		child.queue_free()
+	wheel_roll_nodes.clear()
+	front_wheel_pivots.clear()
+	var spec: Dictionary = PLAYER_CARS[selected_car_index]
+	var packed := load(str(spec["path"])) as PackedScene
+	if packed != null:
+		var model := packed.instantiate() as Node3D
+		if model != null:
+			model.name = str(spec["name"])
+			model.rotation.y = PI
+			vehicle_visual.add_child(model)
+			return
+	_build_fallback_player_car()
+	push_warning("MIKA CITY: selected car model unavailable; using fallback geometry.")
+
+
+func _on_car_selected(index: int) -> void:
+	_load_player_car(index)
+	mode_label.text = "خودرو: " + str(PLAYER_CARS[index]["name"])
+
+
+func _on_bike_selected(index: int) -> void:
+	selected_bike_index = clampi(index, 0, PLAYER_BIKES.size() - 1)
+	if motorcycle_visual == null:
+		return
+	for child in motorcycle_visual.get_children():
+		child.queue_free()
+	var spec: Dictionary = PLAYER_BIKES[selected_bike_index]
+	var packed := load(str(spec["path"])) as PackedScene
+	if packed != null:
+		var model := packed.instantiate() as Node3D
+		if model != null:
+			model.name = str(spec["name"])
+			model.rotation.y = PI
+			motorcycle_visual.add_child(model)
+			return
+	_build_motorcycle_fallback()
 
 
 func _build_fallback_player_car() -> void:
@@ -1486,6 +1528,14 @@ func _build_motorcycle_visual() -> void:
 	motorcycle_visual.name = "MotorcycleVisual"
 	motorcycle_visual.visible = false
 	vehicle.add_child(motorcycle_visual)
+	_on_bike_selected(0)
+
+
+func _build_motorcycle_fallback() -> void:
+	motorcycle_visual = Node3D.new()
+	motorcycle_visual.name = "MotorcycleVisual"
+	motorcycle_visual.visible = false
+	vehicle.add_child(motorcycle_visual)
 
 	var frame_material := StandardMaterial3D.new()
 	frame_material.albedo_color = Color(0.035, 0.12, 0.15)
@@ -1581,6 +1631,22 @@ func _build_hud() -> void:
 	mode_label = Label.new()
 	mode_label.text = "دوربین: سوم‌شخص"
 	layout.add_child(mode_label)
+
+	car_selector = OptionButton.new()
+	car_selector.layout_direction = Control.LAYOUT_DIRECTION_RTL
+	for car in PLAYER_CARS:
+		car_selector.add_item(str(car["name"]))
+	car_selector.selected = selected_car_index
+	car_selector.item_selected.connect(_on_car_selected)
+	layout.add_child(car_selector)
+
+	bike_selector = OptionButton.new()
+	bike_selector.layout_direction = Control.LAYOUT_DIRECTION_RTL
+	for bike in PLAYER_BIKES:
+		bike_selector.add_item(str(bike["name"]))
+	bike_selector.selected = selected_bike_index
+	bike_selector.item_selected.connect(_on_bike_selected)
+	layout.add_child(bike_selector)
 
 	race_status_label = Label.new()
 	race_status_label.text = "مسابقه: آماده شروع"
