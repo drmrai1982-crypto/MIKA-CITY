@@ -29,8 +29,16 @@ These are pinned CC0 GLB assets converted with the official meshoptimizer gltfpa
 - Truck Stop Canopy v1 LOD2
 - Korean Villa Block v1 LOD2
 
-## Hero vehicle
+## Player-selectable vehicles
 - Mid-Engine Supercar v2 LOD1 (44,632 triangles; CC0 1.0)
+- Family Sedan v1 LOD1 (60,300 triangles; CC0 1.0)
+- Muscle Car v1 LOD1 (14,135 triangles; CC0 1.0)
+- Classic 1970s Coupe v1 LOD1 (15,051 triangles; CC0 1.0)
+- Electric Grand Tourer v1 LOD1 (34,635 triangles; CC0 1.0)
+- Dirt Bike v1 LOD1 (15,888 triangles; CC0 1.0)
+- Cruiser Motorcycle v1 LOD1 (23,156 triangles; CC0 1.0)
+- Sport Motorcycle v1 LOD1 (20,412 triangles; CC0 1.0)
+
 
 ## Harbour
 - Harbour Control Office v1 LOD1
