@@ -8,6 +8,7 @@ These are pinned CC0 GLB assets converted with the official meshoptimizer gltfpa
 - Twin-Jet Airliner v1 LOD1
 - Light Helicopter v1 LOD1
 - Twin-Engine Utility Helicopter v1 LOD2
+- Tandem-Rotor Heavy Helicopter v1 LOD2 (4,632 triangles; 355 KB)
 - Airport Control Tower v2 LOD1
 
 ## City
