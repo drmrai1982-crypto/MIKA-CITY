@@ -358,7 +358,7 @@ func _build_roundabout(center: Vector3, island_radius: float, outer_radius: floa
 	var ring := MeshInstance3D.new()
 	ring.mesh = ring_mesh
 	var road_material := StandardMaterial3D.new()
-	road_material.albedo_color = Color(0.075, 0.085, 0.10)
+	road_material.albedo_color = Color(0.18, 0.20, 0.22)
 	road_material.roughness = 0.98
 	road_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	ring.material_override = road_material
@@ -402,8 +402,9 @@ func _build_roundabout(center: Vector3, island_radius: float, outer_radius: floa
 	island.mesh = island_mesh
 	island.position = center + Vector3(0.0, 0.24, 0.0)
 	var island_mat := StandardMaterial3D.new()
-	island_mat.albedo_color = Color(0.10, 0.24, 0.12)
+	island_mat.albedo_color = Color(0.065, 0.16, 0.085)
 	island_mat.roughness = 1.0
+	island_mat.metallic = 0.0
 	island.material_override = island_mat
 	add_child(island)
 	_add_park_asset("res://assets/tevy/park/bamboo-clump_lod2.glb", center + Vector3(0.0, 0.36, 0.0))
