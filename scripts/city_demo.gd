@@ -190,11 +190,16 @@ func _build_road() -> void:
 		for segment in [
 			{"center": -75.5, "length": 65.0},
 			# Northern approach ends before the roundabout corner arcs.
-			{"center": -43.8, "length": 63.6}
+			{"center": -3.3, "length": 47.4}
 		]:
 			_add_city_box(Vector3(2.2, 0.22, float(segment["length"])), Vector3(side * 7.2, 0.11, float(segment["center"])), sidewalk_color)
-			# Raised curb along the carriageway edge of the sidewalk.
-			_add_city_box(Vector3(0.26, 0.28, float(segment["length"])), Vector3(side * 6.12, 0.14, float(segment["center"])), Color(0.62, 0.65, 0.62))
+			# Raised curb follows the approach and slightly overlaps the arc endpoint.
+			var curb_length := float(segment["length"])
+			var curb_center := float(segment["center"])
+			if is_equal_approx(curb_center, -3.3):
+				curb_length = 49.5
+				curb_center = -2.25
+			_add_city_box(Vector3(0.26, 0.28, curb_length), Vector3(side * 6.12, 0.14, curb_center), Color(0.62, 0.65, 0.62))
 		# Southern approach resumes beyond the roundabout corner arcs.
 		_add_city_box(Vector3(2.2, 0.22, 22.4), Vector3(side * 7.2, 0.11, 60.8), sidewalk_color)
 		_add_city_box(Vector3(0.26, 0.28, 24.5), Vector3(side * 6.12, 0.14, 59.75), Color(0.62, 0.65, 0.62))
