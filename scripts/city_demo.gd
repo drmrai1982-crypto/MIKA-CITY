@@ -170,18 +170,20 @@ func _load_city_surface_materials() -> void:
 	var asphalt_base := "res://assets/tevy/materials/asphalt/"
 	var paving_base := "res://assets/tevy/materials/paving-slabs/"
 	if ResourceLoader.exists(asphalt_base + "color.png"):
-		road_pbr_material = _make_tevy_pbr_material(asphalt_base, 0.25)
+		road_pbr_material = _make_tevy_pbr_material(asphalt_base, 0.16, Color(0.42, 0.44, 0.46))
 	if ResourceLoader.exists(paving_base + "color.png"):
-		sidewalk_pbr_material = _make_tevy_pbr_material(paving_base, 0.5)
+		sidewalk_pbr_material = _make_tevy_pbr_material(paving_base, 0.24, Color(0.72, 0.70, 0.65))
 
 
-func _make_tevy_pbr_material(folder: String, uv_scale: float) -> StandardMaterial3D:
+func _make_tevy_pbr_material(folder: String, uv_scale: float, tint: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
 	material.albedo_texture = load(folder + "color.png") as Texture2D
 	var normal_map := load(folder + "normal.png") as Texture2D
 	if normal_map != null:
 		material.normal_enabled = true
 		material.normal_texture = normal_map
+		material.normal_scale = 0.28
 	var orm_map := load(folder + "orm.png") as Texture2D
 	if orm_map != null:
 		material.ao_enabled = true
@@ -193,7 +195,7 @@ func _make_tevy_pbr_material(folder: String, uv_scale: float) -> StandardMateria
 		material.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
 	material.uv1_triplanar = true
 	material.uv1_scale = Vector3(uv_scale, uv_scale, uv_scale)
-	material.roughness = 0.88
+	material.roughness = 0.94
 	return material
 
 
