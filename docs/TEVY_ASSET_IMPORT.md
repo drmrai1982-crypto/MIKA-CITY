@@ -52,3 +52,11 @@ Six additional player-selectable race vehicles are imported by the asset workflo
 
 Source: https://vinish.dev/free-3d-models/touring-and-stock-racers
 License: Creative Commons Attribution 4.0; include model-specific creator credits in the in-game About screen.
+
+
+## Female city pedestrians — CC0
+
+- Hiker v1 LOD2: adult woman in outdoor casual clothing, rigged with idle, walk, wave and look-around animations; 1,800 triangles, approximately 246 KB.
+- Cyclist v1 LOD2: adult woman in cycling clothing and helmet (the model does not include a bicycle), rigged with idle, walk, wave and look-around animations; 1,799 triangles, approximately 238 KB.
+
+Both models are downloaded from https://tevy.dev/models/hiker and https://tevy.dev/models/cyclist, licensed CC0 1.0, and converted to Godot-compatible GLB before use. They are used as two distinct female pedestrian appearances in the park and outer residential district. Keep LOD2 for ambient pedestrians.
