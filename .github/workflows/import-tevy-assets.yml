@@ -168,6 +168,13 @@ jobs:
           download_model cruiser-motorcycle v1 1 assets/tevy/vehicles/cruiser-motorcycle_lod1.glb
           download_model sport-motorcycle v1 1 assets/tevy/vehicles/sport-motorcycle_lod1.glb
 
+          # Scenic mountain route, tunnel portals and a low-poly stone bridge.
+          # All are LOD2 to keep the Android asset budget modest.
+          download_model mountain-ridge v1 2 assets/tevy/landscape/mountain-ridge_lod2.glb
+          download_model tunnel-portal v1 2 assets/tevy/road/tunnel-portal_lod2.glb
+          download_model stone-arch-bridge v1 2 assets/tevy/road/stone-arch-bridge_lod2.glb
+          download_model road-cutting v1 2 assets/tevy/landscape/road-cutting_lod2.glb
+
           # Harbour: use LOD1 for the control office and LOD2 for large distant vessels.
           download_model rowboat v1 2 assets/tevy/harbour/rowboat_lod2.glb
           download_model harbour-office v1 2 assets/tevy/harbour/harbour-office_lod2.glb
