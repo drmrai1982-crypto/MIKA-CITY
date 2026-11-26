@@ -1089,8 +1089,8 @@ func _build_test_buildings() -> void:
 func _build_outer_district() -> void:
 	# Expand the starter district into a connected, drivable outer city.
 	# Six avenues continue to a 440 m perimeter loop; no road ends at a cliff.
-	var asphalt := Color(0.065, 0.075, 0.085)
-	var sidewalk := Color(0.29, 0.31, 0.30)
+	var asphalt := Color(0.075, 0.085, 0.10)
+	var sidewalk := Color(0.31, 0.33, 0.32)
 	var avenue_width := 14.0
 	for axis in [-60.0, 0.0, 60.0]:
 		for side in [-1.0, 1.0]:
@@ -1156,6 +1156,15 @@ func _build_outer_expansion() -> void:
 	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(-270.0, 0.0, 270.0), Vector3(18.0, 12.0, 14.0), Color(0.43, 0.48, 0.44), Vector3(0.85, 0.85, 0.85))
 	_add_tevy_building("res://assets/tevy/civic/school-building_lod2.glb", Vector3(270.0, 0.0, -270.0), Vector3(34.0, 8.2, 19.5), Color(0.66, 0.55, 0.39), Vector3(0.80, 0.80, 0.80))
 	_add_tevy_building("res://assets/tevy/civic/police-station_lod2.glb", Vector3(270.0, 0.0, 270.0), Vector3(28.0, 7.8, 17.5), Color(0.30, 0.37, 0.45), Vector3(0.90, 0.90, 0.90))
+	# Extra mid-rise and service buildings fill the long empty blocks between landmarks.
+	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(-270.0, 0.0, -115.0), Vector3(20.0, 30.0, 16.0), Color(0.38, 0.47, 0.53), Vector3(0.72, 0.72, 0.72))
+	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-270.0, 0.0, 115.0), Vector3(24.0, 12.0, 18.0), Color(0.60, 0.53, 0.43), Vector3(0.82, 0.82, 0.82))
+	_add_tevy_building("res://assets/tevy/city/fuel-station_lod2.glb", Vector3(270.0, 0.0, -115.0), Vector3(24.0, 8.0, 18.0), Color(0.50, 0.50, 0.46), Vector3(0.95, 0.95, 0.95))
+	_add_tevy_building("res://assets/tevy/city/fire-station_lod2.glb", Vector3(270.0, 0.0, 115.0), Vector3(26.0, 10.0, 18.0), Color(0.58, 0.34, 0.29), Vector3(0.86, 0.86, 0.86))
+	_build_outer_road_markings()
+	_add_landmark_sign(Vector3(-250.0, 0.0, -220.0), "منطقه مسکونی شمال", "↑", 0.0)
+	_add_landmark_sign(Vector3(250.0, 0.0, 220.0), "ایستگاه آتش‌نشانی", "↑", 0.0)
+	_add_landmark_sign(Vector3(250.0, 0.0, -220.0), "جایگاه سوخت", "↑", 0.0)
 
 	# Four pocket greens and tree rows soften the new district without dense foliage.
 	for park_center in [Vector3(-270.0, 0.0, -205.0), Vector3(-270.0, 0.0, 205.0), Vector3(270.0, 0.0, -205.0), Vector3(270.0, 0.0, 205.0)]:
@@ -1169,6 +1178,25 @@ func _build_outer_expansion() -> void:
 		for offset in [-240.0, -120.0, 0.0, 120.0, 240.0]:
 			_add_outer_street_light(Vector3(offset, 0.0, side * 312.0), 0.0)
 			_add_outer_street_light(Vector3(side * 312.0, 0.0, offset), PI * 0.5)
+
+
+
+func _build_outer_road_markings() -> void:
+	# Match the downtown asphalt material and add visible centre dashes to every new avenue.
+	var marking := Color(0.96, 0.92, 0.76)
+	for axis in [-60.0, 0.0, 60.0]:
+		for side in [-1.0, 1.0]:
+			var start_pos := side * 220.0
+			for offset in range(12, 101, 12):
+				var p := start_pos + side * float(offset)
+				_add_city_box(Vector3(0.22, 0.035, 4.8), Vector3(axis, 0.125, p), marking)
+				_add_city_box(Vector3(4.8, 0.035, 0.22), Vector3(p, 0.125, axis), marking)
+	# Dashed centre lines on the four sides of the outer ring.
+	for p in range(-300, 301, 12):
+		_add_city_box(Vector3(4.8, 0.035, 0.22), Vector3(float(p), 0.125, -320.0), marking)
+		_add_city_box(Vector3(4.8, 0.035, 0.22), Vector3(float(p), 0.125, 320.0), marking)
+		_add_city_box(Vector3(0.22, 0.035, 4.8), Vector3(-320.0, 0.125, float(p)), marking)
+		_add_city_box(Vector3(0.22, 0.035, 4.8), Vector3(320.0, 0.125, float(p)), marking)
 
 
 func _build_mountain_route() -> void:
@@ -1186,9 +1214,18 @@ func _build_mountain_route() -> void:
 	# A small creek crossing and its low-poly stone bridge landmark.
 	_add_city_box(Vector3(76.0, 0.08, 12.0), Vector3(90.0, 0.02, -300.0), Color(0.035, 0.22, 0.31))
 	_add_terminal_asset("res://assets/tevy/road/stone-arch-bridge_lod2.glb", Vector3(90.0, 0.0, -300.0), Vector3(1.0, 1.0, 1.0), PI * 0.5)
-	# Sparse LOD2 vegetation around the scenic road, not a dense forest.
-	for tree_position in [Vector3(-28.0, 0.0, -270.0), Vector3(28.0, 0.0, -330.0), Vector3(-34.0, 0.0, -350.0), Vector3(34.0, 0.0, -260.0)]:
+	# Mountain slopes, clustered shrubs and safety rails make the scenic drive read as a real route.
+	for tree_position in [Vector3(-28.0, 0.0, -270.0), Vector3(28.0, 0.0, -330.0), Vector3(-34.0, 0.0, -350.0), Vector3(34.0, 0.0, -260.0), Vector3(-46.0, 0.0, -300.0), Vector3(46.0, 0.0, -300.0), Vector3(-58.0, 0.0, -340.0), Vector3(58.0, 0.0, -260.0)]:
 		_add_terminal_asset("res://assets/tevy/park/plane-tree_lod2.glb", tree_position, Vector3(0.72, 0.72, 0.72), 0.0)
+	for shrub_position in [Vector3(-22.0, 0.0, -285.0), Vector3(22.0, 0.0, -315.0), Vector3(-42.0, 0.0, -325.0), Vector3(42.0, 0.0, -275.0), Vector3(-50.0, 0.0, -285.0), Vector3(50.0, 0.0, -315.0)]:
+		_add_terminal_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", shrub_position, Vector3(0.78, 0.78, 0.78), 0.0)
+	# Low guardrails frame the road cut without adding physics-heavy meshes.
+	for side in [-1.0, 1.0]:
+		for z_pos in range(-350, -245, 12):
+			_add_city_box(Vector3(0.12, 0.72, 9.0), Vector3(side * 7.2, 0.72, float(z_pos)), Color(0.46, 0.49, 0.50))
+	# Clear destination and route signage before the tunnel approach.
+	_add_landmark_sign(Vector3(10.0, 0.0, -350.0), "مسیر کوهستان و تونل", "↑", 0.0)
+	_add_landmark_sign(Vector3(10.0, 0.0, -250.0), "پل سنگی", "→", 0.0)
 
 
 func _add_outer_street_light(at: Vector3, yaw: float) -> void:
@@ -1935,7 +1972,9 @@ func _align_player_car_model_to_collision_floor(model: Node3D) -> void:
 		push_warning("MIKA CITY: player car mesh bounds unavailable; keeping imported model pivot.")
 		return
 	var collider_bottom := -0.65
-	model.position.y = collider_bottom - model_bounds.position.y
+	# A small visual-only settling offset compensates for imported wheel/fender
+	# bounds that sit above the true tyre contact patches. Physics collider stays unchanged.
+	model.position.y = collider_bottom - model_bounds.position.y - 0.14
 	print("MIKA CITY: player car grounded offset=", model.position.y, " local_mesh_bottom=", model_bounds.position.y, " collider_bottom=", collider_bottom)
 
 
