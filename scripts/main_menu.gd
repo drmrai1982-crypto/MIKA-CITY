@@ -157,7 +157,7 @@ func _show_controls() -> void:
 	_show_info("راهنمای کنترل‌ها", "حرکت: W / کلیدهای جهت‌نما\nگاز: W یا دکمه گاز\nترمز: Space یا دکمه ترمز\nفرمان: A و D\nتعویض دوربین: C\nتعویض ماشین و موتور: V\nپیاده‌شدن / سوارشدن: F\nنمای هوایی شهر: F2\nشروع مسابقه: R\n\nدر موبایل از دکمه‌های لمسی روی صفحه استفاده کنید.")
 
 func _show_about() -> void:
-	_show_info("درباره MIKA CITY", "MIKA CITY یک بازی رانندگی و موتورسواری جهان‌باز با محیط سه‌بعدی است. حالت تک‌نفره بدون اینترنت اجرا می‌شود. بازی گروهی محلی از طریق Wi-Fi یا هات‌اسپات، با هدف پشتیبانی از ۲ تا ۱۶ بازیکن، در مراحل بعدی توسعه می‌یابد.\n\nاعتبار مدل‌ها:\nWedge Supercar، GT Race Supercar و Electric Hypercar از vinish.dev، مجوز CC BY 4.0.\nمدل‌های محیطی و خودروهای Tevy از tevy.dev، مجوز CC0 1.0.")
+	_show_info("درباره MIKA CITY", "MIKA CITY یک بازی رانندگی و موتورسواری جهان‌باز با محیط سه‌بعدی است. حالت تک‌نفره بدون اینترنت اجرا می‌شود. بازی گروهی محلی از طریق Wi-Fi یا هات‌اسپات، با هدف پشتیبانی از ۲ تا ۱۶ بازیکن، در مراحل بعدی توسعه می‌یابد.\n\nاعتبار مدل‌ها:\nWedge Supercar، GT Race Supercar، Electric Hypercar، Electric Super GT، V12 Grand Tourer، Front-Engine Track Supercar، American V8 Supercar و Four-Door Super Saloon از vinish.dev، مجوز CC BY 4.0.\nمدل‌های محیطی و خودروهای Tevy از tevy.dev، مجوز CC0 1.0.")
 
 func _start_game() -> void:
 	var error := get_tree().change_scene_to_file(GAMEPLAY_SCENE)
