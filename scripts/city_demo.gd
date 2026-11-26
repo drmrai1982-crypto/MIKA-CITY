@@ -36,6 +36,8 @@ var pedestrian_visual: Node3D
 var pedestrian_animation_name := ""
 var ambient_traffic: Array[Node3D] = []
 var ambient_traffic_speeds: Array[float] = []
+var ambient_traffic_roundabout: Array[bool] = []
+var ambient_traffic_angles: Array[float] = []
 var performance_label: Label
 var performance_update_timer := 0.0
 var selected_car_index := 0
@@ -888,7 +890,7 @@ func _build_ambient_traffic() -> void:
 	var traffic_specs: Array[Dictionary] = [
 		{"x": -48.0, "z": -62.0, "direction": 1.0, "speed": 7.0, "asset": "res://assets/tevy/city/city-taxi_lod2.glb", "color": Color(0.72, 0.20, 0.16)},
 		{"x": 22.0, "z": -58.0, "direction": -1.0, "speed": 8.0, "asset": "res://assets/tevy/city/family-minivan_lod2.glb", "color": Color(0.78, 0.78, 0.72)},
-		{"x": -18.0, "z": 2.0, "direction": 1.0, "speed": 6.5, "asset": "res://assets/tevy/city/city-taxi_lod2.glb", "color": Color(0.16, 0.38, 0.58)},
+		{"x": -10.5, "z": 0.0, "direction": 1.0, "speed": 6.5, "roundabout": true, "asset": "res://assets/tevy/city/city-taxi_lod2.glb", "color": Color(0.16, 0.38, 0.58)},
 		{"x": 55.0, "z": -2.0, "direction": -1.0, "speed": 7.5, "asset": "res://assets/tevy/city/family-minivan_lod2.glb", "color": Color(0.68, 0.55, 0.20)}
 	]
 	for spec in traffic_specs:
@@ -910,6 +912,9 @@ func _build_ambient_traffic() -> void:
 		add_child(traffic_car)
 		ambient_traffic.append(traffic_car)
 		ambient_traffic_speeds.append(float(spec["speed"]) * float(spec["direction"]))
+		var follows_roundabout := bool(spec.get("roundabout", false))
+		ambient_traffic_roundabout.append(follows_roundabout)
+		ambient_traffic_angles.append(PI if follows_roundabout else 0.0)
 
 
 func _add_traffic_fallback(traffic_car: Node3D, body_color: Color) -> void:
@@ -940,11 +945,21 @@ func _add_traffic_fallback(traffic_car: Node3D, body_color: Color) -> void:
 func _update_ambient_traffic(delta: float) -> void:
 	for index in range(ambient_traffic.size()):
 		var traffic_car := ambient_traffic[index]
-		traffic_car.position.x += ambient_traffic_speeds[index] * delta
-		if traffic_car.position.x > 108.0:
-			traffic_car.position.x = -108.0
-		elif traffic_car.position.x < -108.0:
-			traffic_car.position.x = 108.0
+		if ambient_traffic_roundabout[index]:
+			# Keep this vehicle on the marked circulating lane instead of cutting
+			# across the planted island at the central junction.
+			var angular_speed := ambient_traffic_speeds[index] / 10.5
+			ambient_traffic_angles[index] = fposmod(ambient_traffic_angles[index] + angular_speed * delta, TAU)
+			var angle := ambient_traffic_angles[index]
+			traffic_car.position = Vector3(cos(angle) * 10.5, 0.0, sin(angle) * 10.5)
+			var tangent := Vector3(-sin(angle), 0.0, cos(angle)) * signf(ambient_traffic_speeds[index])
+			traffic_car.rotation.y = atan2(-tangent.x, -tangent.z)
+		else:
+			traffic_car.position.x += ambient_traffic_speeds[index] * delta
+			if traffic_car.position.x > 108.0:
+				traffic_car.position.x = -108.0
+			elif traffic_car.position.x < -108.0:
+				traffic_car.position.x = 108.0
 
 
 func _build_park() -> void:
