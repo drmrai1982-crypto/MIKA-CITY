@@ -66,3 +66,17 @@ This pack contains source assets only. Verify GLB extensions, materials, scale, 
 collision, and Android GL Compatibility rendering in Godot before placing models in gameplay scenes.
 Use LOD1 for the player hero supercar (44,632 triangles) and close pit crew/casual pedestrian; keep LOD0 out of the default mobile build. Use LOD2 for distant people and traffic
 and large distant vessels. Do not create dense animated crowds from the pedestrian prototype.
+
+
+## Additional player supercars — vinish.dev (CC BY 4.0)
+- Wedge Supercar — 130,450 triangles; approximately 3.8 MB; full interior; separate wheels and steering wheel.
+- GT Race Supercar — 127,209 triangles; approximately 3.8 MB; full interior; separate wheels and steering wheel.
+- Electric Hypercar — 131,880 triangles; approximately 3.8 MB; full interior; separate wheels and steering wheel.
+
+Source: https://vinish.dev/free-3d-models/supercars
+Required attribution in game credits:
+- "Wedge Supercar" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+- "GT Race Supercar" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+- "Electric Hypercar" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+
+These higher-detail vehicles are reserved for player selection. Create optimized LODs before using them as traffic or multiplayer crowds.
