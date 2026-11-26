@@ -410,7 +410,7 @@ func _build_airport_terminal(center: Vector3) -> void:
 		_add_city_box(Vector3(12.0, 0.035, 0.22), center + Vector3(stand_x + 6.0, 0.12, 14.0), Color(0.94, 0.82, 0.38))
 
 	_add_terminal_building_asset("res://assets/tevy/airport/control-tower_lod1.glb", center + Vector3(48.0, 0.0, 32.0), Vector3(0.72, 0.72, 0.72), 0.0, Vector3(12.0, 24.0, 12.0))
-	_add_terminal_building_asset("res://assets/tevy/airport/aircraft-hangar_lod2.glb", center + Vector3(-18.0, 0.0, 62.0), Vector3(0.9, 0.9, 0.9), 0.0, Vector3(42.0, 17.0, 32.0))
+	_add_terminal_building_asset("res://assets/tevy/airport/aircraft-hangar_lod2.glb", center + Vector3(-18.0, 0.0, 62.0), Vector3(0.66, 0.66, 0.66), 0.0, Vector3(30.0, 12.0, 23.0))
 	_add_terminal_asset("res://assets/tevy/airport/narrowbody-airliner_lod1.glb", center + Vector3(8.0, 0.0, -22.0), Vector3(0.58, 0.58, 0.58), 0.0)
 
 	# Separate helicopter apron and marked landing pad.
@@ -1295,6 +1295,16 @@ func _build_outer_expansion() -> void:
 	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(270.0, 0.0, -155.0), Vector3(17.0, 12.0, 14.0), Color(0.45, 0.49, 0.45), Vector3(0.82, 0.82, 0.82))
 	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-270.0, 0.0, 155.0), Vector3(15.0, 13.0, 12.0), Color(0.60, 0.47, 0.39), Vector3(0.86, 0.86, 0.86))
 	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(270.0, 0.0, 155.0), Vector3(17.0, 12.0, 14.0), Color(0.45, 0.49, 0.45), Vector3(0.82, 0.82, 0.82))
+	
+	# Additional mid-rise residences and mixed-use blocks make the inner ring feel occupied.
+	_add_tevy_building("res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(-190.0, 0.0, -135.0), Vector3(18.0, 32.0, 14.0), Color(0.48, 0.55, 0.59), Vector3(0.68, 0.68, 0.68))
+	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(190.0, 0.0, -135.0), Vector3(17.0, 12.0, 14.0), Color(0.46, 0.49, 0.44), Vector3(0.80, 0.80, 0.80))
+	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-190.0, 0.0, 135.0), Vector3(16.0, 13.0, 12.0), Color(0.61, 0.50, 0.41), Vector3(0.84, 0.84, 0.84))
+	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(190.0, 0.0, 135.0), Vector3(18.0, 26.0, 14.0), Color(0.39, 0.47, 0.53), Vector3(0.66, 0.66, 0.66))
+	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(-135.0, 0.0, -190.0), Vector3(17.0, 12.0, 14.0), Color(0.45, 0.49, 0.44), Vector3(0.80, 0.80, 0.80))
+	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(135.0, 0.0, -190.0), Vector3(16.0, 13.0, 12.0), Color(0.60, 0.49, 0.40), Vector3(0.84, 0.84, 0.84))
+	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(-135.0, 0.0, 190.0), Vector3(18.0, 26.0, 14.0), Color(0.40, 0.48, 0.54), Vector3(0.66, 0.66, 0.66))
+	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(135.0, 0.0, 190.0), Vector3(17.0, 12.0, 14.0), Color(0.46, 0.50, 0.45), Vector3(0.80, 0.80, 0.80))
 
 	# Tree groups and low shrubs give the infill streets a lived-in scale.
 	for block_center in [Vector3(-145.0, 0.0, -145.0), Vector3(145.0, 0.0, -145.0), Vector3(-145.0, 0.0, 145.0), Vector3(145.0, 0.0, 145.0)]:
@@ -1302,6 +1312,7 @@ func _build_outer_expansion() -> void:
 			_add_terminal_asset("res://assets/tevy/park/plane-tree_lod2.glb", block_center + Vector3(tree_offset.x, 0.0, tree_offset.y), Vector3(0.58, 0.58, 0.58), 0.0)
 			_add_terminal_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", block_center + Vector3(tree_offset.x + 3.0, 0.0, tree_offset.y + 2.0), Vector3(0.58, 0.58, 0.58), 0.0)
 
+	_build_street_landscaping()
 	_build_outer_road_markings()
 	_add_landmark_sign(Vector3(-250.0, 0.0, -220.0), "منطقه مسکونی شمال", "↑", 0.0)
 	_add_landmark_sign(Vector3(250.0, 0.0, 220.0), "ایستگاه آتش‌نشانی", "↑", 0.0)
@@ -1320,6 +1331,65 @@ func _build_outer_expansion() -> void:
 			_add_outer_street_light(Vector3(offset, 0.0, side * 312.0), 0.0)
 			_add_outer_street_light(Vector3(side * 312.0, 0.0, offset), PI * 0.5)
 
+
+
+func _build_street_landscaping() -> void:
+	# Compact raised flower boxes sit just beyond the pedestrian clear path.
+	# Each planter uses simple meshes; foliage uses low-poly LOD2 assets.
+	var planter_positions: Array[Vector3] = []
+	for road_axis in [-60.0, 0.0, 60.0]:
+		for side in [-1.0, 1.0]:
+			for along in [-78.0, 78.0]:
+				planter_positions.append(Vector3(road_axis + side * 10.2, 0.0, along))
+				planter_positions.append(Vector3(along, 0.0, road_axis + side * 10.2))
+	# A second, lighter rhythm of planters continues along the outer avenues.
+	for road_axis in [-60.0, 0.0, 60.0]:
+		for side in [-1.0, 1.0]:
+			for along in [-270.0, -230.0, 230.0, 270.0]:
+				planter_positions.append(Vector3(road_axis + side * 10.4, 0.0, along))
+				planter_positions.append(Vector3(along, 0.0, road_axis + side * 10.4))
+
+	var shrub_asset := "res://assets/tevy/park/juniper-shrub_lod2.glb"
+	var fern_asset := "res://assets/tevy/park/bracken-fern_lod1.glb"
+	for i in range(planter_positions.size()):
+		var at: Vector3 = planter_positions[i]
+		var along_vertical := absf(at.x) < 75.0
+		var trough := MeshInstance3D.new()
+		var trough_mesh := BoxMesh.new()
+		trough_mesh.size = Vector3(1.35, 0.48, 3.8) if along_vertical else Vector3(3.8, 0.48, 1.35)
+		trough.mesh = trough_mesh
+		var stone := StandardMaterial3D.new()
+		stone.albedo_color = Color(0.31, 0.34, 0.33)
+		stone.roughness = 0.92
+		trough.material_override = stone
+		trough.position = at + Vector3(0.0, 0.24, 0.0)
+		add_child(trough)
+
+		var soil := MeshInstance3D.new()
+		var soil_mesh := BoxMesh.new()
+		soil_mesh.size = Vector3(1.16, 0.10, 3.58) if along_vertical else Vector3(3.58, 0.10, 1.16)
+		soil.mesh = soil_mesh
+		var soil_material := StandardMaterial3D.new()
+		soil_material.albedo_color = Color(0.20, 0.24, 0.16)
+		soil_material.roughness = 1.0
+		soil.material_override = soil_material
+		soil.position = at + Vector3(0.0, 0.51, 0.0)
+		add_child(soil)
+
+		var foliage_offset := Vector3(0.0, 0.52, 0.0)
+		var foliage_scale := Vector3(0.42, 0.42, 0.42)
+		_add_terminal_asset(shrub_asset, at + foliage_offset + (Vector3(0.0, 0.0, -0.75) if along_vertical else Vector3(-0.75, 0.0, 0.0)), foliage_scale, float(i) * 0.31)
+		_add_terminal_asset(fern_asset, at + foliage_offset + (Vector3(0.0, 0.0, 0.75) if along_vertical else Vector3(0.75, 0.0, 0.0)), Vector3(0.48, 0.48, 0.48), float(i) * 0.23)
+
+	# Small ornamental trees are placed in broad verge pockets, not in the road or crossing zones.
+	for tree_at in [
+		Vector3(-72.0, 0.0, -120.0), Vector3(-72.0, 0.0, 120.0),
+		Vector3(72.0, 0.0, -120.0), Vector3(72.0, 0.0, 120.0),
+		Vector3(-120.0, 0.0, -72.0), Vector3(120.0, 0.0, -72.0),
+		Vector3(-120.0, 0.0, 72.0), Vector3(120.0, 0.0, 72.0)
+	]:
+		_add_terminal_asset("res://assets/tevy/park/plane-tree_lod2.glb", tree_at, Vector3(0.48, 0.48, 0.48), 0.0)
+		_add_terminal_asset(shrub_asset, tree_at + Vector3(2.4, 0.0, 1.8), Vector3(0.42, 0.42, 0.42), 0.2)
 
 
 func _build_outer_road_markings() -> void:
