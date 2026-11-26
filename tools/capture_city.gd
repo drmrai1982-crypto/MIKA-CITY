@@ -69,6 +69,29 @@ func _capture_city() -> void:
 
 	print("Verified selected player car GLB and all six Tevy city buildings.")
 
+	# Landmark wayfinding must exist in the actual gameplay scene, with readable text.
+	var landmark_sign_count := 0
+	for candidate in gameplay.find_children("*", "Node3D", true, false):
+		if not candidate.name.begins_with("LandmarkSign_"):
+			continue
+		var sign_labels := candidate.find_children("*", "Label3D", true, false)
+		var has_caption := false
+		for sign_label in sign_labels:
+			var label_3d := sign_label as Label3D
+			if not label_3d.text.strip_edges().is_empty():
+				has_caption = true
+				break
+		if not has_caption:
+			push_error("Landmark sign has no visible text: " + str(candidate.name))
+			quit(1)
+			return
+		landmark_sign_count += 1
+	if landmark_sign_count < 9:
+		push_error("Expected at least nine Persian city landmark/directional signs; found %d." % landmark_sign_count)
+		quit(1)
+		return
+	print("Verified %d Persian landmark and directional signs." % landmark_sign_count)
+
 	# Structural gameplay checks: traffic must have physics bodies, park trees
 	# must have trunk colliders, and ambient pedestrians must actually move.
 	# The gameplay script keeps the authoritative list of traffic bodies.
