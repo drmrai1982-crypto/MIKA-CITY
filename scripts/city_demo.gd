@@ -342,8 +342,8 @@ func _build_airport_terminal(center: Vector3) -> void:
 		_add_city_box(Vector3(0.22, 0.035, 22.0), center + Vector3(stand_x, 0.12, 25.0), Color(0.94, 0.82, 0.38))
 		_add_city_box(Vector3(12.0, 0.035, 0.22), center + Vector3(stand_x + 6.0, 0.12, 14.0), Color(0.94, 0.82, 0.38))
 
-	_add_terminal_asset("res://assets/tevy/airport/control-tower_lod1.glb", center + Vector3(48.0, 0.0, 32.0), Vector3(0.72, 0.72, 0.72), 0.0)
-	_add_terminal_asset("res://assets/tevy/airport/aircraft-hangar_lod2.glb", center + Vector3(-48.0, 0.0, 34.0), Vector3(0.9, 0.9, 0.9), 0.0)
+	_add_terminal_building_asset("res://assets/tevy/airport/control-tower_lod1.glb", center + Vector3(48.0, 0.0, 32.0), Vector3(0.72, 0.72, 0.72), 0.0, Vector3(12.0, 24.0, 12.0))
+	_add_terminal_building_asset("res://assets/tevy/airport/aircraft-hangar_lod2.glb", center + Vector3(-48.0, 0.0, 34.0), Vector3(0.9, 0.9, 0.9), 0.0, Vector3(42.0, 17.0, 32.0))
 	_add_terminal_asset("res://assets/tevy/airport/narrowbody-airliner_lod1.glb", center + Vector3(8.0, 0.0, -22.0), Vector3(0.58, 0.58, 0.58), 0.0)
 
 	# Separate helicopter apron and marked landing pad.
@@ -368,11 +368,11 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(45.0, 0.0, 52.0), Vector3(1.0, 1.0, 1.0), -0.45)
 	# A compact leisure speedboat is moored on the quieter side of the basin.
 	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(16.0, 0.0, 48.0), Vector3(0.90, 0.90, 0.90), -0.25)
-	_add_terminal_asset("res://assets/tevy/harbour/harbour-office_lod2.glb", center + Vector3(48.0, 0.0, -30.0), Vector3(0.68, 0.68, 0.68), 0.0)
+	_add_terminal_building_asset("res://assets/tevy/harbour/harbour-office_lod2.glb", center + Vector3(48.0, 0.0, -30.0), Vector3(0.68, 0.68, 0.68), 0.0, Vector3(18.0, 9.0, 14.0))
 
 	# Container stacks are arranged as a compact logistics yard, clear of the quay edge.
 	for stack_x in [-42.0, -24.0, -6.0, 12.0]:
-		_add_terminal_asset("res://assets/tevy/harbour/container-stack-20-ft-three-high_lod2.glb", center + Vector3(stack_x, 0.0, -48.0), Vector3(0.9, 0.9, 0.9), 0.0)
+		_add_terminal_building_asset("res://assets/tevy/harbour/container-stack-20-ft-three-high_lod2.glb", center + Vector3(stack_x, 0.0, -48.0), Vector3(0.9, 0.9, 0.9), 0.0, Vector3(6.0, 8.0, 2.6))
 	_add_city_box(Vector3(104.0, 0.12, 3.0), center + Vector3(0.0, 0.08, -57.0), Color(0.82, 0.78, 0.64))
 
 
@@ -390,6 +390,33 @@ func _add_terminal_asset(asset_path: String, asset_position: Vector3, asset_scal
 	visual.rotation.y = rotation_y
 	_disable_shadows_recursive(visual)
 	add_child(visual)
+
+func _add_terminal_building_asset(asset_path: String, asset_position: Vector3, asset_scale: Vector3, rotation_y: float, collider_size: Vector3) -> void:
+	# Airport/harbour buildings are imported scenery too; wrap them in a cheap
+	# static box collider so the player cannot drive through their walls.
+	var packed_scene := load(asset_path) as PackedScene
+	if packed_scene == null:
+		push_warning("MIKA CITY: Solid terminal building could not be loaded: " + asset_path)
+		return
+	var building := StaticBody3D.new()
+	building.name = asset_path.get_file().get_basename().replace("-", "_") + "_Collision"
+	building.position = asset_position
+	building.rotation.y = rotation_y
+	var visual := packed_scene.instantiate()
+	if not visual is Node3D:
+		visual.queue_free()
+		building.queue_free()
+		return
+	visual.scale = asset_scale
+	_disable_shadows_recursive(visual)
+	building.add_child(visual)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = collider_size
+	collision.shape = shape
+	collision.position.y = collider_size.y * 0.5
+	building.add_child(collision)
+	add_child(building)
 
 
 func _build_roundabout(center: Vector3, island_radius: float, outer_radius: float) -> void:
@@ -681,7 +708,10 @@ func _add_landmark_sign(sign_position: Vector3, caption: String, direction: Stri
 
 	for side in [0, 1]:
 		var label := Label3D.new()
-		label.text = "\u200F" + caption + "   " + direction + "\u200F"
+		# Let Godot's BiDi shaper handle the Persian run directly. Explicit
+		# directional marks here were being double-applied by Label3D and
+		# caused the arrow/text order to render incorrectly in the game view.
+		label.text = caption + "   " + direction
 		label.text_direction = TextServer.DIRECTION_RTL
 		label.language = "fa"
 		label.position = Vector3(0.0, 3.0, -0.091 if side == 0 else 0.091)
