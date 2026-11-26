@@ -267,24 +267,24 @@ func _build_road() -> void:
 						_add_city_box(Vector3(0.26, 0.28, 5.6), Vector3(x_pos + sx * 6.12, 0.14, z_pos + sz * 9.2), curb_color)
 						_add_city_box(Vector3(5.6, 0.28, 0.26), Vector3(x_pos + sx * 9.2, 0.14, z_pos + sz * 6.12), curb_color)
 
-	# Dashed center lines and compact zebra crossings at all nine intersections.
-	var marking := Color(0.92, 0.88, 0.66)
+	# High-contrast center dashes on every corridor, including the two central axes.
+	var marking := Color(0.98, 0.94, 0.76)
 	for z_pos in road_centers:
-		for x_mark in range(-102, 103, 12):
+		for x_mark in range(-102, 103, 10):
 			var near_junction := false
 			for junction_x in road_centers:
 				if absf(float(x_mark) - junction_x) < 11.0:
 					near_junction = true
 			if not near_junction:
-				_add_city_box(Vector3(5.0, 0.025, 0.18), Vector3(float(x_mark), 0.095, z_pos), marking)
+				_add_city_box(Vector3(6.0, 0.035, 0.24), Vector3(float(x_mark), 0.105, z_pos), marking)
 	for x_pos in road_centers:
-		for z_mark in range(-102, 103, 12):
+		for z_mark in range(-102, 103, 10):
 			var near_junction := false
 			for junction_z in road_centers:
 				if absf(float(z_mark) - junction_z) < 11.0:
 					near_junction = true
 			if not near_junction:
-				_add_city_box(Vector3(0.18, 0.025, 5.0), Vector3(x_pos, 0.095, float(z_mark)), marking)
+				_add_city_box(Vector3(0.24, 0.035, 6.0), Vector3(x_pos, 0.105, float(z_mark)), marking)
 	for z_pos in road_centers:
 		for x_pos in road_centers:
 			# Roundabouts have circulating traffic; do not paint zebra crossings across their ring.
@@ -368,7 +368,8 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(45.0, 0.0, 52.0), Vector3(1.0, 1.0, 1.0), -0.45)
 	# A compact leisure speedboat is moored on the quieter side of the basin.
 	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(16.0, 0.0, 48.0), Vector3(0.90, 0.90, 0.90), -0.25)
-	_add_terminal_building_asset("res://assets/tevy/harbour/harbour-office_lod1.glb", center + Vector3(48.0, 0.0, -30.0), Vector3(0.68, 0.68, 0.68), 0.0, Vector3(18.0, 9.0, 14.0))
+	# Place the office on the landward edge of the port, clear of the curved access road.
+	_add_terminal_building_asset("res://assets/tevy/harbour/harbour-office_lod1.glb", center + Vector3(78.0, 0.0, -20.0), Vector3(0.68, 0.68, 0.68), 0.0, Vector3(18.0, 9.0, 14.0))
 
 	# Container stacks are arranged as a compact logistics yard, clear of the quay edge.
 	for stack_x in [-42.0, -24.0, -6.0, 12.0]:
@@ -403,6 +404,7 @@ func _add_terminal_building_asset(asset_path: String, asset_position: Vector3, a
 		var visual := packed_scene.instantiate()
 		if visual is Node3D:
 			visual.scale = asset_scale
+			_fit_city_building_visual(visual, collider_size)
 			_disable_shadows_recursive(visual)
 			building.add_child(visual)
 		else:
@@ -419,6 +421,30 @@ func _add_terminal_building_asset(asset_path: String, asset_position: Vector3, a
 	building.add_child(collision)
 	add_child(building)
 
+
+
+
+func _fit_city_building_visual(visual: Node3D, footprint: Vector3) -> void:
+	# Fit imported X/Z bounds inside the assigned plot; preserve proportions.
+	var bounds := AABB()
+	var has_bounds := false
+	for candidate in visual.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := candidate as MeshInstance3D
+		if mesh_instance.mesh == null:
+			continue
+		var mesh_to_visual: Transform3D = visual.global_transform.affine_inverse() * mesh_instance.global_transform
+		var mesh_bounds: AABB = mesh_instance.get_aabb() * mesh_to_visual
+		bounds = bounds.merge(mesh_bounds) if has_bounds else mesh_bounds
+		has_bounds = true
+	if not has_bounds or bounds.size.x <= 0.01 or bounds.size.z <= 0.01:
+		return
+	var allowed_x := maxf(2.0, footprint.x * 0.84)
+	var allowed_z := maxf(2.0, footprint.z * 0.84)
+	var fit_factor := minf(1.0, minf(allowed_x / bounds.size.x, allowed_z / bounds.size.z))
+	if fit_factor < 0.999:
+		visual.scale *= fit_factor
+		visual.position.x -= bounds.get_center().x * fit_factor
+		visual.position.z -= bounds.get_center().z * fit_factor
 
 func _add_terminal_fallback_mesh(parent: Node3D, size: Vector3) -> void:
 	var mesh_instance := MeshInstance3D.new()
@@ -931,6 +957,7 @@ func _add_tevy_building(asset_path: String, building_position: Vector3, collisio
 	var visual := packed_scene.instantiate()
 	if visual is Node3D:
 		visual.scale = visual_scale
+		_fit_city_building_visual(visual, collision_size)
 		_disable_shadows_recursive(visual)
 		building.add_child(visual)
 	else:
