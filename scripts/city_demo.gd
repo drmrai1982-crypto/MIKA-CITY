@@ -304,6 +304,7 @@ func _build_road() -> void:
 	_build_street_lights()
 	_build_traffic_signals()
 	_build_street_furniture()
+	_build_landmark_signs()
 
 
 func _build_terminal_marker(position: Vector3, caption: String) -> void:
@@ -623,6 +624,67 @@ func _build_traffic_signals() -> void:
 				lens.material_override = lens_material
 				signal_root.add_child(lens)
 			add_child(signal_root)
+
+
+func _build_landmark_signs() -> void:
+	# Bilingual-ready Persian landmark signs: lightweight static meshes and labels.
+	# Each sign is placed beside an approach road, not in the driving lane.
+	_add_landmark_sign(Vector3(76.0, 0.0, -116.0), "فرودگاه شهر میکا", "←", -0.48)
+	_add_landmark_sign(Vector3(-76.0, 0.0, 116.0), "بندر شهر میکا", "←", 2.66)
+	_add_landmark_sign(Vector3(48.0, 0.0, -25.0), "پارک شهر میکا", "↑", 0.0)
+	_add_landmark_sign(Vector3(-90.0, 0.0, -39.0), "شهرداری شهر میکا", "↑", 0.0)
+	_add_landmark_sign(Vector3(90.0, 0.0, 77.0), "پلیس شهر میکا", "↑", 0.0)
+	_add_landmark_sign(Vector3(-77.0, 0.0, 30.0), "پیتزا میکا", "←", 1.5708)
+	_add_landmark_sign(Vector3(20.0, 0.0, 78.0), "بیمارستان مرکزی شهر میکا", "↑", 0.0)
+	_add_landmark_sign(Vector3(0.0, 0.0, -48.0), "مرکز شهر میکا", "↑", 0.0)
+	_add_landmark_sign(Vector3(-18.0, 0.0, 0.0), "پارکینگ عمومی", "P", 1.5708)
+
+
+func _add_landmark_sign(sign_position: Vector3, caption: String, direction: String, facing_y: float) -> void:
+	var sign_root := Node3D.new()
+	sign_root.name = "LandmarkSign_" + caption.replace(" ", "_")
+	sign_root.position = sign_position
+	sign_root.rotation.y = facing_y
+
+	var post_material := StandardMaterial3D.new()
+	post_material.albedo_color = Color(0.20, 0.23, 0.24)
+	post_material.roughness = 0.82
+	var board_material := StandardMaterial3D.new()
+	board_material.albedo_color = Color(0.055, 0.20, 0.24)
+	board_material.roughness = 0.72
+
+	for post_x in [-1.85, 1.85]:
+		var post := MeshInstance3D.new()
+		var post_mesh := BoxMesh.new()
+		post_mesh.size = Vector3(0.13, 3.0, 0.13)
+		post.mesh = post_mesh
+		post.position = Vector3(post_x, 1.5, 0.0)
+		post.material_override = post_material
+		sign_root.add_child(post)
+
+	var board := MeshInstance3D.new()
+	var board_mesh := BoxMesh.new()
+	board_mesh.size = Vector3(4.5, 1.22, 0.16)
+	board.mesh = board_mesh
+	board.position = Vector3(0.0, 3.0, 0.0)
+	board.material_override = board_material
+	sign_root.add_child(board)
+
+	for side in [0, 1]:
+		var label := Label3D.new()
+		label.text = caption + "   " + direction
+		label.position = Vector3(0.0, 3.0, -0.091 if side == 0 else 0.091)
+		label.rotation.y = PI if side == 1 else 0.0
+		label.font_size = 48
+		label.pixel_size = 0.008
+		label.modulate = Color(0.96, 0.93, 0.78)
+		label.outline_size = 7
+		label.outline_modulate = Color(0.025, 0.055, 0.065)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		sign_root.add_child(label)
+
+	add_child(sign_root)
 
 
 func _build_street_furniture() -> void:
