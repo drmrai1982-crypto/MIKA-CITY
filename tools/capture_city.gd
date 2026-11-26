@@ -45,6 +45,45 @@ func _capture_city() -> void:
 
 	print("Verified selected player car GLB and all six Tevy city buildings.")
 
+	# Structural gameplay checks: traffic must have physics bodies, park trees
+	# must have trunk colliders, and ambient pedestrians must actually move.
+	var traffic_count := 0
+	for child in gameplay.get_children():
+		if child is AnimatableBody3D and child.name == "AmbientTrafficCar":
+			traffic_count += 1
+			if child.get_node_or_null("CollisionShape3D") == null:
+				push_error("Ambient traffic car has no collision shape.")
+				quit(1)
+				return
+	if traffic_count < 4:
+		push_error("Expected four physical ambient traffic vehicles; found %d." % traffic_count)
+		quit(1)
+		return
+
+	var tree_collision_count := 0
+	for child in gameplay.get_children():
+		if child is StaticBody3D and child.name.ends_with("_Collision"):
+			if child.get_node_or_null("CollisionShape3D") != null:
+				tree_collision_count += 1
+	if tree_collision_count < 1:
+		push_error("No park tree trunk collision bodies were created.")
+		quit(1)
+		return
+
+	var pedestrians := gameplay.get("city_pedestrians") as Array
+	if pedestrians.is_empty():
+		push_error("No ambient pedestrians were created.")
+		quit(1)
+		return
+	var first_walker := pedestrians[0] as Node3D
+	var walker_start_x := first_walker.position.x
+	await create_timer(1.0).timeout
+	if absf(first_walker.position.x - walker_start_x) < 0.2:
+		push_error("Ambient pedestrian did not move during the gameplay test.")
+		quit(1)
+		return
+	print("Verified %d traffic colliders, %d tree colliders and moving pedestrians." % [traffic_count, tree_collision_count])
+
 	var output_dir := OS.get_environment("GITHUB_WORKSPACE").path_join("city-preview")
 	var mkdir_error := DirAccess.make_dir_recursive_absolute(output_dir)
 	if mkdir_error != OK and mkdir_error != ERR_ALREADY_EXISTS:
