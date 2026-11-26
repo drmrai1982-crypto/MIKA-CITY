@@ -757,7 +757,10 @@ func _add_tevy_building(asset_path: String, building_position: Vector3, collisio
 	# low-cost box collider rather than generating expensive per-mesh collision.
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = collision_size
+	# A small horizontal safety margin compensates for slight footprint
+	# differences between imported LOD meshes and their authored block sizes.
+	# Keep height unchanged so low canopies and roof details are not solid walls.
+	shape.size = Vector3(collision_size.x * 1.10, collision_size.y, collision_size.z * 1.10)
 	collision.shape = shape
 	collision.position.y = collision_size.y * 0.5
 	building.add_child(collision)
