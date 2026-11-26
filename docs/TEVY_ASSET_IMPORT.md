@@ -20,3 +20,19 @@ The workflow pins model versions rather than using mutable latest URLs, download
 Tevy documents Meshopt-compressed geometry and KTX2 textures. Before scene integration, verify that the exact files import correctly in the project's Godot 4.4 GL Compatibility renderer. If the importer rejects an extension or texture, convert a copy while preserving the original source file. Then verify scale, materials, skeleton/animation, collision, draw calls, memory and Android frame rate.
 
 Source and license: https://tevy.dev/models and https://tevy.dev/docs. Each selected model page states CC0 1.0.
+
+
+## Additional player supercars — vinish.dev (CC BY 4.0)
+
+- Wedge Supercar — 130,450 triangles, approximately 3.8 MB; full interior, four separate wheels and steering wheel.
+- GT Race Supercar — 127,209 triangles, approximately 3.8 MB; full interior, separate wheels and steering wheel.
+- Electric Hypercar — 131,880 triangles, approximately 3.8 MB; full interior, separate wheels and steering wheel.
+
+Source: https://vinish.dev/free-3d-models/supercars
+Direct GLB files: https://vinish-models.pages.dev/supercars/wedge-supercar.glb, https://vinish-models.pages.dev/supercars/gt-race-supercar.glb, https://vinish-models.pages.dev/supercars/electric-hypercar.glb
+License: Creative Commons Attribution 4.0. Commercial use and modification are permitted with attribution. Add these exact creator credits to the in-game credits:
+- "Wedge Supercar" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+- "GT Race Supercar" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+- "Electric Hypercar" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+
+These are original unbranded designs, not licensed replicas of Lamborghini, Ferrari or other manufacturers. They are player/hero vehicles only until mobile LODs are produced and profiled; do not populate traffic with the 125k–132k triangle versions.
