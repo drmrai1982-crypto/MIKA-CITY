@@ -675,7 +675,7 @@ func _add_landmark_sign(sign_position: Vector3, caption: String, direction: Stri
 		label.text = caption + "   " + direction
 		label.position = Vector3(0.0, 3.0, -0.091 if side == 0 else 0.091)
 		label.rotation.y = PI if side == 1 else 0.0
-		label.font_size = 48
+		label.font_size = 34 if caption.length() > 18 else 48
 		label.pixel_size = 0.008
 		label.modulate = Color(0.96, 0.93, 0.78)
 		label.outline_size = 7
