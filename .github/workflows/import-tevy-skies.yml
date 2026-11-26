@@ -42,4 +42,5 @@ jobs:
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Add pinned CC0 Tevy skies and optimized PBR materials"
           TARGET_REF="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+          git pull --rebase origin "${TARGET_REF}"
           git push origin "HEAD:${TARGET_REF}"
