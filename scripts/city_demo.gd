@@ -715,7 +715,7 @@ func _build_landmark_signs() -> void:
 	# Move the downtown sign to the east-side sidewalk; its former x=0 position
 	# put both support posts directly in the central north-south carriageway.
 	_add_landmark_sign(Vector3(11.5, 0.0, -48.0), "مرکز شهر میکا", "↑", 0.0)
-	_add_landmark_sign(Vector3(-18.0, 0.0, 0.0), "پارکینگ عمومی", "P", 1.5708)
+	_add_landmark_sign(Vector3(-30.0, 8.8, 0.0), "پارکینگ عمومی", "P", 1.5708)
 
 
 func _add_landmark_sign(sign_position: Vector3, caption: String, direction: String, facing_y: float) -> void:
@@ -735,6 +735,7 @@ func _add_landmark_sign(sign_position: Vector3, caption: String, direction: Stri
 		var post := MeshInstance3D.new()
 		var post_mesh := BoxMesh.new()
 		post_mesh.size = Vector3(0.13, 3.0, 0.13)
+		post.name = "SupportPost"
 		post.mesh = post_mesh
 		post.position = Vector3(post_x, 1.5, 0.0)
 		post.material_override = post_material
