@@ -47,6 +47,8 @@ var selected_car_index := 0
 var selected_bike_index := 0
 var car_selector: OptionButton
 var bike_selector: OptionButton
+var road_pbr_material: StandardMaterial3D
+var sidewalk_pbr_material: StandardMaterial3D
 const PLAYER_CARS := [
 	{"name": "سوپرکار", "path": "res://assets/tevy/vehicles/mid-engine-supercar_lod1.glb"},
 	{"name": "سدان خانوادگی", "path": "res://assets/tevy/vehicles/family-sedan_lod1.glb"},
@@ -76,6 +78,7 @@ const PLAYER_BIKES := [
 
 
 func _ready() -> void:
+	_load_city_surface_materials()
 	_build_world()
 	_build_ambient_traffic()
 	_build_vehicle()
@@ -159,6 +162,39 @@ func _show_splash_screen() -> void:
 	await get_tree().create_timer(5.0).timeout
 	if is_instance_valid(splash_layer):
 		splash_layer.queue_free()
+
+
+func _load_city_surface_materials() -> void:
+	# 1K maps keep the mobile texture budget low. Missing files leave the
+	# original lightweight color materials in place.
+	var asphalt_base := "res://assets/tevy/materials/asphalt/"
+	var paving_base := "res://assets/tevy/materials/paving-slabs/"
+	if ResourceLoader.exists(asphalt_base + "color.png"):
+		road_pbr_material = _make_tevy_pbr_material(asphalt_base, 0.25)
+	if ResourceLoader.exists(paving_base + "color.png"):
+		sidewalk_pbr_material = _make_tevy_pbr_material(paving_base, 0.5)
+
+
+func _make_tevy_pbr_material(folder: String, uv_scale: float) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_texture = load(folder + "color.png") as Texture2D
+	var normal_map := load(folder + "normal.png") as Texture2D
+	if normal_map != null:
+		material.normal_enabled = true
+		material.normal_texture = normal_map
+	var orm_map := load(folder + "orm.png") as Texture2D
+	if orm_map != null:
+		material.ao_enabled = true
+		material.ao_texture = orm_map
+		material.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+		material.roughness_texture = orm_map
+		material.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+		material.metallic_texture = orm_map
+		material.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
+	material.uv1_triplanar = true
+	material.uv1_scale = Vector3(uv_scale, uv_scale, uv_scale)
+	material.roughness = 0.88
+	return material
 
 
 func _build_world() -> void:
@@ -1235,6 +1271,10 @@ func _add_city_box(box_size: Vector3, box_position: Vector3, color: Color) -> Me
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
 	material.roughness = 0.9
+	if color.is_equal_approx(Color(0.075, 0.085, 0.10)) and road_pbr_material != null:
+		material = road_pbr_material
+	elif color.is_equal_approx(Color(0.31, 0.33, 0.32)) and sidewalk_pbr_material != null:
+		material = sidewalk_pbr_material
 	item.material_override = material
 	add_child(item)
 	return item
