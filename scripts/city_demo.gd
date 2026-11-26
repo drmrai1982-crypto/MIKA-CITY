@@ -60,7 +60,13 @@ const PLAYER_CARS := [
 	{"name": "گرندتورر V12", "path": "res://assets/tevy/vehicles/v12-grand-tourer.glb"},
 	{"name": "سوپرکار مسابقه‌ای موتور جلو", "path": "res://assets/tevy/vehicles/front-engine-track-supercar.glb"},
 	{"name": "سوپرکار V8 آمریکایی", "path": "res://assets/tevy/vehicles/american-v8-supercar.glb"},
-	{"name": "سدان سوپر اسپرت چهاردر", "path": "res://assets/tevy/vehicles/four-door-super-saloon.glb"}
+	{"name": "سدان سوپر اسپرت چهاردر", "path": "res://assets/tevy/vehicles/four-door-super-saloon.glb"},
+	{"name": "رالی کراس", "path": "res://assets/tevy/vehicles/rallycross-car.glb"},
+	{"name": "پیکاپ رالی رِید", "path": "res://assets/tevy/vehicles/rally-raid-pickup.glb"},
+	{"name": "خودروی استقامت GT", "path": "res://assets/tevy/vehicles/gt-endurance-car.glb"},
+	{"name": "خودروی مسابقه‌ای تورینگ", "path": "res://assets/tevy/vehicles/touring-race-car.glb"},
+	{"name": "سدان مسابقه‌ای تورینگ", "path": "res://assets/tevy/vehicles/touring-race-sedan.glb"},
+	{"name": "خودروی مسابقه‌ای بیضی", "path": "res://assets/tevy/vehicles/oval-stock-car.glb"}
 ]
 const PLAYER_BIKES := [
 	{"name": "موتور کراس", "path": "res://assets/tevy/vehicles/dirt-bike_lod1.glb"},
