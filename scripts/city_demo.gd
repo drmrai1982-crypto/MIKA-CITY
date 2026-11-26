@@ -1062,11 +1062,32 @@ func _build_ambient_traffic() -> void:
 		traffic_collision.position.y = 0.78
 		traffic_car.add_child(traffic_collision)
 		add_child(traffic_car)
+		for child in traffic_car.get_children():
+			if child is Node3D and child != traffic_collision:
+				_align_traffic_model_to_origin(child as Node3D)
 		ambient_traffic.append(traffic_car)
 		ambient_traffic_speeds.append(float(spec["speed"]) * float(spec["direction"]))
 		var follows_roundabout := bool(spec.get("roundabout", false))
 		ambient_traffic_roundabout.append(follows_roundabout)
 		ambient_traffic_angles.append(PI if follows_roundabout else 0.0)
+
+
+func _align_traffic_model_to_origin(model: Node3D) -> void:
+	# Imported traffic GLBs can have an off-centre root pivot. Centre the
+	# visible geometry so a turning car rotates around its own chassis.
+	var bounds := AABB()
+	var has_bounds := false
+	for mesh_node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := mesh_node as MeshInstance3D
+		if mesh_instance.mesh == null:
+			continue
+		var mesh_to_model: Transform3D = model.global_transform.affine_inverse() * mesh_instance.global_transform
+		var mesh_bounds: AABB = mesh_instance.get_aabb() * mesh_to_model
+		bounds = bounds.merge(mesh_bounds) if has_bounds else mesh_bounds
+		has_bounds = true
+	if not has_bounds:
+		return
+	model.position += Vector3(-bounds.get_center().x, 0.08 - bounds.position.y, -bounds.get_center().z)
 
 
 func _add_traffic_fallback(traffic_car: Node3D, body_color: Color) -> void:
