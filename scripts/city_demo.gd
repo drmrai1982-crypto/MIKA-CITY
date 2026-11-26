@@ -38,6 +38,8 @@ var ambient_traffic: Array[Node3D] = []
 var ambient_traffic_speeds: Array[float] = []
 var ambient_traffic_roundabout: Array[bool] = []
 var ambient_traffic_angles: Array[float] = []
+var last_safe_vehicle_transform := Transform3D.IDENTITY
+var vehicle_recovery_count := 0
 var city_pedestrians: Array[Node3D] = []
 var city_pedestrian_origins: Array[Vector3] = []
 var city_pedestrian_directions: Array[float] = []
@@ -265,6 +267,33 @@ func _build_world() -> void:
 	_build_outer_district()
 	_build_outer_expansion()
 	_build_mountain_route()
+	_build_playable_boundaries()
+
+
+func _build_playable_boundaries() -> void:
+	# Invisible perimeter walls sit beyond the 320 m outer district and the -385 m mountain road.
+	var wall_height := 70.0
+	var wall_center_y := wall_height * 0.5
+	var wall_span := 910.0
+	for side in [-1.0, 1.0]:
+		var x_wall := StaticBody3D.new()
+		x_wall.name = "WorldBoundary_X_%s" % str(side)
+		x_wall.position = Vector3(side * 455.0, wall_center_y, 0.0)
+		var x_shape := CollisionShape3D.new()
+		var x_box := BoxShape3D.new()
+		x_box.size = Vector3(4.0, wall_height, wall_span)
+		x_shape.shape = x_box
+		x_wall.add_child(x_shape)
+		add_child(x_wall)
+		var z_wall := StaticBody3D.new()
+		z_wall.name = "WorldBoundary_Z_%s" % str(side)
+		z_wall.position = Vector3(0.0, wall_center_y, side * 455.0)
+		var z_shape := CollisionShape3D.new()
+		var z_box := BoxShape3D.new()
+		z_box.size = Vector3(wall_span, wall_height, 4.0)
+		z_shape.shape = z_box
+		z_wall.add_child(z_shape)
+		add_child(z_wall)
 
 
 func _build_road() -> void:
@@ -1648,6 +1677,8 @@ func _build_ambient_traffic() -> void:
 	for spec in traffic_specs:
 		var traffic_car := AnimatableBody3D.new()
 		traffic_car.name = "AmbientTrafficCar"
+		traffic_car.collision_layer = 2
+		traffic_car.collision_mask = 1
 		traffic_car.sync_to_physics = true
 		traffic_car.position = Vector3(float(spec["x"]), 0.0, float(spec["z"]))
 		traffic_car.rotation.y = PI * 0.5 if float(spec["direction"]) > 0.0 else -PI * 0.5
@@ -2101,6 +2132,11 @@ func _start_race() -> void:
 func _build_vehicle() -> void:
 	vehicle = CharacterBody3D.new()
 	vehicle.name = "PlayerVehicle"
+	vehicle.collision_layer = 1
+	vehicle.collision_mask = 3
+	vehicle.safe_margin = 0.04
+	vehicle.floor_snap_length = 0.35
+	vehicle.max_slides = 6
 	vehicle.position = Vector3(-24.0, 0.73, 0.0)
 	add_child(vehicle)
 	vehicle_visual = Node3D.new()
@@ -2140,6 +2176,7 @@ func _build_vehicle() -> void:
 	overview_camera.fov = 72.0
 	overview_camera.current = false
 	add_child(overview_camera)
+	last_safe_vehicle_transform = vehicle.global_transform
 
 
 
@@ -2835,7 +2872,6 @@ func _set_camera_mode(mode: String) -> void:
 
 
 func _process(delta: float) -> void:
-	_update_ambient_traffic(delta)
 	if race_active:
 		race_elapsed += delta
 		race_time_label.text = "زمان: %.2f ثانیه" % race_elapsed
@@ -2850,6 +2886,8 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	# Update moving traffic on the physics tick, not the render tick.
+	_update_ambient_traffic(delta)
 	_update_city_pedestrians(delta)
 	if on_foot:
 		var walk_input := Vector2(
@@ -2909,8 +2947,29 @@ func _physics_process(delta: float) -> void:
 	vehicle.velocity.z = forward.z * forward_speed
 	vehicle.velocity.y -= 24.0 * delta
 	vehicle.move_and_slide()
+	_update_vehicle_safety()
 
 	speed_label.text = "سرعت: %d کیلومتر/ساعت" % int(absf(forward_speed) * 3.6)
+
+
+func _update_vehicle_safety() -> void:
+	if not is_instance_valid(vehicle) or on_foot:
+		return
+	var position := vehicle.global_position
+	var outside_safe_world := absf(position.x) > 448.0 or absf(position.z) > 448.0
+	var fallen := position.y < -6.0 or position.y > 45.0
+	if fallen or outside_safe_world:
+		vehicle.global_transform = last_safe_vehicle_transform
+		vehicle.global_position += Vector3(0.0, 0.45, 0.0)
+		vehicle.velocity = Vector3.ZERO
+		forward_speed = 0.0
+		vehicle_recovery_count += 1
+		if mode_label != null:
+			mode_label.text = "وسیله به آخرین نقطه امن بازگردانده شد"
+		return
+	# Save grounded positions only at road/terrain height, never on rooftops or while airborne.
+	if vehicle.is_on_floor() and position.y >= 0.35 and position.y <= 2.8 and absf(position.x) < 440.0 and absf(position.z) < 440.0:
+		last_safe_vehicle_transform = vehicle.global_transform
 
 
 func _unhandled_input(event: InputEvent) -> void:
