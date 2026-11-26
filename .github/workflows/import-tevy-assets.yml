@@ -161,6 +161,12 @@ jobs:
           download_external_model front-engine-track-supercar https://vinish-models.pages.dev/supercars/front-engine-track-supercar.glb assets/tevy/vehicles/front-engine-track-supercar.glb
           download_external_model american-v8-supercar https://vinish-models.pages.dev/supercars/american-v8-supercar.glb assets/tevy/vehicles/american-v8-supercar.glb
           download_external_model four-door-super-saloon https://vinish-models.pages.dev/supercars/four-door-super-saloon.glb assets/tevy/vehicles/four-door-super-saloon.glb
+          download_external_model rallycross-car https://vinish-models.pages.dev/touring-and-stock-racers/rallycross-car.glb assets/tevy/vehicles/rallycross-car.glb
+          download_external_model rally-raid-pickup https://vinish-models.pages.dev/touring-and-stock-racers/rally-raid-pickup.glb assets/tevy/vehicles/rally-raid-pickup.glb
+          download_external_model gt-endurance-car https://vinish-models.pages.dev/touring-and-stock-racers/gt-endurance-car.glb assets/tevy/vehicles/gt-endurance-car.glb
+          download_external_model touring-race-car https://vinish-models.pages.dev/touring-and-stock-racers/touring-race-car.glb assets/tevy/vehicles/touring-race-car.glb
+          download_external_model touring-race-sedan https://vinish-models.pages.dev/touring-and-stock-racers/touring-race-sedan.glb assets/tevy/vehicles/touring-race-sedan.glb
+          download_external_model oval-stock-car https://vinish-models.pages.dev/touring-and-stock-racers/oval-stock-car.glb assets/tevy/vehicles/oval-stock-car.glb
 
           # Player-selectable cars: LOD1 for close-up player vehicles, with LOD2 reserved for future distant traffic.
           download_model family-sedan v1 1 assets/tevy/vehicles/family-sedan_lod1.glb
