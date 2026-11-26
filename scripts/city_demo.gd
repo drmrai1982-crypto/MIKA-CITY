@@ -38,6 +38,9 @@ var ambient_traffic: Array[Node3D] = []
 var ambient_traffic_speeds: Array[float] = []
 var ambient_traffic_roundabout: Array[bool] = []
 var ambient_traffic_angles: Array[float] = []
+var city_pedestrians: Array[Node3D] = []
+var city_pedestrian_origins: Array[Vector3] = []
+var city_pedestrian_directions: Array[float] = []
 var performance_label: Label
 var performance_update_timer := 0.0
 var selected_car_index := 0
@@ -179,7 +182,7 @@ func _build_world() -> void:
 	ground.name = "Ground"
 	var ground_mesh := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(420.0, 420.0)
+	plane.size = Vector2(2000.0, 2000.0)
 	ground_mesh.mesh = plane
 	var ground_material := StandardMaterial3D.new()
 	ground_material.albedo_color = Color(0.27, 0.265, 0.245)
@@ -189,7 +192,7 @@ func _build_world() -> void:
 
 	var ground_collision := CollisionShape3D.new()
 	var ground_shape := BoxShape3D.new()
-	ground_shape.size = Vector3(420.0, 0.2, 420.0)
+	ground_shape.size = Vector3(2000.0, 0.2, 2000.0)
 	ground_collision.shape = ground_shape
 	ground_collision.position.y = -0.1
 	ground.add_child(ground_collision)
@@ -897,8 +900,9 @@ func _build_ambient_traffic() -> void:
 		{"x": 55.0, "z": -2.0, "direction": -1.0, "speed": 7.5, "asset": "res://assets/tevy/city/family-minivan_lod2.glb", "color": Color(0.68, 0.55, 0.20)}
 	]
 	for spec in traffic_specs:
-		var traffic_car := Node3D.new()
+		var traffic_car := AnimatableBody3D.new()
 		traffic_car.name = "AmbientTrafficCar"
+		traffic_car.sync_to_physics = true
 		traffic_car.position = Vector3(float(spec["x"]), 0.0, float(spec["z"]))
 		traffic_car.rotation.y = PI * 0.5 if float(spec["direction"]) > 0.0 else -PI * 0.5
 		var packed_vehicle := load(str(spec["asset"])) as PackedScene
@@ -912,6 +916,12 @@ func _build_ambient_traffic() -> void:
 		else:
 			push_warning("MIKA CITY: traffic model unavailable; using fallback: " + str(spec["asset"]))
 			_add_traffic_fallback(traffic_car, spec["color"])
+		var traffic_collision := CollisionShape3D.new()
+		var traffic_shape := BoxShape3D.new()
+		traffic_shape.size = Vector3(2.0, 1.35, 4.2)
+		traffic_collision.shape = traffic_shape
+		traffic_collision.position.y = 0.78
+		traffic_car.add_child(traffic_collision)
 		add_child(traffic_car)
 		ambient_traffic.append(traffic_car)
 		ambient_traffic_speeds.append(float(spec["speed"]) * float(spec["direction"]))
@@ -1174,9 +1184,25 @@ func _add_park_asset(asset_path: String, asset_position: Vector3) -> void:
 		visual.queue_free()
 		return
 	visual.name = asset_path.get_file().get_basename().replace("-", "_")
-	visual.position = asset_position
 	_disable_shadows_recursive(visual)
-	add_child(visual)
+	var is_tree := asset_path.contains("tree") or asset_path.contains("spruce") or asset_path.contains("cypress") or asset_path.contains("chestnut") or asset_path.contains("bamboo")
+	if is_tree:
+		var tree_body := StaticBody3D.new()
+		tree_body.name = visual.name + "_Collision"
+		tree_body.position = asset_position
+		visual.position = Vector3.ZERO
+		tree_body.add_child(visual)
+		var trunk_collision := CollisionShape3D.new()
+		var trunk_shape := CylinderShape3D.new()
+		trunk_shape.radius = 0.62
+		trunk_shape.height = 5.0
+		trunk_collision.shape = trunk_shape
+		trunk_collision.position.y = 2.5
+		tree_body.add_child(trunk_collision)
+		add_child(tree_body)
+	else:
+		visual.position = asset_position
+		add_child(visual)
 
 
 func _disable_shadows_recursive(node: Node) -> void:
@@ -1532,8 +1558,28 @@ func _spawn_animated_character(asset_path: String, character_position: Vector3, 
 	character.scale = Vector3.ONE * character_scale
 	_disable_shadows_recursive(character)
 	add_child(character)
-	_play_character_animation(character, animation_name)
+	_play_character_animation(character, "walk")
+	city_pedestrians.append(character)
+	city_pedestrian_origins.append(character_position)
+	city_pedestrian_directions.append(1.0)
 	return character
+
+
+func _update_city_pedestrians(delta: float) -> void:
+	for index in range(city_pedestrians.size()):
+		var walker := city_pedestrians[index]
+		if not is_instance_valid(walker):
+			continue
+		var origin := city_pedestrian_origins[index]
+		var direction := city_pedestrian_directions[index]
+		var offset := walker.position.x - origin.x
+		if offset > 5.0:
+			direction = -1.0
+		elif offset < -5.0:
+			direction = 1.0
+		city_pedestrian_directions[index] = direction
+		walker.position.x += direction * 1.15 * delta
+		walker.rotation.y = -PI * 0.5 if direction > 0.0 else PI * 0.5
 
 
 func _set_pedestrian_animation(animation_name: String) -> void:
@@ -1997,6 +2043,7 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_update_city_pedestrians(delta)
 	if on_foot:
 		var walk_input := Vector2(
 			Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left"),
