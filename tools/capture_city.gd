@@ -172,8 +172,15 @@ func _capture_city() -> void:
 
 	# Imported airport/harbour buildings must block the player vehicle as well.
 	var terminal_building_colliders := 0
+	var terminal_names := ["control_tower", "aircraft_hangar", "harbour_office", "container_stack"]
 	for candidate in gameplay.find_children("*", "StaticBody3D", true, false):
-		if not String(candidate.name).ends_with("_Collision"):
+		var candidate_name := String(candidate.name)
+		var is_terminal_building := false
+		for expected_name in terminal_names:
+			if candidate_name.contains(expected_name):
+				is_terminal_building = true
+				break
+		if not is_terminal_building:
 			continue
 		for candidate_child in candidate.get_children():
 			if candidate_child is CollisionShape3D:
@@ -181,8 +188,8 @@ func _capture_city() -> void:
 				if terminal_shape.shape != null and not terminal_shape.disabled:
 					terminal_building_colliders += 1
 					break
-	if terminal_building_colliders < 8:
-		push_error("Expected terminal building/container colliders; found %d." % terminal_building_colliders)
+	if terminal_building_colliders < 7:
+		push_error("Expected two airport buildings, harbour office and four container colliders; found %d." % terminal_building_colliders)
 		quit(1)
 		return
 	print("Verified %d solid imported airport/harbour building and container bodies." % terminal_building_colliders)
