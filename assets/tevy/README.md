@@ -104,3 +104,15 @@ Source: https://vinish.dev/free-3d-models/supercars
 Direct GLB files are imported by the GitHub Actions workflow from https://vinish-models.pages.dev/supercars/ using each model's slug as the filename.
 All eight models are original designs under CC BY 4.0. Required credit: each model name followed by `by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0`.
 These detailed models are player-selectable hero cars only. They are not ambient traffic; create and profile optimized LODs before any traffic or multiplayer crowd use.
+
+
+## Touring, rally and stock race cars — vinish.dev (CC BY 4.0)
+- Rallycross Car — 119,777 triangles; 3.1 MB.
+- Rally Raid Pickup — 186,867 triangles; 5.0 MB.
+- GT Endurance Car — 134,173 triangles; 3.5 MB.
+- Touring Race Car — 148,329 triangles; 3.9 MB.
+- Touring Race Sedan — 145,092 triangles; 3.8 MB.
+- Oval Stock Car — 149,216 triangles; 3.7 MB.
+
+Source: https://vinish.dev/free-3d-models/touring-and-stock-racers
+License: CC BY 4.0; add each exact model name followed by `by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0` to game credits. Each model has separate wheel and steering-wheel nodes and a detailed cockpit. These 120k–187k triangle assets are selectable race/player vehicles only; do not use them in ambient traffic before mobile LOD generation and profiling.
