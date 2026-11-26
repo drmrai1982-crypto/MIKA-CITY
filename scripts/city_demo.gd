@@ -2034,7 +2034,7 @@ func _build_city_people() -> void:
 	# Female city residents use the same lightweight rig/animation pipeline.
 	_spawn_animated_character("res://assets/tevy/people/hiker_lod2.glb", Vector3(24.0, 0.0, 68.0), PI * 0.5, 1.0, "walk", "Pedestrian_Woman_Park_01")
 	_spawn_animated_character("res://assets/tevy/people/cyclist_lod2.glb", Vector3(-34.0, 0.0, -68.0), 0.0, 1.0, "walk", "Pedestrian_Woman_Cyclist_01")
-	_spawn_animated_character("res://assets/tevy/people/hiker_lod2.glb", Vector3(268.0, 0.0, 270.0), PI * 0.5, 1.0, "walk", "Pedestrian_Woman_District_01")
+	_spawn_animated_character("res://assets/tevy/people/hiker_lod2.glb", Vector3(290.0, 0.0, 270.0), PI * 0.5, 1.0, "walk", "Pedestrian_Woman_District_01")
 
 
 func _spawn_animated_character(asset_path: String, character_position: Vector3, rotation_y: float, character_scale: float, animation_name: String, node_name: String) -> Node3D:
