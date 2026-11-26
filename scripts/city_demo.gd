@@ -1279,6 +1279,24 @@ func _build_outer_expansion() -> void:
 	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-270.0, 0.0, 115.0), Vector3(24.0, 12.0, 18.0), Color(0.60, 0.53, 0.43), Vector3(0.82, 0.82, 0.82))
 	_add_tevy_building("res://assets/tevy/city/fuel-station_lod2.glb", Vector3(270.0, 0.0, -115.0), Vector3(24.0, 8.0, 18.0), Color(0.50, 0.50, 0.46), Vector3(0.95, 0.95, 0.95))
 	_add_tevy_building("res://assets/tevy/city/fire-station_lod2.glb", Vector3(270.0, 0.0, 115.0), Vector3(26.0, 10.0, 18.0), Color(0.58, 0.34, 0.29), Vector3(0.86, 0.86, 0.86))
+
+	# Infill the broad blocks between the inner avenues and the outer districts.
+	# Keep every footprint away from the 14 m roads and the existing pocket parks.
+	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-145.0, 0.0, -145.0), Vector3(15.0, 13.0, 12.0), Color(0.60, 0.48, 0.39), Vector3(0.88, 0.88, 0.88))
+	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(145.0, 0.0, -145.0), Vector3(17.0, 12.0, 14.0), Color(0.43, 0.48, 0.44), Vector3(0.82, 0.82, 0.82))
+	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-145.0, 0.0, 145.0), Vector3(15.0, 13.0, 12.0), Color(0.62, 0.49, 0.40), Vector3(0.88, 0.88, 0.88))
+	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(145.0, 0.0, 145.0), Vector3(19.0, 28.0, 15.0), Color(0.38, 0.46, 0.52), Vector3(0.70, 0.70, 0.70))
+	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-270.0, 0.0, -155.0), Vector3(15.0, 13.0, 12.0), Color(0.62, 0.49, 0.40), Vector3(0.86, 0.86, 0.86))
+	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(270.0, 0.0, -155.0), Vector3(17.0, 12.0, 14.0), Color(0.45, 0.49, 0.45), Vector3(0.82, 0.82, 0.82))
+	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-270.0, 0.0, 155.0), Vector3(15.0, 13.0, 12.0), Color(0.60, 0.47, 0.39), Vector3(0.86, 0.86, 0.86))
+	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(270.0, 0.0, 155.0), Vector3(17.0, 12.0, 14.0), Color(0.45, 0.49, 0.45), Vector3(0.82, 0.82, 0.82))
+
+	# Tree groups and low shrubs give the infill streets a lived-in scale.
+	for block_center in [Vector3(-145.0, 0.0, -145.0), Vector3(145.0, 0.0, -145.0), Vector3(-145.0, 0.0, 145.0), Vector3(145.0, 0.0, 145.0)]:
+		for tree_offset in [Vector2(-20.0, -18.0), Vector2(20.0, 18.0)]:
+			_add_terminal_asset("res://assets/tevy/park/plane-tree_lod2.glb", block_center + Vector3(tree_offset.x, 0.0, tree_offset.y), Vector3(0.58, 0.58, 0.58), 0.0)
+			_add_terminal_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", block_center + Vector3(tree_offset.x + 3.0, 0.0, tree_offset.y + 2.0), Vector3(0.58, 0.58, 0.58), 0.0)
+
 	_build_outer_road_markings()
 	_add_landmark_sign(Vector3(-250.0, 0.0, -220.0), "منطقه مسکونی شمال", "↑", 0.0)
 	_add_landmark_sign(Vector3(250.0, 0.0, 220.0), "ایستگاه آتش‌نشانی", "↑", 0.0)
