@@ -6,6 +6,9 @@ on:
       - feature/city-expansion-female-pedestrians
     paths:
       - .github/workflows/import-tevy-skies.yml
+  pull_request:
+    branches:
+      - feature/expanded-city-supercars
   workflow_dispatch:
 
 permissions:
