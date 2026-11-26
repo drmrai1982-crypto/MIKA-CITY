@@ -55,7 +55,12 @@ const PLAYER_CARS := [
 	{"name": "گرندتورر برقی", "path": "res://assets/tevy/vehicles/electric-gt_lod1.glb"},
 	{"name": "سوپرکار گوه‌ای", "path": "res://assets/tevy/vehicles/wedge-supercar.glb"},
 	{"name": "سوپرکار مسابقه‌ای GT", "path": "res://assets/tevy/vehicles/gt-race-supercar.glb"},
-	{"name": "هایپرکار برقی", "path": "res://assets/tevy/vehicles/electric-hypercar.glb"}
+	{"name": "هایپرکار برقی", "path": "res://assets/tevy/vehicles/electric-hypercar.glb"},
+	{"name": "گرندتورر برقی GT", "path": "res://assets/tevy/vehicles/electric-super-gt.glb"},
+	{"name": "گرندتورر V12", "path": "res://assets/tevy/vehicles/v12-grand-tourer.glb"},
+	{"name": "سوپرکار مسابقه‌ای موتور جلو", "path": "res://assets/tevy/vehicles/front-engine-track-supercar.glb"},
+	{"name": "سوپرکار V8 آمریکایی", "path": "res://assets/tevy/vehicles/american-v8-supercar.glb"},
+	{"name": "سدان سوپر اسپرت چهاردر", "path": "res://assets/tevy/vehicles/four-door-super-saloon.glb"}
 ]
 const PLAYER_BIKES := [
 	{"name": "موتور کراس", "path": "res://assets/tevy/vehicles/dirt-bike_lod1.glb"},
