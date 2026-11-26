@@ -51,7 +51,7 @@ func _capture_city() -> void:
 		quit(1)
 		return
 	var vehicle_body := gameplay.get_node("PlayerVehicle") as CharacterBody3D
-	print("PLAYER_VEHICLE_INITIAL_Y=", vehicle_body.global_position.y, " COLLIDER_SIZE=(2.0, 1.3, 4.0); ROAD_TOP_Y=0.08; GROUND_COLLISION_TOP_Y=0.0")
+	print("PLAYER_VEHICLE_INITIAL_Y=", vehicle_body.global_position.y, " COLLIDER_SIZE=(2.0, 1.3, 4.0); ROAD_TOP_Y=0.08; GROUND_COLLISION_TOP_Y=0.08")
 
 	var expected_buildings := [
 		"apartment_block_lod1",
@@ -169,6 +169,23 @@ func _capture_city() -> void:
 		quit(1)
 		return
 	print("Verified %d traffic colliders, %d tree colliders and moving pedestrians." % [traffic_count, tree_collision_count])
+
+	# Imported airport/harbour buildings must block the player vehicle as well.
+	var terminal_building_colliders := 0
+	for candidate in gameplay.find_children("*", "StaticBody3D", true, false):
+		if not String(candidate.name).ends_with("_Collision"):
+			continue
+		for candidate_child in candidate.get_children():
+			if candidate_child is CollisionShape3D:
+				var terminal_shape := candidate_child as CollisionShape3D
+				if terminal_shape.shape != null and not terminal_shape.disabled:
+					terminal_building_colliders += 1
+					break
+	if terminal_building_colliders < 8:
+		push_error("Expected terminal building/container colliders; found %d." % terminal_building_colliders)
+		quit(1)
+		return
+	print("Verified %d solid imported airport/harbour building and container bodies." % terminal_building_colliders)
 
 	var output_dir := OS.get_environment("GITHUB_WORKSPACE").path_join("city-preview")
 	var mkdir_error := DirAccess.make_dir_recursive_absolute(output_dir)
