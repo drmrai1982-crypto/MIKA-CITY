@@ -368,7 +368,7 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(45.0, 0.0, 52.0), Vector3(1.0, 1.0, 1.0), -0.45)
 	# A compact leisure speedboat is moored on the quieter side of the basin.
 	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(16.0, 0.0, 48.0), Vector3(0.90, 0.90, 0.90), -0.25)
-	_add_terminal_building_asset("res://assets/tevy/harbour/harbour-office_lod2.glb", center + Vector3(48.0, 0.0, -30.0), Vector3(0.68, 0.68, 0.68), 0.0, Vector3(18.0, 9.0, 14.0))
+	_add_terminal_building_asset("res://assets/tevy/harbour/harbour-office_lod1.glb", center + Vector3(48.0, 0.0, -30.0), Vector3(0.68, 0.68, 0.68), 0.0, Vector3(18.0, 9.0, 14.0))
 
 	# Container stacks are arranged as a compact logistics yard, clear of the quay edge.
 	for stack_x in [-42.0, -24.0, -6.0, 12.0]:
@@ -395,21 +395,22 @@ func _add_terminal_building_asset(asset_path: String, asset_position: Vector3, a
 	# Airport/harbour buildings are imported scenery too; wrap them in a cheap
 	# static box collider so the player cannot drive through their walls.
 	var packed_scene := load(asset_path) as PackedScene
-	if packed_scene == null:
-		push_warning("MIKA CITY: Solid terminal building could not be loaded: " + asset_path)
-		return
 	var building := StaticBody3D.new()
 	building.name = asset_path.get_file().get_basename().replace("-", "_") + "_Collision"
 	building.position = asset_position
 	building.rotation.y = rotation_y
-	var visual := packed_scene.instantiate()
-	if not visual is Node3D:
-		visual.queue_free()
-		building.queue_free()
-		return
-	visual.scale = asset_scale
-	_disable_shadows_recursive(visual)
-	building.add_child(visual)
+	if packed_scene != null:
+		var visual := packed_scene.instantiate()
+		if visual is Node3D:
+			visual.scale = asset_scale
+			_disable_shadows_recursive(visual)
+			building.add_child(visual)
+		else:
+			visual.queue_free()
+			_add_terminal_fallback_mesh(building, collider_size)
+	else:
+		push_warning("MIKA CITY: Using lightweight solid fallback for terminal building: " + asset_path)
+		_add_terminal_fallback_mesh(building, collider_size)
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = collider_size
@@ -417,6 +418,19 @@ func _add_terminal_building_asset(asset_path: String, asset_position: Vector3, a
 	collision.position.y = collider_size.y * 0.5
 	building.add_child(collision)
 	add_child(building)
+
+
+func _add_terminal_fallback_mesh(parent: Node3D, size: Vector3) -> void:
+	var mesh_instance := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = size
+	mesh_instance.mesh = box
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.34, 0.37, 0.38)
+	material.roughness = 0.92
+	mesh_instance.material_override = material
+	mesh_instance.position.y = size.y * 0.5
+	parent.add_child(mesh_instance)
 
 
 func _build_roundabout(center: Vector3, island_radius: float, outer_radius: float) -> void:
