@@ -6,6 +6,9 @@ on:
       - feature/city-expansion-female-pedestrians
     paths:
       - .github/workflows/import-female-pedestrians.yml
+  pull_request:
+    branches:
+      - main
 
 permissions:
   contents: write
@@ -16,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref_name }}
+          ref: ${{ github.head_ref || github.ref_name }}
           fetch-depth: 0
       - name: Download and convert CC0 female characters
         shell: bash
@@ -70,4 +73,5 @@ jobs:
           git add assets/tevy/people/hiker_lod2.glb assets/tevy/people/cyclist_lod2.glb
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Add two CC0 female pedestrian character models"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          TARGET_REF="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+          git push origin "HEAD:${TARGET_REF}"
