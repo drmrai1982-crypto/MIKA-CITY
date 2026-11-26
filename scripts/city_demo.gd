@@ -1186,9 +1186,9 @@ func _build_outer_road_markings() -> void:
 	var marking := Color(0.96, 0.92, 0.76)
 	for axis in [-60.0, 0.0, 60.0]:
 		for side in [-1.0, 1.0]:
-			var start_pos := side * 220.0
+			var start_pos: float = float(side) * 220.0
 			for offset in range(12, 101, 12):
-				var p := start_pos + side * float(offset)
+				var p: float = start_pos + float(side) * float(offset)
 				_add_city_box(Vector3(0.22, 0.035, 4.8), Vector3(axis, 0.125, p), marking)
 				_add_city_box(Vector3(4.8, 0.035, 0.22), Vector3(p, 0.125, axis), marking)
 	# Dashed centre lines on the four sides of the outer ring.
