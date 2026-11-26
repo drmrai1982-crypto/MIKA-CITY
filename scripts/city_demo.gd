@@ -1525,8 +1525,10 @@ func _build_vehicle() -> void:
 
 	camera_first = Camera3D.new()
 	camera_first.name = "FirstPersonCamera"
-	camera_first.position = Vector3(0.0, 1.32, -0.82)
-	camera_first.rotation_degrees = Vector3(-2.0, 0.0, 0.0)
+	# Place the first-person view at driver eye level, behind the bonnet
+	# rather than below the vehicle floor or inside the front bumper.
+	camera_first.position = Vector3(-0.34, 1.18, 0.18)
+	camera_first.rotation_degrees = Vector3(-1.0, 0.0, 0.0)
 	camera_first.current = false
 	vehicle.add_child(camera_first)
 
