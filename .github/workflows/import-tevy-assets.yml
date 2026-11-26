@@ -113,6 +113,61 @@ jobs:
           # Player hero vehicle: LOD1 balances close-up detail and mobile performance.
           download_model supercar v2 1 assets/tevy/vehicles/mid-engine-supercar_lod1.glb
 
+          # Three additional high-detail player supercars by vinish.dev.
+          # Original designs with full interiors and separate steering/wheel nodes.
+          # CC BY 4.0: retain the attribution in the game's credits.
+          download_external_model() {
+            local slug="$1" url="$2" output="$3"
+            echo "Downloading ${slug} from ${url}"
+            curl --fail --location --retry 3 --retry-delay 2 --connect-timeout 20 --max-time 180 \
+              --user-agent "MIKA-CITY-asset-import/1.0" "$url" --output "$output"
+            test -s "$output"
+            local converted="${output%.glb}.godot.glb"
+            "$GLTFPACK" -i "$output" -o "$converted" -noq -kn -km
+            test -s "$converted"
+            mv "$converted" "$output"
+            python3 - "$output" <<'PY'
+          import json, pathlib, struct, sys
+          p = pathlib.Path(sys.argv[1])
+          data = p.read_bytes()
+          if data[:4] != b"glTF":
+              raise SystemExit(f"Invalid GLB header in {p}")
+          offset = 12
+          doc = None
+          while offset + 8 <= len(data):
+              size, kind = struct.unpack_from("<I4s", data, offset)
+              offset += 8
+              chunk = data[offset:offset + size]
+              offset += size
+              if kind == b"JSON":
+                  doc = json.loads(chunk.rstrip(b" \\t\\r\\n\\0"))
+                  break
+          if doc is None:
+              raise SystemExit(f"Missing JSON chunk in {p}")
+          extensions = set(doc.get("extensionsRequired", []))
+          unsupported = extensions.intersection({"EXT_meshopt_compression", "KHR_mesh_quantization"})
+          if unsupported:
+              raise SystemExit(f"Godot-incompatible extensions remain in {p}: {sorted(unsupported)}")
+          print(f"Godot-ready {p}: {p.stat().st_size:,} bytes")
+          PY
+            sha256sum "$output"
+          }
+
+          download_external_model wedge-supercar https://vinish-models.pages.dev/supercars/wedge-supercar.glb assets/tevy/vehicles/wedge-supercar.glb
+          download_external_model gt-race-supercar https://vinish-models.pages.dev/supercars/gt-race-supercar.glb assets/tevy/vehicles/gt-race-supercar.glb
+          download_external_model electric-hypercar https://vinish-models.pages.dev/supercars/electric-hypercar.glb assets/tevy/vehicles/electric-hypercar.glb
+          download_external_model electric-super-gt https://vinish-models.pages.dev/supercars/electric-super-gt.glb assets/tevy/vehicles/electric-super-gt.glb
+          download_external_model v12-grand-tourer https://vinish-models.pages.dev/supercars/v12-grand-tourer.glb assets/tevy/vehicles/v12-grand-tourer.glb
+          download_external_model front-engine-track-supercar https://vinish-models.pages.dev/supercars/front-engine-track-supercar.glb assets/tevy/vehicles/front-engine-track-supercar.glb
+          download_external_model american-v8-supercar https://vinish-models.pages.dev/supercars/american-v8-supercar.glb assets/tevy/vehicles/american-v8-supercar.glb
+          download_external_model four-door-super-saloon https://vinish-models.pages.dev/supercars/four-door-super-saloon.glb assets/tevy/vehicles/four-door-super-saloon.glb
+          download_external_model rallycross-car https://vinish-models.pages.dev/touring-and-stock-racers/rallycross-car.glb assets/tevy/vehicles/rallycross-car.glb
+          download_external_model rally-raid-pickup https://vinish-models.pages.dev/touring-and-stock-racers/rally-raid-pickup.glb assets/tevy/vehicles/rally-raid-pickup.glb
+          download_external_model gt-endurance-car https://vinish-models.pages.dev/touring-and-stock-racers/gt-endurance-car.glb assets/tevy/vehicles/gt-endurance-car.glb
+          download_external_model touring-race-car https://vinish-models.pages.dev/touring-and-stock-racers/touring-race-car.glb assets/tevy/vehicles/touring-race-car.glb
+          download_external_model touring-race-sedan https://vinish-models.pages.dev/touring-and-stock-racers/touring-race-sedan.glb assets/tevy/vehicles/touring-race-sedan.glb
+          download_external_model oval-stock-car https://vinish-models.pages.dev/touring-and-stock-racers/oval-stock-car.glb assets/tevy/vehicles/oval-stock-car.glb
+
           # Player-selectable cars: LOD1 for close-up player vehicles, with LOD2 reserved for future distant traffic.
           download_model family-sedan v1 1 assets/tevy/vehicles/family-sedan_lod1.glb
           download_model muscle-car v1 1 assets/tevy/vehicles/muscle-car_lod1.glb
@@ -123,6 +178,13 @@ jobs:
           download_model dirt-bike v1 1 assets/tevy/vehicles/dirt-bike_lod1.glb
           download_model cruiser-motorcycle v1 1 assets/tevy/vehicles/cruiser-motorcycle_lod1.glb
           download_model sport-motorcycle v1 1 assets/tevy/vehicles/sport-motorcycle_lod1.glb
+
+          # Scenic mountain route, tunnel portals and a low-poly stone bridge.
+          # All are LOD2 to keep the Android asset budget modest.
+          download_model mountain-ridge v1 2 assets/tevy/landscape/mountain-ridge_lod2.glb
+          download_model tunnel-portal v1 2 assets/tevy/road/tunnel-portal_lod2.glb
+          download_model stone-arch-bridge v1 2 assets/tevy/road/stone-arch-bridge_lod2.glb
+          download_model road-cutting v1 2 assets/tevy/landscape/road-cutting_lod2.glb
 
           # Harbour: use LOD1 for the control office and LOD2 for large distant vessels.
           download_model rowboat v1 2 assets/tevy/harbour/rowboat_lod2.glb

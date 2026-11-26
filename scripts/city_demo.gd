@@ -52,7 +52,21 @@ const PLAYER_CARS := [
 	{"name": "سدان خانوادگی", "path": "res://assets/tevy/vehicles/family-sedan_lod1.glb"},
 	{"name": "ماسل‌کار کلاسیک", "path": "res://assets/tevy/vehicles/muscle-car_lod1.glb"},
 	{"name": "کوپه کلاسیک", "path": "res://assets/tevy/vehicles/classic-coupe_lod1.glb"},
-	{"name": "گرندتورر برقی", "path": "res://assets/tevy/vehicles/electric-gt_lod1.glb"}
+	{"name": "گرندتورر برقی", "path": "res://assets/tevy/vehicles/electric-gt_lod1.glb"},
+	{"name": "سوپرکار گوه‌ای", "path": "res://assets/tevy/vehicles/wedge-supercar.glb"},
+	{"name": "سوپرکار مسابقه‌ای GT", "path": "res://assets/tevy/vehicles/gt-race-supercar.glb"},
+	{"name": "هایپرکار برقی", "path": "res://assets/tevy/vehicles/electric-hypercar.glb"},
+	{"name": "گرندتورر برقی GT", "path": "res://assets/tevy/vehicles/electric-super-gt.glb"},
+	{"name": "گرندتورر V12", "path": "res://assets/tevy/vehicles/v12-grand-tourer.glb"},
+	{"name": "سوپرکار مسابقه‌ای موتور جلو", "path": "res://assets/tevy/vehicles/front-engine-track-supercar.glb"},
+	{"name": "سوپرکار V8 آمریکایی", "path": "res://assets/tevy/vehicles/american-v8-supercar.glb"},
+	{"name": "سدان سوپر اسپرت چهاردر", "path": "res://assets/tevy/vehicles/four-door-super-saloon.glb"},
+	{"name": "رالی کراس", "path": "res://assets/tevy/vehicles/rallycross-car.glb"},
+	{"name": "پیکاپ رالی رِید", "path": "res://assets/tevy/vehicles/rally-raid-pickup.glb"},
+	{"name": "خودروی استقامت GT", "path": "res://assets/tevy/vehicles/gt-endurance-car.glb"},
+	{"name": "خودروی مسابقه‌ای تورینگ", "path": "res://assets/tevy/vehicles/touring-race-car.glb"},
+	{"name": "سدان مسابقه‌ای تورینگ", "path": "res://assets/tevy/vehicles/touring-race-sedan.glb"},
+	{"name": "خودروی مسابقه‌ای بیضی", "path": "res://assets/tevy/vehicles/oval-stock-car.glb"}
 ]
 const PLAYER_BIKES := [
 	{"name": "موتور کراس", "path": "res://assets/tevy/vehicles/dirt-bike_lod1.glb"},
@@ -203,6 +217,8 @@ func _build_world() -> void:
 
 	_build_road()
 	_build_test_buildings()
+	_build_outer_district()
+	_build_mountain_route()
 
 
 func _build_road() -> void:
@@ -1022,6 +1038,97 @@ func _build_test_buildings() -> void:
 		Color(0.58, 0.31, 0.24)
 	)
 	_build_grid_park()
+
+
+func _build_outer_district() -> void:
+	# Expand the starter district into a connected, drivable outer city.
+	# Six avenues continue to a 440 m perimeter loop; no road ends at a cliff.
+	var asphalt := Color(0.065, 0.075, 0.085)
+	var sidewalk := Color(0.29, 0.31, 0.30)
+	var avenue_width := 14.0
+	for axis in [-60.0, 0.0, 60.0]:
+		for side in [-1.0, 1.0]:
+			var offset: float = side * 164.0
+			_add_city_box(Vector3(avenue_width, 0.08, 112.0), Vector3(axis, 0.04, offset), asphalt)
+			_add_city_box(Vector3(112.0, 0.08, avenue_width), Vector3(offset, 0.04, axis), asphalt)
+			for edge in [-1.0, 1.0]:
+				_add_city_box(Vector3(2.4, 0.20, 112.0), Vector3(axis + edge * 8.3, 0.10, offset), sidewalk)
+				_add_city_box(Vector3(112.0, 0.20, 2.4), Vector3(offset, 0.10, axis + edge * 8.3), sidewalk)
+
+	# Continuous rectangular ring road around the new districts.
+	for side in [-1.0, 1.0]:
+		_add_city_box(Vector3(440.0, 0.10, avenue_width), Vector3(0.0, 0.05, side * 220.0), asphalt)
+		_add_city_box(Vector3(avenue_width, 0.10, 440.0), Vector3(side * 220.0, 0.05, 0.0), asphalt)
+
+	# Four outer neighbourhoods use existing mobile LOD2 architecture.
+	_add_tevy_building("res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(-150.0, 0.0, -72.0), Vector3(22.0, 40.0, 14.0), Color(0.50, 0.56, 0.60), Vector3(0.78, 0.78, 0.78))
+	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(150.0, 0.0, -72.0), Vector3(20.0, 34.0, 16.0), Color(0.37, 0.45, 0.52), Vector3(0.82, 0.82, 0.82))
+	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-150.0, 0.0, 72.0), Vector3(16.0, 15.0, 12.0), Color(0.62, 0.48, 0.38))
+	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(150.0, 0.0, 72.0), Vector3(18.0, 12.0, 14.0), Color(0.43, 0.48, 0.44), Vector3(0.85, 0.85, 0.85))
+
+	# A compact civic green and sparse perimeter lighting.
+	_add_city_box(Vector3(48.0, 0.12, 30.0), Vector3(0.0, 0.06, -184.0), Color(0.24, 0.34, 0.27))
+	for side in [-1.0, 1.0]:
+		for offset in [-180.0, -60.0, 60.0, 180.0]:
+			_add_outer_street_light(Vector3(offset, 0.0, side * 212.0), 0.0)
+			_add_outer_street_light(Vector3(side * 212.0, 0.0, offset), PI * 0.5)
+
+
+func _build_mountain_route() -> void:
+	# A compact scenic extension beyond the north ring road.
+	# Distant scenery uses LOD2 assets; the road itself remains simple collision geometry.
+	var road := Color(0.075, 0.085, 0.10)
+	_add_city_box(Vector3(12.0, 0.10, 160.0), Vector3(0.0, 0.05, -300.0), road)
+	_add_city_box(Vector3(0.24, 0.035, 150.0), Vector3(0.0, 0.12, -300.0), Color(0.96, 0.91, 0.72))
+	_add_city_box(Vector3(44.0, 0.10, 18.0), Vector3(0.0, 0.05, -385.0), Color(0.035, 0.22, 0.31))
+	_add_terminal_asset("res://assets/tevy/landscape/mountain-ridge_lod2.glb", Vector3(-300.0, 0.0, -590.0), Vector3(0.15, 0.15, 0.15), 0.0)
+	_add_terminal_asset("res://assets/tevy/road/tunnel-portal_lod2.glb", Vector3(0.0, 0.0, -370.0), Vector3(1.0, 1.0, 1.0), 0.0)
+	_add_terminal_asset("res://assets/tevy/road/tunnel-portal_lod2.glb", Vector3(0.0, 0.0, -230.0), Vector3(1.0, 1.0, 1.0), PI)
+	_add_terminal_asset("res://assets/tevy/landscape/road-cutting_lod2.glb", Vector3(-15.0, 0.0, -300.0), Vector3(0.85, 0.85, 0.85), PI * 0.5)
+	_add_terminal_asset("res://assets/tevy/landscape/road-cutting_lod2.glb", Vector3(15.0, 0.0, -300.0), Vector3(0.85, 0.85, 0.85), -PI * 0.5)
+	# A small creek crossing and its low-poly stone bridge landmark.
+	_add_city_box(Vector3(76.0, 0.08, 12.0), Vector3(90.0, 0.02, -300.0), Color(0.035, 0.22, 0.31))
+	_add_terminal_asset("res://assets/tevy/road/stone-arch-bridge_lod2.glb", Vector3(90.0, 0.0, -300.0), Vector3(1.0, 1.0, 1.0), PI * 0.5)
+	# Sparse LOD2 vegetation around the scenic road, not a dense forest.
+	for tree_position in [Vector3(-28.0, 0.0, -270.0), Vector3(28.0, 0.0, -330.0), Vector3(-34.0, 0.0, -350.0), Vector3(34.0, 0.0, -260.0)]:
+		_add_terminal_asset("res://assets/tevy/park/plane-tree_lod2.glb", tree_position, Vector3(0.72, 0.72, 0.72), 0.0)
+
+
+func _add_outer_street_light(at: Vector3, yaw: float) -> void:
+	var pole := MeshInstance3D.new()
+	var pole_mesh := CylinderMesh.new()
+	pole_mesh.top_radius = 0.07
+	pole_mesh.bottom_radius = 0.11
+	pole_mesh.height = 7.0
+	pole.mesh = pole_mesh
+	pole.position = at + Vector3(0.0, 3.5, 0.0)
+	pole.rotation.y = yaw
+	var pole_mat := StandardMaterial3D.new()
+	pole_mat.albedo_color = Color(0.16, 0.18, 0.20)
+	pole_mat.roughness = 0.82
+	pole.material_override = pole_mat
+	add_child(pole)
+	var arm := MeshInstance3D.new()
+	var arm_mesh := BoxMesh.new()
+	arm_mesh.size = Vector3(1.25, 0.10, 0.14)
+	arm.mesh = arm_mesh
+	arm.position = at + Vector3(0.55, 6.85, 0.0).rotated(Vector3.UP, yaw)
+	arm.rotation.y = yaw
+	arm.material_override = pole_mat
+	add_child(arm)
+	var lamp := MeshInstance3D.new()
+	var lamp_mesh := BoxMesh.new()
+	lamp_mesh.size = Vector3(0.42, 0.12, 0.38)
+	lamp.mesh = lamp_mesh
+	lamp.position = at + Vector3(1.05, 6.78, 0.0).rotated(Vector3.UP, yaw)
+	lamp.rotation.y = yaw
+	var lamp_mat := StandardMaterial3D.new()
+	lamp_mat.albedo_color = Color(0.96, 0.88, 0.66)
+	lamp_mat.emission_enabled = true
+	lamp_mat.emission = Color(0.75, 0.60, 0.34)
+	lamp_mat.emission_energy_multiplier = 0.35
+	lamp.material_override = lamp_mat
+	add_child(lamp)
 
 
 func _add_tevy_building(asset_path: String, building_position: Vector3, collision_size: Vector3, fallback_color: Color, visual_scale: Vector3 = Vector3.ONE) -> void:
