@@ -405,7 +405,7 @@ func _build_airport_terminal(center: Vector3) -> void:
 		_add_city_box(Vector3(12.0, 0.035, 0.22), center + Vector3(stand_x + 6.0, 0.12, 14.0), Color(0.94, 0.82, 0.38))
 
 	_add_terminal_building_asset("res://assets/tevy/airport/control-tower_lod1.glb", center + Vector3(48.0, 0.0, 32.0), Vector3(0.72, 0.72, 0.72), 0.0, Vector3(12.0, 24.0, 12.0))
-	_add_terminal_building_asset("res://assets/tevy/airport/aircraft-hangar_lod2.glb", center + Vector3(-48.0, 0.0, 34.0), Vector3(0.9, 0.9, 0.9), 0.0, Vector3(42.0, 17.0, 32.0))
+	_add_terminal_building_asset("res://assets/tevy/airport/aircraft-hangar_lod2.glb", center + Vector3(-18.0, 0.0, 62.0), Vector3(0.9, 0.9, 0.9), 0.0, Vector3(42.0, 17.0, 32.0))
 	_add_terminal_asset("res://assets/tevy/airport/narrowbody-airliner_lod1.glb", center + Vector3(8.0, 0.0, -22.0), Vector3(0.58, 0.58, 0.58), 0.0)
 
 	# Separate helicopter apron and marked landing pad.
@@ -1124,7 +1124,7 @@ func _build_outer_expansion() -> void:
 	# A second connected city belt extends the playable urban footprint to 640 m.
 	# Roads reuse simple geometry and buildings use mobile LOD2 assets.
 	var asphalt := Color(0.065, 0.075, 0.085)
-	var sidewalk := Color(0.29, 0.31, 0.30)
+	var sidewalk := Color(0.31, 0.33, 0.32)
 	var curb := Color(0.62, 0.65, 0.62)
 	var road_width := 14.0
 	var old_edge := 220.0
@@ -1972,9 +1972,9 @@ func _align_player_car_model_to_collision_floor(model: Node3D) -> void:
 		push_warning("MIKA CITY: player car mesh bounds unavailable; keeping imported model pivot.")
 		return
 	var collider_bottom := -0.65
-	# A small visual-only settling offset compensates for imported wheel/fender
-	# bounds that sit above the true tyre contact patches. Physics collider stays unchanged.
-	model.position.y = collider_bottom - model_bounds.position.y - 0.14
+	# Lower the visual model slightly to bring imported tyres closer to the asphalt.
+	# This is visual-only; the physics collider and vehicle handling stay unchanged.
+	model.position.y = collider_bottom - model_bounds.position.y - 0.28
 	print("MIKA CITY: player car grounded offset=", model.position.y, " local_mesh_bottom=", model_bounds.position.y, " collider_bottom=", collider_bottom)
 
 
