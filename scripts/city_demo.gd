@@ -1089,7 +1089,7 @@ func _build_outer_expansion() -> void:
 	# Six avenues continue from the first perimeter to the new outer loop.
 	for axis in [-60.0, 0.0, 60.0]:
 		for side in [-1.0, 1.0]:
-			var center := side * (old_edge + segment_length * 0.5)
+			var center: float = float(side) * (old_edge + segment_length * 0.5)
 			_add_city_box(Vector3(road_width, 0.10, segment_length), Vector3(axis, 0.05, center), asphalt)
 			_add_city_box(Vector3(segment_length, 0.10, road_width), Vector3(center, 0.05, axis), asphalt)
 			for edge in [-1.0, 1.0]:
