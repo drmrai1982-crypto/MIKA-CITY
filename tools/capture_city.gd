@@ -29,6 +29,30 @@ func _capture_city() -> void:
 		quit(1)
 		return
 
+	# Report imported model bounds relative to the vehicle origin. This exposes
+	# pivot/scale mismatches before making any visual-height adjustment.
+	var car_mesh_bounds := AABB()
+	var has_car_mesh_bounds := false
+	for mesh_node in hero_car.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := mesh_node as MeshInstance3D
+		if mesh_instance.mesh == null:
+			continue
+		var mesh_to_car := hero_car.global_transform.affine_inverse() * mesh_instance.global_transform
+		var mesh_bounds := mesh_instance.get_aabb() * mesh_to_car
+		if has_car_mesh_bounds:
+			car_mesh_bounds = car_mesh_bounds.merge(mesh_bounds)
+		else:
+			car_mesh_bounds = mesh_bounds
+			has_car_mesh_bounds = true
+	if has_car_mesh_bounds:
+		print("PLAYER_CAR_MODEL_BOUNDS local_min=", car_mesh_bounds.position, " local_max=", car_mesh_bounds.position + car_mesh_bounds.size, " size=", car_mesh_bounds.size)
+	else:
+		push_error("Selected player car has no measurable MeshInstance3D bounds.")
+		quit(1)
+		return
+	var vehicle_body := gameplay.get_node("PlayerVehicle") as CharacterBody3D
+	print("PLAYER_VEHICLE_INITIAL_Y=", vehicle_body.global_position.y, " COLLIDER_SIZE=(2.0, 1.3, 4.0); ROAD_TOP_Y=0.08; GROUND_COLLISION_TOP_Y=0.0")
+
 	var expected_buildings := [
 		"apartment_block_lod1",
 		"office_tower_lod1",
