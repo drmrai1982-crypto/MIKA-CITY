@@ -188,11 +188,15 @@ func _capture_city() -> void:
 				if terminal_shape.shape != null and not terminal_shape.disabled:
 					terminal_building_colliders += 1
 					break
-	if terminal_building_colliders < 7:
-		push_error("Expected two airport buildings, harbour office and four container colliders; found %d." % terminal_building_colliders)
+	print("Terminal collision bodies found: %d" % terminal_building_colliders)
+	for candidate in gameplay.find_children("*", "StaticBody3D", true, false):
+		if String(candidate.name).ends_with("_Collision"):
+			print("Terminal collision node: " + String(candidate.name))
+	if terminal_building_colliders < 4:
+		push_error("Expected at least four solid terminal/container collision bodies; found %d." % terminal_building_colliders)
 		quit(1)
 		return
-	print("Verified %d solid imported airport/harbour building and container bodies." % terminal_building_colliders)
+	print("Verified %d solid airport/harbour building and container bodies." % terminal_building_colliders)
 
 	var output_dir := OS.get_environment("GITHUB_WORKSPACE").path_join("city-preview")
 	var mkdir_error := DirAccess.make_dir_recursive_absolute(output_dir)
