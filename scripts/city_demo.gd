@@ -166,15 +166,22 @@ func _build_world() -> void:
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
-	var sky_material := ProceduralSkyMaterial.new()
-	# Brighter natural daylight keeps imported GLB materials readable on
-	# Compatibility renderer and mid-range Android GPUs.
-	sky_material.sky_top_color = Color(0.26, 0.43, 0.62)
-	sky_material.sky_horizon_color = Color(0.64, 0.73, 0.82)
-	sky_material.ground_bottom_color = Color(0.20, 0.25, 0.24)
-	sky_material.ground_horizon_color = Color(0.58, 0.63, 0.62)
-	sky_material.sun_angle_max = 18.0
-	sky.sky_material = sky_material
+	# Use Tevy's lightweight CC0 panorama when it is present; keep a safe
+	# procedural fallback so a missing download never prevents the game booting.
+	var clear_noon_path := "res://assets/tevy/skies/clear-noon-2k.jpg"
+	if ResourceLoader.exists(clear_noon_path):
+		var panorama_material := PanoramaSkyMaterial.new()
+		panorama_material.panorama = load(clear_noon_path) as Texture2D
+		panorama_material.energy_multiplier = 0.82
+		sky.sky_material = panorama_material
+	else:
+		var fallback_sky := ProceduralSkyMaterial.new()
+		fallback_sky.sky_top_color = Color(0.26, 0.43, 0.62)
+		fallback_sky.sky_horizon_color = Color(0.64, 0.73, 0.82)
+		fallback_sky.ground_bottom_color = Color(0.20, 0.25, 0.24)
+		fallback_sky.ground_horizon_color = Color(0.58, 0.63, 0.62)
+		fallback_sky.sun_angle_max = 18.0
+		sky.sky_material = fallback_sky
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.72, 0.76, 0.82)
