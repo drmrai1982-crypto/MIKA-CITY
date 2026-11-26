@@ -37,8 +37,8 @@ func _capture_city() -> void:
 		var mesh_instance := mesh_node as MeshInstance3D
 		if mesh_instance.mesh == null:
 			continue
-		var mesh_to_car := hero_car.global_transform.affine_inverse() * mesh_instance.global_transform
-		var mesh_bounds := mesh_instance.get_aabb() * mesh_to_car
+		var mesh_to_car: Transform3D = hero_car.global_transform.affine_inverse() * mesh_instance.global_transform
+		var mesh_bounds: AABB = mesh_instance.get_aabb() * mesh_to_car
 		if has_car_mesh_bounds:
 			car_mesh_bounds = car_mesh_bounds.merge(mesh_bounds)
 		else:
