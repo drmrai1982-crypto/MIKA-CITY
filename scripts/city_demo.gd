@@ -681,7 +681,7 @@ func _add_landmark_sign(sign_position: Vector3, caption: String, direction: Stri
 
 	for side in [0, 1]:
 		var label := Label3D.new()
-		label.text = caption + "   " + direction
+		label.text = "\u200F" + caption + "   " + direction + "\u200F"
 		label.text_direction = TextServer.DIRECTION_RTL
 		label.language = "fa"
 		label.position = Vector3(0.0, 3.0, -0.091 if side == 0 else 0.091)
@@ -1057,7 +1057,7 @@ func _build_ambient_traffic() -> void:
 			_add_traffic_fallback(traffic_car, spec["color"])
 		var traffic_collision := CollisionShape3D.new()
 		var traffic_shape := BoxShape3D.new()
-		traffic_shape.size = Vector3(2.0, 1.35, 4.2)
+		traffic_shape.size = Vector3(2.15, 1.45, 4.35)
 		traffic_collision.shape = traffic_shape
 		traffic_collision.position.y = 0.78
 		traffic_car.add_child(traffic_collision)
@@ -1100,10 +1100,11 @@ func _update_ambient_traffic(delta: float) -> void:
 		if ambient_traffic_roundabout[index]:
 			# Keep this vehicle on the marked circulating lane instead of cutting
 			# across the planted island at the central junction.
-			var angular_speed := ambient_traffic_speeds[index] / 10.5
+			const ROUNDABOUT_LANE_RADIUS := 11.8
+			var angular_speed := ambient_traffic_speeds[index] / ROUNDABOUT_LANE_RADIUS
 			ambient_traffic_angles[index] = fposmod(ambient_traffic_angles[index] + angular_speed * delta, TAU)
 			var angle := ambient_traffic_angles[index]
-			traffic_car.position = Vector3(cos(angle) * 10.5, 0.0, sin(angle) * 10.5)
+			traffic_car.position = Vector3(cos(angle) * ROUNDABOUT_LANE_RADIUS, 0.0, sin(angle) * ROUNDABOUT_LANE_RADIUS)
 			var tangent := Vector3(-sin(angle), 0.0, cos(angle)) * signf(ambient_traffic_speeds[index])
 			traffic_car.rotation.y = atan2(-tangent.x, -tangent.z)
 		else:
@@ -1742,7 +1743,7 @@ func _update_city_pedestrians(delta: float) -> void:
 		elif offset < -5.0:
 			direction = 1.0
 		city_pedestrian_directions[index] = direction
-		walker.position.x += direction * 1.15 * delta
+		walker.position.x += direction * 1.55 * delta
 		walker.rotation.y = -PI * 0.5 if direction > 0.0 else PI * 0.5
 
 
@@ -1772,7 +1773,7 @@ func _play_character_animation(node: Node, preferred_animation: String) -> void:
 			var clip := player.get_animation(selected_animation)
 			if clip != null:
 				clip.loop_mode = Animation.LOOP_LINEAR
-			player.play(selected_animation)
+			player.play(selected_animation, 0.15, 1.2 if preferred_animation.to_lower() == "walk" else 1.0)
 			return
 	for child in node.get_children():
 		_play_character_animation(child, preferred_animation)
