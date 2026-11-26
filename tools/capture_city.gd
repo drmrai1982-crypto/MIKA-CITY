@@ -81,9 +81,13 @@ func _capture_city() -> void:
 
 	var tree_collision_count := 0
 	for child in gameplay.get_children():
-		if child is StaticBody3D and child.name.ends_with("_Collision"):
-			if child.find_child("CollisionShape3D", true, false) != null:
-				tree_collision_count += 1
+		if child is StaticBody3D and child.name.contains("_Collision"):
+			for tree_child in child.get_children():
+				if tree_child is CollisionShape3D:
+					var tree_shape := tree_child as CollisionShape3D
+					if tree_shape.shape != null and not tree_shape.disabled:
+						tree_collision_count += 1
+						break
 	if tree_collision_count < 1:
 		push_error("No park tree trunk collision bodies were created.")
 		quit(1)
