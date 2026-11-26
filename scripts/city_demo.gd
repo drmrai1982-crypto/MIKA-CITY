@@ -347,15 +347,13 @@ func _build_airport_terminal(center: Vector3) -> void:
 	_add_terminal_asset("res://assets/tevy/airport/narrowbody-airliner_lod1.glb", center + Vector3(8.0, 0.0, -22.0), Vector3(0.58, 0.58, 0.58), 0.0)
 
 	# Separate helicopter apron and marked landing pad.
-	_add_city_box(Vector3(26.0, 0.18, 22.0), center + Vector3(-54.0, 0.10, 58.0), Color(0.29, 0.31, 0.32))
-	_add_city_box(Vector3(12.0, 0.035, 0.24), center + Vector3(-54.0, 0.21, 58.0), Color(0.92, 0.92, 0.86))
-	_add_terminal_asset("res://assets/tevy/airport/utility-helicopter_lod2.glb", center + Vector3(-54.0, 0.20, 58.0), Vector3(0.92, 0.92, 0.92), 0.0)
-
-	# Heavy-lift cargo helicopter on a separate apron, away from the rescue pad.
-	_add_city_box(Vector3(34.0, 0.18, 28.0), center + Vector3(36.0, 0.10, 58.0), Color(0.29, 0.31, 0.32))
-	_add_city_box(Vector3(18.0, 0.035, 0.24), center + Vector3(36.0, 0.21, 58.0), Color(0.92, 0.92, 0.86))
-	_add_city_box(Vector3(0.24, 0.035, 12.0), center + Vector3(36.0, 0.21, 58.0), Color(0.92, 0.92, 0.86))
-	_add_terminal_asset("res://assets/tevy/airport/tandem-rotor-helicopter_lod2.glb", center + Vector3(36.0, 0.20, 58.0), Vector3(0.78, 0.78, 0.78), 0.0)
+	_add_city_box(Vector3(30.0, 0.18, 24.0), center + Vector3(-60.0, 0.10, 82.0), Color(0.29, 0.31, 0.32))
+	_add_city_box(Vector3(14.0, 0.035, 0.24), center + Vector3(-60.0, 0.21, 82.0), Color(0.92, 0.92, 0.86))
+	_add_terminal_asset("res://assets/tevy/airport/utility-helicopter_lod2.glb", center + Vector3(-60.0, 0.65, 82.0), Vector3(0.82, 0.82, 0.82), 0.0)
+	_add_city_box(Vector3(36.0, 0.18, 30.0), center + Vector3(38.0, 0.10, 82.0), Color(0.29, 0.31, 0.32))
+	_add_city_box(Vector3(20.0, 0.035, 0.24), center + Vector3(38.0, 0.21, 82.0), Color(0.92, 0.92, 0.86))
+	_add_city_box(Vector3(0.24, 0.035, 14.0), center + Vector3(38.0, 0.21, 82.0), Color(0.92, 0.92, 0.86))
+	_add_terminal_asset("res://assets/tevy/airport/tandem-rotor-helicopter_lod2.glb", center + Vector3(38.0, 0.65, 82.0), Vector3(0.72, 0.72, 0.72), 0.0)
 
 
 func _build_harbour_terminal(center: Vector3) -> void:
@@ -470,6 +468,16 @@ func _build_roundabout(center: Vector3, island_radius: float, outer_radius: floa
 	island_mat.metallic = 0.0
 	island.material_override = island_mat
 	add_child(island)
+	var island_body := StaticBody3D.new()
+	island_body.name = "RoundaboutIslandCollision"
+	island_body.position = center + Vector3(0.0, 0.24, 0.0)
+	var island_collision := CollisionShape3D.new()
+	var island_shape := CylinderShape3D.new()
+	island_shape.radius = island_radius
+	island_shape.height = 0.42
+	island_collision.shape = island_shape
+	island_body.add_child(island_collision)
+	add_child(island_body)
 	_add_park_asset("res://assets/tevy/park/bamboo-clump_lod2.glb", center + Vector3(0.0, 0.36, 0.0))
 
 	# Short lane dashes are placed tangent to the ring.
@@ -675,6 +683,7 @@ func _add_landmark_sign(sign_position: Vector3, caption: String, direction: Stri
 		var label := Label3D.new()
 		label.text = caption + "   " + direction
 		label.text_direction = TextServer.DIRECTION_RTL
+		label.language = "fa"
 		label.position = Vector3(0.0, 3.0, -0.091 if side == 0 else 0.091)
 		label.rotation.y = PI if side == 1 else 0.0
 		label.font_size = 34 if caption.length() > 18 else 48
@@ -682,7 +691,7 @@ func _add_landmark_sign(sign_position: Vector3, caption: String, direction: Stri
 		label.modulate = Color(0.96, 0.93, 0.78)
 		label.outline_size = 7
 		label.outline_modulate = Color(0.025, 0.055, 0.065)
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		sign_root.add_child(label)
 
@@ -893,9 +902,9 @@ func _add_tevy_building(asset_path: String, building_position: Vector3, collisio
 	# A small horizontal safety margin compensates for slight footprint
 	# differences between imported LOD meshes and their authored block sizes.
 	# Keep height unchanged so low canopies and roof details are not solid walls.
-	shape.size = Vector3(collision_size.x * 1.10, collision_size.y, collision_size.z * 1.10)
+	shape.size = Vector3(collision_size.x * 1.25, collision_size.y * 1.12, collision_size.z * 1.25)
 	collision.shape = shape
-	collision.position.y = collision_size.y * 0.5
+	collision.position.y = shape.size.y * 0.5
 	building.add_child(collision)
 	add_child(building)
 
@@ -1494,8 +1503,8 @@ func _build_vehicle() -> void:
 
 	camera_first = Camera3D.new()
 	camera_first.name = "FirstPersonCamera"
-	camera_first.position = Vector3(0.0, 1.15, -0.55)
-	camera_first.rotation_degrees = Vector3(-4.0, 0.0, 0.0)
+	camera_first.position = Vector3(0.0, 1.32, -0.82)
+	camera_first.rotation_degrees = Vector3(-2.0, 0.0, 0.0)
 	camera_first.current = false
 	vehicle.add_child(camera_first)
 
@@ -1540,8 +1549,8 @@ func _align_player_car_model_to_collision_floor(model: Node3D) -> void:
 		var mesh_instance := mesh_node as MeshInstance3D
 		if mesh_instance.mesh == null:
 			continue
-		var mesh_to_vehicle: Transform3D = vehicle_visual.global_transform.affine_inverse() * mesh_instance.global_transform
-		var mesh_bounds: AABB = mesh_instance.get_aabb() * mesh_to_vehicle
+		var mesh_to_model: Transform3D = model.global_transform.affine_inverse() * mesh_instance.global_transform
+		var mesh_bounds: AABB = mesh_instance.get_aabb() * mesh_to_model
 		if has_bounds:
 			model_bounds = model_bounds.merge(mesh_bounds)
 		else:
@@ -1551,8 +1560,8 @@ func _align_player_car_model_to_collision_floor(model: Node3D) -> void:
 		push_warning("MIKA CITY: player car mesh bounds unavailable; keeping imported model pivot.")
 		return
 	var collider_bottom := -0.65
-	model.position.y += collider_bottom - model_bounds.position.y
-	print("MIKA CITY: player car vertical alignment offset=", model.position.y, " mesh_bottom=", model_bounds.position.y, " collider_bottom=", collider_bottom)
+	model.position.y = collider_bottom - model_bounds.position.y
+	print("MIKA CITY: player car grounded offset=", model.position.y, " local_mesh_bottom=", model_bounds.position.y, " collider_bottom=", collider_bottom)
 
 
 func _on_car_selected(index: int) -> void:
@@ -1748,11 +1757,23 @@ func _set_pedestrian_animation(animation_name: String) -> void:
 func _play_character_animation(node: Node, preferred_animation: String) -> void:
 	if node is AnimationPlayer:
 		var player := node as AnimationPlayer
-		for animation in player.get_animation_list():
-			var animation_lower := String(animation).to_lower()
-			if animation_lower.contains(preferred_animation.to_lower()):
-				player.play(animation)
-				return
+		var animation_list := player.get_animation_list()
+		var selected_animation := ""
+		for animation in animation_list:
+			if String(animation).to_lower().contains(preferred_animation.to_lower()):
+				selected_animation = String(animation)
+				break
+		if selected_animation.is_empty() and preferred_animation.to_lower() == "walk":
+			for animation in animation_list:
+				if not String(animation).to_lower().contains("idle"):
+					selected_animation = String(animation)
+					break
+		if not selected_animation.is_empty():
+			var clip := player.get_animation(selected_animation)
+			if clip != null:
+				clip.loop_mode = Animation.LOOP
+			player.play(selected_animation)
+			return
 	for child in node.get_children():
 		_play_character_animation(child, preferred_animation)
 
