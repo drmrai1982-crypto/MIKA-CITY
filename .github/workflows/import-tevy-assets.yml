@@ -156,6 +156,11 @@ jobs:
           download_external_model wedge-supercar https://vinish-models.pages.dev/supercars/wedge-supercar.glb assets/tevy/vehicles/wedge-supercar.glb
           download_external_model gt-race-supercar https://vinish-models.pages.dev/supercars/gt-race-supercar.glb assets/tevy/vehicles/gt-race-supercar.glb
           download_external_model electric-hypercar https://vinish-models.pages.dev/supercars/electric-hypercar.glb assets/tevy/vehicles/electric-hypercar.glb
+          download_external_model electric-super-gt https://vinish-models.pages.dev/supercars/electric-super-gt.glb assets/tevy/vehicles/electric-super-gt.glb
+          download_external_model v12-grand-tourer https://vinish-models.pages.dev/supercars/v12-grand-tourer.glb assets/tevy/vehicles/v12-grand-tourer.glb
+          download_external_model front-engine-track-supercar https://vinish-models.pages.dev/supercars/front-engine-track-supercar.glb assets/tevy/vehicles/front-engine-track-supercar.glb
+          download_external_model american-v8-supercar https://vinish-models.pages.dev/supercars/american-v8-supercar.glb assets/tevy/vehicles/american-v8-supercar.glb
+          download_external_model four-door-super-saloon https://vinish-models.pages.dev/supercars/four-door-super-saloon.glb assets/tevy/vehicles/four-door-super-saloon.glb
 
           # Player-selectable cars: LOD1 for close-up player vehicles, with LOD2 reserved for future distant traffic.
           download_model family-sedan v1 1 assets/tevy/vehicles/family-sedan_lod1.glb
