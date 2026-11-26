@@ -1413,8 +1413,8 @@ func _align_player_car_model_to_collision_floor(model: Node3D) -> void:
 		var mesh_instance := mesh_node as MeshInstance3D
 		if mesh_instance.mesh == null:
 			continue
-		var mesh_to_vehicle := vehicle_visual.global_transform.affine_inverse() * mesh_instance.global_transform
-		var mesh_bounds := mesh_instance.get_aabb() * mesh_to_vehicle
+		var mesh_to_vehicle: Transform3D = vehicle_visual.global_transform.affine_inverse() * mesh_instance.global_transform
+		var mesh_bounds: AABB = mesh_instance.get_aabb() * mesh_to_vehicle
 		if has_bounds:
 			model_bounds = model_bounds.merge(mesh_bounds)
 		else:
