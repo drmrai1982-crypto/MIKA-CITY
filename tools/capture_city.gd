@@ -61,7 +61,7 @@ func _capture_city() -> void:
 						has_valid_traffic_collider = true
 						break
 			if not has_valid_traffic_collider:
-				var child_types: Array[String] = []
+				var child_types := PackedStringArray()
 				for traffic_child in child.get_children():
 					child_types.append("%s (%s)" % [traffic_child.name, traffic_child.get_class()])
 				push_error("Ambient traffic car has no enabled CollisionShape3D with a Shape3D resource. Children: %s" % ", ".join(child_types))
