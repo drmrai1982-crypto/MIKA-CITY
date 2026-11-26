@@ -673,6 +673,7 @@ func _add_landmark_sign(sign_position: Vector3, caption: String, direction: Stri
 	for side in [0, 1]:
 		var label := Label3D.new()
 		label.text = caption + "   " + direction
+		label.text_direction = TextServer.DIRECTION_RTL
 		label.position = Vector3(0.0, 3.0, -0.091 if side == 0 else 0.091)
 		label.rotation.y = PI if side == 1 else 0.0
 		label.font_size = 34 if caption.length() > 18 else 48
