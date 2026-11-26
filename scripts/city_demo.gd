@@ -446,11 +446,52 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(66.0, 0.0, 54.0), Vector3(1.0, 1.0, 1.0), -0.45)
 	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(36.0, 0.0, 62.0), Vector3(0.90, 0.90, 0.90), -0.25)
 
-	# Port office and container yard remain on the landward side.
-	_add_terminal_building_asset("res://assets/tevy/harbour/harbour-office_lod1.glb", center + Vector3(88.0, 0.0, -34.0), Vector3(0.68, 0.68, 0.68), 0.0, Vector3(18.0, 9.0, 14.0))
-	for stack_x in [-42.0, -24.0, -6.0, 12.0]:
-		_add_terminal_building_asset("res://assets/tevy/harbour/container-stack-20-ft-three-high_lod2.glb", center + Vector3(stack_x, 0.0, -64.0), Vector3(0.9, 0.9, 0.9), 0.0, Vector3(6.0, 8.0, 2.6))
-	_add_city_box(Vector3(104.0, 0.12, 3.0), center + Vector3(0.0, 0.08, -74.0), Color(0.82, 0.78, 0.64))
+	# Dedicated customs and container terminal on dry land beyond the north-eastern beach.
+	_add_terminal_building_asset("res://assets/tevy/harbour/harbour-office_lod1.glb", center + Vector3(100.0, 0.0, -112.0), Vector3(0.72, 0.72, 0.72), 0.0, Vector3(20.0, 9.0, 15.0))
+	# Two organized container lanes, each stack is a three-high LOD2 asset.
+	for stack_x in [22.0, 42.0, 62.0, 82.0]:
+		for stack_z in [-126.0, -106.0]:
+			_add_terminal_building_asset("res://assets/tevy/harbour/container-stack-20-ft-three-high_lod2.glb", center + Vector3(stack_x, 0.0, stack_z), Vector3(0.9, 0.9, 0.9), 0.0, Vector3(6.0, 8.0, 2.6))
+	# Customs yard perimeter, loading apron and a clear vehicle gate.
+	_add_city_box(Vector3(82.0, 0.12, 2.0), center + Vector3(52.0, 0.06, -138.0), Color(0.30, 0.34, 0.34))
+	_add_city_box(Vector3(2.0, 0.12, 54.0), center + Vector3(10.0, 0.06, -111.0), Color(0.30, 0.34, 0.34))
+	_add_city_box(Vector3(2.0, 0.12, 54.0), center + Vector3(94.0, 0.06, -111.0), Color(0.30, 0.34, 0.34))
+	_add_city_box(Vector3(82.0, 0.12, 2.0), center + Vector3(52.0, 0.06, -84.0), Color(0.30, 0.34, 0.34))
+	_add_city_box(Vector3(18.0, 0.10, 4.0), center + Vector3(52.0, 0.05, -84.0), Color(0.82, 0.78, 0.64))
+	var customs_label := Label3D.new()
+	customs_label.text = "گمرک بندر | محوطه کانتینری"
+	customs_label.position = center + Vector3(52.0, 9.0, -112.0)
+	customs_label.font_size = 48
+	customs_label.pixel_size = 0.014
+	customs_label.modulate = Color(0.96, 0.88, 0.62)
+	customs_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	add_child(customs_label)
+
+	_build_harbour_coastal_vegetation(center)
+
+
+func _build_harbour_coastal_vegetation(center: Vector3) -> void:
+	# Salt-tolerant cypress, low junipers and ferns frame the beach without blocking the quay.
+	var tree_asset := "res://assets/tevy/park/bald-cypress_lod2.glb"
+	var shrub_asset := "res://assets/tevy/park/juniper-shrub_lod2.glb"
+	var fern_asset := "res://assets/tevy/park/bracken-fern_lod1.glb"
+	var coastal_points: Array[Vector3] = [
+		Vector3(-128.0, 0.0, -24.0), Vector3(-116.0, 0.0, -72.0),
+		Vector3(-66.0, 0.0, -101.0), Vector3(2.0, 0.0, -108.0),
+		Vector3(78.0, 0.0, -91.0), Vector3(130.0, 0.0, -48.0),
+		Vector3(136.0, 0.0, 16.0), Vector3(110.0, 0.0, 72.0),
+		Vector3(52.0, 0.0, 103.0), Vector3(-16.0, 0.0, 108.0),
+		Vector3(-92.0, 0.0, 88.0), Vector3(-128.0, 0.0, 44.0)
+	]
+	for i in range(coastal_points.size()):
+		var p: Vector3 = center + coastal_points[i]
+		if i % 2 == 0:
+			_add_terminal_asset(tree_asset, p, Vector3(0.62, 0.62, 0.62), float(i) * 0.37)
+		_add_terminal_asset(shrub_asset, p + Vector3(5.0, 0.0, 2.5), Vector3(0.62, 0.62, 0.62), float(i) * 0.61)
+		_add_terminal_asset(fern_asset, p + Vector3(-4.0, 0.0, -2.0), Vector3(0.72, 0.72, 0.72), float(i) * 0.29)
+	# A few extra low plants soften the sandy coves between the larger vegetation groups.
+	for plant_offset in [Vector3(-88.0, 0.0, -82.0), Vector3(34.0, 0.0, -102.0), Vector3(116.0, 0.0, 48.0), Vector3(-102.0, 0.0, 70.0)]:
+		_add_terminal_asset(shrub_asset, center + plant_offset, Vector3(0.55, 0.55, 0.55), 0.4)
 
 
 func _add_harbour_water(center: Vector3, outline: PackedVector2Array) -> void:
