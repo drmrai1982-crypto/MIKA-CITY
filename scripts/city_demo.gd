@@ -285,7 +285,9 @@ func _build_road() -> void:
 	for z_pos in road_centers:
 		_add_city_box(Vector3(road_end - road_start, 0.08, road_width), Vector3((road_start + road_end) * 0.5, 0.04, z_pos), asphalt)
 	for x_pos in road_centers:
-		_add_city_box(Vector3(road_width, 0.08, road_end - road_start), Vector3(x_pos, 0.04, (road_start + road_end) * 0.5), asphalt)
+		# The two western vertical streets stop before the harbour basin; their lower tails used to run into the water.
+		var vertical_road_end: float = 76.0 if x_pos <= 0.0 else road_end
+		_add_city_box(Vector3(road_width, 0.08, vertical_road_end - road_start), Vector3(x_pos, 0.04, (road_start + vertical_road_end) * 0.5), asphalt)
 
 	# Sidewalk and curb runs are split at every junction to prevent overlapping corners.
 	for z_pos in road_centers:
@@ -302,6 +304,7 @@ func _build_road() -> void:
 				_add_city_box(Vector3(road_end - cursor, 0.28, 0.26), Vector3((cursor + road_end) * 0.5, 0.14, z_pos + side * curb_offset), curb_color)
 
 	for x_pos in road_centers:
+		var vertical_sidewalk_end: float = 76.0 if x_pos <= 0.0 else road_end
 		for side in [-1.0, 1.0]:
 			var cursor := road_start
 			for junction_z in road_centers:
@@ -310,9 +313,9 @@ func _build_road() -> void:
 					_add_city_box(Vector3(sidewalk_width, 0.22, segment_end - cursor), Vector3(x_pos + side * sidewalk_offset, 0.11, (cursor + segment_end) * 0.5), sidewalk_color)
 					_add_city_box(Vector3(0.26, 0.28, segment_end - cursor), Vector3(x_pos + side * curb_offset, 0.14, (cursor + segment_end) * 0.5), curb_color)
 				cursor = junction_z + junction_gap
-			if road_end > cursor:
-				_add_city_box(Vector3(sidewalk_width, 0.22, road_end - cursor), Vector3(x_pos + side * sidewalk_offset, 0.11, (cursor + road_end) * 0.5), sidewalk_color)
-				_add_city_box(Vector3(0.26, 0.28, road_end - cursor), Vector3(x_pos + side * curb_offset, 0.14, (cursor + road_end) * 0.5), curb_color)
+			if vertical_sidewalk_end > cursor:
+				_add_city_box(Vector3(sidewalk_width, 0.22, vertical_sidewalk_end - cursor), Vector3(x_pos + side * sidewalk_offset, 0.11, (cursor + vertical_sidewalk_end) * 0.5), sidewalk_color)
+				_add_city_box(Vector3(0.26, 0.28, vertical_sidewalk_end - cursor), Vector3(x_pos + side * curb_offset, 0.14, (cursor + vertical_sidewalk_end) * 0.5), curb_color)
 
 	# Six ordinary four-way junction corners use four independent, non-overlapping sidewalk pads.
 	var roundabout_nodes: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(-60.0, 60.0), Vector2(60.0, -60.0)]
@@ -341,6 +344,8 @@ func _build_road() -> void:
 				_add_city_box(Vector3(6.0, 0.035, 0.24), Vector3(float(x_mark), 0.105, z_pos), marking)
 	for x_pos in road_centers:
 		for z_mark in range(-102, 103, 10):
+			if x_pos <= 0.0 and z_mark > 70:
+				continue
 			var near_junction := false
 			for junction_z in road_centers:
 				if absf(float(z_mark) - junction_z) < 11.0:
@@ -2108,9 +2113,10 @@ func _align_player_car_model_to_collision_floor(model: Node3D) -> void:
 		push_warning("MIKA CITY: player car mesh bounds unavailable; keeping imported model pivot.")
 		return
 	var collider_bottom := -0.65
-	# Lower the visual model slightly to bring imported tyres closer to the asphalt.
-	# This is visual-only; the physics collider and vehicle handling stay unchanged.
-	model.position.y = collider_bottom - model_bounds.position.y - 0.28
+	# Imported vehicle pivots vary between GLB assets. Apply a stronger visual-only
+	# grounding correction so the lowest visible tyre geometry sits at the road plane.
+	# The CharacterBody collider and handling remain unchanged.
+	model.position.y = collider_bottom - model_bounds.position.y - 0.55
 	print("MIKA CITY: player car grounded offset=", model.position.y, " local_mesh_bottom=", model_bounds.position.y, " collider_bottom=", collider_bottom)
 
 
