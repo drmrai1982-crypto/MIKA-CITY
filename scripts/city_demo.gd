@@ -1771,7 +1771,7 @@ func _play_character_animation(node: Node, preferred_animation: String) -> void:
 		if not selected_animation.is_empty():
 			var clip := player.get_animation(selected_animation)
 			if clip != null:
-				clip.loop_mode = Animation.LOOP
+				clip.loop_mode = Animation.LOOP_LINEAR
 			player.play(selected_animation)
 			return
 	for child in node.get_children():
