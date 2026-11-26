@@ -207,6 +207,7 @@ func _build_world() -> void:
 	_build_road()
 	_build_test_buildings()
 	_build_outer_district()
+	_build_mountain_route()
 
 
 func _build_road() -> void:
@@ -1060,6 +1061,26 @@ func _build_outer_district() -> void:
 		for offset in [-180.0, -60.0, 60.0, 180.0]:
 			_add_outer_street_light(Vector3(offset, 0.0, side * 212.0), 0.0)
 			_add_outer_street_light(Vector3(side * 212.0, 0.0, offset), PI * 0.5)
+
+
+func _build_mountain_route() -> void:
+	# A compact scenic extension beyond the north ring road.
+	# Distant scenery uses LOD2 assets; the road itself remains simple collision geometry.
+	var road := Color(0.075, 0.085, 0.10)
+	_add_city_box(Vector3(12.0, 0.10, 160.0), Vector3(0.0, 0.05, -300.0), road)
+	_add_city_box(Vector3(0.24, 0.035, 150.0), Vector3(0.0, 0.12, -300.0), Color(0.96, 0.91, 0.72))
+	_add_city_box(Vector3(44.0, 0.10, 18.0), Vector3(0.0, 0.05, -385.0), Color(0.035, 0.22, 0.31))
+	_add_terminal_asset("res://assets/tevy/landscape/mountain-ridge_lod2.glb", Vector3(-300.0, 0.0, -590.0), Vector3(0.15, 0.15, 0.15), 0.0)
+	_add_terminal_asset("res://assets/tevy/road/tunnel-portal_lod2.glb", Vector3(0.0, 0.0, -370.0), Vector3(1.0, 1.0, 1.0), 0.0)
+	_add_terminal_asset("res://assets/tevy/road/tunnel-portal_lod2.glb", Vector3(0.0, 0.0, -230.0), Vector3(1.0, 1.0, 1.0), PI)
+	_add_terminal_asset("res://assets/tevy/landscape/road-cutting_lod2.glb", Vector3(-15.0, 0.0, -300.0), Vector3(0.85, 0.85, 0.85), PI * 0.5)
+	_add_terminal_asset("res://assets/tevy/landscape/road-cutting_lod2.glb", Vector3(15.0, 0.0, -300.0), Vector3(0.85, 0.85, 0.85), -PI * 0.5)
+	# A small creek crossing and its low-poly stone bridge landmark.
+	_add_city_box(Vector3(76.0, 0.08, 12.0), Vector3(90.0, 0.02, -300.0), Color(0.035, 0.22, 0.31))
+	_add_terminal_asset("res://assets/tevy/road/stone-arch-bridge_lod2.glb", Vector3(90.0, 0.0, -300.0), Vector3(1.0, 1.0, 1.0), PI * 0.5)
+	# Sparse LOD2 vegetation around the scenic road, not a dense forest.
+	for tree_position in [Vector3(-28.0, 0.0, -270.0), Vector3(28.0, 0.0, -330.0), Vector3(-34.0, 0.0, -350.0), Vector3(34.0, 0.0, -260.0)]:
+		_add_terminal_asset("res://assets/tevy/park/plane-tree_lod2.glb", tree_position, Vector3(0.72, 0.72, 0.72), 0.0)
 
 
 func _add_outer_street_light(at: Vector3, yaw: float) -> void:
