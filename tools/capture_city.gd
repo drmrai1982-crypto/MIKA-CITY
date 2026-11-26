@@ -92,6 +92,23 @@ func _capture_city() -> void:
 		return
 	print("Verified %d Persian landmark and directional signs." % landmark_sign_count)
 
+	# Check every landmark sign support against the six main carriageways.
+	# Sidewalk placement is valid; a support inside a 12 m road corridor is not.
+	var sign_post_conflicts := 0
+	for candidate in gameplay.find_children("*", "Node3D", true, false):
+		if not candidate.name.begins_with("LandmarkSign_"):
+			continue
+		for support in candidate.find_children("SupportPost", "MeshInstance3D", true, false):
+			var post_position := (support as Node3D).global_position
+			for road_center in [-60.0, 0.0, 60.0]:
+				if (absf(post_position.x - road_center) < 6.15 and absf(post_position.z) <= 108.0) or (absf(post_position.z - road_center) < 6.15 and absf(post_position.x) <= 108.0):
+					sign_post_conflicts += 1
+					push_error("Landmark sign support is inside a main road: %s at %s" % [candidate.name, post_position])
+	if sign_post_conflicts > 0:
+		quit(1)
+		return
+	print("Verified all landmark sign supports clear of the six main road corridors.")
+
 	var road_sign_count := 0
 	for candidate in gameplay.find_children("*", "Node3D", true, false):
 		if not candidate.name.begins_with("RoadSign_"):
@@ -161,6 +178,26 @@ func _capture_city() -> void:
 		push_error("No ambient pedestrians were created.")
 		quit(1)
 		return
+
+	# Log the actual imported animation clips so a stopped/sliding walker can
+	# be diagnosed from CI rather than assuming that a GLB contains a walk loop.
+	for walker in pedestrians:
+		for animation_node in walker.find_children("*", "AnimationPlayer", true, false):
+			var animation_player := animation_node as AnimationPlayer
+			var clip_report := PackedStringArray()
+			for clip_name in animation_player.get_animation_list():
+				var animation_clip := animation_player.get_animation(clip_name)
+				clip_report.append("%s(loop=%s,duration=%.2f)" % [clip_name, str(animation_clip.loop_mode) if animation_clip != null else "missing", animation_clip.length if animation_clip != null else 0.0])
+			print("PEDESTRIAN_ANIMATION_DIAGNOSTIC node=%s playing=%s current=%s clips=%s" % [animation_player.get_path(), str(animation_player.is_playing()), animation_player.current_animation, ", ".join(clip_report)])
+	var player_character := gameplay.get_node_or_null("PlayerCharacter")
+	if player_character != null:
+		for animation_node in player_character.find_children("*", "AnimationPlayer", true, false):
+			var animation_player := animation_node as AnimationPlayer
+			var clip_report := PackedStringArray()
+			for clip_name in animation_player.get_animation_list():
+				var animation_clip := animation_player.get_animation(clip_name)
+				clip_report.append("%s(loop=%s,duration=%.2f)" % [clip_name, str(animation_clip.loop_mode) if animation_clip != null else "missing", animation_clip.length if animation_clip != null else 0.0])
+			print("PLAYER_ANIMATION_DIAGNOSTIC node=%s playing=%s current=%s clips=%s" % [animation_player.get_path(), str(animation_player.is_playing()), animation_player.current_animation, ", ".join(clip_report)])
 	var first_walker := pedestrians[0] as Node3D
 	var walker_start_x := first_walker.position.x
 	await create_timer(1.0).timeout
