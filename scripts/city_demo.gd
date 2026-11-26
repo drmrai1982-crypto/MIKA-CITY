@@ -1309,8 +1309,8 @@ func _build_outer_expansion() -> void:
 	# Tree groups and low shrubs give the infill streets a lived-in scale.
 	for block_center in [Vector3(-145.0, 0.0, -145.0), Vector3(145.0, 0.0, -145.0), Vector3(-145.0, 0.0, 145.0), Vector3(145.0, 0.0, 145.0)]:
 		for tree_offset in [Vector2(-20.0, -18.0), Vector2(20.0, 18.0)]:
-			_add_terminal_asset("res://assets/tevy/park/plane-tree_lod2.glb", block_center + Vector3(tree_offset.x, 0.0, tree_offset.y), Vector3(0.58, 0.58, 0.58), 0.0)
-			_add_terminal_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", block_center + Vector3(tree_offset.x + 3.0, 0.0, tree_offset.y + 2.0), Vector3(0.58, 0.58, 0.58), 0.0)
+			_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", block_center + Vector3(tree_offset.x, 0.0, tree_offset.y), Vector3(0.58, 0.58, 0.58))
+			_add_park_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", block_center + Vector3(tree_offset.x + 3.0, 0.0, tree_offset.y + 2.0), Vector3(0.58, 0.58, 0.58))
 
 	_build_street_landscaping()
 	_build_outer_road_markings()
@@ -1322,8 +1322,8 @@ func _build_outer_expansion() -> void:
 	for park_center in [Vector3(-270.0, 0.0, -205.0), Vector3(-270.0, 0.0, 205.0), Vector3(270.0, 0.0, -205.0), Vector3(270.0, 0.0, 205.0)]:
 		_add_city_box(Vector3(34.0, 0.12, 22.0), park_center + Vector3(0.0, 0.06, 0.0), Color(0.22, 0.34, 0.25))
 		for tree_offset in [-12.0, 0.0, 12.0]:
-			_add_terminal_asset("res://assets/tevy/park/plane-tree_lod2.glb", park_center + Vector3(tree_offset, 0.0, -6.0), Vector3(0.68, 0.68, 0.68), 0.0)
-			_add_terminal_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", park_center + Vector3(tree_offset, 0.0, 7.0), Vector3(0.72, 0.72, 0.72), 0.0)
+			_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", park_center + Vector3(tree_offset, 0.0, -6.0), Vector3(0.68, 0.68, 0.68))
+			_add_park_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", park_center + Vector3(tree_offset, 0.0, 7.0), Vector3(0.72, 0.72, 0.72))
 
 	# Sparse lamps make the new perimeter legible at night.
 	for side in [-1.0, 1.0]:
@@ -1388,7 +1388,7 @@ func _build_street_landscaping() -> void:
 		Vector3(-120.0, 0.0, -72.0), Vector3(120.0, 0.0, -72.0),
 		Vector3(-120.0, 0.0, 72.0), Vector3(120.0, 0.0, 72.0)
 	]:
-		_add_terminal_asset("res://assets/tevy/park/plane-tree_lod2.glb", tree_at, Vector3(0.48, 0.48, 0.48), 0.0)
+		_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", tree_at, Vector3(0.48, 0.48, 0.48))
 		_add_terminal_asset(shrub_asset, tree_at + Vector3(2.4, 0.0, 1.8), Vector3(0.42, 0.42, 0.42), 0.2)
 
 
@@ -1427,7 +1427,7 @@ func _build_mountain_route() -> void:
 	_add_terminal_asset("res://assets/tevy/road/stone-arch-bridge_lod2.glb", Vector3(90.0, 0.0, -300.0), Vector3(1.0, 1.0, 1.0), PI * 0.5)
 	# Mountain slopes, clustered shrubs and safety rails make the scenic drive read as a real route.
 	for tree_position in [Vector3(-28.0, 0.0, -270.0), Vector3(28.0, 0.0, -330.0), Vector3(-34.0, 0.0, -350.0), Vector3(34.0, 0.0, -260.0), Vector3(-46.0, 0.0, -300.0), Vector3(46.0, 0.0, -300.0), Vector3(-58.0, 0.0, -340.0), Vector3(58.0, 0.0, -260.0)]:
-		_add_terminal_asset("res://assets/tevy/park/plane-tree_lod2.glb", tree_position, Vector3(0.72, 0.72, 0.72), 0.0)
+		_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", tree_position, Vector3(0.72, 0.72, 0.72))
 	for shrub_position in [Vector3(-22.0, 0.0, -285.0), Vector3(22.0, 0.0, -315.0), Vector3(-42.0, 0.0, -325.0), Vector3(42.0, 0.0, -275.0), Vector3(-50.0, 0.0, -285.0), Vector3(50.0, 0.0, -315.0)]:
 		_add_terminal_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", shrub_position, Vector3(0.78, 0.78, 0.78), 0.0)
 	# Low guardrails frame the road cut without adding physics-heavy meshes.
@@ -1933,7 +1933,7 @@ func _build_park() -> void:
 		_add_city_box(Vector3(0.18, 1.1, 0.18), light_position + Vector3(0.0, 0.55, 0.0), Color(0.22, 0.27, 0.24))
 		_add_city_box(Vector3(0.28, 0.10, 0.28), light_position + Vector3(0.0, 1.12, 0.0), Color(0.85, 0.76, 0.48))
 
-func _add_park_asset(asset_path: String, asset_position: Vector3) -> void:
+func _add_park_asset(asset_path: String, asset_position: Vector3, visual_scale: Vector3 = Vector3.ONE) -> void:
 	var packed_scene := load(asset_path) as PackedScene
 	if packed_scene == null:
 		push_warning("MIKA CITY: Park vegetation could not be loaded: " + asset_path)
@@ -1944,6 +1944,7 @@ func _add_park_asset(asset_path: String, asset_position: Vector3) -> void:
 		visual.queue_free()
 		return
 	visual.name = asset_path.get_file().get_basename().replace("-", "_")
+	visual.scale = visual_scale
 	_disable_shadows_recursive(visual)
 	var is_tree := asset_path.contains("tree") or asset_path.contains("spruce") or asset_path.contains("cypress") or asset_path.contains("chestnut") or asset_path.contains("bamboo")
 	if is_tree:
@@ -1954,10 +1955,10 @@ func _add_park_asset(asset_path: String, asset_position: Vector3) -> void:
 		tree_body.add_child(visual)
 		var trunk_collision := CollisionShape3D.new()
 		var trunk_shape := CylinderShape3D.new()
-		trunk_shape.radius = 0.62
-		trunk_shape.height = 5.0
+		trunk_shape.radius = 0.62 * maxf(visual_scale.x, visual_scale.z)
+		trunk_shape.height = 5.0 * visual_scale.y
 		trunk_collision.shape = trunk_shape
-		trunk_collision.position.y = 2.5
+		trunk_collision.position.y = trunk_shape.height * 0.5
 		tree_body.add_child(trunk_collision)
 		add_child(tree_body)
 	else:
