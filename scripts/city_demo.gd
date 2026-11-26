@@ -218,6 +218,7 @@ func _build_world() -> void:
 	_build_road()
 	_build_test_buildings()
 	_build_outer_district()
+	_build_outer_expansion()
 	_build_mountain_route()
 
 
@@ -1072,6 +1073,57 @@ func _build_outer_district() -> void:
 		for offset in [-180.0, -60.0, 60.0, 180.0]:
 			_add_outer_street_light(Vector3(offset, 0.0, side * 212.0), 0.0)
 			_add_outer_street_light(Vector3(side * 212.0, 0.0, offset), PI * 0.5)
+
+
+func _build_outer_expansion() -> void:
+	# A second connected city belt extends the playable urban footprint to 640 m.
+	# Roads reuse simple geometry and buildings use mobile LOD2 assets.
+	var asphalt := Color(0.065, 0.075, 0.085)
+	var sidewalk := Color(0.29, 0.31, 0.30)
+	var curb := Color(0.62, 0.65, 0.62)
+	var road_width := 14.0
+	var old_edge := 220.0
+	var new_edge := 320.0
+	var segment_length := new_edge - old_edge
+
+	# Six avenues continue from the first perimeter to the new outer loop.
+	for axis in [-60.0, 0.0, 60.0]:
+		for side in [-1.0, 1.0]:
+			var center := side * (old_edge + segment_length * 0.5)
+			_add_city_box(Vector3(road_width, 0.10, segment_length), Vector3(axis, 0.05, center), asphalt)
+			_add_city_box(Vector3(segment_length, 0.10, road_width), Vector3(center, 0.05, axis), asphalt)
+			for edge in [-1.0, 1.0]:
+				_add_city_box(Vector3(2.2, 0.20, segment_length), Vector3(axis + edge * 8.2, 0.10, center), sidewalk)
+				_add_city_box(Vector3(segment_length, 0.20, 2.2), Vector3(center, 0.10, axis + edge * 8.2), sidewalk)
+				_add_city_box(Vector3(0.22, 0.24, segment_length), Vector3(axis + edge * 6.95, 0.12, center), curb)
+				_add_city_box(Vector3(segment_length, 0.24, 0.22), Vector3(center, 0.12, axis + edge * 6.95), curb)
+
+	# Outer loop encloses the new residential and commercial districts.
+	for side in [-1.0, 1.0]:
+		_add_city_box(Vector3(new_edge * 2.0, 0.10, road_width), Vector3(0.0, 0.05, side * new_edge), asphalt)
+		_add_city_box(Vector3(road_width, 0.10, new_edge * 2.0), Vector3(side * new_edge, 0.05, 0.0), asphalt)
+		for edge in [-1.0, 1.0]:
+			_add_city_box(Vector3(new_edge * 2.0, 0.20, 2.2), Vector3(0.0, 0.10, side * (new_edge + edge * 8.2)), sidewalk)
+			_add_city_box(Vector3(2.2, 0.20, new_edge * 2.0), Vector3(side * (new_edge + edge * 8.2), 0.10, 0.0), sidewalk)
+
+	# Four new neighbourhood clusters: apartments, shops, civic services and villas.
+	_add_tevy_building("res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(-270.0, 0.0, -270.0), Vector3(22.0, 40.0, 14.0), Color(0.50, 0.56, 0.60), Vector3(0.78, 0.78, 0.78))
+	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(-270.0, 0.0, 270.0), Vector3(18.0, 12.0, 14.0), Color(0.43, 0.48, 0.44), Vector3(0.85, 0.85, 0.85))
+	_add_tevy_building("res://assets/tevy/civic/school-building_lod2.glb", Vector3(270.0, 0.0, -270.0), Vector3(34.0, 8.2, 19.5), Color(0.66, 0.55, 0.39), Vector3(0.80, 0.80, 0.80))
+	_add_tevy_building("res://assets/tevy/civic/police-station_lod2.glb", Vector3(270.0, 0.0, 270.0), Vector3(28.0, 7.8, 17.5), Color(0.30, 0.37, 0.45), Vector3(0.90, 0.90, 0.90))
+
+	# Four pocket greens and tree rows soften the new district without dense foliage.
+	for park_center in [Vector3(-270.0, 0.0, -205.0), Vector3(-270.0, 0.0, 205.0), Vector3(270.0, 0.0, -205.0), Vector3(270.0, 0.0, 205.0)]:
+		_add_city_box(Vector3(34.0, 0.12, 22.0), park_center + Vector3(0.0, 0.06, 0.0), Color(0.22, 0.34, 0.25))
+		for tree_offset in [-12.0, 0.0, 12.0]:
+			_add_terminal_asset("res://assets/tevy/park/plane-tree_lod2.glb", park_center + Vector3(tree_offset, 0.0, -6.0), Vector3(0.68, 0.68, 0.68), 0.0)
+			_add_terminal_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", park_center + Vector3(tree_offset, 0.0, 7.0), Vector3(0.72, 0.72, 0.72), 0.0)
+
+	# Sparse lamps make the new perimeter legible at night.
+	for side in [-1.0, 1.0]:
+		for offset in [-240.0, -120.0, 0.0, 120.0, 240.0]:
+			_add_outer_street_light(Vector3(offset, 0.0, side * 312.0), 0.0)
+			_add_outer_street_light(Vector3(side * 312.0, 0.0, offset), PI * 0.5)
 
 
 func _build_mountain_route() -> void:
@@ -1979,6 +2031,10 @@ func _build_city_people() -> void:
 	_spawn_animated_character("res://assets/tevy/people/casual-walker_lod2.glb", Vector3(-14.0, 0.0, 9.4), 0.0, 1.0, "idle", "Pedestrian_Casual_01")
 	_spawn_animated_character("res://assets/tevy/people/dog-walker_lod2.glb", Vector3(46.0, 0.0, 68.0), -0.8, 1.0, "idle", "Pedestrian_DogWalker_01")
 	_spawn_animated_character("res://assets/tevy/people/road-worker_lod2.glb", Vector3(-49.0, 0.0, 9.4), PI * 0.5, 1.0, "look_around", "RoadWorker_01")
+	# Female city residents use the same lightweight rig/animation pipeline.
+	_spawn_animated_character("res://assets/tevy/people/hiker_lod2.glb", Vector3(24.0, 0.0, 68.0), PI * 0.5, 1.0, "walk", "Pedestrian_Woman_Park_01")
+	_spawn_animated_character("res://assets/tevy/people/cyclist_lod2.glb", Vector3(-34.0, 0.0, -68.0), 0.0, 1.0, "walk", "Pedestrian_Woman_Cyclist_01")
+	_spawn_animated_character("res://assets/tevy/people/hiker_lod2.glb", Vector3(268.0, 0.0, 270.0), PI * 0.5, 1.0, "walk", "Pedestrian_Woman_District_01")
 
 
 func _spawn_animated_character(asset_path: String, character_position: Vector3, rotation_y: float, character_scale: float, animation_name: String, node_name: String) -> Node3D:
