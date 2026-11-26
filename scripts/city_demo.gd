@@ -1296,7 +1296,7 @@ func _start_race() -> void:
 func _build_vehicle() -> void:
 	vehicle = CharacterBody3D.new()
 	vehicle.name = "PlayerVehicle"
-	vehicle.position = Vector3(0.0, 0.9, 12.0)
+	vehicle.position = Vector3(-24.0, 0.9, 0.0)
 	add_child(vehicle)
 	vehicle_visual = Node3D.new()
 	vehicle_visual.name = "CarVisual"
@@ -1375,8 +1375,32 @@ func _on_bike_selected(index: int) -> void:
 			model.name = str(spec["name"])
 			model.rotation.y = PI
 			motorcycle_visual.add_child(model)
+			_add_motorcycle_rider()
 			return
 	_build_motorcycle_fallback()
+	_add_motorcycle_rider()
+
+
+func _add_motorcycle_rider() -> void:
+	# Reuse the bundled character asset; no additional download or texture set.
+	var character_scene := load("res://assets/tevy/people/casual-walker_lod1.glb") as PackedScene
+	if character_scene == null:
+		push_warning("MIKA CITY: motorcycle rider model unavailable")
+		return
+	var rider_root := Node3D.new()
+	rider_root.name = "MotorcycleRider"
+	rider_root.position = Vector3(0.0, 0.52, 0.02)
+	rider_root.rotation.y = PI
+	rider_root.scale = Vector3(0.82, 0.82, 0.82)
+	motorcycle_visual.add_child(rider_root)
+	var rider_model := character_scene.instantiate()
+	rider_model.name = "RiderCharacter"
+	rider_model.position.y = -0.9
+	rider_root.add_child(rider_model)
+	# Try riding/sitting clips when present, then fall back to idle.
+	_play_character_animation(rider_model, "ride")
+	_play_character_animation(rider_model, "sit")
+	_play_character_animation(rider_model, "idle")
 
 
 func _build_fallback_player_car() -> void:
@@ -1413,12 +1437,14 @@ func _build_fallback_player_car() -> void:
 func _build_pedestrian() -> void:
 	pedestrian = CharacterBody3D.new()
 	pedestrian.name = "PlayerCharacter"
-	pedestrian.position = Vector3(3.2, 0.95, 12.0)
+	pedestrian.position = Vector3(-20.0, 0.95, 0.0)
 	pedestrian.visible = false
 	add_child(pedestrian)
 
 	pedestrian_visual = Node3D.new()
 	pedestrian_visual.name = "CharacterVisual"
+	# Correct the imported walker's local forward axis without reversing movement.
+	pedestrian_visual.rotation.y = PI
 	pedestrian.add_child(pedestrian_visual)
 
 	var character_scene := load("res://assets/tevy/people/casual-walker_lod1.glb") as PackedScene
