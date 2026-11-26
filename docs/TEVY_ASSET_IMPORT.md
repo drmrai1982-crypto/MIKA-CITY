@@ -36,3 +36,11 @@ License: Creative Commons Attribution 4.0. Commercial use and modification are p
 - "Electric Hypercar" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
 
 These are original unbranded designs, not licensed replicas of Lamborghini, Ferrari or other manufacturers. They are player/hero vehicles only until mobile LODs are produced and profiled; do not populate traffic with the 125k–132k triangle versions.
+
+
+## Full Vinish supercar selection — CC BY 4.0
+
+The player vehicle selector includes these eight original models from the supercars collection: Wedge Supercar, GT Race Supercar, Electric Hypercar, Electric Super GT, V12 Grand Tourer, Front-Engine Track Supercar, American V8 Supercar and Four-Door Super Saloon. The five additional GLBs are downloaded by the asset workflow using their exact slugs. All require creator attribution in the in-game About screen. These high-detail models are reserved for player use until mobile LODs are generated and profiled.
+
+Source: https://vinish.dev/free-3d-models/supercars
+License: Creative Commons Attribution 4.0 (CC BY 4.0).
