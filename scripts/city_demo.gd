@@ -305,6 +305,7 @@ func _build_road() -> void:
 	_build_traffic_signals()
 	_build_street_furniture()
 	_build_landmark_signs()
+	_build_traffic_signs()
 
 
 func _build_terminal_marker(position: Vector3, caption: String) -> void:
@@ -685,6 +686,69 @@ func _add_landmark_sign(sign_position: Vector3, caption: String, direction: Stri
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		sign_root.add_child(label)
 
+	add_child(sign_root)
+
+
+func _build_traffic_signs() -> void:
+	# A small set of universal, lightweight road signs placed beside the lanes.
+	_add_road_sign(Vector3(-8.8, 0.0, -36.0), "30", Color(0.88, 0.12, 0.10), Color(0.98, 0.97, 0.91), 0.0)
+	_add_road_sign(Vector3(8.8, 0.0, 36.0), "50", Color(0.88, 0.12, 0.10), Color(0.98, 0.97, 0.91), PI)
+	_add_road_sign(Vector3(-68.0, 0.0, 8.8), "P", Color(0.08, 0.30, 0.68), Color(0.98, 0.97, 0.91), PI * 0.5)
+	_add_road_sign(Vector3(68.0, 0.0, -8.8), "30", Color(0.88, 0.12, 0.10), Color(0.98, 0.97, 0.91), -PI * 0.5)
+	_add_road_sign(Vector3(-8.8, 0.0, 84.0), "P", Color(0.08, 0.30, 0.68), Color(0.98, 0.97, 0.91), 0.0)
+	_add_road_sign(Vector3(8.8, 0.0, -84.0), "50", Color(0.88, 0.12, 0.10), Color(0.98, 0.97, 0.91), PI)
+
+
+func _add_road_sign(sign_position: Vector3, caption: String, frame_color: Color, face_color: Color, facing_y: float) -> void:
+	var sign_root := Node3D.new()
+	sign_root.name = "RoadSign_" + caption + "_" + str(roundi(sign_position.x)) + "_" + str(roundi(sign_position.z))
+	sign_root.position = sign_position
+	sign_root.rotation.y = facing_y
+
+	var pole := MeshInstance3D.new()
+	var pole_mesh := CylinderMesh.new()
+	pole_mesh.top_radius = 0.045
+	pole_mesh.bottom_radius = 0.065
+	pole_mesh.height = 2.8
+	pole.mesh = pole_mesh
+	pole.position.y = 1.4
+	var pole_material := StandardMaterial3D.new()
+	pole_material.albedo_color = Color(0.24, 0.26, 0.27)
+	pole.material_override = pole_material
+	sign_root.add_child(pole)
+
+	var board := MeshInstance3D.new()
+	var board_mesh := BoxMesh.new()
+	board_mesh.size = Vector3(0.92, 0.92, 0.12)
+	board.mesh = board_mesh
+	board.position = Vector3(0.0, 2.65, 0.0)
+	var board_material := StandardMaterial3D.new()
+	board_material.albedo_color = frame_color
+	board_material.roughness = 0.7
+	board.material_override = board_material
+	sign_root.add_child(board)
+
+	var face := MeshInstance3D.new()
+	var face_mesh := BoxMesh.new()
+	face_mesh.size = Vector3(0.76, 0.76, 0.035)
+	face.mesh = face_mesh
+	face.position = Vector3(0.0, 2.65, -0.078)
+	var face_material := StandardMaterial3D.new()
+	face_material.albedo_color = face_color
+	face_material.roughness = 0.75
+	face.material_override = face_material
+	sign_root.add_child(face)
+
+	var label := Label3D.new()
+	label.text = caption
+	label.text_direction = TextServer.DIRECTION_LTR
+	label.position = Vector3(0.0, 2.65, -0.101)
+	label.font_size = 72
+	label.pixel_size = 0.008
+	label.modulate = Color(0.08, 0.10, 0.12)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	sign_root.add_child(label)
 	add_child(sign_root)
 
 
