@@ -51,7 +51,7 @@ func _capture_city() -> void:
 	for child in gameplay.get_children():
 		if child is AnimatableBody3D and child.name == "AmbientTrafficCar":
 			traffic_count += 1
-			if child.get_node_or_null("CollisionShape3D") == null:
+			if child.find_child("CollisionShape3D", true, false) == null:
 				push_error("Ambient traffic car has no collision shape.")
 				quit(1)
 				return
@@ -63,7 +63,7 @@ func _capture_city() -> void:
 	var tree_collision_count := 0
 	for child in gameplay.get_children():
 		if child is StaticBody3D and child.name.ends_with("_Collision"):
-			if child.get_node_or_null("CollisionShape3D") != null:
+			if child.find_child("CollisionShape3D", true, false) != null:
 				tree_collision_count += 1
 	if tree_collision_count < 1:
 		push_error("No park tree trunk collision bodies were created.")
