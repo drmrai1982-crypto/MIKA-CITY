@@ -88,3 +88,19 @@ These higher-detail vehicles are reserved for player selection. Create optimized
 - Stone Arch Bridge v1 LOD2 (718 triangles; 165 KB): three-arch country road bridge.
 - Blasted Road Cutting v1 LOD2 (1,799 triangles; 225 KB): rocky road-side mountain pass.
 All four are downloaded from pinned Tevy versions and converted for Godot 4.4.1 by the asset workflow. Use LOD2 for the distant/mobile environment; avoid loading LOD0 on mid-range Android devices.
+
+
+## Additional player supercars — vinish.dev (CC BY 4.0)
+- Wedge Supercar — 130,450 triangles; approximately 3.8 MB.
+- GT Race Supercar — 127,209 triangles; approximately 3.8 MB.
+- Electric Hypercar — 131,880 triangles; approximately 3.8 MB.
+- Electric Super GT — 124,867 triangles; approximately 3.5 MB.
+- V12 Grand Tourer — 131,056 triangles; approximately 3.8 MB.
+- Front-Engine Track Supercar — 130,987 triangles; approximately 3.8 MB.
+- American V8 Supercar — 143,721 triangles; approximately 4.0 MB.
+- Four-Door Super Saloon — 143,049 triangles; approximately 3.8 MB.
+
+Source: https://vinish.dev/free-3d-models/supercars
+Direct GLB files are imported by the GitHub Actions workflow from https://vinish-models.pages.dev/supercars/ using each model's slug as the filename.
+All eight models are original designs under CC BY 4.0. Required credit: each model name followed by `by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0`.
+These detailed models are player-selectable hero cars only. They are not ambient traffic; create and profile optimized LODs before any traffic or multiplayer crowd use.
