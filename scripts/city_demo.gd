@@ -38,6 +38,8 @@ var ambient_traffic: Array[Node3D] = []
 var ambient_traffic_speeds: Array[float] = []
 var ambient_traffic_roundabout: Array[bool] = []
 var ambient_traffic_angles: Array[float] = []
+var last_safe_vehicle_transform := Transform3D.IDENTITY
+var vehicle_recovery_count := 0
 var city_pedestrians: Array[Node3D] = []
 var city_pedestrian_origins: Array[Vector3] = []
 var city_pedestrian_directions: Array[float] = []
@@ -265,6 +267,33 @@ func _build_world() -> void:
 	_build_outer_district()
 	_build_outer_expansion()
 	_build_mountain_route()
+	_build_playable_boundaries()
+
+
+func _build_playable_boundaries() -> void:
+	# Invisible perimeter walls sit beyond the 320 m outer district and the -385 m mountain road.
+	var wall_height := 70.0
+	var wall_center_y := wall_height * 0.5
+	var wall_span := 910.0
+	for side in [-1.0, 1.0]:
+		var x_wall := StaticBody3D.new()
+		x_wall.name = "WorldBoundary_X_%s" % str(side)
+		x_wall.position = Vector3(side * 455.0, wall_center_y, 0.0)
+		var x_shape := CollisionShape3D.new()
+		var x_box := BoxShape3D.new()
+		x_box.size = Vector3(4.0, wall_height, wall_span)
+		x_shape.shape = x_box
+		x_wall.add_child(x_shape)
+		add_child(x_wall)
+		var z_wall := StaticBody3D.new()
+		z_wall.name = "WorldBoundary_Z_%s" % str(side)
+		z_wall.position = Vector3(0.0, wall_center_y, side * 455.0)
+		var z_shape := CollisionShape3D.new()
+		var z_box := BoxShape3D.new()
+		z_box.size = Vector3(wall_span, wall_height, 4.0)
+		z_shape.shape = z_box
+		z_wall.add_child(z_shape)
+		add_child(z_wall)
 
 
 func _build_road() -> void:
@@ -1309,8 +1338,8 @@ func _build_outer_expansion() -> void:
 	# Tree groups and low shrubs give the infill streets a lived-in scale.
 	for block_center in [Vector3(-145.0, 0.0, -145.0), Vector3(145.0, 0.0, -145.0), Vector3(-145.0, 0.0, 145.0), Vector3(145.0, 0.0, 145.0)]:
 		for tree_offset in [Vector2(-20.0, -18.0), Vector2(20.0, 18.0)]:
-			_add_terminal_asset("res://assets/tevy/park/plane-tree_lod2.glb", block_center + Vector3(tree_offset.x, 0.0, tree_offset.y), Vector3(0.58, 0.58, 0.58), 0.0)
-			_add_terminal_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", block_center + Vector3(tree_offset.x + 3.0, 0.0, tree_offset.y + 2.0), Vector3(0.58, 0.58, 0.58), 0.0)
+			_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", block_center + Vector3(tree_offset.x, 0.0, tree_offset.y), Vector3(0.58, 0.58, 0.58))
+			_add_park_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", block_center + Vector3(tree_offset.x + 3.0, 0.0, tree_offset.y + 2.0), Vector3(0.58, 0.58, 0.58))
 
 	_build_street_landscaping()
 	_build_outer_road_markings()
@@ -1322,8 +1351,8 @@ func _build_outer_expansion() -> void:
 	for park_center in [Vector3(-270.0, 0.0, -205.0), Vector3(-270.0, 0.0, 205.0), Vector3(270.0, 0.0, -205.0), Vector3(270.0, 0.0, 205.0)]:
 		_add_city_box(Vector3(34.0, 0.12, 22.0), park_center + Vector3(0.0, 0.06, 0.0), Color(0.22, 0.34, 0.25))
 		for tree_offset in [-12.0, 0.0, 12.0]:
-			_add_terminal_asset("res://assets/tevy/park/plane-tree_lod2.glb", park_center + Vector3(tree_offset, 0.0, -6.0), Vector3(0.68, 0.68, 0.68), 0.0)
-			_add_terminal_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", park_center + Vector3(tree_offset, 0.0, 7.0), Vector3(0.72, 0.72, 0.72), 0.0)
+			_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", park_center + Vector3(tree_offset, 0.0, -6.0), Vector3(0.68, 0.68, 0.68))
+			_add_park_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", park_center + Vector3(tree_offset, 0.0, 7.0), Vector3(0.72, 0.72, 0.72))
 
 	# Sparse lamps make the new perimeter legible at night.
 	for side in [-1.0, 1.0]:
@@ -1388,7 +1417,7 @@ func _build_street_landscaping() -> void:
 		Vector3(-120.0, 0.0, -72.0), Vector3(120.0, 0.0, -72.0),
 		Vector3(-120.0, 0.0, 72.0), Vector3(120.0, 0.0, 72.0)
 	]:
-		_add_terminal_asset("res://assets/tevy/park/plane-tree_lod2.glb", tree_at, Vector3(0.48, 0.48, 0.48), 0.0)
+		_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", tree_at, Vector3(0.48, 0.48, 0.48))
 		_add_terminal_asset(shrub_asset, tree_at + Vector3(2.4, 0.0, 1.8), Vector3(0.42, 0.42, 0.42), 0.2)
 
 
@@ -1427,7 +1456,7 @@ func _build_mountain_route() -> void:
 	_add_terminal_asset("res://assets/tevy/road/stone-arch-bridge_lod2.glb", Vector3(90.0, 0.0, -300.0), Vector3(1.0, 1.0, 1.0), PI * 0.5)
 	# Mountain slopes, clustered shrubs and safety rails make the scenic drive read as a real route.
 	for tree_position in [Vector3(-28.0, 0.0, -270.0), Vector3(28.0, 0.0, -330.0), Vector3(-34.0, 0.0, -350.0), Vector3(34.0, 0.0, -260.0), Vector3(-46.0, 0.0, -300.0), Vector3(46.0, 0.0, -300.0), Vector3(-58.0, 0.0, -340.0), Vector3(58.0, 0.0, -260.0)]:
-		_add_terminal_asset("res://assets/tevy/park/plane-tree_lod2.glb", tree_position, Vector3(0.72, 0.72, 0.72), 0.0)
+		_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", tree_position, Vector3(0.72, 0.72, 0.72))
 	for shrub_position in [Vector3(-22.0, 0.0, -285.0), Vector3(22.0, 0.0, -315.0), Vector3(-42.0, 0.0, -325.0), Vector3(42.0, 0.0, -275.0), Vector3(-50.0, 0.0, -285.0), Vector3(50.0, 0.0, -315.0)]:
 		_add_terminal_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", shrub_position, Vector3(0.78, 0.78, 0.78), 0.0)
 	# Low guardrails frame the road cut without adding physics-heavy meshes.
@@ -1648,6 +1677,8 @@ func _build_ambient_traffic() -> void:
 	for spec in traffic_specs:
 		var traffic_car := AnimatableBody3D.new()
 		traffic_car.name = "AmbientTrafficCar"
+		traffic_car.collision_layer = 2
+		traffic_car.collision_mask = 1
 		traffic_car.sync_to_physics = true
 		traffic_car.position = Vector3(float(spec["x"]), 0.0, float(spec["z"]))
 		traffic_car.rotation.y = PI * 0.5 if float(spec["direction"]) > 0.0 else -PI * 0.5
@@ -1933,7 +1964,7 @@ func _build_park() -> void:
 		_add_city_box(Vector3(0.18, 1.1, 0.18), light_position + Vector3(0.0, 0.55, 0.0), Color(0.22, 0.27, 0.24))
 		_add_city_box(Vector3(0.28, 0.10, 0.28), light_position + Vector3(0.0, 1.12, 0.0), Color(0.85, 0.76, 0.48))
 
-func _add_park_asset(asset_path: String, asset_position: Vector3) -> void:
+func _add_park_asset(asset_path: String, asset_position: Vector3, visual_scale: Vector3 = Vector3.ONE) -> void:
 	var packed_scene := load(asset_path) as PackedScene
 	if packed_scene == null:
 		push_warning("MIKA CITY: Park vegetation could not be loaded: " + asset_path)
@@ -1944,6 +1975,7 @@ func _add_park_asset(asset_path: String, asset_position: Vector3) -> void:
 		visual.queue_free()
 		return
 	visual.name = asset_path.get_file().get_basename().replace("-", "_")
+	visual.scale = visual_scale
 	_disable_shadows_recursive(visual)
 	var is_tree := asset_path.contains("tree") or asset_path.contains("spruce") or asset_path.contains("cypress") or asset_path.contains("chestnut") or asset_path.contains("bamboo")
 	if is_tree:
@@ -1954,10 +1986,10 @@ func _add_park_asset(asset_path: String, asset_position: Vector3) -> void:
 		tree_body.add_child(visual)
 		var trunk_collision := CollisionShape3D.new()
 		var trunk_shape := CylinderShape3D.new()
-		trunk_shape.radius = 0.62
-		trunk_shape.height = 5.0
+		trunk_shape.radius = 0.62 * maxf(visual_scale.x, visual_scale.z)
+		trunk_shape.height = 5.0 * visual_scale.y
 		trunk_collision.shape = trunk_shape
-		trunk_collision.position.y = 2.5
+		trunk_collision.position.y = trunk_shape.height * 0.5
 		tree_body.add_child(trunk_collision)
 		add_child(tree_body)
 	else:
@@ -2100,6 +2132,11 @@ func _start_race() -> void:
 func _build_vehicle() -> void:
 	vehicle = CharacterBody3D.new()
 	vehicle.name = "PlayerVehicle"
+	vehicle.collision_layer = 1
+	vehicle.collision_mask = 3
+	vehicle.safe_margin = 0.04
+	vehicle.floor_snap_length = 0.35
+	vehicle.max_slides = 6
 	vehicle.position = Vector3(-24.0, 0.73, 0.0)
 	add_child(vehicle)
 	vehicle_visual = Node3D.new()
@@ -2139,6 +2176,7 @@ func _build_vehicle() -> void:
 	overview_camera.fov = 72.0
 	overview_camera.current = false
 	add_child(overview_camera)
+	last_safe_vehicle_transform = vehicle.global_transform
 
 
 
@@ -2834,7 +2872,6 @@ func _set_camera_mode(mode: String) -> void:
 
 
 func _process(delta: float) -> void:
-	_update_ambient_traffic(delta)
 	if race_active:
 		race_elapsed += delta
 		race_time_label.text = "زمان: %.2f ثانیه" % race_elapsed
@@ -2849,6 +2886,8 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	# Update moving traffic on the physics tick, not the render tick.
+	_update_ambient_traffic(delta)
 	_update_city_pedestrians(delta)
 	if on_foot:
 		var walk_input := Vector2(
@@ -2908,8 +2947,29 @@ func _physics_process(delta: float) -> void:
 	vehicle.velocity.z = forward.z * forward_speed
 	vehicle.velocity.y -= 24.0 * delta
 	vehicle.move_and_slide()
+	_update_vehicle_safety()
 
 	speed_label.text = "سرعت: %d کیلومتر/ساعت" % int(absf(forward_speed) * 3.6)
+
+
+func _update_vehicle_safety() -> void:
+	if not is_instance_valid(vehicle) or on_foot:
+		return
+	var position := vehicle.global_position
+	var outside_safe_world := absf(position.x) > 448.0 or absf(position.z) > 448.0
+	var fallen := position.y < -6.0 or position.y > 45.0
+	if fallen or outside_safe_world:
+		vehicle.global_transform = last_safe_vehicle_transform
+		vehicle.global_position += Vector3(0.0, 0.45, 0.0)
+		vehicle.velocity = Vector3.ZERO
+		forward_speed = 0.0
+		vehicle_recovery_count += 1
+		if mode_label != null:
+			mode_label.text = "وسیله به آخرین نقطه امن بازگردانده شد"
+		return
+	# Save grounded positions only at road/terrain height, never on rooftops or while airborne.
+	if vehicle.is_on_floor() and position.y >= 0.35 and position.y <= 2.8 and absf(position.x) < 440.0 and absf(position.z) < 440.0:
+		last_safe_vehicle_transform = vehicle.global_transform
 
 
 func _unhandled_input(event: InputEvent) -> void:
