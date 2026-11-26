@@ -419,24 +419,101 @@ func _build_airport_terminal(center: Vector3) -> void:
 
 
 func _build_harbour_terminal(center: Vector3) -> void:
-	# Wider working harbour with a deep basin, long quays and a visible cargo yard.
-	_add_city_box(Vector3(142.0, 0.08, 88.0), center + Vector3(-12.0, 0.02, 22.0), Color(0.035, 0.22, 0.31))
-	_add_city_box(Vector3(126.0, 0.22, 16.0), center + Vector3(8.0, 0.11, -30.0), Color(0.42, 0.44, 0.43))
-	_add_city_box(Vector3(126.0, 0.22, 16.0), center + Vector3(8.0, 0.11, 74.0), Color(0.42, 0.44, 0.43))
-	# Rotate the ship so its long hull lies along the basin's 142 m axis, not across the 88 m width.
-	_add_terminal_asset("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(-12.0, 0.0, 22.0), Vector3(0.85, 0.85, 0.85), PI * 0.5)
+	# A wider, asymmetrical harbour basin with a curved natural beach edge.
+	var water_outline := PackedVector2Array([
+		Vector2(-102.0, -18.0), Vector2(-88.0, -52.0), Vector2(-50.0, -70.0),
+		Vector2(4.0, -76.0), Vector2(58.0, -64.0), Vector2(94.0, -34.0),
+		Vector2(102.0, 10.0), Vector2(82.0, 48.0), Vector2(42.0, 68.0),
+		Vector2(-12.0, 74.0), Vector2(-66.0, 58.0), Vector2(-96.0, 28.0)
+	])
+	var beach_outline := PackedVector2Array([
+		Vector2(-120.0, -20.0), Vector2(-106.0, -66.0), Vector2(-58.0, -88.0),
+		Vector2(8.0, -94.0), Vector2(72.0, -78.0), Vector2(116.0, -42.0),
+		Vector2(124.0, 12.0), Vector2(98.0, 62.0), Vector2(48.0, 88.0),
+		Vector2(-14.0, 94.0), Vector2(-82.0, 76.0), Vector2(-116.0, 36.0)
+	])
+	_add_harbour_shore_ring(center, beach_outline, water_outline)
+	_add_harbour_water(center, water_outline)
 
-	# Recreational boat stays near the quieter outer edge of the basin.
-	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(45.0, 0.0, 52.0), Vector3(1.0, 1.0, 1.0), -0.45)
-	# A compact leisure speedboat is moored on the quieter side of the basin.
-	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(16.0, 0.0, 48.0), Vector3(0.90, 0.90, 0.90), -0.25)
-	# Place the office on the landward edge of the port, clear of the curved access road.
-	_add_terminal_building_asset("res://assets/tevy/harbour/harbour-office_lod1.glb", center + Vector3(78.0, 0.0, -20.0), Vector3(0.68, 0.68, 0.68), 0.0, Vector3(18.0, 9.0, 14.0))
+	# Quays are shorter and sit on the landward edges rather than forming a rectangular wall.
+	_add_city_box(Vector3(78.0, 0.22, 10.0), center + Vector3(-4.0, 0.11, -88.0), Color(0.42, 0.44, 0.43))
+	_add_city_box(Vector3(72.0, 0.22, 10.0), center + Vector3(22.0, 0.11, 88.0), Color(0.42, 0.44, 0.43))
 
-	# Container stacks are arranged as a compact logistics yard, clear of the quay edge.
+	# Keep the cargo ship in the deeper central water, farther from the beach and small boats.
+	_add_terminal_asset("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(-8.0, 0.0, 4.0), Vector3(0.85, 0.85, 0.85), PI * 0.5)
+
+	# Small craft are moored close to the curved southern/eastern shoreline.
+	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(66.0, 0.0, 54.0), Vector3(1.0, 1.0, 1.0), -0.45)
+	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(36.0, 0.0, 62.0), Vector3(0.90, 0.90, 0.90), -0.25)
+
+	# Port office and container yard remain on the landward side.
+	_add_terminal_building_asset("res://assets/tevy/harbour/harbour-office_lod1.glb", center + Vector3(88.0, 0.0, -34.0), Vector3(0.68, 0.68, 0.68), 0.0, Vector3(18.0, 9.0, 14.0))
 	for stack_x in [-42.0, -24.0, -6.0, 12.0]:
-		_add_terminal_building_asset("res://assets/tevy/harbour/container-stack-20-ft-three-high_lod2.glb", center + Vector3(stack_x, 0.0, -48.0), Vector3(0.9, 0.9, 0.9), 0.0, Vector3(6.0, 8.0, 2.6))
-	_add_city_box(Vector3(104.0, 0.12, 3.0), center + Vector3(0.0, 0.08, -57.0), Color(0.82, 0.78, 0.64))
+		_add_terminal_building_asset("res://assets/tevy/harbour/container-stack-20-ft-three-high_lod2.glb", center + Vector3(stack_x, 0.0, -64.0), Vector3(0.9, 0.9, 0.9), 0.0, Vector3(6.0, 8.0, 2.6))
+	_add_city_box(Vector3(104.0, 0.12, 3.0), center + Vector3(0.0, 0.08, -74.0), Color(0.82, 0.78, 0.64))
+
+
+func _add_harbour_water(center: Vector3, outline: PackedVector2Array) -> void:
+	var triangles := Geometry2D.triangulate_polygon(outline)
+	if triangles.is_empty():
+		push_warning("MIKA CITY: Harbour water outline could not be triangulated.")
+		return
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	for point in outline:
+		vertices.append(center + Vector3(point.x, 0.025, point.y))
+		normals.append(Vector3.UP)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = PackedInt32Array(triangles)
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var water := MeshInstance3D.new()
+	water.name = "HarbourWater"
+	water.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.025, 0.24, 0.34)
+	material.roughness = 0.24
+	material.metallic = 0.12
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	water.material_override = material
+	add_child(water)
+
+
+func _add_harbour_shore_ring(center: Vector3, outer: PackedVector2Array, inner: PackedVector2Array) -> void:
+	if outer.size() != inner.size() or outer.size() < 3:
+		return
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var indices := PackedInt32Array()
+	for i in range(outer.size()):
+		var next := (i + 1) % outer.size()
+		var base := vertices.size()
+		vertices.append(center + Vector3(outer[i].x, 0.012, outer[i].y))
+		vertices.append(center + Vector3(outer[next].x, 0.012, outer[next].y))
+		vertices.append(center + Vector3(inner[next].x, 0.018, inner[next].y))
+		vertices.append(center + Vector3(inner[i].x, 0.018, inner[i].y))
+		for j in range(4):
+			normals.append(Vector3.UP)
+		indices.append_array(PackedInt32Array([base, base + 1, base + 2, base, base + 2, base + 3]))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var shore := MeshInstance3D.new()
+	shore.name = "HarbourNaturalShore"
+	shore.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.62, 0.55, 0.39)
+	material.roughness = 1.0
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	shore.material_override = material
+	add_child(shore)
 
 
 func _add_terminal_asset(asset_path: String, asset_position: Vector3, asset_scale: Vector3, rotation_y: float) -> void:
