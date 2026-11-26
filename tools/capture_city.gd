@@ -92,6 +92,22 @@ func _capture_city() -> void:
 		return
 	print("Verified %d Persian landmark and directional signs." % landmark_sign_count)
 
+	var road_sign_count := 0
+	for candidate in gameplay.find_children("*", "Node3D", true, false):
+		if not candidate.name.begins_with("RoadSign_"):
+			continue
+		var road_labels := candidate.find_children("*", "Label3D", true, false)
+		if road_labels.is_empty() or (road_labels[0] as Label3D).text.strip_edges().is_empty():
+			push_error("Road sign has no visible symbol: " + str(candidate.name))
+			quit(1)
+			return
+		road_sign_count += 1
+	if road_sign_count < 6:
+		push_error("Expected six speed-limit/parking road signs; found %d." % road_sign_count)
+		quit(1)
+		return
+	print("Verified %d universal speed-limit and parking signs." % road_sign_count)
+
 	# Structural gameplay checks: traffic must have physics bodies, park trees
 	# must have trunk colliders, and ambient pedestrians must actually move.
 	# The gameplay script keeps the authoritative list of traffic bodies.
