@@ -194,7 +194,10 @@ func _build_world() -> void:
 	var ground_shape := BoxShape3D.new()
 	ground_shape.size = Vector3(2000.0, 0.2, 2000.0)
 	ground_collision.shape = ground_shape
-	ground_collision.position.y = -0.1
+	# Asphalt top is Y=0.08 (road box center 0.04, thickness 0.08).
+	# Put the world collision plane at the same height so vehicles do not
+	# visually hover above the road surface.
+	ground_collision.position.y = -0.02
 	ground.add_child(ground_collision)
 	add_child(ground)
 
@@ -1340,7 +1343,7 @@ func _start_race() -> void:
 func _build_vehicle() -> void:
 	vehicle = CharacterBody3D.new()
 	vehicle.name = "PlayerVehicle"
-	vehicle.position = Vector3(-24.0, 0.9, 0.0)
+	vehicle.position = Vector3(-24.0, 0.73, 0.0)
 	add_child(vehicle)
 	vehicle_visual = Node3D.new()
 	vehicle_visual.name = "CarVisual"
@@ -1395,9 +1398,34 @@ func _load_player_car(index: int) -> void:
 			model.name = str(spec["name"])
 			model.rotation.y = PI
 			vehicle_visual.add_child(model)
+			_align_player_car_model_to_collision_floor(model)
 			return
 	_build_fallback_player_car()
 	push_warning("MIKA CITY: selected car model unavailable; using fallback geometry.")
+
+
+func _align_player_car_model_to_collision_floor(model: Node3D) -> void:
+	# The player collider is 1.3 m tall and centered on the vehicle origin.
+	# Align the lowest imported tire/mesh point with the collider bottom.
+	var model_bounds := AABB()
+	var has_bounds := false
+	for mesh_node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := mesh_node as MeshInstance3D
+		if mesh_instance.mesh == null:
+			continue
+		var mesh_to_vehicle := vehicle_visual.global_transform.affine_inverse() * mesh_instance.global_transform
+		var mesh_bounds := mesh_instance.get_aabb() * mesh_to_vehicle
+		if has_bounds:
+			model_bounds = model_bounds.merge(mesh_bounds)
+		else:
+			model_bounds = mesh_bounds
+			has_bounds = true
+	if not has_bounds:
+		push_warning("MIKA CITY: player car mesh bounds unavailable; keeping imported model pivot.")
+		return
+	var collider_bottom := -0.65
+	model.position.y += collider_bottom - model_bounds.position.y
+	print("MIKA CITY: player car vertical alignment offset=", model.position.y, " mesh_bottom=", model_bounds.position.y, " collider_bottom=", collider_bottom)
 
 
 func _on_car_selected(index: int) -> void:
@@ -1636,7 +1664,7 @@ func _enter_vehicle() -> void:
 	vehicle.rotation.y = pedestrian.rotation.y
 	vehicle.visible = true
 	vehicle.global_position = pedestrian.global_position - vehicle.global_transform.basis.x.normalized() * 2.8
-	vehicle.global_position.y = 0.9
+	vehicle.global_position.y = 0.73
 	pedestrian_camera.current = false
 	camera_third.current = true
 	first_person = false
