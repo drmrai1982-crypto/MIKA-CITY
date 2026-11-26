@@ -1036,7 +1036,7 @@ func _build_outer_district() -> void:
 	var avenue_width := 14.0
 	for axis in [-60.0, 0.0, 60.0]:
 		for side in [-1.0, 1.0]:
-			var offset := side * 164.0
+			var offset: float = side * 164.0
 			_add_city_box(Vector3(avenue_width, 0.08, 112.0), Vector3(axis, 0.04, offset), asphalt)
 			_add_city_box(Vector3(112.0, 0.08, avenue_width), Vector3(offset, 0.04, axis), asphalt)
 			for edge in [-1.0, 1.0]:
