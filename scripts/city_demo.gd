@@ -712,7 +712,9 @@ func _build_landmark_signs() -> void:
 	_add_landmark_sign(Vector3(90.0, 0.0, 77.0), "پلیس شهر میکا", "↑", 0.0)
 	_add_landmark_sign(Vector3(-77.0, 0.0, 30.0), "پیتزا میکا", "←", 1.5708)
 	_add_landmark_sign(Vector3(20.0, 0.0, 78.0), "بیمارستان مرکزی شهر میکا", "↑", 0.0)
-	_add_landmark_sign(Vector3(0.0, 0.0, -48.0), "مرکز شهر میکا", "↑", 0.0)
+	# Move the downtown sign to the east-side sidewalk; its former x=0 position
+	# put both support posts directly in the central north-south carriageway.
+	_add_landmark_sign(Vector3(11.5, 0.0, -48.0), "مرکز شهر میکا", "↑", 0.0)
 	_add_landmark_sign(Vector3(-18.0, 0.0, 0.0), "پارکینگ عمومی", "P", 1.5708)
 
 
