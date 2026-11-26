@@ -44,3 +44,11 @@ The player vehicle selector includes these eight original models from the superc
 
 Source: https://vinish.dev/free-3d-models/supercars
 License: Creative Commons Attribution 4.0 (CC BY 4.0).
+
+
+## Touring, rally and stock race cars — CC BY 4.0
+
+Six additional player-selectable race vehicles are imported by the asset workflow: Rallycross Car, Rally Raid Pickup, GT Endurance Car, Touring Race Car, Touring Race Sedan and Oval Stock Car. They range from 119,777 to 186,867 triangles and each has separate wheel and steering-wheel nodes plus a cockpit. They are reserved for player/race use until mobile LODs are generated and profiled. The Rally Raid Pickup is the most suitable for a future off-road/rally route; the touring, endurance and oval models are for a dedicated circuit/race mode.
+
+Source: https://vinish.dev/free-3d-models/touring-and-stock-racers
+License: Creative Commons Attribution 4.0; include model-specific creator credits in the in-game About screen.
