@@ -409,10 +409,10 @@ func _add_terminal_building_asset(asset_path: String, asset_position: Vector3, a
 			building.add_child(visual)
 		else:
 			visual.queue_free()
-			_add_terminal_fallback_mesh(building, collider_size)
+			_add_terminal_fallback_mesh(building, collider_size, asset_path)
 	else:
-		push_warning("MIKA CITY: Using lightweight solid fallback for terminal building: " + asset_path)
-		_add_terminal_fallback_mesh(building, collider_size)
+		push_warning("MIKA CITY: Using lightweight detailed fallback for terminal building: " + asset_path)
+		_add_terminal_fallback_mesh(building, collider_size, asset_path)
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = collider_size
@@ -462,17 +462,78 @@ func _fit_city_building_visual(visual: Node3D, footprint: Vector3) -> void:
 		visual.position.x -= bounds.get_center().x * fit_factor
 		visual.position.z -= bounds.get_center().z * fit_factor
 
-func _add_terminal_fallback_mesh(parent: Node3D, size: Vector3) -> void:
-	var mesh_instance := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = size
-	mesh_instance.mesh = box
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.34, 0.37, 0.38)
-	material.roughness = 0.92
-	mesh_instance.material_override = material
-	mesh_instance.position.y = size.y * 0.5
-	parent.add_child(mesh_instance)
+func _add_terminal_fallback_mesh(parent: Node3D, size: Vector3, asset_path: String) -> void:
+	var path_lower := asset_path.to_lower()
+	if path_lower.contains("container-stack"):
+		# Three individually shaded containers read much more clearly than one
+		# oversized block, while keeping the same single cheap collision body.
+		var container_colors := [Color(0.63, 0.22, 0.12), Color(0.12, 0.34, 0.48), Color(0.68, 0.48, 0.16)]
+		var container_height := size.y / 3.0
+		for level in range(3):
+			var container := MeshInstance3D.new()
+			container.name = "ContainerLevel_%d" % (level + 1)
+			var box := BoxMesh.new()
+			box.size = Vector3(size.x, container_height * 0.94, size.z)
+			container.mesh = box
+			var material := StandardMaterial3D.new()
+			material.albedo_color = container_colors[level]
+			material.roughness = 0.86
+			container.material_override = material
+			container.position.y = container_height * (float(level) + 0.5)
+			parent.add_child(container)
+			# Lightweight vertical ribs suggest corrugated shipping-container walls.
+			for rib_index in range(1, 9):
+				var rib := MeshInstance3D.new()
+				var rib_mesh := BoxMesh.new()
+				rib_mesh.size = Vector3(0.035, container_height * 0.78, 0.045)
+				rib.mesh = rib_mesh
+				var rib_material := StandardMaterial3D.new()
+				rib_material.albedo_color = container_colors[level].lightened(0.18)
+				rib_material.roughness = 0.9
+				rib.material_override = rib_material
+				rib.position = Vector3(-size.x * 0.44 + float(rib_index) * size.x * 0.11, container.position.y, size.z * 0.51)
+				parent.add_child(rib)
+		return
+
+	var body := MeshInstance3D.new()
+	var body_mesh := BoxMesh.new()
+	var body_size := size
+	if path_lower.contains("aircraft-hangar"):
+		body_size.y = size.y * 0.72
+	body_mesh.size = body_size
+	body.mesh = body_mesh
+	var body_material := StandardMaterial3D.new()
+	body_material.albedo_color = Color(0.48, 0.52, 0.54) if path_lower.contains("aircraft-hangar") else Color(0.34, 0.37, 0.38)
+	body_material.roughness = 0.9
+	body.material_override = body_material
+	body.position.y = body_size.y * 0.5
+	parent.add_child(body)
+
+	if path_lower.contains("aircraft-hangar"):
+		# Simple pitched roof and a darker front hangar door; no extra collision
+		# shapes are needed because the parent already owns the building collider.
+		for side in [-1.0, 1.0]:
+			var roof := MeshInstance3D.new()
+			var roof_mesh := BoxMesh.new()
+			roof_mesh.size = Vector3(size.x * 0.54, 0.42, size.z * 1.04)
+			roof.mesh = roof_mesh
+			var roof_material := StandardMaterial3D.new()
+			roof_material.albedo_color = Color(0.22, 0.27, 0.30)
+			roof_material.roughness = 0.82
+			roof.material_override = roof_material
+			roof.position = Vector3(side * size.x * 0.24, size.y * 0.78, 0.0)
+			roof.rotation.z = side * deg_to_rad(13.0)
+			parent.add_child(roof)
+		var door := MeshInstance3D.new()
+		var door_mesh := BoxMesh.new()
+		door_mesh.size = Vector3(size.x * 0.58, size.y * 0.48, 0.12)
+		door.mesh = door_mesh
+		var door_material := StandardMaterial3D.new()
+		door_material.albedo_color = Color(0.12, 0.16, 0.19)
+		door_material.roughness = 0.94
+		door.material_override = door_material
+		door.position = Vector3(0.0, size.y * 0.27, size.z * 0.51)
+		parent.add_child(door)
 
 
 func _build_roundabout(center: Vector3, island_radius: float, outer_radius: float) -> void:
