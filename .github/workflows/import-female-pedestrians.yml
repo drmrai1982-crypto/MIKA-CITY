@@ -1,0 +1,73 @@
+name: Import female pedestrian characters
+
+on:
+  push:
+    branches:
+      - feature/city-expansion-female-pedestrians
+    paths:
+      - .github/workflows/import-female-pedestrians.yml
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - name: Download and convert CC0 female characters
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p assets/tevy/people
+          curl --fail --location --retry 3 https://github.com/zeux/meshoptimizer/releases/download/v1.3/gltfpack-ubuntu.zip -o /tmp/gltfpack.zip
+          unzip -q /tmp/gltfpack.zip -d /tmp/gltfpack
+          GLTFPACK="$(find /tmp/gltfpack -type f -name gltfpack -print -quit)"
+          test -n "$GLTFPACK"
+          chmod +x "$GLTFPACK"
+          download_model() {
+            local slug="$1" output="$2"
+            local source="https://tevy.dev/models/${slug}/v1/lod2.glb"
+            curl --fail --location --retry 3 --retry-delay 2 --connect-timeout 20 --max-time 180 "$source" -o "$output"
+            test -s "$output"
+            "$GLTFPACK" -i "$output" -o "${output%.glb}.godot.glb" -noq -kn -km
+            mv "${output%.glb}.godot.glb" "$output"
+            python3 - "$output" <<'PY'
+          import json, pathlib, struct, sys
+          p = pathlib.Path(sys.argv[1])
+          data = p.read_bytes()
+          if data[:4] != b"glTF":
+              raise SystemExit(f"Invalid GLB: {p}")
+          offset, doc = 12, None
+          while offset + 8 <= len(data):
+              size, kind = struct.unpack_from("<I4s", data, offset)
+              offset += 8
+              chunk = data[offset:offset + size]
+              offset += size
+              if kind == b"JSON":
+                  doc = json.loads(chunk.rstrip(b" \\t\\r\\n\\0"))
+                  break
+          if doc is None:
+              raise SystemExit(f"Missing JSON chunk: {p}")
+          unsupported = set(doc.get("extensionsRequired", [])) & {"EXT_meshopt_compression", "KHR_mesh_quantization"}
+          if unsupported:
+              raise SystemExit(f"Unsupported extensions in {p}: {sorted(unsupported)}")
+          print(f"Validated {p}: {p.stat().st_size:,} bytes")
+          PY
+            sha256sum "$output"
+          }
+          download_model hiker assets/tevy/people/hiker_lod2.glb
+          download_model cyclist assets/tevy/people/cyclist_lod2.glb
+      - name: Commit imported characters
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/tevy/people/hiker_lod2.glb assets/tevy/people/cyclist_lod2.glb
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Add two CC0 female pedestrian character models"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
