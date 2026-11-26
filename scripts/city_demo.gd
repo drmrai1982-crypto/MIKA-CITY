@@ -424,19 +424,35 @@ func _add_terminal_building_asset(asset_path: String, asset_position: Vector3, a
 
 
 
-func _fit_city_building_visual(visual: Node3D, footprint: Vector3) -> void:
-	# Fit imported X/Z bounds inside the assigned plot; preserve proportions.
+func _get_model_local_mesh_bounds(root: Node3D) -> Dictionary:
+	# Build transforms from local parent-child transforms. Imported scenes are
+	# not in the SceneTree yet, so global_transform is invalid at this stage.
 	var bounds := AABB()
 	var has_bounds := false
-	for candidate in visual.find_children("*", "MeshInstance3D", true, false):
-		var mesh_instance := candidate as MeshInstance3D
-		if mesh_instance.mesh == null:
-			continue
-		var mesh_to_visual: Transform3D = visual.global_transform.affine_inverse() * mesh_instance.global_transform
-		var mesh_bounds: AABB = mesh_instance.get_aabb() * mesh_to_visual
-		bounds = bounds.merge(mesh_bounds) if has_bounds else mesh_bounds
-		has_bounds = true
-	if not has_bounds or bounds.size.x <= 0.01 or bounds.size.z <= 0.01:
+	var pending: Array[Dictionary] = [{"node": root, "transform": Transform3D.IDENTITY}]
+	while not pending.is_empty():
+		var entry: Dictionary = pending.pop_back()
+		var current := entry["node"] as Node3D
+		var relative_transform: Transform3D = entry["transform"]
+		if current is MeshInstance3D:
+			var mesh_instance := current as MeshInstance3D
+			if mesh_instance.mesh != null:
+				var mesh_bounds: AABB = mesh_instance.get_aabb() * relative_transform
+				bounds = bounds.merge(mesh_bounds) if has_bounds else mesh_bounds
+				has_bounds = true
+		for child in current.get_children():
+			if child is Node3D:
+				pending.append({"node": child, "transform": relative_transform * (child as Node3D).transform})
+	return {"bounds": bounds, "valid": has_bounds}
+
+
+func _fit_city_building_visual(visual: Node3D, footprint: Vector3) -> void:
+	# Fit imported X/Z bounds inside the assigned plot; preserve proportions.
+	var result := _get_model_local_mesh_bounds(visual)
+	if not bool(result["valid"]):
+		return
+	var bounds: AABB = result["bounds"]
+	if bounds.size.x <= 0.01 or bounds.size.z <= 0.01:
 		return
 	var allowed_x := maxf(2.0, footprint.x * 0.84)
 	var allowed_z := maxf(2.0, footprint.z * 0.84)
@@ -715,7 +731,7 @@ func _build_landmark_signs() -> void:
 	# Move the downtown sign to the east-side sidewalk; its former x=0 position
 	# put both support posts directly in the central north-south carriageway.
 	_add_landmark_sign(Vector3(11.5, 0.0, -48.0), "مرکز شهر میکا", "↑", 0.0)
-	_add_landmark_sign(Vector3(-30.0, 8.8, 0.0), "پارکینگ عمومی", "P", 1.5708)
+	_add_landmark_sign(Vector3(-30.0, 0.0, 8.8), "پارکینگ عمومی", "P", 1.5708)
 
 
 func _add_landmark_sign(sign_position: Vector3, caption: String, direction: String, facing_y: float) -> void:
@@ -1148,19 +1164,11 @@ func _build_ambient_traffic() -> void:
 
 func _align_traffic_model_to_origin(model: Node3D) -> void:
 	# Imported traffic GLBs can have an off-centre root pivot. Centre the
-	# visible geometry so a turning car rotates around its own chassis.
-	var bounds := AABB()
-	var has_bounds := false
-	for mesh_node in model.find_children("*", "MeshInstance3D", true, false):
-		var mesh_instance := mesh_node as MeshInstance3D
-		if mesh_instance.mesh == null:
-			continue
-		var mesh_to_model: Transform3D = model.global_transform.affine_inverse() * mesh_instance.global_transform
-		var mesh_bounds: AABB = mesh_instance.get_aabb() * mesh_to_model
-		bounds = bounds.merge(mesh_bounds) if has_bounds else mesh_bounds
-		has_bounds = true
-	if not has_bounds:
+	# visible geometry using local transforms before attaching the instance.
+	var result := _get_model_local_mesh_bounds(model)
+	if not bool(result["valid"]):
 		return
+	var bounds: AABB = result["bounds"]
 	model.position += Vector3(-bounds.get_center().x, 0.08 - bounds.position.y, -bounds.get_center().z)
 
 
