@@ -80,3 +80,11 @@ Required attribution in game credits:
 - "Electric Hypercar" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
 
 These higher-detail vehicles are reserved for player selection. Create optimized LODs before using them as traffic or multiplayer crowds.
+
+
+## Mountain and road infrastructure — CC0 1.0
+- Forested Mountain Ridge v1 LOD2 (3,000 triangles; 136 KB): distant mountain backdrop.
+- Tunnel Portal v1 LOD2 (846 triangles; 144 KB): modular two-lane road tunnel entrance.
+- Stone Arch Bridge v1 LOD2 (718 triangles; 165 KB): three-arch country road bridge.
+- Blasted Road Cutting v1 LOD2 (1,799 triangles; 225 KB): rocky road-side mountain pass.
+All four are downloaded from pinned Tevy versions and converted for Godot 4.4.1 by the asset workflow. Use LOD2 for the distant/mobile environment; avoid loading LOD0 on mid-range Android devices.
