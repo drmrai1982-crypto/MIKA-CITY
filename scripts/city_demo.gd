@@ -1346,6 +1346,12 @@ func _build_grid_park() -> void:
 	for shrub_offset in [Vector2(0.0, -15.0), Vector2(15.0, 0.0), Vector2(0.0, 15.0), Vector2(-15.0, 0.0)]:
 		_add_park_shrub(center + Vector3(shrub_offset.x, 0.0, shrub_offset.y))
 
+	# One restrained autumn accent in the central park; keep the other corners
+	# on the existing evergreen LOD assets for visual balance and mobile cost.
+	var maple_path := "res://assets/vinish/autumn-trees/japanese-maple-in-autumn.glb"
+	if ResourceLoader.exists(maple_path):
+		_add_park_asset(maple_path, center + Vector3(0.0, 0.0, -11.0), Vector3.ONE * 0.52)
+
 
 func _build_test_buildings() -> void:
 	# Real Tevy architecture replaces the old primitive box-only skyline.
@@ -1488,6 +1494,12 @@ func _build_outer_district() -> void:
 			flower_material.roughness = 0.9
 			flower.material_override = flower_material
 			add_child(flower)
+
+	# The two new Vinish civic-service models occupy the open eastern edge of
+	# the green. _add_tevy_building supplies a simple collision box and a
+	# procedural fallback until the binary GLBs are present in the repository.
+	_add_tevy_building("res://assets/vinish/hospital-buildings/emergency-department.glb", Vector3(55.0, 0.0, -184.0), Vector3(30.0, 12.0, 22.0), Color(0.78, 0.80, 0.77), Vector3(0.78, 0.78, 0.78))
+	_add_tevy_building("res://assets/vinish/hospital-buildings/ambulance-station.glb", Vector3(88.0, 0.0, -184.0), Vector3(24.0, 9.0, 18.0), Color(0.70, 0.73, 0.72), Vector3(0.70, 0.70, 0.70))
 
 	for side in [-1.0, 1.0]:
 		for offset in [-180.0, -60.0, 60.0, 180.0]:
@@ -1966,6 +1978,19 @@ func _build_mountain_meadow() -> void:
 	for i in range(tree_positions.size()):
 		var tree_scale := Vector3(0.68, 0.68, 0.68) if i % 3 == 0 else Vector3(0.56, 0.56, 0.56)
 		_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", tree_positions[i], tree_scale)
+
+	# Seasonal hero trees enrich the mountain recreation belt when the approved
+	# GLBs are present. Existing Tevy trees remain the safe fallback.
+	var autumn_tree_specs: Array[Dictionary] = [
+		{"path": "res://assets/vinish/autumn-trees/japanese-maple-in-autumn.glb", "position": Vector3(-165.0, 0.0, -414.0), "scale": 0.62},
+		{"path": "res://assets/vinish/autumn-trees/sweetgum-in-autumn.glb", "position": Vector3(-75.0, 0.0, -414.0), "scale": 0.48},
+		{"path": "res://assets/vinish/autumn-trees/golden-birch.glb", "position": Vector3(75.0, 0.0, -414.0), "scale": 0.48},
+		{"path": "res://assets/vinish/autumn-trees/autumn-oak.glb", "position": Vector3(165.0, 0.0, -414.0), "scale": 0.48}
+	]
+	for tree_spec in autumn_tree_specs:
+		var autumn_path := str(tree_spec["path"])
+		if ResourceLoader.exists(autumn_path):
+			_add_park_asset(autumn_path, tree_spec["position"], Vector3.ONE * float(tree_spec["scale"]))
 
 	var shrub_positions: Array[Vector3] = [
 		Vector3(-190.0, 0.0, -416.0), Vector3(-158.0, 0.0, -430.0),
@@ -3029,6 +3054,21 @@ func _build_city_people() -> void:
 	_spawn_animated_character("res://assets/tevy/people/hiker_lod2.glb", Vector3(24.0, 0.0, 68.0), PI * 0.5, 1.0, "walk", "Pedestrian_Woman_Park_01")
 	_spawn_animated_character("res://assets/tevy/people/cyclist_lod2.glb", Vector3(-34.0, 0.0, -68.0), 0.0, 1.0, "walk", "Pedestrian_Woman_Cyclist_01")
 	_spawn_animated_character("res://assets/tevy/people/hiker_lod2.glb", Vector3(290.0, 0.0, 270.0), PI * 0.5, 1.0, "walk", "Pedestrian_Woman_District_01")
+
+	# Six approved elderly residents use the same lightweight walk-cycle update
+	# as the existing pedestrians. Missing files are skipped without breaking boot.
+	var elderly_specs: Array[Dictionary] = [
+		{"file": "grandfather-with-cane.glb", "pos": Vector3(-18.0, 0.0, -184.0), "yaw": 0.0, "name": "Elder_Grandfather_Cane"},
+		{"file": "grandmother-with-glasses.glb", "pos": Vector3(12.0, 0.0, -184.0), "yaw": PI, "name": "Elder_Grandmother_Glasses"},
+		{"file": "older-woman-in-floral-dress.glb", "pos": Vector3(-42.0, 0.0, 270.0), "yaw": 0.0, "name": "Elder_Woman_Floral"},
+		{"file": "older-woman-with-handbag.glb", "pos": Vector3(42.0, 0.0, 270.0), "yaw": PI, "name": "Elder_Woman_Handbag"},
+		{"file": "older-woman-with-walking-stick.glb", "pos": Vector3(-290.0, 0.0, 270.0), "yaw": 0.0, "name": "Elder_Woman_Stick"},
+		{"file": "retired-man-in-sweater-vest.glb", "pos": Vector3(290.0, 0.0, -270.0), "yaw": PI, "name": "Elder_Retired_Man"}
+	]
+	for elderly in elderly_specs:
+		var elderly_path := "res://assets/vinish/older-people/" + str(elderly["file"])
+		if ResourceLoader.exists(elderly_path):
+			_spawn_animated_character(elderly_path, elderly["pos"], float(elderly["yaw"]), 1.0, "walk", str(elderly["name"]))
 
 
 func _spawn_animated_character(asset_path: String, character_position: Vector3, rotation_y: float, character_scale: float, animation_name: String, node_name: String) -> Node3D:
