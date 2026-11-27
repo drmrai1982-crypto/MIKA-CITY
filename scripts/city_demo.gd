@@ -1423,6 +1423,13 @@ func _build_test_buildings() -> void:
 		Color(0.60, 0.47, 0.39), Vector3(0.90, 0.90, 0.90)
 	)
 
+	# Four smaller corner buildings occupy the remaining diagonal plots between
+	# the 60 m and 164 m avenues, leaving the central park and pavements clear.
+	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-112.0, 0.0, -112.0), Vector3(16.0, 13.0, 12.0), Color(0.61, 0.48, 0.39), Vector3(0.88, 0.88, 0.88))
+	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(112.0, 0.0, -112.0), Vector3(18.0, 12.0, 14.0), Color(0.45, 0.49, 0.44), Vector3(0.86, 0.86, 0.86))
+	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(-112.0, 0.0, 112.0), Vector3(18.0, 24.0, 14.0), Color(0.39, 0.47, 0.53), Vector3(0.68, 0.68, 0.68))
+	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(112.0, 0.0, 112.0), Vector3(16.0, 13.0, 12.0), Color(0.60, 0.47, 0.39), Vector3(0.88, 0.88, 0.88))
+
 	_build_grid_park()
 
 
