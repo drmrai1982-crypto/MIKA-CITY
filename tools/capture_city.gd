@@ -139,11 +139,26 @@ func _capture_city() -> void:
 		push_error("Expected four physical ambient traffic vehicles; gameplay list contains %d. Scene-tree bodies: %s" % [traffic_count, ", ".join(traffic_debug)])
 		quit(1)
 		return
-	for traffic_node in traffic_nodes:
+	var traffic_speeds := gameplay.get("ambient_traffic_speeds") as Array
+	var traffic_roundabout := gameplay.get("ambient_traffic_roundabout") as Array
+	if traffic_speeds.size() != traffic_count or traffic_roundabout.size() != traffic_count:
+		push_error("Ambient traffic metadata does not match the physical traffic list.")
+		quit(1)
+		return
+	for traffic_index in range(traffic_count):
+		var traffic_node := traffic_nodes[traffic_index]
 		if not is_instance_valid(traffic_node) or not traffic_node is AnimatableBody3D:
 			push_error("Ambient traffic list contains an invalid or non-physical node.")
 			quit(1)
 			return
+		# Every straight-lane traffic model must face along its actual X velocity.
+		if not bool(traffic_roundabout[traffic_index]):
+			var expected_forward := Vector3(signf(float(traffic_speeds[traffic_index])), 0.0, 0.0)
+			var actual_forward := -((traffic_node as Node3D).global_transform.basis.z).normalized()
+			if actual_forward.dot(expected_forward) < 0.98:
+				push_error("Linear traffic vehicle is facing against its travel direction: %s" % traffic_node.name)
+				quit(1)
+				return
 		var has_valid_traffic_collider := false
 		for traffic_child in traffic_node.get_children():
 			if traffic_child is CollisionShape3D:
@@ -174,10 +189,20 @@ func _capture_city() -> void:
 		return
 
 	var pedestrians := gameplay.get("city_pedestrians") as Array
+	var pedestrian_axes := gameplay.get("city_pedestrian_axes") as Array
 	if pedestrians.is_empty():
 		push_error("No ambient pedestrians were created.")
 		quit(1)
 		return
+	if pedestrians.size() != pedestrian_axes.size():
+		push_error("Pedestrian patrol axes do not match the ambient pedestrian list.")
+		quit(1)
+		return
+	for axis_value in pedestrian_axes:
+		if (axis_value as Vector3).length_squared() < 0.99:
+			push_error("An ambient pedestrian has an invalid or zero-length patrol axis.")
+			quit(1)
+			return
 
 	# Log the actual imported animation clips so a stopped/sliding walker can
 	# be diagnosed from CI rather than assuming that a GLB contains a walk loop.
@@ -199,13 +224,16 @@ func _capture_city() -> void:
 				clip_report.append("%s(loop=%s,duration=%.2f)" % [clip_name, str(animation_clip.loop_mode) if animation_clip != null else "missing", animation_clip.length if animation_clip != null else 0.0])
 			print("PLAYER_ANIMATION_DIAGNOSTIC node=%s playing=%s current=%s clips=%s" % [animation_player.get_path(), str(animation_player.is_playing()), animation_player.current_animation, ", ".join(clip_report)])
 	var first_walker := pedestrians[0] as Node3D
-	var walker_start_x := first_walker.position.x
+	var first_axis := pedestrian_axes[0] as Vector3
+	var first_direction := float((gameplay.get("city_pedestrian_directions") as Array)[0])
+	var walker_start := first_walker.global_position
 	await create_timer(1.0).timeout
-	if absf(first_walker.position.x - walker_start_x) < 0.2:
-		push_error("Ambient pedestrian did not move during the gameplay test.")
+	var walker_displacement := first_walker.global_position - walker_start
+	if walker_displacement.length() < 0.2 or walker_displacement.normalized().dot(first_axis * first_direction) < 0.90:
+		push_error("Ambient pedestrian did not move along its assigned sidewalk axis.")
 		quit(1)
 		return
-	print("Verified %d traffic colliders, %d tree colliders and moving pedestrians." % [traffic_count, tree_collision_count])
+	print("Verified %d traffic colliders, %d tree colliders, correctly facing linear traffic and axis-aligned moving pedestrians." % [traffic_count, tree_collision_count])
 
 	# Imported airport/harbour buildings must block the player vehicle as well.
 	var terminal_building_colliders := 0
