@@ -892,6 +892,37 @@ func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, m
 			edge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
+func _build_rounded_perimeter_road(edge: float, road_width: float, sidewalk_width: float, sidewalk_color: Color, curb_color: Color) -> void:
+	# Build a continuous ring with four broad quarter-turns instead of sharp square corners.
+	# The inner avenues intersect the straight sections naturally at x/z = -60, 0 and 60.
+	var corner_radius := 26.0
+	var asphalt := Color(0.075, 0.085, 0.10)
+	var curb_offset := road_width * 0.5 + 0.13
+	var sidewalk_offset := road_width * 0.5 + sidewalk_width * 0.5 + 0.27
+	var straight_length := edge * 2.0 - corner_radius * 2.0
+
+	# Four straight ring sections, shortened so the curved corner meshes join without square overlaps.
+	_add_city_box(Vector3(straight_length, 0.10, road_width), Vector3(0.0, 0.05, -edge), asphalt)
+	_add_city_box(Vector3(straight_length, 0.10, road_width), Vector3(0.0, 0.05, edge), asphalt)
+	_add_city_box(Vector3(road_width, 0.10, straight_length), Vector3(-edge, 0.05, 0.0), asphalt)
+	_add_city_box(Vector3(road_width, 0.10, straight_length), Vector3(edge, 0.05, 0.0), asphalt)
+
+	# Matching curb and sidewalk runs along each straight section.
+	for side in [-1.0, 1.0]:
+		_add_city_box(Vector3(straight_length, 0.24, 0.22), Vector3(0.0, 0.12, side * (edge + curb_offset)), curb_color)
+		_add_city_box(Vector3(0.22, 0.24, straight_length), Vector3(side * (edge + curb_offset), 0.12, 0.0), curb_color)
+		_add_city_box(Vector3(straight_length, 0.20, sidewalk_width), Vector3(0.0, 0.10, side * (edge + sidewalk_offset)), sidewalk_color)
+		_add_city_box(Vector3(sidewalk_width, 0.20, straight_length), Vector3(side * (edge + sidewalk_offset), 0.10, 0.0), sidewalk_color)
+
+	# Four quadratic Bezier quarter-turns; the tangent aligns with each incoming/outgoing straight.
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			var start_point := Vector3(sx * (edge - corner_radius), 0.10, sz * edge)
+			var control_point := Vector3(sx * edge, 0.10, sz * edge)
+			var end_point := Vector3(sx * edge, 0.10, sz * (edge - corner_radius))
+			_add_curved_road(start_point, control_point, end_point, road_width)
+
+
 func _add_curved_road(start_point: Vector3, control_point: Vector3, end_point: Vector3, road_width: float) -> void:
 	# The same Bézier centerline drives asphalt, raised curbs and sidewalks.
 	_add_curved_strip(start_point, control_point, end_point, road_width, 0.0, 0.10, Color(0.075, 0.085, 0.10))
@@ -1253,10 +1284,8 @@ func _build_outer_district() -> void:
 				_add_city_box(Vector3(2.4, 0.20, 112.0), Vector3(axis + edge * 8.3, 0.10, offset), sidewalk)
 				_add_city_box(Vector3(112.0, 0.20, 2.4), Vector3(offset, 0.10, axis + edge * 8.3), sidewalk)
 
-	# Continuous rectangular ring road around the new districts.
-	for side in [-1.0, 1.0]:
-		_add_city_box(Vector3(440.0, 0.10, avenue_width), Vector3(0.0, 0.05, side * 220.0), asphalt)
-		_add_city_box(Vector3(avenue_width, 0.10, 440.0), Vector3(side * 220.0, 0.05, 0.0), asphalt)
+	# Rounded perimeter ring: straight avenues meet smooth, drivable corner arcs.
+	_build_rounded_perimeter_road(220.0, avenue_width, 2.4, sidewalk, Color(0.62, 0.65, 0.62))
 
 	# Four outer neighbourhoods use existing mobile LOD2 architecture.
 	_add_tevy_building("res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(-150.0, 0.0, -72.0), Vector3(22.0, 40.0, 14.0), Color(0.50, 0.56, 0.60), Vector3(0.78, 0.78, 0.78))
@@ -1295,13 +1324,8 @@ func _build_outer_expansion() -> void:
 				_add_city_box(Vector3(0.22, 0.24, segment_length), Vector3(axis + edge * 6.95, 0.12, center), curb)
 				_add_city_box(Vector3(segment_length, 0.24, 0.22), Vector3(center, 0.12, axis + edge * 6.95), curb)
 
-	# Outer loop encloses the new residential and commercial districts.
-	for side in [-1.0, 1.0]:
-		_add_city_box(Vector3(new_edge * 2.0, 0.10, road_width), Vector3(0.0, 0.05, side * new_edge), asphalt)
-		_add_city_box(Vector3(road_width, 0.10, new_edge * 2.0), Vector3(side * new_edge, 0.05, 0.0), asphalt)
-		for edge in [-1.0, 1.0]:
-			_add_city_box(Vector3(new_edge * 2.0, 0.20, 2.2), Vector3(0.0, 0.10, side * (new_edge + edge * 8.2)), sidewalk)
-			_add_city_box(Vector3(2.2, 0.20, new_edge * 2.0), Vector3(side * (new_edge + edge * 8.2), 0.10, 0.0), sidewalk)
+	# The outer loop uses the same rounded geometry and keeps its sidewalks continuous.
+	_build_rounded_perimeter_road(new_edge, road_width, 2.2, sidewalk, curb)
 
 	# Four new neighbourhood clusters: apartments, shops, civic services and villas.
 	_add_tevy_building("res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(-270.0, 0.0, -270.0), Vector3(22.0, 40.0, 14.0), Color(0.50, 0.56, 0.60), Vector3(0.78, 0.78, 0.78))
