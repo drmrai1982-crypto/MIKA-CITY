@@ -1635,6 +1635,16 @@ func _build_outer_road_markings() -> void:
 				var p: float = start_pos + float(side) * float(offset)
 				_add_city_box(Vector3(0.22, 0.035, 4.8), Vector3(axis, 0.125, p), marking)
 				_add_city_box(Vector3(4.8, 0.035, 0.22), Vector3(p, 0.125, axis), marking)
+	# Zebra crossings make the twelve avenue-to-ring junctions readable to drivers.
+	# Each crossing is seven slim meshes; this stays inexpensive on mid-range phones.
+	for avenue in [-60.0, 0.0, 60.0]:
+		for side in [-1.0, 1.0]:
+			for stripe in range(-3, 4):
+				var cross_x: float = avenue + float(stripe) * 1.05
+				_add_city_box(Vector3(0.58, 0.045, 7.6), Vector3(cross_x, 0.145, side * 320.0), marking)
+				var cross_z: float = avenue + float(stripe) * 1.05
+				_add_city_box(Vector3(7.6, 0.045, 0.58), Vector3(side * 320.0, 0.145, cross_z), marking)
+
 	# Dashed centre lines on the four sides of the outer ring.
 	for p in range(-300, 301, 12):
 		_add_city_box(Vector3(4.8, 0.035, 0.22), Vector3(float(p), 0.125, -320.0), marking)
