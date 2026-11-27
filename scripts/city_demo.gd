@@ -41,6 +41,7 @@ var ambient_traffic_angles: Array[float] = []
 var harbour_service_truck: AnimatableBody3D
 var harbour_truck_waypoints: Array[Vector3] = []
 var harbour_truck_target_index := 1
+var harbour_truck_stop_timer := 0.0
 var last_safe_vehicle_transform := Transform3D.IDENTITY
 var vehicle_recovery_count := 0
 var city_pedestrians: Array[Node3D] = []
@@ -2222,7 +2223,7 @@ func _build_harbour_service_truck() -> void:
 	harbour_service_truck.collision_layer = 2
 	harbour_service_truck.collision_mask = 1
 	harbour_service_truck.sync_to_physics = true
-	harbour_service_truck.position = Vector3(-108.0, 0.0, 35.0)
+	harbour_service_truck.position = Vector3(-111.0, 0.0, 20.0)
 	var truck_paint := StandardMaterial3D.new()
 	truck_paint.albedo_color = Color(0.78, 0.66, 0.34)
 	truck_paint.metallic = 0.18
@@ -2259,10 +2260,10 @@ func _build_harbour_service_truck() -> void:
 	harbour_service_truck.add_child(collision)
 	add_child(harbour_service_truck)
 	harbour_truck_waypoints = [
-		Vector3(-108.0, 0.0, 35.0),
-		Vector3(-108.0, 0.0, 55.0),
-		Vector3(-44.0, 0.0, 55.0),
-		Vector3(-44.0, 0.0, 35.0)
+		Vector3(-111.0, 0.0, 20.0),
+		Vector3(-111.0, 0.0, 58.0),
+		Vector3(-41.0, 0.0, 58.0),
+		Vector3(-41.0, 0.0, 20.0)
 	]
 	harbour_truck_target_index = 1
 
@@ -2270,9 +2271,15 @@ func _build_harbour_service_truck() -> void:
 func _update_harbour_service_truck(delta: float) -> void:
 	if harbour_service_truck == null or harbour_truck_waypoints.size() < 2:
 		return
+	if harbour_truck_stop_timer > 0.0:
+		harbour_truck_stop_timer = maxf(0.0, harbour_truck_stop_timer - delta)
+		return
 	var target := harbour_truck_waypoints[harbour_truck_target_index]
 	var offset := target - harbour_service_truck.position
 	if offset.length() < 1.6:
+		# Pause briefly at the loading-side corner before the next circulation lap.
+		if harbour_truck_target_index == 3:
+			harbour_truck_stop_timer = 3.0
 		harbour_truck_target_index = (harbour_truck_target_index + 1) % harbour_truck_waypoints.size()
 		target = harbour_truck_waypoints[harbour_truck_target_index]
 		offset = target - harbour_service_truck.position
