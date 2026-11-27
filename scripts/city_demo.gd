@@ -2278,7 +2278,10 @@ func _build_ambient_traffic() -> void:
 		{"x": -48.0, "z": -62.0, "direction": 1.0, "speed": 7.0, "asset": "res://assets/tevy/city/city-taxi_lod2.glb", "color": Color(0.72, 0.20, 0.16)},
 		{"x": 22.0, "z": -58.0, "direction": -1.0, "speed": 8.0, "asset": "res://assets/tevy/city/family-minivan_lod2.glb", "color": Color(0.78, 0.78, 0.72)},
 		{"x": -10.5, "z": 0.0, "direction": 1.0, "speed": 6.5, "roundabout": true, "asset": "res://assets/tevy/city/city-taxi_lod2.glb", "color": Color(0.16, 0.38, 0.58)},
-		{"x": 55.0, "z": -2.0, "direction": -1.0, "speed": 7.5, "asset": "res://assets/tevy/city/family-minivan_lod2.glb", "color": Color(0.68, 0.55, 0.20)}
+		{"x": 55.0, "z": -2.0, "direction": -1.0, "speed": 7.5, "asset": "res://assets/tevy/city/family-minivan_lod2.glb", "color": Color(0.68, 0.55, 0.20)},
+		{"x": 84.0, "z": 62.0, "direction": -1.0, "speed": 6.8, "asset": "res://assets/tevy/city/city-taxi_lod2.glb", "color": Color(0.20, 0.42, 0.62)},
+		{"x": -82.0, "z": 58.0, "direction": 1.0, "speed": 7.2, "asset": "res://assets/tevy/city/family-minivan_lod2.glb", "color": Color(0.72, 0.72, 0.66)},
+		{"x": -55.0, "z": 2.0, "direction": 1.0, "speed": 7.0, "asset": "res://assets/tevy/city/city-taxi_lod2.glb", "color": Color(0.64, 0.22, 0.17)}
 	]
 	for spec in traffic_specs:
 		var traffic_car := AnimatableBody3D.new()
