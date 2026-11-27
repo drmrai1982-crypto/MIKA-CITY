@@ -130,6 +130,15 @@ func _capture_city() -> void:
 	# The gameplay script keeps the authoritative list of traffic bodies.
 	# Do not infer the count from root child names: Godot may normalize or
 	# suffix duplicate names, and scene wrappers can change tree depth.
+	var player_physics_body := gameplay.get_node_or_null("PlayerVehicle") as CharacterBody3D
+	if player_physics_body == null:
+		push_error("Player vehicle physics body is missing.")
+		quit(1)
+		return
+	if (player_physics_body.collision_mask & 3) != 3:
+		push_error("Player vehicle collision mask must include world geometry and traffic (layers 1 and 2).")
+		quit(1)
+		return
 	var traffic_nodes := gameplay.get("ambient_traffic") as Array
 	var traffic_count := traffic_nodes.size()
 	if traffic_count < 4:
@@ -152,6 +161,10 @@ func _capture_city() -> void:
 			quit(1)
 			return
 		var traffic_node := traffic_candidate as AnimatableBody3D
+		if (traffic_node.collision_layer & 2) == 0 or (traffic_node.collision_mask & 1) == 0:
+			push_error("Traffic collision layers do not interact with the player vehicle: %s" % traffic_node.name)
+			quit(1)
+			return
 		# Every straight-lane traffic model must face along its actual X velocity.
 		if not bool(traffic_roundabout[traffic_index]):
 			var expected_forward := Vector3(signf(float(traffic_speeds[traffic_index])), 0.0, 0.0)
@@ -178,6 +191,10 @@ func _capture_city() -> void:
 	var tree_collision_count := 0
 	for child in gameplay.get_children():
 		if child is StaticBody3D and child.name.contains("_Collision"):
+			if ((child as StaticBody3D).collision_layer & player_physics_body.collision_mask) == 0:
+				push_error("Tree collision layer is not visible to the player vehicle: %s" % child.name)
+				quit(1)
+				return
 			for tree_child in child.get_children():
 				if tree_child is CollisionShape3D:
 					var tree_shape := tree_child as CollisionShape3D
