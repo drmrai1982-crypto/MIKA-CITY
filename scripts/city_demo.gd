@@ -1600,13 +1600,53 @@ func _build_outer_expansion() -> void:
 			for shrub_offset in [Vector2(-5.0, 5.0), Vector2(5.0, -5.0), Vector2(0.0, 0.0)]:
 				_add_park_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", pocket_center + Vector3(shrub_offset.x, 0.0, shrub_offset.y), Vector3(0.48, 0.48, 0.48))
 
-	# A light boulevard tree rhythm frames the outer ring while keeping crossings and driveways clear.
-	# Trees sit beyond the sidewalk edge; low shrubs add greenery without blocking sight lines.
+	# Use every supplied Vinish autumn/tropical tree once around the outer boulevard.
+	# All placements sit beyond the outer sidewalk; missing optional assets fall back
+	# to the bundled lightweight plane tree until the approved asset pack is installed.
+	var supplied_boulevard_trees := [
+		"res://assets/vinish/autumn-trees/japanese-maple-in-autumn.glb",
+		"res://assets/vinish/autumn-trees/sweetgum-in-autumn.glb",
+		"res://assets/vinish/autumn-trees/golden-birch.glb",
+		"res://assets/vinish/autumn-trees/autumn-oak.glb",
+		"res://assets/vinish/autumn-trees/ginkgo-tree-in-autumn.glb",
+		"res://assets/vinish/autumn-trees/autumn-lime-tree.glb",
+		"res://assets/vinish/autumn-trees/scarlet-oak.glb",
+		"res://assets/vinish/autumn-trees/autumn-horse-chestnut.glb",
+		"res://assets/vinish/autumn-trees/autumn-beech.glb",
+		"res://assets/vinish/autumn-trees/quaking-aspen-in-autumn.glb",
+		"res://assets/vinish/autumn-trees/autumn-cherry-tree.glb",
+		"res://assets/vinish/palms-and-tropical-trees/mangrove-tree.glb",
+		"res://assets/vinish/palms-and-tropical-trees/screw-pine.glb",
+		"res://assets/vinish/palms-and-tropical-trees/coconut-palm.glb",
+		"res://assets/vinish/palms-and-tropical-trees/date-palm.glb",
+		"res://assets/vinish/palms-and-tropical-trees/royal-palm.glb",
+		"res://assets/vinish/palms-and-tropical-trees/fan-palm-clump.glb",
+		"res://assets/vinish/palms-and-tropical-trees/bottle-palm.glb",
+		"res://assets/vinish/palms-and-tropical-trees/golden-cane-palm.glb",
+		"res://assets/vinish/palms-and-tropical-trees/banana-plant.glb"
+	]
+	var boulevard_tree_positions: Array[Vector3] = []
+	for along in [-220.0, -180.0, -140.0, 140.0, 180.0]:
+		for side in [-1.0, 1.0]:
+			boulevard_tree_positions.append(Vector3(along, 0.0, side * 333.0))
+			boulevard_tree_positions.append(Vector3(side * 333.0, 0.0, along))
+	for tree_index in range(boulevard_tree_positions.size()):
+		var tree_asset := str(supplied_boulevard_trees[tree_index])
+		var tree_position: Vector3 = boulevard_tree_positions[tree_index]
+		if ResourceLoader.exists(tree_asset):
+			var tree_scale := 0.42
+			if tree_asset.contains("fan-palm-clump"):
+				tree_scale = 0.36
+			elif tree_asset.contains("royal-palm") or tree_asset.contains("date-palm"):
+				tree_scale = 0.38
+			_add_park_asset(tree_asset, tree_position, Vector3.ONE * tree_scale)
+		else:
+			_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", tree_position, Vector3(0.46, 0.46, 0.46))
+
+	# Low evergreen shrubs remain between the tree trunks without blocking sight lines.
 	for side in [-1.0, 1.0]:
 		for along in [-220.0, -140.0, 140.0, 220.0]:
-			_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", Vector3(along, 0.0, side * 333.0), Vector3(0.46, 0.46, 0.46))
 			_add_park_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", Vector3(along + 4.0, 0.0, side * 333.0), Vector3(0.42, 0.42, 0.42))
-			_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", Vector3(side * 333.0, 0.0, along), Vector3(0.46, 0.46, 0.46))
 			_add_park_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", Vector3(side * 333.0, 0.0, along + 4.0), Vector3(0.42, 0.42, 0.42))
 
 	# Sparse lamps make the new perimeter legible at night.
@@ -2661,7 +2701,7 @@ func _add_park_asset(asset_path: String, asset_position: Vector3, visual_scale: 
 	visual.name = asset_path.get_file().get_basename().replace("-", "_")
 	visual.scale = visual_scale
 	_disable_shadows_recursive(visual)
-	var is_tree := asset_path.contains("tree") or asset_path.contains("spruce") or asset_path.contains("cypress") or asset_path.contains("chestnut") or asset_path.contains("bamboo") or asset_path.contains("palm") or asset_path.contains("mangrove")
+	var is_tree := asset_path.contains("tree") or asset_path.contains("spruce") or asset_path.contains("cypress") or asset_path.contains("chestnut") or asset_path.contains("bamboo") or asset_path.contains("palm") or asset_path.contains("mangrove") or asset_path.contains("autumn-trees/") or asset_path.contains("screw-pine")
 	if is_tree:
 		var tree_body := StaticBody3D.new()
 		tree_body.name = visual.name + "_Collision"
