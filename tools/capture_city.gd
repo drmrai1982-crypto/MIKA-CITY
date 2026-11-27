@@ -199,7 +199,8 @@ func _capture_city() -> void:
 		quit(1)
 		return
 	for axis_value in pedestrian_axes:
-		if (axis_value as Vector3).length_squared() < 0.99:
+		var pedestrian_axis: Vector3 = axis_value
+		if pedestrian_axis.length_squared() < 0.99:
 			push_error("An ambient pedestrian has an invalid or zero-length patrol axis.")
 			quit(1)
 			return
@@ -224,7 +225,7 @@ func _capture_city() -> void:
 				clip_report.append("%s(loop=%s,duration=%.2f)" % [clip_name, str(animation_clip.loop_mode) if animation_clip != null else "missing", animation_clip.length if animation_clip != null else 0.0])
 			print("PLAYER_ANIMATION_DIAGNOSTIC node=%s playing=%s current=%s clips=%s" % [animation_player.get_path(), str(animation_player.is_playing()), animation_player.current_animation, ", ".join(clip_report)])
 	var first_walker := pedestrians[0] as Node3D
-	var first_axis := pedestrian_axes[0] as Vector3
+	var first_axis: Vector3 = pedestrian_axes[0]
 	var first_direction := float((gameplay.get("city_pedestrian_directions") as Array)[0])
 	var walker_start := first_walker.global_position
 	await create_timer(1.0).timeout
