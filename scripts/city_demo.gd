@@ -3159,10 +3159,10 @@ func _build_city_people() -> void:
 	var elderly_specs: Array[Dictionary] = [
 		{"file": "grandfather-with-cane.glb", "pos": Vector3(-18.0, 0.0, -184.0), "yaw": 0.0, "name": "Elder_Grandfather_Cane"},
 		{"file": "grandmother-with-glasses.glb", "pos": Vector3(12.0, 0.0, -184.0), "yaw": PI, "name": "Elder_Grandmother_Glasses"},
-		{"file": "older-woman-in-floral-dress.glb", "pos": Vector3(-42.0, 0.0, 270.0), "yaw": 0.0, "name": "Elder_Woman_Floral"},
-		{"file": "older-woman-with-handbag.glb", "pos": Vector3(42.0, 0.0, 270.0), "yaw": PI, "name": "Elder_Woman_Handbag"},
-		{"file": "older-woman-with-walking-stick.glb", "pos": Vector3(-290.0, 0.0, 270.0), "yaw": 0.0, "name": "Elder_Woman_Stick"},
-		{"file": "retired-man-in-sweater-vest.glb", "pos": Vector3(290.0, 0.0, -270.0), "yaw": PI, "name": "Elder_Retired_Man"}
+		{"file": "older-woman-in-floral-dress.glb", "pos": Vector3(-42.0, 0.0, 261.7), "yaw": -PI * 0.5, "name": "Elder_Woman_Floral"},
+		{"file": "older-woman-with-handbag.glb", "pos": Vector3(42.0, 0.0, 278.3), "yaw": PI * 0.5, "name": "Elder_Woman_Handbag"},
+		{"file": "older-woman-with-walking-stick.glb", "pos": Vector3(-278.3, 0.0, 250.0), "yaw": 0.0, "name": "Elder_Woman_Stick"},
+		{"file": "retired-man-in-sweater-vest.glb", "pos": Vector3(278.3, 0.0, -250.0), "yaw": PI, "name": "Elder_Retired_Man"}
 	]
 	for elderly in elderly_specs:
 		var elderly_path := "res://assets/vinish/older-people/" + str(elderly["file"])
