@@ -2644,7 +2644,7 @@ func _add_park_asset(asset_path: String, asset_position: Vector3, visual_scale: 
 	visual.name = asset_path.get_file().get_basename().replace("-", "_")
 	visual.scale = visual_scale
 	_disable_shadows_recursive(visual)
-	var is_tree := asset_path.contains("tree") or asset_path.contains("spruce") or asset_path.contains("cypress") or asset_path.contains("chestnut") or asset_path.contains("bamboo")
+	var is_tree := asset_path.contains("tree") or asset_path.contains("spruce") or asset_path.contains("cypress") or asset_path.contains("chestnut") or asset_path.contains("bamboo") or asset_path.contains("palm") or asset_path.contains("mangrove")
 	if is_tree:
 		var tree_body := StaticBody3D.new()
 		tree_body.name = visual.name + "_Collision"
