@@ -1569,6 +1569,15 @@ func _build_outer_expansion() -> void:
 			for shrub_offset in [Vector2(-5.0, 5.0), Vector2(5.0, -5.0), Vector2(0.0, 0.0)]:
 				_add_park_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", pocket_center + Vector3(shrub_offset.x, 0.0, shrub_offset.y), Vector3(0.48, 0.48, 0.48))
 
+	# A light boulevard tree rhythm frames the outer ring while keeping crossings and driveways clear.
+	# Trees sit beyond the sidewalk edge; low shrubs add greenery without blocking sight lines.
+	for side in [-1.0, 1.0]:
+		for along in [-220.0, -140.0, 140.0, 220.0]:
+			_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", Vector3(along, 0.0, side * 333.0), Vector3(0.46, 0.46, 0.46))
+			_add_park_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", Vector3(along + 4.0, 0.0, side * 333.0), Vector3(0.42, 0.42, 0.42))
+			_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", Vector3(side * 333.0, 0.0, along), Vector3(0.46, 0.46, 0.46))
+			_add_park_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", Vector3(side * 333.0, 0.0, along + 4.0), Vector3(0.42, 0.42, 0.42))
+
 	# Sparse lamps make the new perimeter legible at night.
 	for side in [-1.0, 1.0]:
 		for offset in [-240.0, -120.0, 0.0, 120.0, 240.0]:
