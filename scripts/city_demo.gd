@@ -1551,7 +1551,7 @@ func _build_mountain_route() -> void:
 	_add_terminal_asset("res://assets/tevy/landscape/road-cutting_lod2.glb", Vector3(-15.0, 0.0, -300.0), Vector3(0.85, 0.85, 0.85), PI * 0.5)
 	_add_terminal_asset("res://assets/tevy/landscape/road-cutting_lod2.glb", Vector3(15.0, 0.0, -300.0), Vector3(0.85, 0.85, 0.85), -PI * 0.5)
 	# Rocky silhouettes are lightweight decorative meshes; vegetation remains low-density.
-	for hill_position in [Vector3(-58.0, 9.0, -300.0), Vector3(58.0, 12.0, -300.0), Vector3(-95.0, 16.0, -365.0), Vector3(105.0, 14.0, -235.0)]:
+	for hill_position in [Vector3(-112.0, 9.0, -300.0), Vector3(205.0, 12.0, -300.0), Vector3(-105.0, 16.0, -405.0), Vector3(205.0, 14.0, -195.0)]:
 		var hill := MeshInstance3D.new()
 		var hill_mesh := SphereMesh.new()
 		hill_mesh.radial_segments = 12
