@@ -1430,6 +1430,17 @@ func _build_test_buildings() -> void:
 	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(-112.0, 0.0, 112.0), Vector3(18.0, 24.0, 14.0), Color(0.39, 0.47, 0.53), Vector3(0.68, 0.68, 0.68))
 	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(112.0, 0.0, 112.0), Vector3(16.0, 13.0, 12.0), Color(0.60, 0.47, 0.39), Vector3(0.88, 0.88, 0.88))
 
+	# Two compact LOD2 buildings per diagonal block create realistic street
+	# frontage while staying clear of the 60 m / 164 m avenues and existing plots.
+	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(84.0, 0.0, 140.0), Vector3(18.0, 12.0, 14.0), Color(0.45, 0.49, 0.44), Vector3(0.82, 0.82, 0.82))
+	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(140.0, 0.0, 84.0), Vector3(16.0, 13.0, 12.0), Color(0.61, 0.48, 0.39), Vector3(0.84, 0.84, 0.84))
+	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-84.0, 0.0, 140.0), Vector3(16.0, 13.0, 12.0), Color(0.60, 0.47, 0.39), Vector3(0.84, 0.84, 0.84))
+	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(-140.0, 0.0, 84.0), Vector3(18.0, 24.0, 14.0), Color(0.39, 0.47, 0.53), Vector3(0.68, 0.68, 0.68))
+	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(-84.0, 0.0, -140.0), Vector3(18.0, 24.0, 14.0), Color(0.40, 0.48, 0.54), Vector3(0.68, 0.68, 0.68))
+	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(-140.0, 0.0, -84.0), Vector3(18.0, 12.0, 14.0), Color(0.46, 0.50, 0.45), Vector3(0.82, 0.82, 0.82))
+	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(84.0, 0.0, -140.0), Vector3(16.0, 13.0, 12.0), Color(0.62, 0.49, 0.40), Vector3(0.84, 0.84, 0.84))
+	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(140.0, 0.0, -84.0), Vector3(18.0, 12.0, 14.0), Color(0.44, 0.48, 0.43), Vector3(0.82, 0.82, 0.82))
+
 	_build_grid_park()
 
 
@@ -2163,8 +2174,8 @@ func _add_outer_street_light(at: Vector3, yaw: float) -> void:
 
 
 func _add_optional_city_building(asset_path: String, fallback_path: String, building_position: Vector3, collision_size: Vector3, fallback_color: Color, fallback_scale: Vector3) -> void:
-	# Prefer supplied Vinish office architecture when installed; otherwise keep
-	# the already-bundled Tevy LOD2 fallback so the city always loads.
+	# Prefer the supplied Vinish model when installed; otherwise keep the
+	# bundled Tevy LOD2 fallback so the city always loads.
 	var selected_path := fallback_path
 	var selected_scale := fallback_scale
 	if ResourceLoader.exists(asset_path):
