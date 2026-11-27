@@ -153,6 +153,14 @@ func _show_splash_screen() -> void:
 	creators.add_theme_color_override("font_color", Color(0.78, 0.85, 0.92))
 	content.add_child(creators)
 
+	# Attribution for the optional Vinish models included in the approved asset pack.
+	var asset_credit := Label.new()
+	asset_credit.text = "مدل‌های سه‌بعدی: vinish.dev  |  CC BY 4.0"
+	asset_credit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	asset_credit.add_theme_font_size_override("font_size", 14)
+	asset_credit.add_theme_color_override("font_color", Color(0.62, 0.72, 0.80))
+	content.add_child(asset_credit)
+
 	await get_tree().create_timer(5.0).timeout
 	if is_instance_valid(splash_layer):
 		splash_layer.queue_free()
