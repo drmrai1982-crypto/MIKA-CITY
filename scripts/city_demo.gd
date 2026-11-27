@@ -3075,9 +3075,12 @@ func _spawn_animated_character(asset_path: String, character_position: Vector3, 
 	_disable_shadows_recursive(character)
 	add_child(character)
 	_play_character_animation(character, animation_name)
-	city_pedestrians.append(character)
-	city_pedestrian_origins.append(character_position)
-	city_pedestrian_directions.append(1.0)
+	# Only people explicitly assigned a walk cycle enter the ambient patrol
+	# update. Static staff (idle, waving, looking around) must remain in place.
+	if animation_name.to_lower() == "walk":
+		city_pedestrians.append(character)
+		city_pedestrian_origins.append(character_position)
+		city_pedestrian_directions.append(1.0)
 	return character
 
 
