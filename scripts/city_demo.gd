@@ -3100,6 +3100,19 @@ func _build_city_people() -> void:
 	_spawn_animated_character("res://assets/tevy/people/cyclist_lod2.glb", Vector3(-34.0, 0.0, -68.0), 0.0, 1.0, "walk", "Pedestrian_Woman_Cyclist_01")
 	_spawn_animated_character("res://assets/tevy/people/hiker_lod2.glb", Vector3(281.0, 0.0, 244.0), 0.0, 1.0, "walk", "Pedestrian_Woman_District_01")
 
+	# Business residents use four separate sidewalk runs in the downtown grid.
+	# They are optional until the approved Vinish asset pack is extracted.
+	var business_specs: Array[Dictionary] = [
+		{"file": "man-walking-with-phone.glb", "pos": Vector3(-52.63, 0.0, -30.0), "yaw": 0.0, "name": "Business_Man_Phone"},
+		{"file": "businesswoman-with-tablet.glb", "pos": Vector3(52.63, 0.0, 30.0), "yaw": PI, "name": "Business_Woman_Tablet"},
+		{"file": "businessman-with-briefcase.glb", "pos": Vector3(30.0, 0.0, 52.63), "yaw": -PI * 0.5, "name": "Business_Man_Briefcase"},
+		{"file": "woman-with-handbag.glb", "pos": Vector3(-30.0, 0.0, -67.37), "yaw": PI * 0.5, "name": "Business_Woman_Handbag"}
+	]
+	for person in business_specs:
+		var business_path := "res://assets/vinish/business-people/" + str(person["file"])
+		if ResourceLoader.exists(business_path):
+			_spawn_animated_character(business_path, person["pos"], float(person["yaw"]), 0.92, "walk", str(person["name"]))
+
 	# Six approved elderly residents use the same lightweight walk-cycle update
 	# as the existing pedestrians. Missing files are skipped without breaking boot.
 	var elderly_specs: Array[Dictionary] = [
