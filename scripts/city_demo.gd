@@ -2343,7 +2343,9 @@ func _build_ambient_traffic() -> void:
 		traffic_car.collision_mask = 1
 		traffic_car.sync_to_physics = true
 		traffic_car.position = Vector3(float(spec["x"]), 0.0, float(spec["z"]))
-		traffic_car.rotation.y = PI * 0.5 if float(spec["direction"]) > 0.0 else -PI * 0.5
+		# Godot's local forward axis is -Z; rotate toward the actual X travel
+		# direction rather than pointing each linear traffic model backwards.
+		traffic_car.rotation.y = -PI * 0.5 if float(spec["direction"]) > 0.0 else PI * 0.5
 		var packed_vehicle := load(str(spec["asset"])) as PackedScene
 		if packed_vehicle != null:
 			var vehicle_visual_node := packed_vehicle.instantiate()
@@ -3108,7 +3110,7 @@ func _build_city_people() -> void:
 	_spawn_animated_character("res://assets/tevy/people/road-worker_lod2.glb", Vector3(-49.0, 0.0, 9.4), PI * 0.5, 1.0, "look_around", "RoadWorker_01")
 	# Female city residents use the same lightweight rig/animation pipeline.
 	_spawn_animated_character("res://assets/tevy/people/hiker_lod2.glb", Vector3(24.0, 0.0, 68.0), PI * 0.5, 1.0, "walk", "Pedestrian_Woman_Park_01")
-	_spawn_animated_character("res://assets/tevy/people/cyclist_lod2.glb", Vector3(-34.0, 0.0, -68.0), 0.0, 1.0, "walk", "Pedestrian_Woman_Cyclist_01")
+	_spawn_animated_character("res://assets/tevy/people/cyclist_lod2.glb", Vector3(-34.0, 0.0, -68.0), -PI * 0.5, 1.0, "walk", "Pedestrian_Woman_Cyclist_01")
 	_spawn_animated_character("res://assets/tevy/people/hiker_lod2.glb", Vector3(281.0, 0.0, 244.0), 0.0, 1.0, "walk", "Pedestrian_Woman_District_01")
 
 	# Business residents use four separate sidewalk runs in the downtown grid.
