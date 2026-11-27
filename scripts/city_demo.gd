@@ -1541,6 +1541,9 @@ func _build_outer_expansion() -> void:
 		for tree_offset in [-12.0, 0.0, 12.0]:
 			_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", park_center + Vector3(tree_offset, 0.0, -6.0), Vector3(0.68, 0.68, 0.68))
 			_add_park_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", park_center + Vector3(tree_offset, 0.0, 7.0), Vector3(0.72, 0.72, 0.72))
+		# Two simple benches make each pocket green usable as a rest stop.
+		_add_park_bench(park_center + Vector3(-10.0, 0.0, 0.0))
+		_add_park_bench(park_center + Vector3(10.0, 0.0, 0.0))
 
 	# Small planted corner pockets soften the four rounded turns without narrowing sidewalks.
 	for sx in [-1.0, 1.0]:
