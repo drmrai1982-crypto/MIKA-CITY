@@ -146,15 +146,16 @@ func _capture_city() -> void:
 		quit(1)
 		return
 	for traffic_index in range(traffic_count):
-		var traffic_node := traffic_nodes[traffic_index]
-		if not is_instance_valid(traffic_node) or not traffic_node is AnimatableBody3D:
+		var traffic_candidate: Variant = traffic_nodes[traffic_index]
+		if not is_instance_valid(traffic_candidate) or not traffic_candidate is AnimatableBody3D:
 			push_error("Ambient traffic list contains an invalid or non-physical node.")
 			quit(1)
 			return
+		var traffic_node := traffic_candidate as AnimatableBody3D
 		# Every straight-lane traffic model must face along its actual X velocity.
 		if not bool(traffic_roundabout[traffic_index]):
 			var expected_forward := Vector3(signf(float(traffic_speeds[traffic_index])), 0.0, 0.0)
-			var actual_forward := -((traffic_node as Node3D).global_transform.basis.z).normalized()
+			var actual_forward := -traffic_node.global_transform.basis.z.normalized()
 			if actual_forward.dot(expected_forward) < 0.98:
 				push_error("Linear traffic vehicle is facing against its travel direction: %s" % traffic_node.name)
 				quit(1)
