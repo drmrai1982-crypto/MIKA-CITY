@@ -978,6 +978,22 @@ func _add_curved_strip(start_point: Vector3, control_point: Vector3, end_point: 
 	strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(strip)
 
+	# Curved asphalt must have its own static collision surface. The flat world
+	# ground remains below it, but without this mesh collision a raised/graded
+	# curve can let the vehicle sink through or lose contact at the seam.
+	if color.is_equal_approx(Color(0.075, 0.085, 0.10)) and is_zero_approx(lateral_offset):
+		var road_body := StaticBody3D.new()
+		road_body.name = "CurvedRoadCollision"
+		var road_collision := CollisionShape3D.new()
+		var road_shape := ConcavePolygonShape3D.new()
+		var faces := PackedVector3Array()
+		for index in indices:
+			faces.append(vertices[index])
+		road_shape.set_faces(faces)
+		road_collision.shape = road_shape
+		road_body.add_child(road_collision)
+		add_child(road_body)
+
 
 func _build_traffic_signals() -> void:
 	# Six signalized four-way junctions; the other three nodes are roundabouts.
