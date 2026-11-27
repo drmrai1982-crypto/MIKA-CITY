@@ -498,13 +498,28 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	_add_city_box(Vector3(74.0, 0.08, 46.0), center + Vector3(52.0, 0.04, -111.0), Color(0.20, 0.23, 0.24))
 	_add_road_collision_box(Vector3(74.0, 0.18, 46.0), center + Vector3(52.0, 0.04, -111.0), "HarbourCargoApronCollision")
 	# Split the north fence around a real 14 m vehicle entrance.
-	_add_city_box(Vector3(32.0, 0.12, 2.0), center + Vector3(27.0, 0.06, -138.0), Color(0.30, 0.34, 0.34))
-	_add_city_box(Vector3(32.0, 0.12, 2.0), center + Vector3(77.0, 0.06, -138.0), Color(0.30, 0.34, 0.34))
+	_add_city_box(Vector3(34.0, 0.12, 2.0), center + Vector3(28.0, 0.06, -138.0), Color(0.30, 0.34, 0.34))
+	_add_city_box(Vector3(34.0, 0.12, 2.0), center + Vector3(76.0, 0.06, -138.0), Color(0.30, 0.34, 0.34))
 	_add_city_box(Vector3(2.0, 0.12, 54.0), center + Vector3(10.0, 0.06, -111.0), Color(0.30, 0.34, 0.34))
-	# The entry lane is continuous with the cargo apron and has its own collider.
-	_add_city_box(Vector3(14.0, 0.08, 28.0), center + Vector3(52.0, 0.04, -151.0), Color(0.20, 0.23, 0.24))
-	_add_road_collision_box(Vector3(14.0, 0.18, 28.0), center + Vector3(52.0, 0.04, -151.0), "HarbourCustomsEntryLaneCollision")
+	# The entry lane overlaps the cargo apron slightly so there is no seam in the drivable surface.
+	_add_city_box(Vector3(14.0, 0.08, 34.0), center + Vector3(52.0, 0.04, -150.0), Color(0.20, 0.23, 0.24))
+	_add_road_collision_box(Vector3(14.0, 0.18, 34.0), center + Vector3(52.0, 0.04, -150.0), "HarbourCustomsEntryLaneCollision")
 	_build_harbour_customs_gate(center)
+
+	# Truck circulation: a cross-aisle between container rows, a southern loading lane,
+	# and a central connector aligned with the customs gate. All surfaces are drivable.
+	_add_city_box(Vector3(74.0, 0.08, 7.0), center + Vector3(52.0, 0.04, -116.0), Color(0.25, 0.28, 0.28))
+	_add_road_collision_box(Vector3(74.0, 0.18, 7.0), center + Vector3(52.0, 0.04, -116.0), "HarbourContainerCrossAisleCollision")
+	_add_city_box(Vector3(74.0, 0.08, 7.0), center + Vector3(52.0, 0.04, -96.0), Color(0.25, 0.28, 0.28))
+	_add_road_collision_box(Vector3(74.0, 0.18, 7.0), center + Vector3(52.0, 0.04, -96.0), "HarbourContainerLoadingLaneCollision")
+	_add_city_box(Vector3(7.0, 0.08, 39.0), center + Vector3(52.0, 0.04, -106.0), Color(0.25, 0.28, 0.28))
+	_add_road_collision_box(Vector3(7.0, 0.18, 39.0), center + Vector3(52.0, 0.04, -106.0), "HarbourContainerTruckConnectorCollision")
+
+	# Four marked loading/parking bays sit on the open southern edge, clear of the stacks.
+	for bay_x in [22.0, 42.0, 62.0, 82.0]:
+		_add_city_box(Vector3(9.0, 0.035, 0.16), center + Vector3(bay_x - 5.0, 0.10, -91.5), Color(0.88, 0.78, 0.48))
+		_add_city_box(Vector3(9.0, 0.035, 0.16), center + Vector3(bay_x + 5.0, 0.10, -91.5), Color(0.88, 0.78, 0.48))
+		_add_city_box(Vector3(0.16, 0.035, 4.0), center + Vector3(bay_x, 0.10, -93.5), Color(0.88, 0.78, 0.48))
 	_add_city_box(Vector3(2.0, 0.12, 54.0), center + Vector3(94.0, 0.06, -111.0), Color(0.30, 0.34, 0.34))
 	_add_city_box(Vector3(82.0, 0.12, 2.0), center + Vector3(52.0, 0.06, -84.0), Color(0.30, 0.34, 0.34))
 	_add_city_box(Vector3(18.0, 0.10, 4.0), center + Vector3(52.0, 0.05, -84.0), Color(0.82, 0.78, 0.64))
