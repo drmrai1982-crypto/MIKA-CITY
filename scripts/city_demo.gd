@@ -1528,8 +1528,8 @@ func _build_mountain_route() -> void:
 		_add_city_box(Vector3(76.0, 0.82, 0.24), Vector3(90.0, 0.72, -300.0 + side * 5.85), Color(0.36, 0.39, 0.40))
 
 	# Portal assets frame a real tunnel shell with side-wall and roof collision.
-	_add_terminal_asset("res://assets/tevy/road/tunnel-portal_lod2.glb", Vector3(0.0, 0.0, -370.0), Vector3.ONE, 0.0)
-	_add_terminal_asset("res://assets/tevy/road/tunnel-portal_lod2.glb", Vector3(0.0, 0.0, -230.0), Vector3.ONE, PI)
+	_build_tunnel_portal(Vector3(0.0, 0.0, -370.0), 0.0)
+	_build_tunnel_portal(Vector3(0.0, 0.0, -230.0), PI)
 	var tunnel := StaticBody3D.new()
 	tunnel.name = "MountainTunnelStructure"
 	for side in [-1.0, 1.0]:
@@ -1567,9 +1567,9 @@ func _build_mountain_route() -> void:
 	tunnel.add_child(roof_visual)
 	add_child(tunnel)
 
-	_add_terminal_asset("res://assets/tevy/landscape/mountain-ridge_lod2.glb", Vector3(-300.0, 0.0, -420.0), Vector3(0.15, 0.15, 0.15), 0.0)
-	_add_terminal_asset("res://assets/tevy/landscape/road-cutting_lod2.glb", Vector3(-15.0, 0.0, -300.0), Vector3(0.85, 0.85, 0.85), PI * 0.5)
-	_add_terminal_asset("res://assets/tevy/landscape/road-cutting_lod2.glb", Vector3(15.0, 0.0, -300.0), Vector3(0.85, 0.85, 0.85), -PI * 0.5)
+	_build_procedural_mountain_ridge(Vector3(-300.0, 0.0, -420.0))
+	_build_roadside_rock_cut(Vector3(-15.0, 0.0, -300.0), PI * 0.5)
+	_build_roadside_rock_cut(Vector3(15.0, 0.0, -300.0), -PI * 0.5)
 	# Rocky silhouettes are lightweight decorative meshes; vegetation remains low-density.
 	for hill_position in [Vector3(-112.0, 9.0, -300.0), Vector3(205.0, 12.0, -300.0), Vector3(-105.0, 16.0, -405.0), Vector3(205.0, 14.0, -195.0)]:
 		var hill := MeshInstance3D.new()
@@ -1594,6 +1594,89 @@ func _build_mountain_route() -> void:
 			_add_city_box(Vector3(0.12, 0.72, 9.0), Vector3(side * 7.2, 0.72, float(z_pos)), Color(0.46, 0.49, 0.50))
 	_add_landmark_sign(Vector3(10.0, 0.0, -350.0), "مسیر کوهستان و تونل", "↑", 0.0)
 	_add_landmark_sign(Vector3(90.0, 0.0, -250.0), "پل سنگی", "→", 0.0)
+
+func _build_tunnel_portal(portal_position: Vector3, portal_rotation: float) -> void:
+	var portal := Node3D.new()
+	portal.name = "MountainTunnelStonePortal"
+	portal.position = portal_position
+	portal.rotation.y = portal_rotation
+	var stone := StandardMaterial3D.new()
+	stone.albedo_color = Color(0.38, 0.39, 0.37)
+	stone.roughness = 0.96
+	var trim := StandardMaterial3D.new()
+	trim.albedo_color = Color(0.52, 0.51, 0.45)
+	trim.roughness = 0.92
+	for side in [-1.0, 1.0]:
+		var pier := MeshInstance3D.new()
+		var pier_mesh := BoxMesh.new()
+		pier_mesh.size = Vector3(2.2, 8.0, 2.4)
+		pier.mesh = pier_mesh
+		pier.position = Vector3(side * 8.2, 4.0, 0.0)
+		pier.material_override = stone
+		portal.add_child(pier)
+		var cap := MeshInstance3D.new()
+		var cap_mesh := BoxMesh.new()
+		cap_mesh.size = Vector3(2.8, 0.55, 2.8)
+		cap.mesh = cap_mesh
+		cap.position = Vector3(side * 8.2, 8.1, 0.0)
+		cap.material_override = trim
+		portal.add_child(cap)
+	# Individual stone voussoirs form a readable semicircular arch without a heavy imported mesh.
+	for segment in range(9):
+		var angle := PI * float(segment) / 8.0
+		var block := MeshInstance3D.new()
+		var block_mesh := BoxMesh.new()
+		block_mesh.size = Vector3(2.55, 1.05, 2.55)
+		block.mesh = block_mesh
+		block.position = Vector3(cos(angle) * 8.2, 4.0 + sin(angle) * 4.0, 0.0)
+		block.rotation.z = angle - PI * 0.5
+		block.material_override = trim if segment % 2 == 0 else stone
+		portal.add_child(block)
+	add_child(portal)
+
+
+func _build_procedural_mountain_ridge(ridge_position: Vector3) -> void:
+	var ridge := Node3D.new()
+	ridge.name = "MountainRidge_LOD"
+	ridge.position = ridge_position
+	var rock_material := StandardMaterial3D.new()
+	rock_material.albedo_color = Color(0.30, 0.34, 0.33)
+	rock_material.roughness = 1.0
+	for peak in range(5):
+		var summit := MeshInstance3D.new()
+		var peak_mesh := SphereMesh.new()
+		peak_mesh.radial_segments = 12
+		peak_mesh.rings = 6
+		summit.mesh = peak_mesh
+		summit.position = Vector3(float(peak) * 34.0 - 68.0, 13.0 + float((peak * 7) % 4) * 4.0, float((peak % 2) * 18 - 9))
+		summit.scale = Vector3(32.0, 26.0 + float((peak * 3) % 5) * 3.0, 20.0)
+		summit.material_override = rock_material
+		summit.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ridge.add_child(summit)
+	add_child(ridge)
+
+
+func _build_roadside_rock_cut(cut_position: Vector3, cut_rotation: float) -> void:
+	var cut := Node3D.new()
+	cut.name = "RoadsideRockCut"
+	cut.position = cut_position
+	cut.rotation.y = cut_rotation
+	var rock_material := StandardMaterial3D.new()
+	rock_material.albedo_color = Color(0.35, 0.37, 0.34)
+	rock_material.roughness = 1.0
+	for side in [-1.0, 1.0]:
+		var slope := MeshInstance3D.new()
+		var slope_mesh := SphereMesh.new()
+		slope_mesh.radial_segments = 10
+		slope_mesh.rings = 5
+		slope.mesh = slope_mesh
+		slope.position = Vector3(side * 10.0, 4.0, 0.0)
+		slope.scale = Vector3(9.0, 8.0, 70.0)
+		slope.material_override = rock_material
+		slope.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cut.add_child(slope)
+	add_child(cut)
+
 
 func _build_mountain_meadow() -> void:
 	# A small, open countryside recreation belt beyond the tunnel approach.
