@@ -1523,7 +1523,7 @@ func _build_mountain_route() -> void:
 	deck_collision.position.y = 0.11
 	bridge.add_child(deck_collision)
 	add_child(bridge)
-	_add_terminal_asset("res://assets/tevy/road/stone-arch-bridge_lod2.glb", Vector3(90.0, 0.0, -300.0), Vector3.ONE, 0.0)
+	_build_stone_bridge_details()
 	for side in [-1.0, 1.0]:
 		_add_city_box(Vector3(76.0, 0.82, 0.24), Vector3(90.0, 0.72, -300.0 + side * 5.85), Color(0.36, 0.39, 0.40))
 
@@ -1594,6 +1594,54 @@ func _build_mountain_route() -> void:
 			_add_city_box(Vector3(0.12, 0.72, 9.0), Vector3(side * 7.2, 0.72, float(z_pos)), Color(0.46, 0.49, 0.50))
 	_add_landmark_sign(Vector3(10.0, 0.0, -350.0), "مسیر کوهستان و تونل", "↑", 0.0)
 	_add_landmark_sign(Vector3(90.0, 0.0, -250.0), "پل سنگی", "→", 0.0)
+
+func _build_stone_bridge_details() -> void:
+	var bridge_detail := Node3D.new()
+	bridge_detail.name = "StoneBridgeDetails"
+	bridge_detail.position = Vector3(90.0, 0.0, -300.0)
+	var stone := StandardMaterial3D.new()
+	stone.albedo_color = Color(0.43, 0.43, 0.39)
+	stone.roughness = 0.96
+	var capstone := StandardMaterial3D.new()
+	capstone.albedo_color = Color(0.57, 0.55, 0.48)
+	capstone.roughness = 0.94
+	# Chunky side parapets and piers frame the drivable bridge deck.
+	for side in [-1.0, 1.0]:
+		var parapet := MeshInstance3D.new()
+		var parapet_mesh := BoxMesh.new()
+		parapet_mesh.size = Vector3(76.0, 0.72, 0.55)
+		parapet.mesh = parapet_mesh
+		parapet.position = Vector3(0.0, 1.02, side * 5.55)
+		parapet.material_override = stone
+		bridge_detail.add_child(parapet)
+		var coping := MeshInstance3D.new()
+		var coping_mesh := BoxMesh.new()
+		coping_mesh.size = Vector3(76.0, 0.22, 0.72)
+		coping.mesh = coping_mesh
+		coping.position = Vector3(0.0, 1.48, side * 5.55)
+		coping.material_override = capstone
+		bridge_detail.add_child(coping)
+		# Low segmented arch ribs are outside the traffic lane, leaving the deck clear.
+		for segment in range(9):
+			var angle := PI * float(segment) / 8.0
+			var rib := MeshInstance3D.new()
+			var rib_mesh := BoxMesh.new()
+			rib_mesh.size = Vector3(4.0, 0.72, 0.68)
+			rib.mesh = rib_mesh
+			rib.position = Vector3(cos(angle) * 17.0, -1.0 + sin(angle) * 3.8, side * 5.15)
+			rib.rotation.z = angle - PI * 0.5
+			rib.material_override = capstone if segment % 2 == 0 else stone
+			bridge_detail.add_child(rib)
+	for x_pos in [-23.0, 23.0]:
+		var pier := MeshInstance3D.new()
+		var pier_mesh := BoxMesh.new()
+		pier_mesh.size = Vector3(2.6, 1.8, 12.8)
+		pier.mesh = pier_mesh
+		pier.position = Vector3(x_pos, -0.78, 0.0)
+		pier.material_override = stone
+		bridge_detail.add_child(pier)
+	add_child(bridge_detail)
+
 
 func _build_tunnel_portal(portal_position: Vector3, portal_rotation: float) -> void:
 	var portal := Node3D.new()
