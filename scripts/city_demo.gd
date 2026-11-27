@@ -1477,33 +1477,103 @@ func _build_outer_road_markings() -> void:
 
 
 func _build_mountain_route() -> void:
-	# A compact scenic extension beyond the north ring road.
-	# Distant scenery uses LOD2 assets; the road itself remains simple collision geometry.
+	# Mountain route, drivable creek bridge and open-ended tunnel.
 	var road := Color(0.075, 0.085, 0.10)
 	_add_city_box(Vector3(12.0, 0.10, 160.0), Vector3(0.0, 0.05, -300.0), road)
 	_add_city_box(Vector3(0.24, 0.035, 150.0), Vector3(0.0, 0.12, -300.0), Color(0.96, 0.91, 0.72))
-	_add_city_box(Vector3(44.0, 0.10, 18.0), Vector3(0.0, 0.05, -385.0), Color(0.035, 0.22, 0.31))
+
+	# A perpendicular creek and a collision-backed bridge deck, connected to the avenue.
+	_add_city_box(Vector3(12.0, 0.08, 76.0), Vector3(90.0, 0.02, -300.0), Color(0.035, 0.22, 0.31))
+	_add_city_box(Vector3(90.0, 0.10, 12.0), Vector3(45.0, 0.05, -300.0), road)
+	_add_city_box(Vector3(42.0, 0.10, 12.0), Vector3(149.0, 0.05, -300.0), road)
+	var bridge := StaticBody3D.new()
+	bridge.name = "MountainCreekBridge"
+	bridge.position = Vector3(90.0, 0.0, -300.0)
+	var deck := MeshInstance3D.new()
+	var deck_mesh := BoxMesh.new()
+	deck_mesh.size = Vector3(76.0, 0.22, 12.0)
+	deck.mesh = deck_mesh
+	deck.position.y = 0.11
+	deck.material_override = road_pbr_material
+	bridge.add_child(deck)
+	var deck_collision := CollisionShape3D.new()
+	var deck_shape := BoxShape3D.new()
+	deck_shape.size = Vector3(76.0, 0.22, 12.0)
+	deck_collision.shape = deck_shape
+	deck_collision.position.y = 0.11
+	bridge.add_child(deck_collision)
+	add_child(bridge)
+	_add_terminal_asset("res://assets/tevy/road/stone-arch-bridge_lod2.glb", Vector3(90.0, 0.0, -300.0), Vector3.ONE, 0.0)
+	for side in [-1.0, 1.0]:
+		_add_city_box(Vector3(76.0, 0.82, 0.24), Vector3(90.0, 0.72, -300.0 + side * 5.85), Color(0.36, 0.39, 0.40))
+
+	# Portal assets frame a real tunnel shell with side-wall and roof collision.
+	_add_terminal_asset("res://assets/tevy/road/tunnel-portal_lod2.glb", Vector3(0.0, 0.0, -370.0), Vector3.ONE, 0.0)
+	_add_terminal_asset("res://assets/tevy/road/tunnel-portal_lod2.glb", Vector3(0.0, 0.0, -230.0), Vector3.ONE, PI)
+	var tunnel := StaticBody3D.new()
+	tunnel.name = "MountainTunnelStructure"
+	for side in [-1.0, 1.0]:
+		var wall := CollisionShape3D.new()
+		var wall_shape := BoxShape3D.new()
+		wall_shape.size = Vector3(0.8, 8.0, 118.0)
+		wall.shape = wall_shape
+		wall.position = Vector3(side * 8.1, 4.0, -300.0)
+		tunnel.add_child(wall)
+		var wall_visual := MeshInstance3D.new()
+		var wall_mesh := BoxMesh.new()
+		wall_mesh.size = wall_shape.size
+		wall_visual.mesh = wall_mesh
+		wall_visual.position = wall.position
+		var wall_material := StandardMaterial3D.new()
+		wall_material.albedo_color = Color(0.25, 0.27, 0.29)
+		wall_material.roughness = 0.96
+		wall_visual.material_override = wall_material
+		tunnel.add_child(wall_visual)
+	var roof := CollisionShape3D.new()
+	var roof_shape := BoxShape3D.new()
+	roof_shape.size = Vector3(17.0, 0.8, 118.0)
+	roof.shape = roof_shape
+	roof.position = Vector3(0.0, 8.0, -300.0)
+	tunnel.add_child(roof)
+	var roof_visual := MeshInstance3D.new()
+	var roof_mesh := BoxMesh.new()
+	roof_mesh.size = roof_shape.size
+	roof_visual.mesh = roof_mesh
+	roof_visual.position = roof.position
+	var roof_material := StandardMaterial3D.new()
+	roof_material.albedo_color = Color(0.22, 0.24, 0.26)
+	roof_material.roughness = 0.98
+	roof_visual.material_override = roof_material
+	tunnel.add_child(roof_visual)
+	add_child(tunnel)
+
 	_add_terminal_asset("res://assets/tevy/landscape/mountain-ridge_lod2.glb", Vector3(-300.0, 0.0, -590.0), Vector3(0.15, 0.15, 0.15), 0.0)
-	_add_terminal_asset("res://assets/tevy/road/tunnel-portal_lod2.glb", Vector3(0.0, 0.0, -370.0), Vector3(1.0, 1.0, 1.0), 0.0)
-	_add_terminal_asset("res://assets/tevy/road/tunnel-portal_lod2.glb", Vector3(0.0, 0.0, -230.0), Vector3(1.0, 1.0, 1.0), PI)
 	_add_terminal_asset("res://assets/tevy/landscape/road-cutting_lod2.glb", Vector3(-15.0, 0.0, -300.0), Vector3(0.85, 0.85, 0.85), PI * 0.5)
 	_add_terminal_asset("res://assets/tevy/landscape/road-cutting_lod2.glb", Vector3(15.0, 0.0, -300.0), Vector3(0.85, 0.85, 0.85), -PI * 0.5)
-	# A small creek crossing and its low-poly stone bridge landmark.
-	_add_city_box(Vector3(76.0, 0.08, 12.0), Vector3(90.0, 0.02, -300.0), Color(0.035, 0.22, 0.31))
-	_add_terminal_asset("res://assets/tevy/road/stone-arch-bridge_lod2.glb", Vector3(90.0, 0.0, -300.0), Vector3(1.0, 1.0, 1.0), PI * 0.5)
-	# Mountain slopes, clustered shrubs and safety rails make the scenic drive read as a real route.
+	# Rocky silhouettes are lightweight decorative meshes; vegetation remains low-density.
+	for hill_position in [Vector3(-58.0, 9.0, -300.0), Vector3(58.0, 12.0, -300.0), Vector3(-95.0, 16.0, -365.0), Vector3(105.0, 14.0, -235.0)]:
+		var hill := MeshInstance3D.new()
+		var hill_mesh := SphereMesh.new()
+		hill_mesh.radial_segments = 12
+		hill_mesh.rings = 6
+		hill.mesh = hill_mesh
+		hill.position = hill_position
+		hill.scale = Vector3(44.0, 22.0, 90.0)
+		var rock := StandardMaterial3D.new()
+		rock.albedo_color = Color(0.31, 0.34, 0.32)
+		rock.roughness = 1.0
+		hill.material_override = rock
+		hill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(hill)
 	for tree_position in [Vector3(-28.0, 0.0, -270.0), Vector3(28.0, 0.0, -330.0), Vector3(-34.0, 0.0, -350.0), Vector3(34.0, 0.0, -260.0), Vector3(-46.0, 0.0, -300.0), Vector3(46.0, 0.0, -300.0), Vector3(-58.0, 0.0, -340.0), Vector3(58.0, 0.0, -260.0)]:
 		_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", tree_position, Vector3(0.72, 0.72, 0.72))
 	for shrub_position in [Vector3(-22.0, 0.0, -285.0), Vector3(22.0, 0.0, -315.0), Vector3(-42.0, 0.0, -325.0), Vector3(42.0, 0.0, -275.0), Vector3(-50.0, 0.0, -285.0), Vector3(50.0, 0.0, -315.0)]:
 		_add_terminal_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", shrub_position, Vector3(0.78, 0.78, 0.78), 0.0)
-	# Low guardrails frame the road cut without adding physics-heavy meshes.
 	for side in [-1.0, 1.0]:
 		for z_pos in range(-350, -245, 12):
 			_add_city_box(Vector3(0.12, 0.72, 9.0), Vector3(side * 7.2, 0.72, float(z_pos)), Color(0.46, 0.49, 0.50))
-	# Clear destination and route signage before the tunnel approach.
 	_add_landmark_sign(Vector3(10.0, 0.0, -350.0), "مسیر کوهستان و تونل", "↑", 0.0)
-	_add_landmark_sign(Vector3(10.0, 0.0, -250.0), "پل سنگی", "→", 0.0)
-
+	_add_landmark_sign(Vector3(90.0, 0.0, -250.0), "پل سنگی", "→", 0.0)
 
 func _add_outer_street_light(at: Vector3, yaw: float) -> void:
 	var pole := MeshInstance3D.new()
