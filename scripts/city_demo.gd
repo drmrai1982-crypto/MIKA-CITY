@@ -267,6 +267,7 @@ func _build_world() -> void:
 	_build_outer_district()
 	_build_outer_expansion()
 	_build_mountain_route()
+	_build_mountain_meadow()
 	_build_playable_boundaries()
 
 
@@ -1566,7 +1567,7 @@ func _build_mountain_route() -> void:
 	tunnel.add_child(roof_visual)
 	add_child(tunnel)
 
-	_add_terminal_asset("res://assets/tevy/landscape/mountain-ridge_lod2.glb", Vector3(-300.0, 0.0, -590.0), Vector3(0.15, 0.15, 0.15), 0.0)
+	_add_terminal_asset("res://assets/tevy/landscape/mountain-ridge_lod2.glb", Vector3(-300.0, 0.0, -420.0), Vector3(0.15, 0.15, 0.15), 0.0)
 	_add_terminal_asset("res://assets/tevy/landscape/road-cutting_lod2.glb", Vector3(-15.0, 0.0, -300.0), Vector3(0.85, 0.85, 0.85), PI * 0.5)
 	_add_terminal_asset("res://assets/tevy/landscape/road-cutting_lod2.glb", Vector3(15.0, 0.0, -300.0), Vector3(0.85, 0.85, 0.85), -PI * 0.5)
 	# Rocky silhouettes are lightweight decorative meshes; vegetation remains low-density.
@@ -1593,6 +1594,120 @@ func _build_mountain_route() -> void:
 			_add_city_box(Vector3(0.12, 0.72, 9.0), Vector3(side * 7.2, 0.72, float(z_pos)), Color(0.46, 0.49, 0.50))
 	_add_landmark_sign(Vector3(10.0, 0.0, -350.0), "مسیر کوهستان و تونل", "↑", 0.0)
 	_add_landmark_sign(Vector3(90.0, 0.0, -250.0), "پل سنگی", "→", 0.0)
+
+func _build_mountain_meadow() -> void:
+	# A small, open countryside recreation belt beyond the tunnel approach.
+	# The broad green ground patches sit on the existing world ground and add no physics cost.
+	var meadow_centers: Array[Vector3] = [
+		Vector3(-145.0, 0.035, -414.0),
+		Vector3(5.0, 0.035, -414.0),
+		Vector3(155.0, 0.035, -414.0)
+	]
+	var meadow_material := StandardMaterial3D.new()
+	meadow_material.albedo_color = Color(0.25, 0.39, 0.22)
+	meadow_material.roughness = 1.0
+	for center in meadow_centers:
+		var meadow := MeshInstance3D.new()
+		var meadow_mesh := BoxMesh.new()
+		meadow_mesh.size = Vector3(138.0, 0.07, 58.0)
+		meadow.mesh = meadow_mesh
+		meadow.position = center
+		meadow.material_override = meadow_material
+		meadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(meadow)
+
+	# Curving dirt footpaths divide the grass into walkable picnic clearings.
+	var path_material := StandardMaterial3D.new()
+	path_material.albedo_color = Color(0.48, 0.39, 0.27)
+	path_material.roughness = 1.0
+	_add_curved_strip(Vector3(-205.0, 0.0, -430.0), Vector3(-160.0, 0.0, -402.0), Vector3(-105.0, 0.0, -430.0), 2.8, 0.0, 0.085, path_material.albedo_color)
+	_add_curved_strip(Vector3(-60.0, 0.0, -430.0), Vector3(-10.0, 0.0, -402.0), Vector3(45.0, 0.0, -430.0), 2.8, 0.0, 0.085, path_material.albedo_color)
+	_add_curved_strip(Vector3(90.0, 0.0, -430.0), Vector3(140.0, 0.0, -402.0), Vector3(205.0, 0.0, -430.0), 2.8, 0.0, 0.085, path_material.albedo_color)
+
+	# Reuse the project's lightweight LOD2 vegetation assets; trees retain trunk collision.
+	var tree_positions: Array[Vector3] = [
+		Vector3(-205.0, 0.0, -400.0), Vector3(-178.0, 0.0, -440.0),
+		Vector3(-132.0, 0.0, -399.0), Vector3(-88.0, 0.0, -442.0),
+		Vector3(-40.0, 0.0, -400.0), Vector3(8.0, 0.0, -442.0),
+		Vector3(52.0, 0.0, -400.0), Vector3(98.0, 0.0, -442.0),
+		Vector3(145.0, 0.0, -400.0), Vector3(190.0, 0.0, -440.0),
+		Vector3(230.0, 0.0, -405.0)
+	]
+	for i in range(tree_positions.size()):
+		var tree_scale := Vector3(0.68, 0.68, 0.68) if i % 3 == 0 else Vector3(0.56, 0.56, 0.56)
+		_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", tree_positions[i], tree_scale)
+
+	var shrub_positions: Array[Vector3] = [
+		Vector3(-190.0, 0.0, -416.0), Vector3(-158.0, 0.0, -430.0),
+		Vector3(-112.0, 0.0, -414.0), Vector3(-70.0, 0.0, -430.0),
+		Vector3(-20.0, 0.0, -414.0), Vector3(28.0, 0.0, -430.0),
+		Vector3(75.0, 0.0, -414.0), Vector3(120.0, 0.0, -430.0),
+		Vector3(168.0, 0.0, -414.0), Vector3(210.0, 0.0, -428.0)
+	]
+	for shrub_position in shrub_positions:
+		_add_park_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", shrub_position, Vector3(0.62, 0.62, 0.62))
+
+	# Batch grass blades and wildflowers into two MultiMeshes to keep draw calls low on phones.
+	var grass_mesh := QuadMesh.new()
+	grass_mesh.size = Vector2(0.34, 0.82)
+	var grass_material := StandardMaterial3D.new()
+	grass_material.albedo_color = Color(0.39, 0.53, 0.27)
+	grass_material.roughness = 1.0
+	grass_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var grass_batch := MultiMesh.new()
+	grass_batch.transform_format = MultiMesh.TRANSFORM_3D
+	grass_batch.mesh = grass_mesh
+	var flower_mesh := SphereMesh.new()
+	flower_mesh.radius = 0.12
+	flower_mesh.height = 0.20
+	flower_mesh.radial_segments = 6
+	flower_mesh.rings = 3
+	var flower_material := StandardMaterial3D.new()
+	flower_material.albedo_color = Color(0.92, 0.78, 0.48)
+	flower_material.roughness = 1.0
+	var flower_batch := MultiMesh.new()
+	flower_batch.transform_format = MultiMesh.TRANSFORM_3D
+	flower_batch.mesh = flower_mesh
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 481516
+	var grass_transforms: Array[Transform3D] = []
+	var flower_transforms: Array[Transform3D] = []
+	for patch_index in range(3):
+		var patch_x := -145.0 + float(patch_index) * 150.0
+		for blade_index in range(230):
+			var x := patch_x + rng.randf_range(-62.0, 62.0)
+			var z := -414.0 + rng.randf_range(-23.0, 23.0)
+			var blade_scale := rng.randf_range(0.65, 1.25)
+			var blade_basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(1.0, blade_scale, 1.0))
+			grass_transforms.append(Transform3D(blade_basis, Vector3(x, 0.48 * blade_scale, z)))
+		for flower_index in range(42):
+			var x := patch_x + rng.randf_range(-60.0, 60.0)
+			var z := -414.0 + rng.randf_range(-22.0, 22.0)
+			flower_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * rng.randf_range(0.7, 1.2)), Vector3(x, 0.15, z)))
+	grass_batch.instance_count = grass_transforms.size()
+	for i in range(grass_transforms.size()):
+		grass_batch.set_instance_transform(i, grass_transforms[i])
+	var grass_instance := MultiMeshInstance3D.new()
+	grass_instance.multimesh = grass_batch
+	grass_instance.material_override = grass_material
+	grass_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(grass_instance)
+	flower_batch.instance_count = flower_transforms.size()
+	for i in range(flower_transforms.size()):
+		flower_batch.set_instance_transform(i, flower_transforms[i])
+	var flower_instance := MultiMeshInstance3D.new()
+	flower_instance.multimesh = flower_batch
+	flower_instance.material_override = flower_material
+	flower_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(flower_instance)
+
+	# Three simple picnic clearings add a reason to stop and explore on foot.
+	for picnic_center in [Vector3(-145.0, 0.0, -414.0), Vector3(5.0, 0.0, -414.0), Vector3(155.0, 0.0, -414.0)]:
+		_add_park_bench(picnic_center + Vector3(0.0, 0.0, 8.0))
+		_add_park_shrub(picnic_center + Vector3(-4.0, 0.0, 6.0))
+		_add_park_shrub(picnic_center + Vector3(4.0, 0.0, 6.0))
+	_add_landmark_sign(Vector3(0.0, 0.0, -390.0), "تفرجگاه کوهستان", "↑", 0.0)
+
 
 func _add_road_collision_box(box_size: Vector3, box_position: Vector3, body_name: String) -> void:
 	var road_body := StaticBody3D.new()
