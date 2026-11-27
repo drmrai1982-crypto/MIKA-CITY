@@ -1496,12 +1496,15 @@ func _build_mountain_route() -> void:
 	# Mountain route, drivable creek bridge and open-ended tunnel.
 	var road := Color(0.075, 0.085, 0.10)
 	_add_city_box(Vector3(12.0, 0.10, 160.0), Vector3(0.0, 0.05, -300.0), road)
+	_add_road_collision_box(Vector3(12.0, 0.10, 160.0), Vector3(0.0, 0.05, -300.0), "MountainApproachRoadCollision")
 	_add_city_box(Vector3(0.24, 0.035, 150.0), Vector3(0.0, 0.12, -300.0), Color(0.96, 0.91, 0.72))
 
 	# A perpendicular creek and a collision-backed bridge deck, connected to the avenue.
 	_add_city_box(Vector3(12.0, 0.08, 76.0), Vector3(90.0, 0.02, -300.0), Color(0.035, 0.22, 0.31))
 	_add_city_box(Vector3(90.0, 0.10, 12.0), Vector3(45.0, 0.05, -300.0), road)
+	_add_road_collision_box(Vector3(90.0, 0.10, 12.0), Vector3(45.0, 0.05, -300.0), "MountainBridgeWestAccessCollision")
 	_add_city_box(Vector3(42.0, 0.10, 12.0), Vector3(149.0, 0.05, -300.0), road)
+	_add_road_collision_box(Vector3(42.0, 0.10, 12.0), Vector3(149.0, 0.05, -300.0), "MountainBridgeEastAccessCollision")
 	var bridge := StaticBody3D.new()
 	bridge.name = "MountainCreekBridge"
 	bridge.position = Vector3(90.0, 0.0, -300.0)
@@ -1590,6 +1593,18 @@ func _build_mountain_route() -> void:
 			_add_city_box(Vector3(0.12, 0.72, 9.0), Vector3(side * 7.2, 0.72, float(z_pos)), Color(0.46, 0.49, 0.50))
 	_add_landmark_sign(Vector3(10.0, 0.0, -350.0), "مسیر کوهستان و تونل", "↑", 0.0)
 	_add_landmark_sign(Vector3(90.0, 0.0, -250.0), "پل سنگی", "→", 0.0)
+
+func _add_road_collision_box(box_size: Vector3, box_position: Vector3, body_name: String) -> void:
+	var road_body := StaticBody3D.new()
+	road_body.name = body_name
+	road_body.position = box_position
+	var road_collision := CollisionShape3D.new()
+	var road_shape := BoxShape3D.new()
+	road_shape.size = box_size
+	road_collision.shape = road_shape
+	road_body.add_child(road_collision)
+	add_child(road_body)
+
 
 func _add_outer_street_light(at: Vector3, yaw: float) -> void:
 	var pole := MeshInstance3D.new()
