@@ -2905,7 +2905,9 @@ func _align_player_car_model_to_collision_floor(model: Node3D) -> void:
 	# Imported vehicle pivots vary between GLB assets. Apply a stronger visual-only
 	# grounding correction so the lowest visible tyre geometry sits at the road plane.
 	# The CharacterBody collider and handling remain unchanged.
-	model.position.y = collider_bottom - model_bounds.position.y - 0.55
+	# Place the lowest imported tyre/mesh point exactly at the collider bottom.
+	# Do not apply an extra downward offset: the collider bottom already matches the road top (Y=0.08).
+	model.position.y = collider_bottom - model_bounds.position.y
 	print("MIKA CITY: player car grounded offset=", model.position.y, " local_mesh_bottom=", model_bounds.position.y, " collider_bottom=", collider_bottom)
 
 
