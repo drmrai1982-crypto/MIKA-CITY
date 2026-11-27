@@ -38,6 +38,9 @@ var ambient_traffic: Array[Node3D] = []
 var ambient_traffic_speeds: Array[float] = []
 var ambient_traffic_roundabout: Array[bool] = []
 var ambient_traffic_angles: Array[float] = []
+var harbour_service_truck: AnimatableBody3D
+var harbour_truck_waypoints: Array[Vector3] = []
+var harbour_truck_target_index := 1
 var last_safe_vehicle_transform := Transform3D.IDENTITY
 var vehicle_recovery_count := 0
 var city_pedestrians: Array[Node3D] = []
@@ -83,6 +86,7 @@ func _ready() -> void:
 	_load_city_surface_materials()
 	_build_world()
 	_build_ambient_traffic()
+	_build_harbour_service_truck()
 	_build_vehicle()
 	_build_pedestrian()
 	_build_city_people()
@@ -2210,6 +2214,73 @@ func _build_ambient_traffic() -> void:
 		ambient_traffic_angles.append(PI if follows_roundabout else 0.0)
 
 
+func _build_harbour_service_truck() -> void:
+	# One lightweight service truck follows a closed loop around the container yard.
+	# Its route stays on the marked apron/loading lanes and clear of container stacks.
+	harbour_service_truck = AnimatableBody3D.new()
+	harbour_service_truck.name = "HarbourServiceTruck"
+	harbour_service_truck.collision_layer = 2
+	harbour_service_truck.collision_mask = 1
+	harbour_service_truck.sync_to_physics = true
+	harbour_service_truck.position = Vector3(-108.0, 0.0, 35.0)
+	var truck_paint := StandardMaterial3D.new()
+	truck_paint.albedo_color = Color(0.78, 0.66, 0.34)
+	truck_paint.metallic = 0.18
+	truck_paint.roughness = 0.62
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.08, 0.16, 0.19)
+	glass.roughness = 0.25
+	var trailer := MeshInstance3D.new()
+	var trailer_mesh := BoxMesh.new()
+	trailer_mesh.size = Vector3(2.35, 2.25, 5.2)
+	trailer.mesh = trailer_mesh
+	trailer.position = Vector3(0.0, 1.25, 0.85)
+	trailer.material_override = truck_paint
+	harbour_service_truck.add_child(trailer)
+	var cab := MeshInstance3D.new()
+	var cab_mesh := BoxMesh.new()
+	cab_mesh.size = Vector3(2.15, 1.95, 2.0)
+	cab.mesh = cab_mesh
+	cab.position = Vector3(0.0, 1.1, -2.55)
+	cab.material_override = truck_paint
+	harbour_service_truck.add_child(cab)
+	var windshield := MeshInstance3D.new()
+	var windshield_mesh := BoxMesh.new()
+	windshield_mesh.size = Vector3(1.75, 0.82, 0.08)
+	windshield.mesh = windshield_mesh
+	windshield.position = Vector3(0.0, 1.45, -3.57)
+	windshield.material_override = glass
+	harbour_service_truck.add_child(windshield)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(2.5, 2.1, 7.8)
+	collision.shape = shape
+	collision.position.y = 1.05
+	harbour_service_truck.add_child(collision)
+	add_child(harbour_service_truck)
+	harbour_truck_waypoints = [
+		Vector3(-108.0, 0.0, 35.0),
+		Vector3(-108.0, 0.0, 55.0),
+		Vector3(-44.0, 0.0, 55.0),
+		Vector3(-44.0, 0.0, 35.0)
+	]
+	harbour_truck_target_index = 1
+
+
+func _update_harbour_service_truck(delta: float) -> void:
+	if harbour_service_truck == null or harbour_truck_waypoints.size() < 2:
+		return
+	var target := harbour_truck_waypoints[harbour_truck_target_index]
+	var offset := target - harbour_service_truck.position
+	if offset.length() < 1.6:
+		harbour_truck_target_index = (harbour_truck_target_index + 1) % harbour_truck_waypoints.size()
+		target = harbour_truck_waypoints[harbour_truck_target_index]
+		offset = target - harbour_service_truck.position
+	var direction := offset.normalized()
+	harbour_service_truck.position += direction * minf(4.0 * delta, offset.length())
+	harbour_service_truck.rotation.y = atan2(-direction.x, -direction.z)
+
+
 func _align_traffic_model_to_origin(model: Node3D) -> void:
 	# Imported traffic GLBs can have an off-centre root pivot. Centre the
 	# visible geometry using local transforms before attaching the instance.
@@ -3388,6 +3459,7 @@ func _process(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	# Update moving traffic on the physics tick, not the render tick.
 	_update_ambient_traffic(delta)
+	_update_harbour_service_truck(delta)
 	_update_city_pedestrians(delta)
 	if on_foot:
 		var walk_input := Vector2(
