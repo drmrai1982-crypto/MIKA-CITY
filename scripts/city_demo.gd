@@ -3074,7 +3074,7 @@ func _spawn_animated_character(asset_path: String, character_position: Vector3, 
 	character.scale = Vector3.ONE * character_scale
 	_disable_shadows_recursive(character)
 	add_child(character)
-	_play_character_animation(character, "walk")
+	_play_character_animation(character, animation_name)
 	city_pedestrians.append(character)
 	city_pedestrian_origins.append(character_position)
 	city_pedestrian_directions.append(1.0)
