@@ -1381,6 +1381,16 @@ func _build_outer_expansion() -> void:
 			_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", park_center + Vector3(tree_offset, 0.0, -6.0), Vector3(0.68, 0.68, 0.68))
 			_add_park_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", park_center + Vector3(tree_offset, 0.0, 7.0), Vector3(0.72, 0.72, 0.72))
 
+	# Small planted corner pockets soften the four rounded turns without narrowing sidewalks.
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			var pocket_center := Vector3(sx * 348.0, 0.0, sz * 348.0)
+			_add_city_box(Vector3(18.0, 0.12, 18.0), pocket_center + Vector3(0.0, 0.06, 0.0), Color(0.20, 0.32, 0.23))
+			_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", pocket_center + Vector3(-5.0, 0.0, -4.5), Vector3(0.52, 0.52, 0.52))
+			_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", pocket_center + Vector3(5.0, 0.0, 4.5), Vector3(0.48, 0.48, 0.48))
+			for shrub_offset in [Vector2(-5.0, 5.0), Vector2(5.0, -5.0), Vector2(0.0, 0.0)]:
+				_add_park_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", pocket_center + Vector3(shrub_offset.x, 0.0, shrub_offset.y), Vector3(0.48, 0.48, 0.48))
+
 	# Sparse lamps make the new perimeter legible at night.
 	for side in [-1.0, 1.0]:
 		for offset in [-240.0, -120.0, 0.0, 120.0, 240.0]:
