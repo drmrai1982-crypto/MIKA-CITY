@@ -917,10 +917,13 @@ func _build_rounded_perimeter_road(edge: float, road_width: float, sidewalk_widt
 	# Four quadratic Bezier quarter-turns; the tangent aligns with each incoming/outgoing straight.
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
-			var start_point := Vector3(sx * (edge - corner_radius), 0.10, sz * edge)
-			var control_point := Vector3(sx * edge, 0.10, sz * edge)
-			var end_point := Vector3(sx * edge, 0.10, sz * (edge - corner_radius))
-			_add_curved_road(start_point, control_point, end_point, road_width)
+			var start_point := Vector3(sx * (edge - corner_radius), 0.0, sz * edge)
+			var control_point := Vector3(sx * edge, 0.0, sz * edge)
+			var end_point := Vector3(sx * edge, 0.0, sz * (edge - corner_radius))
+			_add_curved_strip(start_point, control_point, end_point, road_width, 0.0, 0.10, asphalt)
+			for side in [-1.0, 1.0]:
+				_add_curved_strip(start_point, control_point, end_point, 0.22, side * curb_offset, 0.24, curb_color)
+				_add_curved_strip(start_point, control_point, end_point, sidewalk_width, side * sidewalk_offset, 0.20, sidewalk_color)
 
 
 func _add_curved_road(start_point: Vector3, control_point: Vector3, end_point: Vector3, road_width: float) -> void:
