@@ -47,7 +47,8 @@ var vehicle_recovery_count := 0
 var city_pedestrians: Array[Node3D] = []
 var city_pedestrian_origins: Array[Vector3] = []
 var city_pedestrian_directions: Array[float] = []
-var performance_label: Label
+var city_pedestrian_axes: Array[Vector3] = []
+var performance_label
 var performance_update_timer := 0.0
 var selected_car_index := 0
 var selected_bike_index := 0
@@ -1551,6 +1552,17 @@ func _build_outer_expansion() -> void:
 	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(-135.0, 0.0, 190.0), Vector3(18.0, 26.0, 14.0), Color(0.40, 0.48, 0.54), Vector3(0.66, 0.66, 0.66))
 	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(135.0, 0.0, 190.0), Vector3(17.0, 12.0, 14.0), Color(0.46, 0.50, 0.45), Vector3(0.80, 0.80, 0.80))
 
+	# Add a second frontage to the wider outer blocks. These LOD2 footprints
+	# stay between the 14 m avenues and away from the four planted pocket parks.
+	_add_tevy_building("res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(-215.0, 0.0, -215.0), Vector3(19.0, 34.0, 14.0), Color(0.49, 0.55, 0.59), Vector3(0.70, 0.70, 0.70))
+	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(215.0, 0.0, -215.0), Vector3(17.0, 12.0, 14.0), Color(0.45, 0.49, 0.45), Vector3(0.82, 0.82, 0.82))
+	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(-215.0, 0.0, 215.0), Vector3(18.0, 28.0, 14.0), Color(0.39, 0.47, 0.53), Vector3(0.66, 0.66, 0.66))
+	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(215.0, 0.0, 215.0), Vector3(16.0, 13.0, 12.0), Color(0.61, 0.49, 0.40), Vector3(0.84, 0.84, 0.84))
+	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-215.0, 0.0, -100.0), Vector3(16.0, 13.0, 12.0), Color(0.60, 0.48, 0.39), Vector3(0.84, 0.84, 0.84))
+	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(215.0, 0.0, -100.0), Vector3(17.0, 12.0, 14.0), Color(0.44, 0.48, 0.43), Vector3(0.82, 0.82, 0.82))
+	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-215.0, 0.0, 100.0), Vector3(16.0, 13.0, 12.0), Color(0.62, 0.49, 0.40), Vector3(0.84, 0.84, 0.84))
+	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(215.0, 0.0, 100.0), Vector3(18.0, 27.0, 14.0), Color(0.40, 0.48, 0.54), Vector3(0.66, 0.66, 0.66))
+
 	# Tree groups and low shrubs give the infill streets a lived-in scale.
 	for block_center in [Vector3(-145.0, 0.0, -145.0), Vector3(145.0, 0.0, -145.0), Vector3(-145.0, 0.0, 145.0), Vector3(145.0, 0.0, 145.0)]:
 		for tree_offset in [Vector2(-20.0, -18.0), Vector2(20.0, 18.0)]:
@@ -3041,7 +3053,7 @@ func _build_city_people() -> void:
 	# Female city residents use the same lightweight rig/animation pipeline.
 	_spawn_animated_character("res://assets/tevy/people/hiker_lod2.glb", Vector3(24.0, 0.0, 68.0), PI * 0.5, 1.0, "walk", "Pedestrian_Woman_Park_01")
 	_spawn_animated_character("res://assets/tevy/people/cyclist_lod2.glb", Vector3(-34.0, 0.0, -68.0), 0.0, 1.0, "walk", "Pedestrian_Woman_Cyclist_01")
-	_spawn_animated_character("res://assets/tevy/people/hiker_lod2.glb", Vector3(290.0, 0.0, 270.0), PI * 0.5, 1.0, "walk", "Pedestrian_Woman_District_01")
+	_spawn_animated_character("res://assets/tevy/people/hiker_lod2.glb", Vector3(281.0, 0.0, 244.0), 0.0, 1.0, "walk", "Pedestrian_Woman_District_01")
 
 	# Six approved elderly residents use the same lightweight walk-cycle update
 	# as the existing pedestrians. Missing files are skipped without breaking boot.
@@ -3081,6 +3093,9 @@ func _spawn_animated_character(asset_path: String, character_position: Vector3, 
 		city_pedestrians.append(character)
 		city_pedestrian_origins.append(character_position)
 		city_pedestrian_directions.append(1.0)
+		# Follow the character's authored forward direction so walk cycles and
+		# travel direction agree on both north/south and east/west sidewalks.
+		city_pedestrian_axes.append(Vector3(-sin(rotation_y), 0.0, -cos(rotation_y)).normalized())
 	return character
 
 
@@ -3091,14 +3106,17 @@ func _update_city_pedestrians(delta: float) -> void:
 			continue
 		var origin := city_pedestrian_origins[index]
 		var direction := city_pedestrian_directions[index]
-		var offset := walker.position.x - origin.x
-		if offset > 5.0:
+		var patrol_axis := city_pedestrian_axes[index]
+		var offset_from_origin := Vector3(walker.position.x - origin.x, 0.0, walker.position.z - origin.z)
+		var travelled := offset_from_origin.dot(patrol_axis)
+		if travelled > 4.5:
 			direction = -1.0
-		elif offset < -5.0:
+		elif travelled < -4.5:
 			direction = 1.0
 		city_pedestrian_directions[index] = direction
-		walker.position.x += direction * 1.55 * delta
-		walker.rotation.y = -PI * 0.5 if direction > 0.0 else PI * 0.5
+		var travel_direction := patrol_axis * direction
+		walker.position += travel_direction * 1.25 * delta
+		walker.rotation.y = atan2(-travel_direction.x, -travel_direction.z)
 
 
 func _set_pedestrian_animation(animation_name: String) -> void:
