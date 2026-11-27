@@ -1459,6 +1459,17 @@ func _build_outer_district() -> void:
 
 	# A compact civic green and sparse perimeter lighting.
 	_add_city_box(Vector3(48.0, 0.12, 30.0), Vector3(0.0, 0.06, -184.0), Color(0.24, 0.34, 0.27))
+
+	# A modest civic-green promenade adds a usable pedestrian pocket without
+	# narrowing the surrounding streets or introducing expensive imported meshes.
+	var plaza_paving := Color(0.48, 0.49, 0.44)
+	_add_city_box(Vector3(3.2, 0.08, 26.0), Vector3(0.0, 0.16, -184.0), plaza_paving)
+	_add_city_box(Vector3(38.0, 0.08, 2.4), Vector3(0.0, 0.16, -184.0), plaza_paving)
+	for bench_x in [-14.0, 14.0]:
+		_add_park_bench(Vector3(bench_x, 0.16, -184.0))
+	for shrub_x in [-20.0, -8.0, 8.0, 20.0]:
+		_add_park_shrub(Vector3(shrub_x, 0.16, -174.0))
+		_add_park_shrub(Vector3(shrub_x, 0.16, -194.0))
 	for side in [-1.0, 1.0]:
 		for offset in [-180.0, -60.0, 60.0, 180.0]:
 			_add_outer_street_light(Vector3(offset, 0.0, side * 212.0), 0.0)
