@@ -1407,6 +1407,29 @@ func _build_test_buildings() -> void:
 		Vector3(12.6, 15.7, 11.9),
 		Color(0.58, 0.31, 0.24)
 	)
+	# Four compact mixed-use landmarks fill the wide blocks between the inner
+	# neighbourhood and the outer avenues. Their LOD2 meshes keep mobile cost low.
+	_add_tevy_building(
+		"res://assets/tevy/city/corner-shop-block_lod2.glb",
+		Vector3(-112.0, 0.0, 0.0), Vector3(18.0, 12.0, 14.0),
+		Color(0.45, 0.49, 0.44), Vector3(0.88, 0.88, 0.88)
+	)
+	_add_tevy_building(
+		"res://assets/tevy/city/korean-villa-block_lod2.glb",
+		Vector3(112.0, 0.0, 0.0), Vector3(16.0, 13.0, 12.0),
+		Color(0.62, 0.49, 0.40), Vector3(0.90, 0.90, 0.90)
+	)
+	_add_tevy_building(
+		"res://assets/tevy/city/office-tower_lod2.glb",
+		Vector3(0.0, 0.0, -112.0), Vector3(18.0, 26.0, 14.0),
+		Color(0.39, 0.47, 0.53), Vector3(0.68, 0.68, 0.68)
+	)
+	_add_tevy_building(
+		"res://assets/tevy/city/korean-villa-block_lod2.glb",
+		Vector3(0.0, 0.0, 112.0), Vector3(16.0, 13.0, 12.0),
+		Color(0.60, 0.47, 0.39), Vector3(0.90, 0.90, 0.90)
+	)
+
 	_build_grid_park()
 
 
