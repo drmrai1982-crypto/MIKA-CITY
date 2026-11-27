@@ -497,8 +497,14 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	# Customs yard perimeter, loading apron and a clear vehicle gate.
 	_add_city_box(Vector3(74.0, 0.08, 46.0), center + Vector3(52.0, 0.04, -111.0), Color(0.20, 0.23, 0.24))
 	_add_road_collision_box(Vector3(74.0, 0.18, 46.0), center + Vector3(52.0, 0.04, -111.0), "HarbourCargoApronCollision")
-	_add_city_box(Vector3(82.0, 0.12, 2.0), center + Vector3(52.0, 0.06, -138.0), Color(0.30, 0.34, 0.34))
+	# Split the north fence around a real 14 m vehicle entrance.
+	_add_city_box(Vector3(32.0, 0.12, 2.0), center + Vector3(27.0, 0.06, -138.0), Color(0.30, 0.34, 0.34))
+	_add_city_box(Vector3(32.0, 0.12, 2.0), center + Vector3(77.0, 0.06, -138.0), Color(0.30, 0.34, 0.34))
 	_add_city_box(Vector3(2.0, 0.12, 54.0), center + Vector3(10.0, 0.06, -111.0), Color(0.30, 0.34, 0.34))
+	# The entry lane is continuous with the cargo apron and has its own collider.
+	_add_city_box(Vector3(14.0, 0.08, 28.0), center + Vector3(52.0, 0.04, -151.0), Color(0.20, 0.23, 0.24))
+	_add_road_collision_box(Vector3(14.0, 0.18, 28.0), center + Vector3(52.0, 0.04, -151.0), "HarbourCustomsEntryLaneCollision")
+	_build_harbour_customs_gate(center)
 	_add_city_box(Vector3(2.0, 0.12, 54.0), center + Vector3(94.0, 0.06, -111.0), Color(0.30, 0.34, 0.34))
 	_add_city_box(Vector3(82.0, 0.12, 2.0), center + Vector3(52.0, 0.06, -84.0), Color(0.30, 0.34, 0.34))
 	_add_city_box(Vector3(18.0, 0.10, 4.0), center + Vector3(52.0, 0.05, -84.0), Color(0.82, 0.78, 0.64))
@@ -512,6 +518,68 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	add_child(customs_label)
 
 	_build_harbour_coastal_vegetation(center)
+
+
+func _build_harbour_customs_gate(center: Vector3) -> void:
+	# Two collision-backed guard booths flank a wide, unobstructed truck entrance.
+	var booth_material := StandardMaterial3D.new()
+	booth_material.albedo_color = Color(0.62, 0.65, 0.63)
+	booth_material.roughness = 0.88
+	var dark_material := StandardMaterial3D.new()
+	dark_material.albedo_color = Color(0.10, 0.15, 0.18)
+	dark_material.roughness = 0.42
+	for side in [-1.0, 1.0]:
+		var booth := StaticBody3D.new()
+		booth.name = "HarbourCustomsGuardBooth"
+		booth.position = center + Vector3(52.0 + side * 11.0, 0.0, -138.0)
+		var body_mesh := MeshInstance3D.new()
+		var body_box := BoxMesh.new()
+		body_box.size = Vector3(5.0, 3.2, 5.0)
+		body_mesh.mesh = body_box
+		body_mesh.position.y = 1.6
+		body_mesh.material_override = booth_material
+		booth.add_child(body_mesh)
+		var window := MeshInstance3D.new()
+		var window_box := BoxMesh.new()
+		window_box.size = Vector3(3.8, 1.0, 0.08)
+		window.mesh = window_box
+		window.position = Vector3(0.0, 2.0, 2.54)
+		window.material_override = dark_material
+		booth.add_child(window)
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(5.0, 3.2, 5.0)
+		collision.shape = shape
+		collision.position.y = 1.6
+		booth.add_child(collision)
+		add_child(booth)
+	# Low reflective bollards mark the lane edges without blocking cars or trucks.
+	for side in [-1.0, 1.0]:
+		for offset in [0.0, 5.0]:
+			var bollard := StaticBody3D.new()
+			bollard.name = "HarbourGateBollard"
+			bollard.position = center + Vector3(52.0 + side * 8.2, 0.0, -145.0 - offset)
+			var post := MeshInstance3D.new()
+			var post_mesh := CylinderMesh.new()
+			post_mesh.top_radius = 0.16
+			post_mesh.bottom_radius = 0.22
+			post_mesh.height = 1.0
+			post.mesh = post_mesh
+			post.position.y = 0.5
+			var post_material := StandardMaterial3D.new()
+			post_material.albedo_color = Color(0.86, 0.72, 0.32)
+			post_material.metallic = 0.25
+			post_material.roughness = 0.55
+			post.material_override = post_material
+			bollard.add_child(post)
+			var hitbox := CollisionShape3D.new()
+			var cylinder := CylinderShape3D.new()
+			cylinder.radius = 0.22
+			cylinder.height = 1.0
+			hitbox.shape = cylinder
+			hitbox.position.y = 0.5
+			bollard.add_child(hitbox)
+			add_child(bollard)
 
 
 func _build_harbour_coastal_vegetation(center: Vector3) -> void:
