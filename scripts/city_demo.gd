@@ -1556,10 +1556,10 @@ func _build_outer_expansion() -> void:
 
 	# Add a second frontage to the wider outer blocks. These LOD2 footprints
 	# stay between the 14 m avenues and away from the four planted pocket parks.
-	_add_tevy_building("res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(-215.0, 0.0, -215.0), Vector3(19.0, 34.0, 14.0), Color(0.49, 0.55, 0.59), Vector3(0.70, 0.70, 0.70))
-	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(215.0, 0.0, -215.0), Vector3(17.0, 12.0, 14.0), Color(0.45, 0.49, 0.45), Vector3(0.82, 0.82, 0.82))
-	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(-215.0, 0.0, 215.0), Vector3(18.0, 28.0, 14.0), Color(0.39, 0.47, 0.53), Vector3(0.66, 0.66, 0.66))
-	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(215.0, 0.0, 215.0), Vector3(16.0, 13.0, 12.0), Color(0.61, 0.49, 0.40), Vector3(0.84, 0.84, 0.84))
+	_add_optional_city_building("res://assets/vinish/office-buildings/brick-office-block.glb", "res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(-215.0, 0.0, -215.0), Vector3(24.0, 28.0, 20.0), Color(0.49, 0.55, 0.59), Vector3(0.70, 0.70, 0.70))
+	_add_optional_city_building("res://assets/vinish/office-buildings/concrete-fin-office.glb", "res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(215.0, 0.0, -215.0), Vector3(24.0, 22.0, 20.0), Color(0.45, 0.49, 0.45), Vector3(0.82, 0.82, 0.82))
+	_add_optional_city_building("res://assets/vinish/office-buildings/cantilever-office.glb", "res://assets/tevy/city/office-tower_lod2.glb", Vector3(-215.0, 0.0, 215.0), Vector3(24.0, 26.0, 20.0), Color(0.39, 0.47, 0.53), Vector3(0.66, 0.66, 0.66))
+	_add_optional_city_building("res://assets/vinish/office-buildings/atrium-office.glb", "res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(215.0, 0.0, 215.0), Vector3(24.0, 24.0, 20.0), Color(0.61, 0.49, 0.40), Vector3(0.84, 0.84, 0.84))
 	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-215.0, 0.0, -100.0), Vector3(16.0, 13.0, 12.0), Color(0.60, 0.48, 0.39), Vector3(0.84, 0.84, 0.84))
 	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(215.0, 0.0, -100.0), Vector3(17.0, 12.0, 14.0), Color(0.44, 0.48, 0.43), Vector3(0.82, 0.82, 0.82))
 	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-215.0, 0.0, 100.0), Vector3(16.0, 13.0, 12.0), Color(0.62, 0.49, 0.40), Vector3(0.84, 0.84, 0.84))
@@ -2151,6 +2151,17 @@ func _add_outer_street_light(at: Vector3, yaw: float) -> void:
 	lamp_mat.emission_energy_multiplier = 0.35
 	lamp.material_override = lamp_mat
 	add_child(lamp)
+
+
+func _add_optional_city_building(asset_path: String, fallback_path: String, building_position: Vector3, collision_size: Vector3, fallback_color: Color, fallback_scale: Vector3) -> void:
+	# Prefer supplied Vinish office architecture when installed; otherwise keep
+	# the already-bundled Tevy LOD2 fallback so the city always loads.
+	var selected_path := fallback_path
+	var selected_scale := fallback_scale
+	if ResourceLoader.exists(asset_path):
+		selected_path = asset_path
+		selected_scale = Vector3.ONE
+	_add_tevy_building(selected_path, building_position, collision_size, fallback_color, selected_scale)
 
 
 func _add_tevy_building(asset_path: String, building_position: Vector3, collision_size: Vector3, fallback_color: Color, visual_scale: Vector3 = Vector3.ONE) -> void:
