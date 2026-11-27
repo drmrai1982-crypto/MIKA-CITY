@@ -1544,6 +1544,9 @@ func _build_outer_expansion() -> void:
 		# Two simple benches make each pocket green usable as a rest stop.
 		_add_park_bench(park_center + Vector3(-10.0, 0.0, 0.0))
 		_add_park_bench(park_center + Vector3(10.0, 0.0, 0.0))
+		# A compact litter bin completes the basic public-space furnishing.
+		_add_city_box(Vector3(0.52, 0.82, 0.52), park_center + Vector3(0.0, 0.47, 9.0), Color(0.16, 0.22, 0.22))
+		_add_city_box(Vector3(0.58, 0.10, 0.58), park_center + Vector3(0.0, 0.93, 9.0), Color(0.34, 0.39, 0.36))
 
 	# Small planted corner pockets soften the four rounded turns without narrowing sidewalks.
 	for sx in [-1.0, 1.0]:
