@@ -1556,14 +1556,14 @@ func _build_outer_expansion() -> void:
 
 	# Add a second frontage to the wider outer blocks. These LOD2 footprints
 	# stay between the 14 m avenues and away from the four planted pocket parks.
-	_add_optional_city_building("res://assets/vinish/office-buildings/brick-office-block.glb", "res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(-215.0, 0.0, -215.0), Vector3(24.0, 28.0, 20.0), Color(0.49, 0.55, 0.59), Vector3(0.70, 0.70, 0.70))
-	_add_optional_city_building("res://assets/vinish/office-buildings/concrete-fin-office.glb", "res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(215.0, 0.0, -215.0), Vector3(24.0, 22.0, 20.0), Color(0.45, 0.49, 0.45), Vector3(0.82, 0.82, 0.82))
-	_add_optional_city_building("res://assets/vinish/office-buildings/cantilever-office.glb", "res://assets/tevy/city/office-tower_lod2.glb", Vector3(-215.0, 0.0, 215.0), Vector3(24.0, 26.0, 20.0), Color(0.39, 0.47, 0.53), Vector3(0.66, 0.66, 0.66))
-	_add_optional_city_building("res://assets/vinish/office-buildings/atrium-office.glb", "res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(215.0, 0.0, 215.0), Vector3(24.0, 24.0, 20.0), Color(0.61, 0.49, 0.40), Vector3(0.84, 0.84, 0.84))
-	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-215.0, 0.0, -100.0), Vector3(16.0, 13.0, 12.0), Color(0.60, 0.48, 0.39), Vector3(0.84, 0.84, 0.84))
-	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(215.0, 0.0, -100.0), Vector3(17.0, 12.0, 14.0), Color(0.44, 0.48, 0.43), Vector3(0.82, 0.82, 0.82))
-	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-215.0, 0.0, 100.0), Vector3(16.0, 13.0, 12.0), Color(0.62, 0.49, 0.40), Vector3(0.84, 0.84, 0.84))
-	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(215.0, 0.0, 100.0), Vector3(18.0, 27.0, 14.0), Color(0.40, 0.48, 0.54), Vector3(0.66, 0.66, 0.66))
+	_add_optional_city_building("res://assets/vinish/office-buildings/brick-office-block.glb", "res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(-190.0, 0.0, -190.0), Vector3(24.0, 28.0, 20.0), Color(0.49, 0.55, 0.59), Vector3(0.70, 0.70, 0.70))
+	_add_optional_city_building("res://assets/vinish/office-buildings/concrete-fin-office.glb", "res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(190.0, 0.0, -190.0), Vector3(24.0, 22.0, 20.0), Color(0.45, 0.49, 0.45), Vector3(0.82, 0.82, 0.82))
+	_add_optional_city_building("res://assets/vinish/office-buildings/cantilever-office.glb", "res://assets/tevy/city/office-tower_lod2.glb", Vector3(-190.0, 0.0, 190.0), Vector3(24.0, 26.0, 20.0), Color(0.39, 0.47, 0.53), Vector3(0.66, 0.66, 0.66))
+	_add_optional_city_building("res://assets/vinish/office-buildings/atrium-office.glb", "res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(190.0, 0.0, 190.0), Vector3(24.0, 24.0, 20.0), Color(0.61, 0.49, 0.40), Vector3(0.84, 0.84, 0.84))
+	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-190.0, 0.0, -100.0), Vector3(16.0, 13.0, 12.0), Color(0.60, 0.48, 0.39), Vector3(0.84, 0.84, 0.84))
+	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(190.0, 0.0, -100.0), Vector3(17.0, 12.0, 14.0), Color(0.44, 0.48, 0.43), Vector3(0.82, 0.82, 0.82))
+	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-190.0, 0.0, 100.0), Vector3(16.0, 13.0, 12.0), Color(0.62, 0.49, 0.40), Vector3(0.84, 0.84, 0.84))
+	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(190.0, 0.0, 100.0), Vector3(18.0, 27.0, 14.0), Color(0.40, 0.48, 0.54), Vector3(0.66, 0.66, 0.66))
 
 	# Tree groups and low shrubs give the infill streets a lived-in scale.
 	for block_center in [Vector3(-145.0, 0.0, -145.0), Vector3(145.0, 0.0, -145.0), Vector3(-145.0, 0.0, 145.0), Vector3(145.0, 0.0, 145.0)]:
