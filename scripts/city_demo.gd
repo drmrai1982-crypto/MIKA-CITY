@@ -423,7 +423,9 @@ func _build_terminal_marker(position: Vector3, caption: String) -> void:
 func _build_airport_terminal(center: Vector3) -> void:
 	# Expanded compact regional airport: runway, taxiway, apron and helicopter pad.
 	_add_city_box(Vector3(152.0, 0.10, 24.0), center + Vector3(0.0, 0.05, -22.0), Color(0.16, 0.18, 0.20))
+	_add_road_collision_box(Vector3(152.0, 0.18, 24.0), center + Vector3(0.0, 0.04, -22.0), "AirportRunwayCollision")
 	_add_city_box(Vector3(112.0, 0.10, 52.0), center + Vector3(-2.0, 0.05, 24.0), Color(0.24, 0.26, 0.27))
+	_add_road_collision_box(Vector3(112.0, 0.18, 52.0), center + Vector3(-2.0, 0.04, 24.0), "AirportApronCollision")
 
 	# Runway centerline and threshold markings.
 	for x_mark in range(-70, 75, 10):
@@ -433,6 +435,7 @@ func _build_airport_terminal(center: Vector3) -> void:
 
 	# Taxiway links the runway to the expanded aircraft apron.
 	_add_city_box(Vector3(15.0, 0.10, 42.0), center + Vector3(-42.0, 0.11, 0.0), Color(0.20, 0.22, 0.23))
+	_add_road_collision_box(Vector3(15.0, 0.18, 42.0), center + Vector3(-42.0, 0.10, 0.0), "AirportTaxiwayCollision")
 	_add_city_box(Vector3(5.0, 0.035, 0.22), center + Vector3(-42.0, 0.18, -1.0), Color(0.94, 0.82, 0.38))
 	# Apron stand guides and safety lines.
 	for stand_x in [-34.0, -8.0, 18.0, 42.0]:
@@ -445,9 +448,11 @@ func _build_airport_terminal(center: Vector3) -> void:
 
 	# Separate helicopter apron and marked landing pad.
 	_add_city_box(Vector3(30.0, 0.18, 24.0), center + Vector3(-60.0, 0.10, 82.0), Color(0.29, 0.31, 0.32))
+	_add_road_collision_box(Vector3(30.0, 0.24, 24.0), center + Vector3(-60.0, 0.10, 82.0), "AirportHelipadWestCollision")
 	_add_city_box(Vector3(14.0, 0.035, 0.24), center + Vector3(-60.0, 0.21, 82.0), Color(0.92, 0.92, 0.86))
 	_add_terminal_asset("res://assets/tevy/airport/utility-helicopter_lod2.glb", center + Vector3(-60.0, 0.65, 82.0), Vector3(0.82, 0.82, 0.82), 0.0)
 	_add_city_box(Vector3(36.0, 0.18, 30.0), center + Vector3(38.0, 0.10, 82.0), Color(0.29, 0.31, 0.32))
+	_add_road_collision_box(Vector3(36.0, 0.24, 30.0), center + Vector3(38.0, 0.10, 82.0), "AirportHelipadEastCollision")
 	_add_city_box(Vector3(20.0, 0.035, 0.24), center + Vector3(38.0, 0.21, 82.0), Color(0.92, 0.92, 0.86))
 	_add_city_box(Vector3(0.24, 0.035, 14.0), center + Vector3(38.0, 0.21, 82.0), Color(0.92, 0.92, 0.86))
 	_add_terminal_asset("res://assets/tevy/airport/tandem-rotor-helicopter_lod2.glb", center + Vector3(38.0, 0.65, 82.0), Vector3(0.72, 0.72, 0.72), 0.0)
@@ -472,7 +477,9 @@ func _build_harbour_terminal(center: Vector3) -> void:
 
 	# Quays are shorter and sit on the landward edges rather than forming a rectangular wall.
 	_add_city_box(Vector3(78.0, 0.22, 10.0), center + Vector3(-4.0, 0.11, -88.0), Color(0.42, 0.44, 0.43))
+	_add_road_collision_box(Vector3(78.0, 0.28, 10.0), center + Vector3(-4.0, 0.11, -88.0), "HarbourNorthQuayCollision")
 	_add_city_box(Vector3(72.0, 0.22, 10.0), center + Vector3(22.0, 0.11, 88.0), Color(0.42, 0.44, 0.43))
+	_add_road_collision_box(Vector3(72.0, 0.28, 10.0), center + Vector3(22.0, 0.11, 88.0), "HarbourSouthQuayCollision")
 
 	# Keep the cargo ship in the deeper central water, farther from the beach and small boats.
 	_add_terminal_asset("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(-8.0, 0.0, 4.0), Vector3(0.85, 0.85, 0.85), PI * 0.5)
@@ -488,6 +495,8 @@ func _build_harbour_terminal(center: Vector3) -> void:
 		for stack_z in [-126.0, -106.0]:
 			_add_terminal_building_asset("res://assets/tevy/harbour/container-stack-20-ft-three-high_lod2.glb", center + Vector3(stack_x, 0.0, stack_z), Vector3(0.9, 0.9, 0.9), 0.0, Vector3(6.0, 8.0, 2.6))
 	# Customs yard perimeter, loading apron and a clear vehicle gate.
+	_add_city_box(Vector3(74.0, 0.08, 46.0), center + Vector3(52.0, 0.04, -111.0), Color(0.20, 0.23, 0.24))
+	_add_road_collision_box(Vector3(74.0, 0.18, 46.0), center + Vector3(52.0, 0.04, -111.0), "HarbourCargoApronCollision")
 	_add_city_box(Vector3(82.0, 0.12, 2.0), center + Vector3(52.0, 0.06, -138.0), Color(0.30, 0.34, 0.34))
 	_add_city_box(Vector3(2.0, 0.12, 54.0), center + Vector3(10.0, 0.06, -111.0), Color(0.30, 0.34, 0.34))
 	_add_city_box(Vector3(2.0, 0.12, 54.0), center + Vector3(94.0, 0.06, -111.0), Color(0.30, 0.34, 0.34))
@@ -928,11 +937,35 @@ func _build_rounded_perimeter_road(edge: float, road_width: float, sidewalk_widt
 
 
 func _add_curved_road(start_point: Vector3, control_point: Vector3, end_point: Vector3, road_width: float) -> void:
-	# The same Bézier centerline drives asphalt, raised curbs and sidewalks.
+	# The same Bézier centerline drives asphalt, raised curbs, sidewalks and low-cost segmented collision.
 	_add_curved_strip(start_point, control_point, end_point, road_width, 0.0, 0.10, Color(0.075, 0.085, 0.10))
+	_add_curved_road_collision(start_point, control_point, end_point, road_width)
 	for side in [-1.0, 1.0]:
 		_add_curved_strip(start_point, control_point, end_point, 0.26, side * (road_width * 0.5 + 0.13), 0.14, Color(0.62, 0.65, 0.62))
 		_add_curved_strip(start_point, control_point, end_point, 2.2, side * (road_width * 0.5 + 1.23), 0.11, Color(0.31, 0.33, 0.32))
+
+
+func _add_curved_road_collision(start_point: Vector3, control_point: Vector3, end_point: Vector3, road_width: float) -> void:
+	# Approximate the Bézier lane with short oriented boxes; this avoids a costly concave trimesh.
+	var previous := start_point
+	for segment in range(1, 25):
+		var t := float(segment) / 24.0
+		var one_minus := 1.0 - t
+		var current := one_minus * one_minus * start_point + 2.0 * one_minus * t * control_point + t * t * end_point
+		var delta := current - previous
+		var length := Vector2(delta.x, delta.z).length()
+		if length > 0.05:
+			var collision := StaticBody3D.new()
+			collision.name = "CurvedRoadCollision_%02d" % segment
+			collision.position = (previous + current) * 0.5 + Vector3(0.0, 0.015, 0.0)
+			collision.rotation.y = atan2(-delta.z, delta.x)
+			var shape_node := CollisionShape3D.new()
+			var shape := BoxShape3D.new()
+			shape.size = Vector3(length + 0.45, 0.20, road_width)
+			shape_node.shape = shape
+			collision.add_child(shape_node)
+			add_child(collision)
+		previous = current
 
 
 func _add_curved_strip(start_point: Vector3, control_point: Vector3, end_point: Vector3, strip_width: float, lateral_offset: float, height: float, color: Color) -> void:
