@@ -1492,10 +1492,12 @@ func _build_outer_district() -> void:
 	# The two new Vinish civic-service models occupy the open eastern edge of
 	# the green. _add_tevy_building supplies a simple collision box and a
 	# procedural fallback until the binary GLBs are present in the repository.
-	# Use repository-resident emergency-service assets and keep both footprints
-	# east of the north-south avenue at X=60; the old positions overlapped traffic lanes.
-	_add_tevy_building("res://assets/tevy/city/hospital-building_lod2.glb", Vector3(105.0, 0.0, -184.0), Vector3(28.0, 20.0, 20.0), Color(0.78, 0.80, 0.77), Vector3(0.82, 0.82, 0.82))
-	_add_tevy_building("res://assets/tevy/city/fire-station_lod2.glb", Vector3(165.0, 0.0, -184.0), Vector3(24.0, 12.0, 18.0), Color(0.70, 0.73, 0.72), Vector3(0.82, 0.82, 0.82))
+	# Optional source hospital models are used when the approved Vinish pack is
+	# installed; bundled Tevy landmarks remain the safe fallback otherwise.
+	_add_optional_city_building("res://assets/vinish/hospital-buildings/emergency-department.glb", "res://assets/tevy/city/hospital-building_lod2.glb", Vector3(105.0, 0.0, -184.0), Vector3(28.0, 20.0, 20.0), Color(0.78, 0.80, 0.77), Vector3(0.82, 0.82, 0.82))
+	# The ambulance station occupies a separate inner block, clear of the X=164
+	# avenue, the civic promenade and the nearby mixed-use building footprints.
+	_add_optional_city_building("res://assets/vinish/hospital-buildings/ambulance-station.glb", "res://assets/tevy/city/fire-station_lod2.glb", Vector3(-100.0, 0.0, -145.0), Vector3(24.0, 12.0, 18.0), Color(0.70, 0.73, 0.72), Vector3(0.82, 0.82, 0.82))
 
 	for side in [-1.0, 1.0]:
 		for offset in [-180.0, -60.0, 60.0, 180.0]:
