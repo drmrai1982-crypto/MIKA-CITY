@@ -499,11 +499,11 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	_build_harbour_warehouse(center)
 
 	# Keep the cargo ship in the deeper central water, farther from the beach and small boats.
-	_add_terminal_asset("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(-8.0, 0.0, 4.0), Vector3(0.85, 0.85, 0.85), PI * 0.5)
+	_add_terminal_asset("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(-8.0, 0.18, 4.0), Vector3(0.85, 0.85, 0.85), PI * 0.5)
 
 	# Small craft are moored close to the curved southern/eastern shoreline.
-	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(66.0, 0.0, 54.0), Vector3(1.0, 1.0, 1.0), -0.45)
-	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(36.0, 0.0, 62.0), Vector3(0.90, 0.90, 0.90), -0.25)
+	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(66.0, 0.18, 54.0), Vector3(1.0, 1.0, 1.0), -0.45)
+	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(36.0, 0.18, 62.0), Vector3(0.90, 0.90, 0.90), -0.25)
 
 	# Dedicated customs and container terminal on dry land beyond the north-eastern beach.
 	_add_terminal_building_asset("res://assets/tevy/harbour/harbour-office_lod1.glb", center + Vector3(100.0, 0.0, -112.0), Vector3(0.72, 0.72, 0.72), 0.0, Vector3(20.0, 9.0, 15.0))
@@ -781,7 +781,7 @@ func _add_harbour_water(center: Vector3, outline: PackedVector2Array) -> void:
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
 	for point in outline:
-		vertices.append(center + Vector3(point.x, 0.025, point.y))
+		vertices.append(center + Vector3(point.x, 0.18, point.y))
 		normals.append(Vector3.UP)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -795,8 +795,8 @@ func _add_harbour_water(center: Vector3, outline: PackedVector2Array) -> void:
 	water.mesh = mesh
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color(0.025, 0.24, 0.34)
-	material.roughness = 0.24
-	material.metallic = 0.12
+	material.roughness = 0.42
+	material.metallic = 0.08
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	water.material_override = material
 	add_child(water)
@@ -836,10 +836,10 @@ func _add_harbour_shore_ring(center: Vector3, outer: PackedVector2Array, inner: 
 	for i in range(outer.size()):
 		var next := (i + 1) % outer.size()
 		var base := vertices.size()
-		vertices.append(center + Vector3(outer[i].x, 0.012, outer[i].y))
-		vertices.append(center + Vector3(outer[next].x, 0.012, outer[next].y))
-		vertices.append(center + Vector3(inner[next].x, 0.018, inner[next].y))
-		vertices.append(center + Vector3(inner[i].x, 0.018, inner[i].y))
+		vertices.append(center + Vector3(outer[i].x, 0.10, outer[i].y))
+		vertices.append(center + Vector3(outer[next].x, 0.10, outer[next].y))
+		vertices.append(center + Vector3(inner[next].x, 0.12, inner[next].y))
+		vertices.append(center + Vector3(inner[i].x, 0.12, inner[i].y))
 		for j in range(4):
 			normals.append(Vector3.UP)
 		indices.append_array(PackedInt32Array([base, base + 1, base + 2, base, base + 2, base + 3]))
