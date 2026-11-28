@@ -263,19 +263,26 @@ func _capture_city() -> void:
 		var car_mesh := car_mesh_node as MeshInstance3D
 		if car_mesh.mesh == null:
 			continue
-		var world_bounds: AABB = car_mesh.mesh.get_aabb() * car_mesh.global_transform
-		all_mesh_bottom_y = minf(all_mesh_bottom_y, world_bounds.position.y)
+		var mesh_bounds: AABB = car_mesh.mesh.get_aabb()
+		var mesh_center: Vector3 = car_mesh.global_transform * (mesh_bounds.position + mesh_bounds.size * 0.5)
+		var basis := car_mesh.global_transform.basis
+		var scales := Vector3(basis.x.length(), basis.y.length(), basis.z.length())
+		var scaled_size := Vector3(mesh_bounds.size.x * scales.x, mesh_bounds.size.y * scales.y, mesh_bounds.size.z * scales.z)
 		var lower_name := String(car_mesh.name).to_lower()
 		if lower_name.begins_with("wheel_fl") or lower_name.begins_with("wheel_fr") or lower_name.begins_with("wheel_rl") or lower_name.begins_with("wheel_rr") or lower_name.begins_with("tire_") or lower_name.begins_with("tyre_"):
-			wheel_bottom_y = minf(wheel_bottom_y, world_bounds.position.y)
+			var tyre_radius := maxf(scaled_size.x, maxf(scaled_size.y, scaled_size.z)) * 0.5
+			var tyre_bottom := mesh_center.y - tyre_radius
+			wheel_bottom_y = minf(wheel_bottom_y, tyre_bottom)
 			wheel_mesh_count += 1
-			print("PLAYER_WHEEL_DIAGNOSTIC name=%s world_min_y=%.3f world_max_y=%.3f" % [car_mesh.get_path(), world_bounds.position.y, world_bounds.end.y])
+			print("PLAYER_WHEEL_DIAGNOSTIC name=%s center_y=%.3f radius=%.3f tyre_bottom_y=%.3f" % [car_mesh.get_path(), mesh_center.y, tyre_radius, tyre_bottom])
+		else:
+			all_mesh_bottom_y = minf(all_mesh_bottom_y, mesh_center.y - maxf(scaled_size.x, maxf(scaled_size.y, scaled_size.z)) * 0.5)
 	if wheel_mesh_count < 4 or not is_finite(wheel_bottom_y):
 		push_error("At least four measurable wheel meshes are required for grounding validation; found %d." % wheel_mesh_count)
 		quit(1)
 		return
 	var ground_error := wheel_bottom_y - 0.08
-	print("PLAYER_GROUNDING_DIAGNOSTIC wheel_bottom_y=%.3f all_mesh_bottom_y=%.3f road_top_y=0.080 error=%.3f vehicle_y=%.3f wheel_meshes=%d" % [wheel_bottom_y, all_mesh_bottom_y, ground_error, player_physics_body.global_position.y, wheel_mesh_count])
+	print("PLAYER_GROUNDING_DIAGNOSTIC tyre_bottom_y=%.3f all_mesh_bottom_y=%.3f road_top_y=0.080 error=%.3f vehicle_y=%.3f wheel_meshes=%d" % [wheel_bottom_y, all_mesh_bottom_y, ground_error, player_physics_body.global_position.y, wheel_mesh_count])
 	if absf(ground_error) > 0.16:
 		push_error("Player tyres do not visually meet the road surface (grounding error %.3f m)." % ground_error)
 		quit(1)
