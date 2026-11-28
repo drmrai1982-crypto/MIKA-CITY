@@ -3047,55 +3047,45 @@ func _load_player_car(index: int) -> void:
 
 
 func _align_player_car_model_to_collision_floor(model: Node3D) -> void:
-	# Imported GLB hierarchies may contain rotated wheel pivots and helper meshes.
-	# Let Godot settle the full hierarchy first, then align using actual world-space
-	# tyre bounds rather than a merged local AABB.
-	call_deferred("_finish_player_car_grounding", model)
+	# Defer until Godot has registered the full imported GLB hierarchy and its transforms.
+	call_deferred("_finish_player_car_grounding", model, 0)
 
 
-func _finish_player_car_grounding(model: Node3D) -> void:
-	await get_tree().process_frame
-	await get_tree().process_frame
+func _finish_player_car_grounding(model: Node3D, correction_pass: int = 0) -> void:
 	if not is_instance_valid(model) or not model.is_inside_tree():
 		return
+	var wheel_bottom_y := INF
 	var wheel_count := 0
 	for mesh_node in model.find_children("*", "MeshInstance3D", true, false):
 		var mesh_instance := mesh_node as MeshInstance3D
+		if mesh_instance.mesh == null:
+			continue
 		var mesh_name := String(mesh_instance.name).to_lower()
-		if mesh_instance.mesh != null and (mesh_name.begins_with("wheel_fl") or mesh_name.begins_with("wheel_fr") or mesh_name.begins_with("wheel_rl") or mesh_name.begins_with("wheel_rr") or mesh_name.begins_with("tire_") or mesh_name.begins_with("tyre_")):
-			wheel_count += 1
-	var target_ground_y := 0.08
-	if wheel_count == 0:
-		push_warning("MIKA CITY: named wheel meshes unavailable; keeping imported vehicle pivot.")
+		if not (mesh_name.begins_with("wheel_fl") or mesh_name.begins_with("wheel_fr") or mesh_name.begins_with("wheel_rl") or mesh_name.begins_with("wheel_rr") or mesh_name.begins_with("tire_") or mesh_name.begins_with("tyre_")):
+			continue
+		var world_bounds: AABB = mesh_instance.get_aabb() * mesh_instance.global_transform
+		wheel_bottom_y = minf(wheel_bottom_y, world_bounds.position.y)
+		wheel_count += 1
+	if wheel_count == 0 or not is_finite(wheel_bottom_y):
+		push_warning("MIKA CITY: player wheel world bounds unavailable; keeping imported vehicle pivot.")
 		return
 
-	# Apply corrections iteratively, allowing the SceneTree to refresh every
-	# descendant's global transform between measurements.
-	var final_wheel_bottom := INF
-	for correction_pass in range(3):
-		final_wheel_bottom = INF
-		for mesh_node in model.find_children("*", "MeshInstance3D", true, false):
-			var mesh_instance := mesh_node as MeshInstance3D
-			if mesh_instance.mesh == null:
-				continue
-			var mesh_name := String(mesh_instance.name).to_lower()
-			if not (mesh_name.begins_with("wheel_fl") or mesh_name.begins_with("wheel_fr") or mesh_name.begins_with("wheel_rl") or mesh_name.begins_with("wheel_rr") or mesh_name.begins_with("tire_") or mesh_name.begins_with("tyre_")):
-				continue
-			var world_bounds: AABB = mesh_instance.get_aabb() * mesh_instance.global_transform
-			final_wheel_bottom = minf(final_wheel_bottom, world_bounds.position.y)
-		if not is_finite(final_wheel_bottom):
-			push_warning("MIKA CITY: player wheel world bounds unavailable; keeping imported vehicle pivot.")
-			return
-		var error := target_ground_y - final_wheel_bottom
-		if absf(error) <= 0.025:
-			break
-		model.global_position.y += error
-		await get_tree().process_frame
+	var target_ground_y := 0.08
+	var error := target_ground_y - wheel_bottom_y
+	if absf(error) <= 0.025:
+		print("MIKA CITY: final player wheel grounding bottom=", wheel_bottom_y,
+			" target_ground_y=", target_ground_y,
+			" residual_error=", error,
+			" wheel_meshes=", wheel_count,
+			" correction_passes=", correction_pass)
+		return
+	if correction_pass >= 5:
+		push_warning("MIKA CITY: player wheel grounding did not converge; residual error=%.3f m" % error)
+		return
 
-	print("MIKA CITY: final player wheel grounding bottom=", final_wheel_bottom,
-		" target_ground_y=", target_ground_y,
-		" residual_error=", final_wheel_bottom - target_ground_y,
-		" wheel_meshes=", wheel_count)
+	# A second deferred pass reads the refreshed child transforms after this adjustment.
+	model.global_position.y += error
+	call_deferred("_finish_player_car_grounding", model, correction_pass + 1)
 
 
 func _on_car_selected(index: int) -> void:
