@@ -2458,11 +2458,10 @@ func _build_mountain_meadow() -> void:
 		var tree_scale := Vector3(0.68, 0.68, 0.68) if i % 3 == 0 else Vector3(0.56, 0.56, 0.56)
 		_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", tree_positions[i], tree_scale)
 
-	# The bundled aspen LOD1 is a reliable seasonal accent in the northern recreation belt.
-	var autumn_aspen := "res://assets/tevy/park/aspen_lod1.glb"
-	if ResourceLoader.exists(autumn_aspen):
-		for autumn_position in [Vector3(-170.0, 0.0, -414.0), Vector3(-75.0, 0.0, -414.0), Vector3(75.0, 0.0, -414.0), Vector3(170.0, 0.0, -414.0)]:
-			_add_park_asset(autumn_aspen, autumn_position, Vector3.ONE * 0.52)
+	# Golden and copper autumn trees create a visible seasonal transition
+	# along the mountain picnic meadow, without relying on optional GLB packs.
+	for autumn_position in [Vector3(-170.0, 0.0, -414.0), Vector3(-75.0, 0.0, -414.0), Vector3(75.0, 0.0, -414.0), Vector3(170.0, 0.0, -414.0)]:
+		_add_autumn_park_tree(autumn_position, 0.78)
 
 	var shrub_positions: Array[Vector3] = [
 		Vector3(-190.0, 0.0, -416.0), Vector3(-158.0, 0.0, -430.0),
@@ -3155,19 +3154,18 @@ func _build_park() -> void:
 	_add_city_box(Vector3(1.2, 1.1, 1.2), Vector3(93.0, 0.75, -9.5), Color(0.73, 0.60, 0.31))
 
 	# Mobile-friendly botanical layout mixes evergreen plane trees with
-	# seasonal golden aspens so the main city park visibly has autumn foliage.
+	# guaranteed golden/orange autumn maples around the central paths.
 	var park_tree_positions: Array[Vector3] = [
 		Vector3(28.0, 0.0, -21.0), Vector3(55.0, 0.0, -21.0),
 		Vector3(83.0, 0.0, -21.0), Vector3(105.0, 0.0, -20.0),
 		Vector3(28.0, 0.0, 21.0), Vector3(55.0, 0.0, 21.0),
 		Vector3(83.0, 0.0, 21.0), Vector3(105.0, 0.0, 20.0)
 	]
-	var park_aspen_path := "res://assets/tevy/park/aspen_lod1.glb"
 	for tree_index in range(park_tree_positions.size()):
-		var tree_asset := "res://assets/tevy/park/plane-tree_lod2.glb"
-		if (tree_index == 1 or tree_index == 6) and ResourceLoader.exists(park_aspen_path):
-			tree_asset = park_aspen_path
-		_add_park_asset(tree_asset, park_tree_positions[tree_index], Vector3.ONE * (0.50 if tree_asset == park_aspen_path else 1.0))
+		if tree_index == 1 or tree_index == 6:
+			_add_autumn_park_tree(park_tree_positions[tree_index], 0.88)
+		else:
+			_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", park_tree_positions[tree_index])
 
 	# Two broad-canopy horse chestnuts act as focal trees without crowding the fountain.
 	_add_park_asset("res://assets/tevy/park/horse-chestnut_lod2.glb", Vector3(42.0, 0.0, -19.0))
@@ -3299,6 +3297,68 @@ func _apply_autumn_foliage_tint(root: Node3D) -> void:
 				autumn_material.albedo_color = autumn_material.albedo_color.lerp(Color(0.92, 0.48, 0.12, 1.0), 0.72)
 				autumn_material.roughness = 0.92
 				mesh_instance.set_surface_override_material(surface_index, autumn_material)
+
+
+func _add_autumn_park_tree(tree_position: Vector3, visual_scale: float = 1.0) -> void:
+	# A compact low-poly deciduous tree with layered ochre, amber and copper crowns.
+	# Its trunk collider behaves like the other park trees for vehicle impacts.
+	if _is_harbour_reserved_position(tree_position):
+		return
+	var tree_body := StaticBody3D.new()
+	tree_body.name = "AutumnMapleTree_Collision"
+	tree_body.position = tree_position
+	tree_body.collision_layer = 1
+	tree_body.collision_mask = 0
+
+	var bark := StandardMaterial3D.new()
+	bark.albedo_color = Color(0.25, 0.16, 0.10)
+	bark.roughness = 1.0
+	var trunk := MeshInstance3D.new()
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.16 * visual_scale
+	trunk_mesh.bottom_radius = 0.32 * visual_scale
+	trunk_mesh.height = 4.0 * visual_scale
+	trunk.mesh = trunk_mesh
+	trunk.position.y = 2.0 * visual_scale
+	trunk.material_override = bark
+	trunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	tree_body.add_child(trunk)
+
+	var autumn_colors: Array[Color] = [
+		Color(0.86, 0.39, 0.10), Color(0.94, 0.58, 0.14),
+		Color(0.72, 0.28, 0.08), Color(0.82, 0.53, 0.16)
+	]
+	var crown_specs: Array[Dictionary] = [
+		{"offset": Vector3(0.0, 5.3, 0.0), "radius": 2.15},
+		{"offset": Vector3(-1.25, 4.9, 0.55), "radius": 1.55},
+		{"offset": Vector3(1.15, 5.0, -0.55), "radius": 1.62},
+		{"offset": Vector3(0.20, 6.2, 0.45), "radius": 1.45}
+	]
+	for crown_index in range(crown_specs.size()):
+		var crown := MeshInstance3D.new()
+		var crown_mesh := SphereMesh.new()
+		crown_mesh.radius = float(crown_specs[crown_index]["radius"]) * visual_scale
+		crown_mesh.height = crown_mesh.radius * 1.8
+		crown_mesh.radial_segments = 8
+		crown_mesh.rings = 5
+		crown.mesh = crown_mesh
+		crown.position = crown_specs[crown_index]["offset"] * visual_scale
+		var foliage := StandardMaterial3D.new()
+		foliage.albedo_color = autumn_colors[crown_index]
+		foliage.roughness = 0.96
+		foliage.cull_mode = BaseMaterial3D.CULL_DISABLED
+		crown.material_override = foliage
+		crown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		tree_body.add_child(crown)
+
+	var trunk_collision := CollisionShape3D.new()
+	var trunk_shape := CylinderShape3D.new()
+	trunk_shape.radius = 0.34 * visual_scale
+	trunk_shape.height = 4.0 * visual_scale
+	trunk_collision.shape = trunk_shape
+	trunk_collision.position.y = 2.0 * visual_scale
+	tree_body.add_child(trunk_collision)
+	add_child(tree_body)
 
 
 func _add_park_bench(bench_position: Vector3) -> void:
