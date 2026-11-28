@@ -27,6 +27,38 @@ func _capture_city() -> void:
 		quit(1)
 		return
 
+	# Preserve diagnostic screenshots even when a later physics assertion fails.
+	var early_output_dir := OS.get_environment("GITHUB_WORKSPACE").path_join("city-preview")
+	var early_mkdir_error := DirAccess.make_dir_recursive_absolute(early_output_dir)
+	if early_mkdir_error != OK and early_mkdir_error != ERR_ALREADY_EXISTS:
+		push_error("Could not create early preview output directory: %s" % early_mkdir_error)
+		quit(1)
+		return
+	var early_street_camera := gameplay.get_node_or_null("PlayerVehicle/ThirdPersonCamera") as Camera3D
+	var early_player_vehicle := gameplay.get_node_or_null("PlayerVehicle") as Node3D
+	var early_overview_camera := gameplay.get_node_or_null("CityOverviewCamera") as Camera3D
+	if early_street_camera != null and early_player_vehicle != null:
+		early_street_camera.current = true
+		early_street_camera.global_position = early_player_vehicle.global_position + Vector3(0.8, 4.6, 10.5)
+		early_street_camera.look_at(early_player_vehicle.global_position + Vector3(0.0, 1.0, -12.0), Vector3.UP)
+		early_street_camera.fov = 62.0
+		await create_timer(0.6).timeout
+		var early_street_image := root.get_texture().get_image()
+		var early_street_error := early_street_image.save_png(early_output_dir.path_join("diagnostic-car-grounding.png"))
+		if early_street_error != OK:
+			push_warning("Could not save early car diagnostic view: %s" % early_street_error)
+	if early_overview_camera != null:
+		early_overview_camera.current = true
+		early_overview_camera.global_position = Vector3(0.0, 660.0, 0.0)
+		early_overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+		early_overview_camera.fov = 72.0
+		await create_timer(0.6).timeout
+		var early_aerial_image := root.get_texture().get_image()
+		var early_aerial_error := early_aerial_image.save_png(early_output_dir.path_join("diagnostic-city-aerial.png"))
+		if early_aerial_error != OK:
+			push_warning("Could not save early city aerial view: %s" % early_aerial_error)
+	await process_frame
+
 	# Asset integration is part of validation: fail instead of silently
 	# accepting primitive fallbacks when imported GLB models are missing.
 	var car_visual := gameplay.get_node_or_null("PlayerVehicle/CarVisual") as Node3D
