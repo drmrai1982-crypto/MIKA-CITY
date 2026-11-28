@@ -786,8 +786,8 @@ func _build_harbour_coastal_vegetation(center: Vector3) -> void:
 		Vector3(-188.0, 0.0, -40.0), Vector3(-178.0, 0.0, -104.0),
 		Vector3(-145.0, 0.0, -132.0), Vector3(-88.0, 0.0, -139.0),
 		Vector3(128.0, 0.0, -126.0), Vector3(184.0, 0.0, -72.0),
-		Vector3(194.0, 0.0, 12.0), Vector3(164.0, 0.0, 78.0),
-		Vector3(145.0, 0.0, 90.0), Vector3(-166.0, 0.0, 72.0),
+		Vector3(194.0, 0.0, 12.0), Vector3(164.0, 0.0, 74.0),
+		Vector3(145.0, 0.0, 76.0), Vector3(-166.0, 0.0, 72.0),
 		Vector3(-186.0, 0.0, 32.0)
 	]
 	for i in range(coastal_points.size()):
@@ -871,7 +871,6 @@ func _add_harbour_shore_ring(center: Vector3, outer: PackedVector2Array, inner: 
 	var indices := PackedInt32Array()
 	for i in range(outer.size()):
 		var next := (i + 1) % outer.size()
-		var shoreline_mid_z := (outer[i].y + outer[next].y) * 0.5
 		# The final south-facing edge is the open mouth; no sand rim is drawn across it.
 		if open_south and i == outer.size() - 2:
 			continue
