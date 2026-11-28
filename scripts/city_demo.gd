@@ -577,6 +577,7 @@ func _build_airport_passenger_terminal(position: Vector3) -> void:
 	terminal.add_child(terminal_sign)
 
 	var collision := CollisionShape3D.new()
+	collision.name = "AirportPassengerTerminalCollision"
 	var collision_box := BoxShape3D.new()
 	collision_box.size = Vector3(40.0, 11.0, 20.0)
 	collision.shape = collision_box
