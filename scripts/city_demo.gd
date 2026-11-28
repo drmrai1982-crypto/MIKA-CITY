@@ -2046,6 +2046,13 @@ func _build_outer_expansion() -> void:
 	_add_tevy_building("res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(-145.0, 0.0, -100.0), Vector3(18.0, 54.0, 15.0), Color(0.47, 0.54, 0.59), Vector3(0.84, 1.48, 0.84))
 	_add_tevy_building("res://assets/tevy/city/office-tower_lod1.glb", Vector3(145.0, 0.0, -100.0), Vector3(18.0, 58.0, 15.0), Color(0.38, 0.46, 0.53), Vector3(0.84, 1.52, 0.84))
 
+	# Four mid-rise towers fill the remaining 56 m wide side-frontage blocks.
+	# Their footprints stay clear of both the X=164 / X=220 collectors and Z=0.
+	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(-190.0, 0.0, -40.0), Vector3(22.0, 42.0, 18.0), Color(0.39, 0.47, 0.53), Vector3(0.84, 1.14, 0.84))
+	_add_tevy_building("res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(190.0, 0.0, -40.0), Vector3(22.0, 44.0, 18.0), Color(0.49, 0.56, 0.60), Vector3(0.84, 1.18, 0.84))
+	_add_tevy_building("res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(-190.0, 0.0, 40.0), Vector3(22.0, 46.0, 18.0), Color(0.49, 0.56, 0.60), Vector3(0.84, 1.20, 0.84))
+	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(190.0, 0.0, 40.0), Vector3(22.0, 42.0, 18.0), Color(0.39, 0.47, 0.53), Vector3(0.84, 1.14, 0.84))
+
 	# Tree groups and low shrubs give the infill streets a lived-in scale.
 	for block_center in [Vector3(-145.0, 0.0, -145.0), Vector3(145.0, 0.0, -145.0), Vector3(-145.0, 0.0, 145.0), Vector3(145.0, 0.0, 145.0)]:
 		if _is_harbour_reserved_position(block_center):
