@@ -1915,6 +1915,9 @@ func _build_outer_expansion() -> void:
 	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(190.0, 0.0, -100.0), Vector3(17.0, 12.0, 14.0), Color(0.44, 0.48, 0.43), Vector3(0.82, 0.82, 0.82))
 	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-190.0, 0.0, 100.0), Vector3(16.0, 13.0, 12.0), Color(0.62, 0.49, 0.40), Vector3(0.84, 0.84, 0.84))
 	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(190.0, 0.0, 100.0), Vector3(18.0, 27.0, 14.0), Color(0.40, 0.48, 0.54), Vector3(0.66, 0.66, 0.66))
+	# Additional paired high-rises fill the wide northern mixed-use blocks.
+	_add_tevy_building("res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(-145.0, 0.0, -100.0), Vector3(18.0, 54.0, 15.0), Color(0.47, 0.54, 0.59), Vector3(0.84, 1.48, 0.84))
+	_add_tevy_building("res://assets/tevy/city/office-tower_lod1.glb", Vector3(145.0, 0.0, -100.0), Vector3(18.0, 58.0, 15.0), Color(0.38, 0.46, 0.53), Vector3(0.84, 1.52, 0.84))
 
 	# Tree groups and low shrubs give the infill streets a lived-in scale.
 	for block_center in [Vector3(-145.0, 0.0, -145.0), Vector3(145.0, 0.0, -145.0), Vector3(-145.0, 0.0, 145.0), Vector3(145.0, 0.0, 145.0)]:
