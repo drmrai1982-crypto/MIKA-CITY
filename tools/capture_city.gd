@@ -384,6 +384,15 @@ func _capture_city() -> void:
 		quit(1)
 		return
 
+	# Keep the normal game HUD in the driving screenshot, but remove on-screen
+	# controls from planning views so the road layout can be judged edge-to-edge.
+	for layer in gameplay.find_children("*", "CanvasLayer", true, false):
+		if layer.name == "StartupSplash":
+			continue
+		for control in layer.get_children():
+			if control is Control:
+				(control as Control).visible = false
+
 	# Second capture: the real in-game aerial overview camera.
 	var overview_camera := gameplay.get_node_or_null("CityOverviewCamera") as Camera3D
 	if overview_camera == null:
