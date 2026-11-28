@@ -273,26 +273,30 @@ func _build_world() -> void:
 
 
 func _build_playable_boundaries() -> void:
-	# Invisible perimeter walls sit beyond the 320 m outer district and the -385 m mountain road.
+	# North boundary includes the full mountain ridge and recreation meadows.
+	# The south boundary remains beyond the visible open-sea shoreline.
 	var wall_height := 70.0
 	var wall_center_y := wall_height * 0.5
-	var wall_span := 910.0
+	var side_wall_span := 1105.0
+	var side_wall_center_z := -97.5 # spans north=-650 to south=455
+	var end_wall_span := 910.0
 	for side in [-1.0, 1.0]:
 		var x_wall := StaticBody3D.new()
 		x_wall.name = "WorldBoundary_X_%s" % str(side)
-		x_wall.position = Vector3(side * 455.0, wall_center_y, 0.0)
+		x_wall.position = Vector3(side * 455.0, wall_center_y, side_wall_center_z)
 		var x_shape := CollisionShape3D.new()
 		var x_box := BoxShape3D.new()
-		x_box.size = Vector3(4.0, wall_height, wall_span)
+		x_box.size = Vector3(4.0, wall_height, side_wall_span)
 		x_shape.shape = x_box
 		x_wall.add_child(x_shape)
 		add_child(x_wall)
 		var z_wall := StaticBody3D.new()
 		z_wall.name = "WorldBoundary_Z_%s" % str(side)
-		z_wall.position = Vector3(0.0, wall_center_y, side * 455.0)
+		var boundary_z := -650.0 if side < 0.0 else 455.0
+		z_wall.position = Vector3(0.0, wall_center_y, boundary_z)
 		var z_shape := CollisionShape3D.new()
 		var z_box := BoxShape3D.new()
-		z_box.size = Vector3(wall_span, wall_height, 4.0)
+		z_box.size = Vector3(end_wall_span, wall_height, 4.0)
 		z_shape.shape = z_box
 		z_wall.add_child(z_shape)
 		add_child(z_wall)
@@ -404,9 +408,10 @@ func _build_road() -> void:
 	_add_road_collision_box(Vector3(12.0, 0.08, 70.0), Vector3(-76.0, 0.04, 155.0), "HarbourCustomsAccessCollision")
 	for mark_z in [128.0, 140.0, 152.0, 164.0, 176.0]:
 		_add_city_box(Vector3(0.22, 0.035, 6.0), Vector3(-76.0, 0.105, mark_z), Color(0.98, 0.94, 0.76))
-	# The airport retains its northern curved access; no road crosses the harbour water.
-	_add_curved_road(Vector3(60.0, 0.10, -108.0), Vector3(83.0, 0.10, -139.0), Vector3(128.0, 0.10, -150.0), 12.0)
-	_build_terminal_marker(Vector3(128.0, 0.0, -150.0), "فرودگاه")
+	# The airport sits in the north-east service district, clear of the main
+	# vertical avenue and its sidewalks; the curved access road joins the city.
+	_add_curved_road(Vector3(60.0, 0.10, -108.0), Vector3(150.0, 0.10, -142.0), Vector3(270.0, 0.10, -150.0), 12.0)
+	_build_terminal_marker(Vector3(270.0, 0.0, -150.0), "فرودگاه")
 	_build_terminal_marker(Vector3(-128.0, 0.0, 320.0), "بندر")
 	_build_street_lights()
 	_build_traffic_signals()
@@ -2787,13 +2792,49 @@ func _update_harbour_service_truck(delta: float) -> void:
 
 
 func _align_traffic_model_to_origin(model: Node3D) -> void:
-	# Imported traffic GLBs can have an off-centre root pivot. Centre the
-	# visible geometry using local transforms before attaching the instance.
+	# Align imported traffic by its tyres, not by the lower edge of the chassis.
+	# This prevents the floating-wheel appearance when the source pivot is high.
+	model.force_update_transform()
+	for descendant in model.find_children("*", "Node3D", true, false):
+		(descendant as Node3D).force_update_transform()
+
+	var wheel_bottom_y := INF
+	var wheel_count := 0
+	for mesh_node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := mesh_node as MeshInstance3D
+		if mesh_instance.mesh == null:
+			continue
+		var mesh_name := String(mesh_instance.name).to_lower()
+		if not (mesh_name.contains("wheel") or mesh_name.contains("tire") or mesh_name.contains("tyre")):
+			continue
+		var mesh_bounds: AABB = mesh_instance.mesh.get_aabb()
+		var local_center: Vector3 = mesh_bounds.position + mesh_bounds.size * 0.5
+		var world_center: Vector3 = mesh_instance.global_transform * local_center
+		var basis := mesh_instance.global_transform.basis
+		var scale_lengths := Vector3(basis.x.length(), basis.y.length(), basis.z.length())
+		var scaled_size := Vector3(mesh_bounds.size.x * scale_lengths.x, mesh_bounds.size.y * scale_lengths.y, mesh_bounds.size.z * scale_lengths.z)
+		var tyre_radius := maxf(scaled_size.x, maxf(scaled_size.y, scaled_size.z)) * 0.5
+		wheel_bottom_y = minf(wheel_bottom_y, world_center.y - tyre_radius)
+		wheel_count += 1
+
+	if wheel_count >= 4 and is_finite(wheel_bottom_y):
+		var correction := 0.08 - wheel_bottom_y
+		var parent_3d := model.get_parent_node_3d()
+		if parent_3d != null:
+			model.position += parent_3d.global_transform.basis.inverse() * Vector3(0.0, correction, 0.0)
+		else:
+			model.position.y += correction
+		model.force_update_transform()
+		print("TRAFFIC_GROUNDING_DIAGNOSTIC model=", model.name, " wheel_meshes=", wheel_count, " tyre_bottom_y=", wheel_bottom_y, " correction=", correction)
+		return
+
+	# Keep a safe fallback for assets that do not expose separate wheel meshes.
 	var result := _get_model_local_mesh_bounds(model)
 	if not bool(result["valid"]):
 		return
 	var bounds: AABB = result["bounds"]
 	model.position += Vector3(-bounds.get_center().x, 0.08 - bounds.position.y, -bounds.get_center().z)
+	print("TRAFFIC_GROUNDING_DIAGNOSTIC model=", model.name, " wheel_meshes=", wheel_count, " mode=whole_model_fallback")
 
 
 func _add_traffic_fallback(traffic_car: Node3D, body_color: Color) -> void:
