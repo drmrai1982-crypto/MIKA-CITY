@@ -507,8 +507,8 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	_add_terminal_asset("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(-8.0, 0.18, 4.0), Vector3(0.85, 0.85, 0.85), PI * 0.5)
 
 	# Small craft sit near the open mouth of the bay, clearly visible from the coast.
-	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-34.0, 0.20, 72.0), Vector3(1.20, 1.20, 1.20), 0.18)
-	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(68.0, 0.20, 72.0), Vector3(1.12, 1.12, 1.12), -0.55)
+	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-82.0, 0.20, 58.0), Vector3(1.72, 1.72, 1.72), 0.18)
+	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(82.0, 0.20, 58.0), Vector3(1.62, 1.62, 1.62), -0.55)
 
 	# Dedicated customs and container terminal on dry land beyond the north-eastern beach.
 	_add_terminal_building_asset("res://assets/tevy/harbour/harbour-office_lod1.glb", center + Vector3(100.0, 0.0, -112.0), Vector3(0.72, 0.72, 0.72), 0.0, Vector3(20.0, 9.0, 15.0))
@@ -792,15 +792,17 @@ func _build_harbour_coastal_vegetation(center: Vector3) -> void:
 	]
 	for i in range(coastal_points.size()):
 		var p: Vector3 = center + coastal_points[i]
-		if i % 2 == 0:
-			_add_terminal_asset(tree_asset, p, Vector3(0.70, 0.70, 0.70), float(i) * 0.37)
-		_add_terminal_asset(shrub_asset, p + Vector3(4.0, 0.0, 2.5), Vector3(0.72, 0.72, 0.72), float(i) * 0.61)
+		_add_terminal_asset(tree_asset, p, Vector3(0.78, 0.78, 0.78), float(i) * 0.37)
+		_add_terminal_asset(shrub_asset, p + Vector3(4.0, 0.0, 2.5), Vector3(0.82, 0.82, 0.82), float(i) * 0.61)
 		_add_terminal_asset(fern_asset, p + Vector3(-3.5, 0.0, -2.0), Vector3(0.78, 0.78, 0.78), float(i) * 0.29)
 	# A second staggered row fills the sandy verge between the larger tree groups.
 	for plant_offset in [
 		Vector3(-178.0, 0.0, -12.0), Vector3(-176.0, 0.0, 24.0),
-		Vector3(-154.0, 0.0, 50.0), Vector3(164.0, 0.0, -28.0),
-		Vector3(174.0, 0.0, 28.0), Vector3(153.0, 0.0, 62.0)
+		Vector3(-154.0, 0.0, 50.0), Vector3(-126.0, 0.0, 62.0),
+		Vector3(-92.0, 0.0, 70.0), Vector3(-44.0, 0.0, 74.0),
+		Vector3(8.0, 0.0, 76.0), Vector3(52.0, 0.0, 74.0),
+		Vector3(104.0, 0.0, 72.0), Vector3(142.0, 0.0, 66.0),
+		Vector3(164.0, 0.0, -28.0), Vector3(174.0, 0.0, 28.0), Vector3(153.0, 0.0, 62.0)
 	]:
 		_add_terminal_asset(shrub_asset, center + plant_offset, Vector3(0.66, 0.66, 0.66), 0.4)
 		_add_terminal_asset(fern_asset, center + plant_offset + Vector3(3.0, 0.0, -2.0), Vector3(0.72, 0.72, 0.72), 0.2)
@@ -1031,7 +1033,13 @@ func _fit_city_building_visual(visual: Node3D, footprint: Vector3) -> void:
 		return
 	var fit_factor := minf(allowed_x / current_x, allowed_z / current_z)
 	fit_factor = clampf(fit_factor, 0.25, 4.0)
-	visual.scale *= fit_factor
+	# Tower specs deliberately use Y > 1.0; preserve that authored height while
+	# fitting only the horizontal footprint. Ordinary houses retain uniform fitting.
+	if visual.scale.y > 1.05:
+		visual.scale.x *= fit_factor
+		visual.scale.z *= fit_factor
+	else:
+		visual.scale *= fit_factor
 	visual.position.x -= bounds.get_center().x * visual.scale.x
 	visual.position.z -= bounds.get_center().z * visual.scale.z
 
@@ -2299,10 +2307,13 @@ func _mountain_tunnel_hill_point(x: float, z: float, noise: FastNoiseLite) -> Ve
 
 func _add_mountain_terrain_triangle(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
 	for point in [a, b, c]:
-		var rock_mix := clampf((point.y - 1.0) / 10.0, 0.0, 1.0)
-		var grass_color := Color(0.22, 0.30, 0.21)
-		var rock_color := Color(0.36, 0.37, 0.34)
-		surface.set_color(grass_color.lerp(rock_color, rock_mix))
+		var rock_mix := clampf((point.y - 2.0) / 18.0, 0.0, 1.0)
+		var grass_color := Color(0.12, 0.20, 0.13)
+		var rock_color := Color(0.22, 0.25, 0.23)
+		var exposed_stone := clampf((point.y - 48.0) / 34.0, 0.0, 0.28)
+		var ridge_color := grass_color.lerp(rock_color, rock_mix)
+		ridge_color = ridge_color.lerp(Color(0.32, 0.33, 0.31), exposed_stone)
+		surface.set_color(ridge_color)
 		surface.set_uv(Vector2(point.x / 52.0 + 0.5, point.z / 140.0 + 0.5))
 		surface.add_vertex(point)
 
@@ -2310,23 +2321,26 @@ func _add_mountain_terrain_triangle(surface: SurfaceTool, a: Vector3, b: Vector3
 func _build_procedural_mountain_ridge(ridge_position: Vector3) -> void:
 	var noise := FastNoiseLite.new()
 	noise.seed = 84621
-	noise.frequency = 0.035
-	noise.fractal_octaves = 4
+	noise.frequency = 0.052
+	noise.fractal_octaves = 5
+	noise.fractal_lacunarity = 2.15
 	var peaks: Array[Dictionary] = [
-		{"x": -205.0, "height": 48.0, "width": 76.0, "depth": 54.0},
-		{"x": -118.0, "height": 68.0, "width": 82.0, "depth": 66.0},
-		{"x": -18.0, "height": 58.0, "width": 78.0, "depth": 68.0},
-		{"x": 92.0, "height": 74.0, "width": 84.0, "depth": 64.0},
-		{"x": 198.0, "height": 52.0, "width": 78.0, "depth": 56.0}
+		{"x": -224.0, "height": 72.0, "width": 52.0, "depth": 42.0},
+		{"x": -156.0, "height": 96.0, "width": 62.0, "depth": 48.0},
+		{"x": -82.0, "height": 78.0, "width": 54.0, "depth": 50.0},
+		{"x": 4.0, "height": 104.0, "width": 66.0, "depth": 52.0},
+		{"x": 94.0, "height": 88.0, "width": 58.0, "depth": 46.0},
+		{"x": 176.0, "height": 98.0, "width": 62.0, "depth": 48.0},
+		{"x": 238.0, "height": 70.0, "width": 48.0, "depth": 40.0}
 	]
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for z_index in range(27):
-		var z0 := -65.0 + float(z_index) * 5.0
-		var z1 := z0 + 5.0
-		for x_index in range(60):
-			var x0 := -240.0 + float(x_index) * 8.0
-			var x1 := x0 + 8.0
+	for z_index in range(44):
+		var z0 := -66.0 + float(z_index) * 3.0
+		var z1 := z0 + 3.0
+		for x_index in range(120):
+			var x0 := -240.0 + float(x_index) * 4.0
+			var x1 := x0 + 4.0
 			var p00 := _mountain_ridge_point(x0, z0, peaks, noise)
 			var p10 := _mountain_ridge_point(x1, z0, peaks, noise)
 			var p01 := _mountain_ridge_point(x0, z1, peaks, noise)
@@ -2354,8 +2368,11 @@ func _mountain_ridge_point(x: float, z: float, peaks: Array[Dictionary], noise: 
 		var dz := z / float(peak["depth"])
 		var influence := exp(-(dx * dx * 1.2 + dz * dz * 0.8))
 		height = maxf(height, float(peak["height"]) * influence)
-	var terrain_mask := clampf(height / 16.0, 0.0, 1.0)
-	height = maxf(0.0, height + noise.get_noise_2d(x, z) * 2.0 * terrain_mask)
+	var terrain_mask := clampf(height / 12.0, 0.0, 1.0)
+	var broad_rock_noise := noise.get_noise_2d(x, z) * 8.0
+	var sharp_ridge_noise := noise.get_noise_2d(x * 2.7 + 41.0, z * 2.3 - 19.0) * 3.4
+	# Break the smooth dome silhouettes into uneven rocky ridges and shoulders.
+	height = maxf(0.0, height + (broad_rock_noise + sharp_ridge_noise) * terrain_mask)
 	return Vector3(x, height, z)
 
 
@@ -3238,6 +3255,8 @@ func _add_park_asset(asset_path: String, asset_position: Vector3, visual_scale: 
 	visual.scale = visual_scale
 	_disable_shadows_recursive(visual)
 	var is_tree := asset_path.contains("tree") or asset_path.contains("spruce") or asset_path.contains("cypress") or asset_path.contains("chestnut") or asset_path.contains("bamboo") or asset_path.contains("palm") or asset_path.contains("mangrove") or asset_path.contains("autumn-trees/") or asset_path.contains("screw-pine")
+	if asset_path.contains("aspen_lod1"):
+		_apply_autumn_foliage_tint(visual)
 	if is_tree:
 		var tree_body := StaticBody3D.new()
 		tree_body.name = visual.name + "_Collision"
@@ -3262,6 +3281,21 @@ func _disable_shadows_recursive(node: Node) -> void:
 		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for child in node.get_children():
 		_disable_shadows_recursive(child)
+
+
+func _apply_autumn_foliage_tint(root: Node3D) -> void:
+	# Preserve each imported leaf texture while warming its material to autumn gold.
+	for mesh_node in root.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := mesh_node as MeshInstance3D
+		if mesh_instance.mesh == null:
+			continue
+		for surface_index in range(mesh_instance.mesh.get_surface_count()):
+			var source_material := mesh_instance.get_active_material(surface_index)
+			if source_material is StandardMaterial3D:
+				var autumn_material := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
+				autumn_material.albedo_color = autumn_material.albedo_color.lerp(Color(0.92, 0.48, 0.12, 1.0), 0.72)
+				autumn_material.roughness = 0.92
+				mesh_instance.set_surface_override_material(surface_index, autumn_material)
 
 
 func _add_park_bench(bench_position: Vector3) -> void:
