@@ -1622,8 +1622,16 @@ func _build_grid_park() -> void:
 	fountain_material.roughness = 0.25
 	fountain.material_override = fountain_material
 	add_child(fountain)
-	for tree_offset in [Vector2(-12.0, -12.0), Vector2(12.0, -12.0), Vector2(-12.0, 12.0), Vector2(12.0, 12.0)]:
-		_add_park_asset("res://assets/tevy/park/bald-cypress_lod2.glb", center + Vector3(tree_offset.x, 0.0, tree_offset.y))
+	var park_tree_offsets: Array[Vector2] = [
+		Vector2(-12.0, -12.0), Vector2(12.0, -12.0),
+		Vector2(-12.0, 12.0), Vector2(12.0, 12.0)
+	]
+	for tree_index in range(park_tree_offsets.size()):
+		var tree_at := center + Vector3(park_tree_offsets[tree_index].x, 0.0, park_tree_offsets[tree_index].y)
+		if tree_index == 1 or tree_index == 2:
+			_add_autumn_park_tree(tree_at, 0.82)
+		else:
+			_add_park_asset("res://assets/tevy/park/bald-cypress_lod2.glb", tree_at)
 
 	# Four benches sit beside, not on, the crossing paths. Low shrubs soften
 	# the park corners without adding animated objects or realtime lighting.
@@ -1632,12 +1640,8 @@ func _build_grid_park() -> void:
 	for shrub_offset in [Vector2(0.0, -15.0), Vector2(15.0, 0.0), Vector2(0.0, 15.0), Vector2(-15.0, 0.0)]:
 		_add_park_shrub(center + Vector3(shrub_offset.x, 0.0, shrub_offset.y))
 
-	# Use the bundled autumn-coloured aspen asset so seasonal foliage is always
-	# present in the central park instead of depending on an optional external pack.
-	var autumn_aspen := "res://assets/tevy/park/aspen_lod1.glb"
-	if ResourceLoader.exists(autumn_aspen):
-		for autumn_position in [Vector3(45.0, 0.0, -18.0), Vector3(78.0, 0.0, 18.0), Vector3(102.0, 0.0, -18.0)]:
-			_add_park_asset(autumn_aspen, autumn_position, Vector3.ONE * 0.56)
+	# Keep seasonal foliage inside this compact active park footprint.
+	# The procedural maples above are deliberately placed beside the paths.
 
 
 func _build_test_buildings() -> void:
