@@ -3049,30 +3049,42 @@ func _load_player_car(index: int) -> void:
 func _align_player_car_model_to_collision_floor(model: Node3D) -> void:
 	# The player collider is 1.3 m tall and centered on the vehicle origin.
 	# Align the lowest imported tire/mesh point with the collider bottom.
-	var model_bounds := AABB()
-	var has_bounds := false
+	var wheel_bounds := AABB()
+	var has_wheel_bounds := false
+	var all_mesh_bounds := AABB()
+	var has_all_mesh_bounds := false
 	for mesh_node in model.find_children("*", "MeshInstance3D", true, false):
 		var mesh_instance := mesh_node as MeshInstance3D
 		if mesh_instance.mesh == null:
 			continue
 		var mesh_to_model: Transform3D = model.global_transform.affine_inverse() * mesh_instance.global_transform
 		var mesh_bounds: AABB = mesh_instance.get_aabb() * mesh_to_model
-		if has_bounds:
-			model_bounds = model_bounds.merge(mesh_bounds)
+		if has_all_mesh_bounds:
+			all_mesh_bounds = all_mesh_bounds.merge(mesh_bounds)
 		else:
-			model_bounds = mesh_bounds
-			has_bounds = true
-	if not has_bounds:
-		push_warning("MIKA CITY: player car mesh bounds unavailable; keeping imported model pivot.")
-		return
+			all_mesh_bounds = mesh_bounds
+			has_all_mesh_bounds = true
+		var mesh_name := String(mesh_instance.name).to_lower()
+		if mesh_name.begins_with("wheel_") or mesh_name.begins_with("tire_") or mesh_name.begins_with("tyre_"):
+			if has_wheel_bounds:
+				wheel_bounds = wheel_bounds.merge(mesh_bounds)
+			else:
+				wheel_bounds = mesh_bounds
+				has_wheel_bounds = true
+	if not has_wheel_bounds:
+		push_warning("MIKA CITY: named wheel meshes unavailable; falling back to overall vehicle bounds.")
+		if not has_all_mesh_bounds:
+			push_warning("MIKA CITY: player car mesh bounds unavailable; keeping imported model pivot.")
+			return
+		wheel_bounds = all_mesh_bounds
 	var collider_bottom := -0.65
-	# Imported vehicle pivots vary between GLB assets. Apply a stronger visual-only
-	# grounding correction so the lowest visible tyre geometry sits at the road plane.
-	# The CharacterBody collider and handling remain unchanged.
-	# Place the lowest imported tyre/mesh point exactly at the collider bottom.
-	# Do not apply an extra downward offset: the collider bottom already matches the road top (Y=0.08).
-	model.position.y = collider_bottom - model_bounds.position.y
-	print("MIKA CITY: player car grounded offset=", model.position.y, " local_mesh_bottom=", model_bounds.position.y, " collider_bottom=", collider_bottom)
+	# Use the actual tire geometry as the ground-contact reference. Some GLB
+	# supercars have deep underbody/collision helper meshes below the visible tyres.
+	model.position.y = collider_bottom - wheel_bounds.position.y
+	print("MIKA CITY: player car wheel-grounded offset=", model.position.y,
+		" local_wheel_bottom=", wheel_bounds.position.y,
+		" local_all_mesh_bottom=", all_mesh_bounds.position.y if has_all_mesh_bounds else 0.0,
+		" collider_bottom=", collider_bottom)
 
 
 func _on_car_selected(index: int) -> void:
