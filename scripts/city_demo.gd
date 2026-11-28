@@ -1637,20 +1637,20 @@ func _build_test_buildings() -> void:
 	# Real Tevy architecture replaces the old primitive box-only skyline.
 	# Keep a procedural fallback so the game still starts if an asset fails to import.
 	var asset_specs: Array[Dictionary] = [
-		{"path": "res://assets/tevy/city/apartment-block_lod1.glb", "size": Vector3(14.0, 32.0, 12.0), "color": Color(0.22, 0.32, 0.40)},
-		{"path": "res://assets/tevy/city/office-tower_lod1.glb", "size": Vector3(15.0, 42.0, 14.0), "color": Color(0.34, 0.38, 0.43)},
-		{"path": "res://assets/tevy/city/corner-shop-block_lod1.glb", "size": Vector3(13.0, 12.0, 12.0), "color": Color(0.27, 0.35, 0.34)},
-		{"path": "res://assets/tevy/city/hospital-building_lod1.glb", "size": Vector3(18.0, 20.0, 16.0), "color": Color(0.39, 0.34, 0.29)},
-		{"path": "res://assets/tevy/city/fire-station_lod1.glb", "size": Vector3(15.0, 12.0, 14.0), "color": Color(0.30, 0.31, 0.39)},
-		{"path": "res://assets/tevy/city/fuel-station_lod1.glb", "size": Vector3(13.0, 8.0, 12.0), "color": Color(0.36, 0.34, 0.28)}
+		{"path": "res://assets/tevy/city/apartment-block_lod1.glb", "size": Vector3(16.0, 54.0, 14.0), "scale": Vector3(0.84, 1.24, 0.84), "color": Color(0.22, 0.32, 0.40)},
+		{"path": "res://assets/tevy/city/office-tower_lod1.glb", "size": Vector3(17.0, 64.0, 15.0), "scale": Vector3(0.82, 1.42, 0.82), "color": Color(0.34, 0.38, 0.43)},
+		{"path": "res://assets/tevy/city/korean-apartment-tower_lod2.glb", "size": Vector3(16.0, 60.0, 14.0), "scale": Vector3(0.86, 1.36, 0.86), "color": Color(0.27, 0.35, 0.34)},
+		{"path": "res://assets/tevy/city/office-tower_lod2.glb", "size": Vector3(16.0, 52.0, 14.0), "scale": Vector3(0.86, 1.30, 0.86), "color": Color(0.39, 0.43, 0.47)},
+		{"path": "res://assets/tevy/city/hospital-building_lod1.glb", "size": Vector3(18.0, 30.0, 16.0), "scale": Vector3(0.88, 1.05, 0.88), "color": Color(0.39, 0.34, 0.29)},
+		{"path": "res://assets/tevy/city/corner-shop-block_lod1.glb", "size": Vector3(13.0, 15.0, 12.0), "scale": Vector3(0.84, 0.96, 0.84), "color": Color(0.27, 0.35, 0.34)}
 	]
 	# Distinct landmarks are assigned to the edge blocks so their footprints do
 	# not collide with the existing central buildings or the 3x3 road junctions.
 	var special_specs: Dictionary = {
-		"-90,-90": {"path": "res://assets/tevy/city/korean-apartment-tower_lod2.glb", "size": Vector3(32.0, 48.0, 14.0), "scale": Vector3(0.76, 0.76, 0.76), "color": Color(0.72, 0.73, 0.70)},
-		"-90,90": {"path": "res://assets/tevy/civic/school-building_lod2.glb", "size": Vector3(34.0, 8.2, 19.5), "scale": Vector3(0.80, 0.80, 0.80), "color": Color(0.66, 0.55, 0.39)},
-		"90,90": {"path": "res://assets/tevy/civic/police-station_lod2.glb", "size": Vector3(28.0, 7.8, 17.5), "scale": Vector3(0.90, 0.90, 0.90), "color": Color(0.30, 0.37, 0.45)},
-		"90,-90": {"path": "res://assets/tevy/roadside/roadside-motel_lod2.glb", "size": Vector3(31.0, 7.7, 15.5), "scale": Vector3(0.76, 0.76, 0.76), "color": Color(0.63, 0.55, 0.43)}
+		"-90,-90": {"path": "res://assets/tevy/city/korean-apartment-tower_lod2.glb", "size": Vector3(18.0, 70.0, 16.0), "scale": Vector3(0.84, 1.55, 0.84), "color": Color(0.72, 0.73, 0.70)},
+		"-90,90": {"path": "res://assets/tevy/city/office-tower_lod1.glb", "size": Vector3(18.0, 64.0, 16.0), "scale": Vector3(0.82, 1.45, 0.82), "color": Color(0.45, 0.51, 0.56)},
+		"90,90": {"path": "res://assets/tevy/city/apartment-block_lod1.glb", "size": Vector3(18.0, 58.0, 16.0), "scale": Vector3(0.86, 1.35, 0.86), "color": Color(0.30, 0.40, 0.48)},
+		"90,-90": {"path": "res://assets/tevy/roadside/roadside-motel_lod2.glb", "size": Vector3(24.0, 12.0, 16.0), "scale": Vector3(0.84, 1.0, 0.84), "color": Color(0.63, 0.55, 0.43)}
 	}
 	var positions: Array[Vector3] = []
 	# Buildings sit in the blocks between the three-by-three road grid.
@@ -1673,18 +1673,18 @@ func _build_test_buildings() -> void:
 		if not special_specs.has(position_key):
 			var x_sign := 1.0 if building_position.x >= 0.0 else -1.0
 			var infill_offsets: Array[Vector3] = [
-				Vector3(x_sign * 16.0, 0.0, -16.0),
-				Vector3(-x_sign * 16.0, 0.0, 16.0),
-				Vector3(x_sign * 16.0, 0.0, 16.0),
-				Vector3(-x_sign * 16.0, 0.0, -16.0)
+				Vector3(x_sign * 15.0, 0.0, -15.0),
+				Vector3(-x_sign * 15.0, 0.0, 15.0),
+				Vector3(x_sign * 15.0, 0.0, 15.0),
+				Vector3(-x_sign * 15.0, 0.0, -15.0)
 			]
 			for infill_index in range(infill_offsets.size()):
 				var infill_position := building_position + infill_offsets[infill_index]
 				var use_villa := (i + infill_index) % 2 == 0
 				var infill_path := "res://assets/tevy/city/korean-villa-block_lod2.glb" if use_villa else "res://assets/tevy/city/corner-shop-block_lod2.glb"
 				var infill_color := Color(0.58, 0.47, 0.39) if use_villa else Color(0.43, 0.48, 0.44)
-				var infill_scale := 0.82 if use_villa else 0.80
-				_add_tevy_building(infill_path, infill_position, Vector3(10.0, 11.0, 9.0), infill_color, Vector3.ONE * infill_scale)
+				var infill_scale := 0.70 if use_villa else 0.68
+				_add_tevy_building(infill_path, infill_position, Vector3(7.5, 11.0, 7.5), infill_color, Vector3.ONE * infill_scale)
 
 	# A truck-stop canopy belongs beside the harbour access road, outside the
 	# compact city blocks. It is a lightweight roadside landmark, not a full
