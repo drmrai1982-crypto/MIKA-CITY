@@ -403,15 +403,16 @@ func _build_road() -> void:
 	_add_road_collision_box(Vector3(664.0, 0.08, 14.0), Vector3(0.0, 0.04, 120.0), "SouthCoastalBoulevardCollision")
 	for mark_x in range(-310, 311, 12):
 		_add_city_box(Vector3(6.0, 0.035, 0.22), Vector3(float(mark_x), 0.105, 120.0), Color(0.98, 0.94, 0.76))
+	# The airport access road branches from the northern perimeter loop, not a city avenue.
+	_add_curved_road(Vector3(290.0, 0.10, -320.0), Vector3(320.0, 0.10, -365.0), Vector3(350.0, 0.10, -400.0), 12.0)
 	# The customs spur is the only road leaving the city to enter the harbour terminal.
 	_add_city_box(Vector3(12.0, 0.08, 70.0), Vector3(-76.0, 0.04, 155.0), south_asphalt)
 	_add_road_collision_box(Vector3(12.0, 0.08, 70.0), Vector3(-76.0, 0.04, 155.0), "HarbourCustomsAccessCollision")
 	for mark_z in [128.0, 140.0, 152.0, 164.0, 176.0]:
 		_add_city_box(Vector3(0.22, 0.035, 6.0), Vector3(-76.0, 0.105, mark_z), Color(0.98, 0.94, 0.76))
-	# The airport sits in the north-east service district, clear of the main
-	# vertical avenue and its sidewalks; the curved access road joins the city.
-	_add_curved_road(Vector3(60.0, 0.10, -108.0), Vector3(150.0, 0.10, -142.0), Vector3(270.0, 0.10, -150.0), 12.0)
-	_build_terminal_marker(Vector3(270.0, 0.0, -150.0), "فرودگاه")
+	# The airport is beyond the north-east perimeter loop, clear of downtown roads,
+	# the mountain recreation meadow and the coastal harbour district.
+	_build_terminal_marker(Vector3(350.0, 0.0, -450.0), "فرودگاه")
 	_build_terminal_marker(Vector3(-128.0, 0.0, 320.0), "بندر")
 	_build_street_lights()
 	_build_traffic_signals()
@@ -481,17 +482,15 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	var water_outline := PackedVector2Array([
 		Vector2(-168.0, -30.0), Vector2(-145.0, -84.0), Vector2(-82.0, -82.0),
 		Vector2(8.0, -78.0), Vector2(96.0, -80.0), Vector2(155.0, -56.0),
-		Vector2(168.0, 16.0), Vector2(135.0, 78.0), Vector2(69.0, 110.0),
-		Vector2(-20.0, 120.0), Vector2(-109.0, 94.0), Vector2(-158.0, 46.0)
+		Vector2(168.0, 16.0), Vector2(140.0, 88.0), Vector2(-140.0, 88.0)
 	])
 	var beach_outline := PackedVector2Array([
 		Vector2(-198.0, -34.0), Vector2(-175.0, -108.0), Vector2(-96.0, -142.0),
 		Vector2(13.0, -142.0), Vector2(119.0, -128.0), Vector2(190.0, -70.0),
-		Vector2(205.0, 20.0), Vector2(162.0, 100.0), Vector2(79.0, 128.0),
-		Vector2(-23.0, 128.0), Vector2(-135.0, 122.0), Vector2(-190.0, 58.0)
+		Vector2(205.0, 20.0), Vector2(190.0, 88.0), Vector2(-190.0, 88.0)
 	])
-	# Ocean first, harbour water second, and the beach rim last: the bay opens
-	# through its southern mouth while the landward beach remains visible.
+	# The open sea meets the bay across a broad southern mouth; matching water
+	# levels and materials keep the two surfaces visually continuous.
 	_add_harbour_open_sea(center)
 	_add_harbour_water(center, water_outline)
 	_add_harbour_shore_ring(center, beach_outline, water_outline, true)
@@ -499,8 +498,6 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	# Quays are shorter and sit on the landward edges rather than forming a rectangular wall.
 	_add_city_box(Vector3(78.0, 0.22, 10.0), center + Vector3(-4.0, 0.11, -88.0), Color(0.42, 0.44, 0.43))
 	_add_road_collision_box(Vector3(78.0, 0.28, 10.0), center + Vector3(-4.0, 0.11, -88.0), "HarbourNorthQuayCollision")
-	_add_city_box(Vector3(72.0, 0.22, 10.0), center + Vector3(22.0, 0.11, 88.0), Color(0.42, 0.44, 0.43))
-	_add_road_collision_box(Vector3(72.0, 0.28, 10.0), center + Vector3(22.0, 0.11, 88.0), "HarbourSouthQuayCollision")
 
 	# Ship-to-shore gantry cranes make the north quay read as a working commercial port.
 	_build_harbour_gantry_cranes(center)
@@ -509,9 +506,9 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	# Keep the cargo ship in the deeper central water, farther from the beach and small boats.
 	_add_terminal_asset("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(-8.0, 0.18, 4.0), Vector3(0.85, 0.85, 0.85), PI * 0.5)
 
-	# Small craft sit inside near-shore water so players can see them from the beach.
-	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-34.0, 0.20, 106.0), Vector3(1.20, 1.20, 1.20), 0.18)
-	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(68.0, 0.20, 100.0), Vector3(1.12, 1.12, 1.12), -0.55)
+	# Small craft sit near the open mouth of the bay, clearly visible from the coast.
+	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-34.0, 0.20, 72.0), Vector3(1.20, 1.20, 1.20), 0.18)
+	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(68.0, 0.20, 72.0), Vector3(1.12, 1.12, 1.12), -0.55)
 
 	# Dedicated customs and container terminal on dry land beyond the north-eastern beach.
 	_add_terminal_building_asset("res://assets/tevy/harbour/harbour-office_lod1.glb", center + Vector3(100.0, 0.0, -112.0), Vector3(0.72, 0.72, 0.72), 0.0, Vector3(20.0, 9.0, 15.0))
@@ -572,14 +569,14 @@ func _build_southern_coast_extension() -> void:
 	]:
 		var center_x := float(beach_spec["center_x"])
 		var width := float(beach_spec["width"])
-		_add_city_box(Vector3(width, 0.10, 34.0), Vector3(center_x, 0.05, 418.0), sand)
-		_add_city_box(Vector3(width - 8.0, 0.08, 2.6), Vector3(center_x, 0.13, 397.0), promenade)
+		_add_city_box(Vector3(width, 0.10, 34.0), Vector3(center_x, 0.05, 382.0), sand)
+		_add_city_box(Vector3(width - 8.0, 0.08, 2.6), Vector3(center_x, 0.13, 361.0), promenade)
 		for index in range(6):
 			var x := center_x - width * 0.42 + float(index) * width * 0.168
 			if index % 2 == 0:
-				_add_terminal_asset("res://assets/tevy/park/bald-cypress_lod2.glb", Vector3(x, 0.0, 405.0), Vector3.ONE * 0.54, float(index) * 0.31)
-			_add_terminal_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", Vector3(x + 5.0, 0.0, 422.0), Vector3.ONE * 0.62, float(index) * 0.27)
-			_add_terminal_asset("res://assets/tevy/park/bracken-fern_lod1.glb", Vector3(x - 4.0, 0.0, 425.0), Vector3.ONE * 0.56, float(index) * 0.19)
+				_add_terminal_asset("res://assets/tevy/park/bald-cypress_lod2.glb", Vector3(x, 0.0, 369.0), Vector3.ONE * 0.58, float(index) * 0.31)
+			_add_terminal_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", Vector3(x + 5.0, 0.0, 385.0), Vector3.ONE * 0.68, float(index) * 0.27)
+			_add_terminal_asset("res://assets/tevy/park/bracken-fern_lod1.glb", Vector3(x - 4.0, 0.0, 390.0), Vector3.ONE * 0.62, float(index) * 0.19)
 
 
 func _build_harbour_gantry_cranes(center: Vector3) -> void:
@@ -833,6 +830,7 @@ func _add_harbour_water(center: Vector3, outline: PackedVector2Array) -> void:
 	material.albedo_color = Color(0.025, 0.24, 0.34)
 	material.roughness = 0.42
 	material.metallic = 0.08
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	water.material_override = material
 	add_child(water)
@@ -843,6 +841,8 @@ func _add_harbour_water_boundary_collision(center: Vector3, outline: PackedVecto
 	# Physics-only low seawall keeps the player on the beach/quays instead of driving
 	# across the water surface supported by the large world-ground collision plane.
 	for i in range(outline.size()):
+		if i == outline.size() - 2:
+			continue # open bay mouth; no physical wall across the sea entrance
 		var start := outline[i]
 		var finish := outline[(i + 1) % outline.size()]
 		var segment := finish - start
@@ -872,8 +872,8 @@ func _add_harbour_shore_ring(center: Vector3, outer: PackedVector2Array, inner: 
 	for i in range(outer.size()):
 		var next := (i + 1) % outer.size()
 		var shoreline_mid_z := (outer[i].y + outer[next].y) * 0.5
-		# Leave the southern shoreline open so harbour water and open sea read as one body.
-		if open_south and shoreline_mid_z > 58.0:
+		# The final south-facing edge is the open mouth; no sand rim is drawn across it.
+		if open_south and i == outer.size() - 2:
 			continue
 		var base := vertices.size()
 		vertices.append(center + Vector3(outer[i].x, 0.10, outer[i].y))
@@ -905,10 +905,10 @@ func _add_harbour_open_sea(center: Vector3) -> void:
 	# A broad ocean surface continues south from the harbour mouth to the edge
 	# of the playable world; this makes the coastline read as an open sea.
 	var vertices := PackedVector3Array([
-		center + Vector3(-600.0, 0.17, 116.0),
-		center + Vector3(600.0, 0.17, 116.0),
-		center + Vector3(600.0, 0.17, 900.0),
-		center + Vector3(-600.0, 0.17, 900.0)
+		center + Vector3(-600.0, 0.18, 88.0),
+		center + Vector3(600.0, 0.18, 88.0),
+		center + Vector3(600.0, 0.18, 900.0),
+		center + Vector3(-600.0, 0.18, 900.0)
 	])
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -924,10 +924,24 @@ func _add_harbour_open_sea(center: Vector3) -> void:
 	material.albedo_color = Color(0.025, 0.24, 0.34)
 	material.roughness = 0.42
 	material.metallic = 0.08
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	sea.material_override = material
 	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(sea)
+
+	# An invisible coast barrier keeps cars on the beach while leaving the sea visually open.
+	var shore_wall := StaticBody3D.new()
+	shore_wall.name = "OpenSeaShoreBoundary"
+	shore_wall.collision_layer = 1
+	shore_wall.collision_mask = 0
+	shore_wall.position = center + Vector3(0.0, 1.6, 88.0)
+	var shore_collision := CollisionShape3D.new()
+	var shore_shape := BoxShape3D.new()
+	shore_shape.size = Vector3(1200.0, 3.2, 1.2)
+	shore_collision.shape = shore_shape
+	shore_wall.add_child(shore_collision)
+	add_child(shore_wall)
 
 
 func _add_terminal_asset(asset_path: String, asset_position: Vector3, asset_scale: Vector3, rotation_y: float) -> void:
