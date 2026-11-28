@@ -1788,10 +1788,10 @@ func _build_outer_district() -> void:
 	_build_rounded_perimeter_road(220.0, avenue_width, 2.4, sidewalk, Color(0.62, 0.65, 0.62), true, 126.0)
 
 	# Four outer neighbourhoods use existing mobile LOD2 architecture.
-	_add_tevy_building("res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(-132.0, 0.0, -72.0), Vector3(24.0, 52.0, 18.0), Color(0.50, 0.56, 0.60), Vector3(0.86, 1.30, 0.86))
-	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(132.0, 0.0, -72.0), Vector3(23.0, 46.0, 18.0), Color(0.37, 0.45, 0.52), Vector3(0.86, 1.22, 0.86))
-	_add_tevy_building("res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(-132.0, 0.0, 72.0), Vector3(23.0, 50.0, 18.0), Color(0.50, 0.56, 0.60), Vector3(0.86, 1.28, 0.86))
-	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(132.0, 0.0, 72.0), Vector3(23.0, 48.0, 18.0), Color(0.39, 0.47, 0.53), Vector3(0.86, 1.24, 0.86))
+	_add_tevy_building("res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(-132.0, 0.0, -35.0), Vector3(24.0, 52.0, 18.0), Color(0.50, 0.56, 0.60), Vector3(0.86, 1.30, 0.86))
+	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(132.0, 0.0, -35.0), Vector3(23.0, 46.0, 18.0), Color(0.37, 0.45, 0.52), Vector3(0.86, 1.22, 0.86))
+	_add_tevy_building("res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(-132.0, 0.0, 35.0), Vector3(23.0, 50.0, 18.0), Color(0.50, 0.56, 0.60), Vector3(0.86, 1.28, 0.86))
+	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(132.0, 0.0, 35.0), Vector3(23.0, 48.0, 18.0), Color(0.39, 0.47, 0.53), Vector3(0.86, 1.24, 0.86))
 	# Four more mid-rise residential / mixed-use buildings occupy the wide
 	# east and west blocks between the two outer perimeter collectors.
 	_add_tevy_building("res://assets/tevy/city/apartment-block_lod1.glb", Vector3(-270.0, 0.0, -72.0), Vector3(24.0, 46.0, 18.0), Color(0.30, 0.41, 0.49), Vector3(0.86, 1.16, 0.86))
