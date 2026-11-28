@@ -2478,17 +2478,17 @@ func _build_mountain_meadow() -> void:
 	rng.seed = 481516
 	var grass_transforms: Array[Transform3D] = []
 	var flower_transforms: Array[Transform3D] = []
-	for patch_index in range(3):
-		var patch_x := -145.0 + float(patch_index) * 150.0
+	for patch_index in range(5):
+		var patch_x := -200.0 + float(patch_index) * 100.0
 		for blade_index in range(230):
-			var x := patch_x + rng.randf_range(-62.0, 62.0)
-			var z := -414.0 + rng.randf_range(-23.0, 23.0)
+			var x := patch_x + rng.randf_range(-48.0, 48.0)
+			var z := -420.0 + rng.randf_range(-48.0, 48.0)
 			var blade_scale := rng.randf_range(0.65, 1.25)
 			var blade_basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(1.0, blade_scale, 1.0))
 			grass_transforms.append(Transform3D(blade_basis, Vector3(x, 0.48 * blade_scale, z)))
 		for flower_index in range(42):
-			var x := patch_x + rng.randf_range(-60.0, 60.0)
-			var z := -414.0 + rng.randf_range(-22.0, 22.0)
+			var x := patch_x + rng.randf_range(-46.0, 46.0)
+			var z := -420.0 + rng.randf_range(-46.0, 46.0)
 			flower_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * rng.randf_range(0.7, 1.2)), Vector3(x, 0.15, z)))
 	grass_batch.instance_count = grass_transforms.size()
 	for i in range(grass_transforms.size()):
@@ -2507,11 +2507,30 @@ func _build_mountain_meadow() -> void:
 	flower_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(flower_instance)
 
-	# Three simple picnic clearings add a reason to stop and explore on foot.
-	for picnic_center in [Vector3(-145.0, 0.0, -414.0), Vector3(5.0, 0.0, -414.0), Vector3(155.0, 0.0, -414.0)]:
+	# Five linked picnic clearings follow the continuous meadow from west to east.
+	for picnic_center in [Vector3(-190.0, 0.0, -420.0), Vector3(-95.0, 0.0, -420.0), Vector3(0.0, 0.0, -420.0), Vector3(95.0, 0.0, -420.0), Vector3(190.0, 0.0, -420.0)]:
 		_add_park_bench(picnic_center + Vector3(0.0, 0.0, 8.0))
 		_add_park_shrub(picnic_center + Vector3(-4.0, 0.0, 6.0))
 		_add_park_shrub(picnic_center + Vector3(4.0, 0.0, 6.0))
+
+	# A compact mountain guesthouse and a lookout deck form a recognisable
+	# recreation destination at the eastern edge of the meadow.
+	_add_tevy_building("res://assets/tevy/roadside/roadside-motel_lod2.glb", Vector3(230.0, 0.0, -452.0), Vector3(30.0, 18.0, 22.0), Color(0.55, 0.43, 0.33), Vector3(0.88, 1.0, 0.88))
+	_add_city_box(Vector3(42.0, 0.08, 16.0), Vector3(185.0, 0.04, -452.0), Color(0.23, 0.25, 0.24))
+	_add_city_box(Vector3(26.0, 0.16, 10.0), Vector3(70.0, 0.08, -468.0), Color(0.43, 0.38, 0.30))
+	for side in [-1.0, 1.0]:
+		_add_city_box(Vector3(26.0, 0.75, 0.22), Vector3(70.0, 0.58, -468.0 + side * 4.8), Color(0.29, 0.25, 0.20))
+	_add_park_bench(Vector3(62.0, 0.0, -465.0))
+	_add_park_bench(Vector3(78.0, 0.0, -465.0))
+	var lodge_label := Label3D.new()
+	lodge_label.text = "کلبه تفرجگاه کوهستان"
+	lodge_label.position = Vector3(230.0, 13.0, -452.0)
+	lodge_label.font_size = 56
+	lodge_label.pixel_size = 0.012
+	lodge_label.modulate = Color(0.96, 0.86, 0.62)
+	lodge_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	add_child(lodge_label)
+
 	_add_landmark_sign(Vector3(0.0, 0.0, -390.0), "تفرجگاه کوهستان", "↑", 0.0)
 
 
