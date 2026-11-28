@@ -3226,13 +3226,18 @@ func _build_pedestrian() -> void:
 
 func _build_city_people() -> void:
 	# Lightweight ambient characters: one instance per role in this first pass.
-	_spawn_animated_character("res://assets/tevy/people/casual-walker_lod2.glb", Vector3(-14.0, 0.0, 9.4), 0.0, 1.0, "idle", "Pedestrian_Casual_01")
-	_spawn_animated_character("res://assets/tevy/people/dog-walker_lod2.glb", Vector3(46.0, 0.0, 68.0), -0.8, 1.0, "idle", "Pedestrian_DogWalker_01")
+	_spawn_animated_character("res://assets/tevy/people/casual-walker_lod2.glb", Vector3(-14.0, 0.0, 9.4), 0.0, 1.0, "walk", "Pedestrian_Casual_01")
+	_spawn_animated_character("res://assets/tevy/people/dog-walker_lod2.glb", Vector3(46.0, 0.0, 68.0), -0.8, 1.0, "walk", "Pedestrian_DogWalker_01")
 	_spawn_animated_character("res://assets/tevy/people/road-worker_lod2.glb", Vector3(-49.0, 0.0, 9.4), PI * 0.5, 1.0, "look_around", "RoadWorker_01")
 	# Female city residents use the same lightweight rig/animation pipeline.
 	_spawn_animated_character("res://assets/tevy/people/hiker_lod2.glb", Vector3(24.0, 0.0, 68.0), PI * 0.5, 1.0, "walk", "Pedestrian_Woman_Park_01")
 	_spawn_animated_character("res://assets/tevy/people/cyclist_lod2.glb", Vector3(-34.0, 0.0, -68.0), -PI * 0.5, 1.0, "walk", "Pedestrian_Woman_Cyclist_01")
 	_spawn_animated_character("res://assets/tevy/people/hiker_lod2.glb", Vector3(281.0, 0.0, 244.0), 0.0, 1.0, "walk", "Pedestrian_Woman_District_01")
+	# Extra walkers populate the northbound sidewalks; all use low-poly LOD2 rigs.
+	_spawn_animated_character("res://assets/tevy/people/casual-walker_lod2.glb", Vector3(-52.63, 0.0, -140.0), 0.0, 0.92, "walk", "Pedestrian_NorthWest_01")
+	_spawn_animated_character("res://assets/tevy/people/hiker_lod2.glb", Vector3(67.37, 0.0, -140.0), PI, 0.92, "walk", "Pedestrian_NorthEast_01")
+	_spawn_animated_character("res://assets/tevy/people/casual-walker_lod2.glb", Vector3(-52.63, 0.0, -205.0), 0.0, 0.92, "walk", "Pedestrian_NorthWest_02")
+	_spawn_animated_character("res://assets/tevy/people/hiker_lod2.glb", Vector3(67.37, 0.0, -205.0), PI, 0.92, "walk", "Pedestrian_NorthEast_02")
 
 	# Business residents use four separate sidewalk runs in the downtown grid.
 	# They are optional until the approved Vinish asset pack is extracted.
@@ -3252,9 +3257,9 @@ func _build_city_people() -> void:
 	var elderly_specs: Array[Dictionary] = [
 		{"file": "grandfather-with-cane.glb", "pos": Vector3(-18.0, 0.0, -184.0), "yaw": 0.0, "name": "Elder_Grandfather_Cane"},
 		{"file": "grandmother-with-glasses.glb", "pos": Vector3(12.0, 0.0, -184.0), "yaw": PI, "name": "Elder_Grandmother_Glasses"},
-		{"file": "older-woman-in-floral-dress.glb", "pos": Vector3(-68.3, 0.0, 260.0), "yaw": 0.0, "name": "Elder_Woman_Floral"},
-		{"file": "older-woman-with-handbag.glb", "pos": Vector3(68.3, 0.0, 260.0), "yaw": PI, "name": "Elder_Woman_Handbag"},
-		{"file": "older-woman-with-walking-stick.glb", "pos": Vector3(8.3, 0.0, 250.0), "yaw": 0.0, "name": "Elder_Woman_Stick"},
+		{"file": "older-woman-in-floral-dress.glb", "pos": Vector3(-250.0, 0.0, -80.0), "yaw": 0.0, "name": "Elder_Woman_Floral"},
+		{"file": "older-woman-with-handbag.glb", "pos": Vector3(250.0, 0.0, -80.0), "yaw": PI, "name": "Elder_Woman_Handbag"},
+		{"file": "older-woman-with-walking-stick.glb", "pos": Vector3(250.0, 0.0, 80.0), "yaw": 0.0, "name": "Elder_Woman_Stick"},
 		{"file": "retired-man-in-sweater-vest.glb", "pos": Vector3(-8.3, 0.0, -250.0), "yaw": PI, "name": "Elder_Retired_Man"}
 	]
 	for elderly in elderly_specs:
