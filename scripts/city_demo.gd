@@ -267,6 +267,7 @@ func _build_world() -> void:
 	_build_test_buildings()
 	_build_outer_district()
 	_build_outer_expansion()
+	_build_middle_street_connectors()
 	_build_mountain_route()
 	_build_mountain_meadow()
 	_build_playable_boundaries()
@@ -419,6 +420,43 @@ func _build_road() -> void:
 	_build_street_furniture()
 	_build_landmark_signs()
 	_build_traffic_signs()
+
+
+func _build_middle_street_connectors() -> void:
+	# Finish the two incomplete east-west middle avenues (Z=-60 and Z=60).
+	# Each avenue now reaches the side collectors, with a matching pair of
+	# north-south links. Junction gaps keep curb/sidewalk meshes from interpenetrating.
+	var asphalt := Color(0.075, 0.085, 0.10)
+	var sidewalk := Color(0.31, 0.33, 0.32)
+	var curb := Color(0.62, 0.65, 0.62)
+	var marking := Color(0.98, 0.94, 0.76)
+	for z_axis in [-60.0, 60.0]:
+		for side in [-1.0, 1.0]:
+			var segment_center_x := side * 136.0
+			_add_city_box(Vector3(56.0, 0.08, 14.0), Vector3(segment_center_x, 0.04, z_axis), asphalt)
+			_add_road_collision_box(Vector3(56.0, 0.08, 14.0), Vector3(segment_center_x, 0.04, z_axis), "MiddleAvenueLinkCollision")
+			for edge in [-1.0, 1.0]:
+				_add_city_box(Vector3(42.0, 0.22, 2.2), Vector3(segment_center_x, 0.11, z_axis + edge * 8.2), sidewalk)
+				_add_city_box(Vector3(42.0, 0.28, 0.26), Vector3(segment_center_x, 0.14, z_axis + edge * 7.12), curb)
+			for dash_index in range(4):
+				var dash_x := side * (114.0 + float(dash_index) * 12.0)
+				_add_city_box(Vector3(6.0, 0.035, 0.22), Vector3(dash_x, 0.105, z_axis), marking)
+	# Side links connect both middle avenues to the existing Z=0 collector.
+	for x_axis in [-164.0, 164.0]:
+		_add_city_box(Vector3(14.0, 0.08, 120.0), Vector3(x_axis, 0.04, 0.0), asphalt)
+		_add_road_collision_box(Vector3(14.0, 0.08, 120.0), Vector3(x_axis, 0.04, 0.0), "MiddleNorthSouthLinkCollision")
+		for edge in [-1.0, 1.0]:
+			_add_city_box(Vector3(2.2, 0.22, 84.0), Vector3(x_axis + edge * 8.2, 0.11, 0.0), sidewalk)
+			_add_city_box(Vector3(0.26, 0.28, 84.0), Vector3(x_axis + edge * 7.12, 0.14, 0.0), curb)
+		for dash_index in range(8):
+			var dash_z := -48.0 + float(dash_index) * 12.0
+			_add_city_box(Vector3(0.22, 0.035, 6.0), Vector3(x_axis, 0.105, dash_z), marking)
+	# Four compact corner pads finish the new junctions without placing paving over asphalt.
+	for x_axis in [-164.0, 164.0]:
+		for z_axis in [-60.0, 60.0]:
+			for sx in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					_add_city_box(Vector3(4.4, 0.20, 4.4), Vector3(x_axis + sx * 9.2, 0.10, z_axis + sz * 9.2), sidewalk)
 
 
 func _build_terminal_marker(position: Vector3, caption: String) -> void:
@@ -623,9 +661,12 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	# Keep the cargo ship in the deeper central water, farther from the beach and small boats.
 	_add_terminal_asset("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(-8.0, 0.18, 4.0), Vector3(0.85, 0.85, 0.85), PI * 0.5)
 
-	# Small craft sit near the open mouth of the bay, clearly visible from the coast.
-	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-82.0, 0.20, 58.0), Vector3(1.72, 1.72, 1.72), 0.18)
-	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(82.0, 0.20, 58.0), Vector3(1.62, 1.62, 1.62), -0.55)
+	# Five small craft are staged just inside the bay mouth, close enough to read clearly from shore.
+	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-76.0, 0.20, 76.0), Vector3(1.72, 1.72, 1.72), 0.18)
+	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(76.0, 0.20, 76.0), Vector3(1.62, 1.62, 1.62), -0.55)
+	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-112.0, 0.20, 52.0), Vector3(1.42, 1.42, 1.42), 0.42)
+	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(112.0, 0.20, 52.0), Vector3(1.48, 1.48, 1.48), -0.32)
+	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(0.0, 0.20, 84.0), Vector3(1.35, 1.35, 1.35), 0.08)
 
 	# Dedicated customs and container terminal on dry land beyond the north-eastern beach.
 	_add_terminal_building_asset("res://assets/tevy/harbour/harbour-office_lod1.glb", center + Vector3(100.0, 0.0, -112.0), Vector3(0.72, 0.72, 0.72), 0.0, Vector3(20.0, 9.0, 15.0))
@@ -1739,16 +1780,15 @@ func _build_grid_park() -> void:
 	fountain_material.roughness = 0.25
 	fountain.material_override = fountain_material
 	add_child(fountain)
-	var park_tree_offsets: Array[Vector2] = [
-		Vector2(-12.0, -12.0), Vector2(12.0, -12.0),
-		Vector2(-12.0, 12.0), Vector2(12.0, 12.0)
-	]
-	for tree_index in range(park_tree_offsets.size()):
-		var tree_at := center + Vector3(park_tree_offsets[tree_index].x, 0.0, park_tree_offsets[tree_index].y)
-		if tree_index == 1 or tree_index == 2:
-			_add_autumn_park_tree(tree_at, 0.82)
-		else:
-			_add_park_asset("res://assets/tevy/park/bald-cypress_lod2.glb", tree_at)
+	# Keep the two original green cypresses and interleave four autumn trees.
+	# All trunks remain in the four outer planting pockets, clear of both crossing paths.
+	_add_park_asset("res://assets/tevy/park/bald-cypress_lod2.glb", center + Vector3(-12.0, 0.0, -12.0))
+	_add_park_asset("res://assets/tevy/park/bald-cypress_lod2.glb", center + Vector3(12.0, 0.0, 12.0))
+	for autumn_offset in [
+		Vector2(12.0, -12.0), Vector2(-12.0, 12.0),
+		Vector2(-15.0, -15.0), Vector2(15.0, 15.0)
+	]:
+		_add_autumn_park_tree(center + Vector3(autumn_offset.x, 0.0, autumn_offset.y), 0.72)
 
 	# Four benches sit beside, not on, the crossing paths. Low shrubs soften
 	# the park corners without adding animated objects or realtime lighting.
@@ -2046,6 +2086,12 @@ func _build_outer_expansion() -> void:
 	# Additional paired high-rises fill the wide northern mixed-use blocks.
 	_add_tevy_building("res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(-145.0, 0.0, -100.0), Vector3(18.0, 54.0, 15.0), Color(0.47, 0.54, 0.59), Vector3(0.84, 1.48, 0.84))
 	_add_tevy_building("res://assets/tevy/city/office-tower_lod1.glb", Vector3(145.0, 0.0, -100.0), Vector3(18.0, 58.0, 15.0), Color(0.38, 0.46, 0.53), Vector3(0.84, 1.52, 0.84))
+
+	# Extra skyline infill closes the two conspicuous gaps beside the northern outer belt.
+	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(-270.0, 0.0, -220.0), Vector3(20.0, 38.0, 16.0), Color(0.39, 0.47, 0.53), Vector3(0.76, 0.76, 0.76))
+	_add_tevy_building("res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(270.0, 0.0, -220.0), Vector3(20.0, 42.0, 16.0), Color(0.49, 0.56, 0.60), Vector3(0.78, 0.78, 0.78))
+	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-270.0, 0.0, 220.0), Vector3(20.0, 14.0, 16.0), Color(0.61, 0.49, 0.40), Vector3(0.84, 0.84, 0.84))
+	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(270.0, 0.0, 220.0), Vector3(20.0, 13.0, 16.0), Color(0.45, 0.49, 0.44), Vector3(0.84, 0.84, 0.84))
 
 	# Four mid-rise towers fill the remaining 56 m wide side-frontage blocks.
 	# Their footprints stay clear of both the X=164 / X=220 collectors and Z=0.
