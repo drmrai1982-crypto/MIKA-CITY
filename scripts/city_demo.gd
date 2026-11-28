@@ -1658,7 +1658,7 @@ func _build_outer_expansion() -> void:
 
 	# Tree groups and low shrubs give the infill streets a lived-in scale.
 	for block_center in [Vector3(-145.0, 0.0, -145.0), Vector3(145.0, 0.0, -145.0), Vector3(-145.0, 0.0, 145.0), Vector3(145.0, 0.0, 145.0)]:
-		if block_center.z > 126.0:
+		if _is_harbour_reserved_position(block_center):
 			continue
 		for tree_offset in [Vector2(-20.0, -18.0), Vector2(20.0, 18.0)]:
 			_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", block_center + Vector3(tree_offset.x, 0.0, tree_offset.y), Vector3(0.58, 0.58, 0.58))
@@ -1672,7 +1672,7 @@ func _build_outer_expansion() -> void:
 
 	# Four pocket greens and tree rows soften the new district without dense foliage.
 	for park_center in [Vector3(-270.0, 0.0, -205.0), Vector3(-270.0, 0.0, 205.0), Vector3(270.0, 0.0, -205.0), Vector3(270.0, 0.0, 205.0)]:
-		if park_center.z > 108.0:
+		if _is_harbour_reserved_position(park_center):
 			continue
 		_add_city_box(Vector3(34.0, 0.12, 22.0), park_center + Vector3(0.0, 0.06, 0.0), Color(0.22, 0.34, 0.25))
 		for tree_offset in [-12.0, 0.0, 12.0]:
@@ -1688,9 +1688,9 @@ func _build_outer_expansion() -> void:
 	# Small planted corner pockets soften the four rounded turns without narrowing sidewalks.
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
-			if sz > 0.0:
-				continue
 			var pocket_center := Vector3(sx * 348.0, 0.0, sz * 348.0)
+			if _is_harbour_reserved_position(pocket_center):
+				continue
 			_add_city_box(Vector3(18.0, 0.12, 18.0), pocket_center + Vector3(0.0, 0.06, 0.0), Color(0.20, 0.32, 0.23))
 			_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", pocket_center + Vector3(-5.0, 0.0, -4.5), Vector3(0.52, 0.52, 0.52))
 			_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", pocket_center + Vector3(5.0, 0.0, 4.5), Vector3(0.48, 0.48, 0.48))
@@ -1731,7 +1731,7 @@ func _build_outer_expansion() -> void:
 	for tree_index in range(boulevard_tree_positions.size()):
 		var tree_asset := str(supplied_boulevard_trees[tree_index])
 		var tree_position: Vector3 = boulevard_tree_positions[tree_index]
-		if tree_position.z > 108.0:
+		if _is_harbour_reserved_position(tree_position):
 			continue
 		if ResourceLoader.exists(tree_asset):
 			var tree_scale := 0.42
@@ -2266,9 +2266,14 @@ func _add_optional_city_building(asset_path: String, fallback_path: String, buil
 	_add_tevy_building(selected_path, building_position, collision_size, fallback_color, selected_scale)
 
 
+func _is_harbour_reserved_position(world_position: Vector3) -> bool:
+	# The harbour occupies the south-west waterfront only. Preserve the eastern
+	# southern neighbourhoods for city blocks and pocket parks.
+	return world_position.x > -350.0 and world_position.x < 100.0 and world_position.z > 108.0 and world_position.z < 480.0
+
+
 func _add_tevy_building(asset_path: String, building_position: Vector3, collision_size: Vector3, fallback_color: Color, visual_scale: Vector3 = Vector3.ONE) -> void:
-	# The southern waterfront is reserved for the harbour and customs district.
-	if building_position.z > 108.0:
+	if _is_harbour_reserved_position(building_position):
 		return
 	var packed_scene := load(asset_path) as PackedScene
 	if packed_scene == null:
@@ -2807,8 +2812,7 @@ func _build_park() -> void:
 		_add_city_box(Vector3(0.28, 0.10, 0.28), light_position + Vector3(0.0, 1.12, 0.0), Color(0.85, 0.76, 0.48))
 
 func _add_park_asset(asset_path: String, asset_position: Vector3, visual_scale: Vector3 = Vector3.ONE) -> void:
-	# Keep urban park trees and shrubs out of the reserved harbour/coast zone.
-	if asset_position.z > 108.0:
+	if _is_harbour_reserved_position(asset_position):
 		return
 	var packed_scene := load(asset_path) as PackedScene
 	if packed_scene == null:
