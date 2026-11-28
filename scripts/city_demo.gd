@@ -1584,13 +1584,14 @@ func _build_test_buildings() -> void:
 		var visual_scale: Vector3 = spec.get("scale", Vector3.ONE)
 		_add_tevy_building(str(spec["path"]), building_position, spec["size"], spec["color"], visual_scale)
 
-		# A second compact residence/shop fills the unused half of each broad block.
-		# Positions stay 18 m off the primary plots and 12 m from the nearest road axis.
-		var infill_offset := Vector3(18.0 if building_position.x >= 0.0 else -18.0, 0.0, -18.0)
-		var infill_position := building_position + infill_offset
-		var infill_path := "res://assets/tevy/city/korean-villa-block_lod2.glb" if i % 2 == 0 else "res://assets/tevy/city/corner-shop-block_lod2.glb"
-		var infill_color := Color(0.58, 0.47, 0.39) if i % 2 == 0 else Color(0.43, 0.48, 0.44)
-		_add_tevy_building(infill_path, infill_position, Vector3(12.0, 11.0, 10.0), infill_color, Vector3(0.82, 0.82, 0.82))
+		# A compact second frontage is added only where a landmark footprint leaves room.
+		# Keep its collider clear of the 14 m road and the larger school/police/motel plots.
+		if not special_specs.has(position_key):
+			var infill_offset := Vector3(16.0 if building_position.x >= 0.0 else -16.0, 0.0, -16.0)
+			var infill_position := building_position + infill_offset
+			var infill_path := "res://assets/tevy/city/korean-villa-block_lod2.glb" if i % 2 == 0 else "res://assets/tevy/city/corner-shop-block_lod2.glb"
+			var infill_color := Color(0.58, 0.47, 0.39) if i % 2 == 0 else Color(0.43, 0.48, 0.44)
+			_add_tevy_building(infill_path, infill_position, Vector3(10.0, 10.0, 9.0), infill_color, Vector3(0.82, 0.82, 0.82))
 
 	# A truck-stop canopy belongs beside the harbour access road, outside the
 	# compact city blocks. It is a lightweight roadside landmark, not a full
