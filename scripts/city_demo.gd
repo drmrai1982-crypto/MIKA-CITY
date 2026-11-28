@@ -3047,8 +3047,7 @@ func _load_player_car(index: int) -> void:
 
 
 func _align_player_car_model_to_collision_floor(model: Node3D) -> void:
-	# The imported GLB may contain nested pivots and non-trivial basis transforms.
-	# Wait until the root is in the live scene before reading world-space wheel bounds.
+	# Defer until the imported vehicle rig and all pivots are in the live scene.
 	call_deferred("_finish_player_car_grounding", model, 0)
 
 
@@ -3069,14 +3068,23 @@ func _finish_player_car_grounding(model: Node3D, correction_pass: int = 0) -> vo
 		var mesh_name := String(mesh_instance.name).to_lower()
 		if not (mesh_name.begins_with("wheel_fl") or mesh_name.begins_with("wheel_fr") or mesh_name.begins_with("wheel_rl") or mesh_name.begins_with("wheel_rr") or mesh_name.begins_with("tire_") or mesh_name.begins_with("tyre_")):
 			continue
-		var world_bounds: AABB = mesh_instance.mesh.get_aabb() * mesh_instance.global_transform
-		wheel_bottom_y = minf(wheel_bottom_y, world_bounds.position.y)
+		# A rotating wheel changes its projected AABB. Use the fixed mesh-space
+		# centre and the tyre's largest geometric diameter instead.
+		var mesh_bounds: AABB = mesh_instance.mesh.get_aabb()
+		var local_center: Vector3 = mesh_bounds.position + mesh_bounds.size * 0.5
+		var world_center: Vector3 = mesh_instance.global_transform * local_center
+		var scale_basis := mesh_instance.global_transform.basis
+		var scale_lengths := Vector3(scale_basis.x.length(), scale_basis.y.length(), scale_basis.z.length())
+		var scaled_size := Vector3(mesh_bounds.size.x * scale_lengths.x, mesh_bounds.size.y * scale_lengths.y, mesh_bounds.size.z * scale_lengths.z)
+		var radius := maxf(scaled_size.x, maxf(scaled_size.y, scaled_size.z)) * 0.5
+		var tyre_bottom := world_center.y - radius
+		wheel_bottom_y = minf(wheel_bottom_y, tyre_bottom)
 		wheel_count += 1
-		wheel_debug.append("%s local=%s global=%s bottom=%.3f" % [
-			mesh_instance.get_path(), str(mesh_instance.position), str(mesh_instance.global_position), world_bounds.position.y
+		wheel_debug.append("%s center=%s radius=%.3f bottom=%.3f" % [
+			mesh_instance.get_path(), str(world_center), radius, tyre_bottom
 		])
-	if wheel_count == 0 or not is_finite(wheel_bottom_y):
-		push_warning("MIKA CITY: player wheel world bounds unavailable; keeping imported vehicle pivot.")
+	if wheel_count < 4 or not is_finite(wheel_bottom_y):
+		push_warning("MIKA CITY: four wheel geometry centres were not available; keeping imported vehicle pivot.")
 		return
 
 	var target_ground_y := 0.08
@@ -3088,21 +3096,20 @@ func _finish_player_car_grounding(model: Node3D, correction_pass: int = 0) -> vo
 		" model_global=", model.global_position,
 		" parent_global=", parent_3d.global_position if parent_3d != null else Vector3.ZERO,
 		" parent_basis_y=", parent_basis.y,
-		" wheel_bottom=", wheel_bottom_y,
+		" tyre_bottom=", wheel_bottom_y,
 		" error=", error,
 		" wheels=", " | ".join(wheel_debug))
-	if absf(error) <= 0.025:
-		print("MIKA CITY: final player wheel grounding bottom=", wheel_bottom_y,
+	if absf(error) <= 0.04:
+		print("MIKA CITY: final player tyre grounding bottom=", wheel_bottom_y,
 			" target_ground_y=", target_ground_y,
 			" residual_error=", error,
-			" wheel_meshes=", wheel_count)
+			" wheel_meshes=", wheel_count,
+			" correction_passes=", correction_pass)
 		return
-	if correction_pass >= 1:
-		push_warning("MIKA CITY: player wheel grounding did not converge after local correction; residual error=%.3f m" % error)
+	if correction_pass >= 2:
+		push_warning("MIKA CITY: player tyre grounding did not converge; residual error=%.3f m" % error)
 		return
 
-	# Shift the GLB root in its parent's local coordinates. This avoids applying
-	# a world-space setter through a rotated/scaled imported hierarchy.
 	var parent_local_vertical := parent_basis.inverse() * Vector3(0.0, error, 0.0)
 	model.position += parent_local_vertical
 	model.force_update_transform()
