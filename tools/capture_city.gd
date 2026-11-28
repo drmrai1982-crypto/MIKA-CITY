@@ -548,14 +548,38 @@ func _capture_city() -> void:
 		return
 
 	# Mountain access and creek bridge.
-	overview_camera.global_position = Vector3(0.0, 190.0, -320.0)
+	overview_camera.global_position = Vector3(0.0, 245.0, -320.0)
 	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-	overview_camera.fov = 55.0
+	overview_camera.fov = 62.0
 	await create_timer(0.6).timeout
 	var mountain_image := root.get_texture().get_image()
 	var mountain_error := mountain_image.save_png(output_dir.path_join("mountain-route-aerial.png"))
 	if mountain_error != OK:
 		push_error("Could not save mountain-route aerial preview: %s" % mountain_error)
+		quit(1)
+		return
+
+	# A separate high view frames the distant ridge as a continuous terrain feature.
+	overview_camera.global_position = Vector3(0.0, 390.0, -520.0)
+	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	overview_camera.fov = 60.0
+	await create_timer(0.6).timeout
+	var ridge_image := root.get_texture().get_image()
+	var ridge_error := ridge_image.save_png(output_dir.path_join("mountain-range-aerial.png"))
+	if ridge_error != OK:
+		push_error("Could not save mountain-range aerial preview: %s" % ridge_error)
+		quit(1)
+		return
+
+	# Airport overview checks the reduced hangar against nearby city buildings.
+	overview_camera.global_position = Vector3(128.0, 175.0, -150.0)
+	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	overview_camera.fov = 52.0
+	await create_timer(0.6).timeout
+	var airport_image := root.get_texture().get_image()
+	var airport_error := airport_image.save_png(output_dir.path_join("airport-aerial-detail.png"))
+	if airport_error != OK:
+		push_error("Could not save airport aerial detail: %s" % airport_error)
 		quit(1)
 		return
 
