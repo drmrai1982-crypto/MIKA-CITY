@@ -224,24 +224,28 @@ func _capture_city() -> void:
 		push_error("Selected player-car visual node was not found for grounding validation.")
 		quit(1)
 		return
-	var visual_bottom_y := INF
+	var wheel_bottom_y := INF
+	var wheel_mesh_count := 0
+	var all_mesh_bottom_y := INF
 	for car_mesh_node in player_car_model.find_children("*", "MeshInstance3D", true, false):
 		var car_mesh := car_mesh_node as MeshInstance3D
 		if car_mesh.mesh == null:
 			continue
 		var world_bounds: AABB = car_mesh.get_aabb() * car_mesh.global_transform
-		visual_bottom_y = minf(visual_bottom_y, world_bounds.position.y)
+		all_mesh_bottom_y = minf(all_mesh_bottom_y, world_bounds.position.y)
 		var lower_name := String(car_mesh.name).to_lower()
-		if lower_name.contains("wheel") or lower_name.contains("tire") or lower_name.contains("tyre"):
+		if lower_name.begins_with("wheel_fl") or lower_name.begins_with("wheel_fr") or lower_name.begins_with("wheel_rl") or lower_name.begins_with("wheel_rr") or lower_name.begins_with("tire_") or lower_name.begins_with("tyre_"):
+			wheel_bottom_y = minf(wheel_bottom_y, world_bounds.position.y)
+			wheel_mesh_count += 1
 			print("PLAYER_WHEEL_DIAGNOSTIC name=%s world_min_y=%.3f world_max_y=%.3f" % [car_mesh.get_path(), world_bounds.position.y, world_bounds.end.y])
-	if not is_finite(visual_bottom_y):
-		push_error("Player-car visible mesh bounds could not be measured.")
+	if wheel_mesh_count < 4 or not is_finite(wheel_bottom_y):
+		push_error("At least four measurable wheel meshes are required for grounding validation; found %d." % wheel_mesh_count)
 		quit(1)
 		return
-	var ground_error := visual_bottom_y - 0.08
-	print("PLAYER_GROUNDING_DIAGNOSTIC mesh_bottom_y=%.3f road_top_y=0.080 error=%.3f vehicle_y=%.3f" % [visual_bottom_y, ground_error, player_physics_body.global_position.y])
+	var ground_error := wheel_bottom_y - 0.08
+	print("PLAYER_GROUNDING_DIAGNOSTIC wheel_bottom_y=%.3f all_mesh_bottom_y=%.3f road_top_y=0.080 error=%.3f vehicle_y=%.3f wheel_meshes=%d" % [wheel_bottom_y, all_mesh_bottom_y, ground_error, player_physics_body.global_position.y, wheel_mesh_count])
 	if absf(ground_error) > 0.16:
-		push_error("Player car does not visually meet the road surface (grounding error %.3f m)." % ground_error)
+		push_error("Player tyres do not visually meet the road surface (grounding error %.3f m)." % ground_error)
 		quit(1)
 		return
 
