@@ -71,6 +71,7 @@ const PLAYER_BIKES := [
 
 
 func _ready() -> void:
+	_show_splash_screen()
 	_load_city_surface_materials()
 	_build_world()
 	_build_ambient_traffic()
@@ -316,7 +317,7 @@ func _build_road() -> void:
 		_add_city_box(Vector3(road_end - road_start, 0.08, road_width), Vector3((road_start + road_end) * 0.5, 0.04, z_pos), asphalt)
 	for x_pos in road_centers:
 		# The two western vertical streets stop before the harbour basin; their lower tails used to run into the water.
-		var vertical_road_end: float = 76.0 if x_pos <= 0.0 else road_end
+		var vertical_road_end: float = 126.0
 		_add_city_box(Vector3(road_width, 0.08, vertical_road_end - road_start), Vector3(x_pos, 0.04, (road_start + vertical_road_end) * 0.5), asphalt)
 
 	# Sidewalk and curb runs are split at every junction to prevent overlapping corners.
@@ -334,7 +335,7 @@ func _build_road() -> void:
 				_add_city_box(Vector3(road_end - cursor, 0.28, 0.26), Vector3((cursor + road_end) * 0.5, 0.14, z_pos + side * curb_offset), curb_color)
 
 	for x_pos in road_centers:
-		var vertical_sidewalk_end: float = 76.0 if x_pos <= 0.0 else road_end
+		var vertical_sidewalk_end: float = 126.0
 		for side in [-1.0, 1.0]:
 			var cursor := road_start
 			for junction_z in road_centers:
@@ -374,7 +375,7 @@ func _build_road() -> void:
 				_add_city_box(Vector3(6.0, 0.035, 0.24), Vector3(float(x_mark), 0.105, z_pos), marking)
 	for x_pos in road_centers:
 		for z_mark in range(-102, 103, 10):
-			if x_pos <= 0.0 and z_mark > 70:
+			if z_mark > 122:
 				continue
 			var near_junction := false
 			for junction_z in road_centers:
@@ -393,11 +394,22 @@ func _build_road() -> void:
 					_add_city_box(Vector3(1.1, 0.035, 2.2), Vector3(x_pos + cross_offset, 0.105, z_pos + side * 8.2), Color(0.82, 0.85, 0.84))
 					_add_city_box(Vector3(2.2, 0.035, 1.1), Vector3(x_pos + side * 8.2, 0.105, z_pos + cross_offset), Color(0.82, 0.85, 0.84))
 
-	# Two smooth peripheral connectors: airport to the north-east, port to the south-west.
+	# Continuous southern boulevard: all three vertical avenues terminate at this road.
+	var south_asphalt := Color(0.075, 0.085, 0.10)
+	_add_city_box(Vector3(292.0, 0.08, 14.0), Vector3(-54.0, 0.04, 120.0), south_asphalt)
+	_add_road_collision_box(Vector3(292.0, 0.18, 14.0), Vector3(-54.0, 0.04, 120.0), "SouthCoastalBoulevardCollision")
+	for mark_x in range(-194, 87, 12):
+		_add_city_box(Vector3(6.0, 0.035, 0.22), Vector3(float(mark_x), 0.105, 120.0), Color(0.98, 0.94, 0.76))
+	# Customs access spur joins the boulevard to the controlled truck gate on dry land.
+	_add_city_box(Vector3(12.0, 0.08, 38.0), Vector3(-76.0, 0.04, 139.0), south_asphalt)
+	_add_road_collision_box(Vector3(12.0, 0.18, 38.0), Vector3(-76.0, 0.04, 139.0), "HarbourCustomsAccessCollision")
+	for mark_z in [128.0, 140.0, 152.0]:
+		_add_city_box(Vector3(0.22, 0.035, 6.0), Vector3(-76.0, 0.105, mark_z), Color(0.98, 0.94, 0.76))
+	# Airport access remains on the north-east; the port route now reaches the expanded southern terminal.
 	_add_curved_road(Vector3(60.0, 0.10, -108.0), Vector3(83.0, 0.10, -139.0), Vector3(128.0, 0.10, -150.0), 12.0)
-	_add_curved_road(Vector3(-60.0, 0.10, 108.0), Vector3(-84.0, 0.10, 139.0), Vector3(-128.0, 0.10, 150.0), 12.0)
+	_add_curved_road(Vector3(-60.0, 0.10, 108.0), Vector3(-88.0, 0.10, 205.0), Vector3(-128.0, 0.10, 300.0), 14.0)
 	_build_terminal_marker(Vector3(128.0, 0.0, -150.0), "فرودگاه")
-	_build_terminal_marker(Vector3(-128.0, 0.0, 150.0), "بندر")
+	_build_terminal_marker(Vector3(-128.0, 0.0, 300.0), "بندر")
 	_build_street_lights()
 	_build_traffic_signals()
 	_build_street_furniture()
@@ -461,16 +473,16 @@ func _build_airport_terminal(center: Vector3) -> void:
 func _build_harbour_terminal(center: Vector3) -> void:
 	# A wider, asymmetrical harbour basin with a curved natural beach edge.
 	var water_outline := PackedVector2Array([
-		Vector2(-102.0, -18.0), Vector2(-88.0, -52.0), Vector2(-50.0, -70.0),
-		Vector2(4.0, -76.0), Vector2(58.0, -64.0), Vector2(94.0, -34.0),
-		Vector2(102.0, 10.0), Vector2(82.0, 48.0), Vector2(42.0, 68.0),
-		Vector2(-12.0, 74.0), Vector2(-66.0, 58.0), Vector2(-96.0, 28.0)
+		Vector2(-168.0, -30.0), Vector2(-145.0, -84.0), Vector2(-82.0, -112.0),
+		Vector2(8.0, -122.0), Vector2(96.0, -104.0), Vector2(155.0, -56.0),
+		Vector2(168.0, 16.0), Vector2(135.0, 78.0), Vector2(69.0, 110.0),
+		Vector2(-20.0, 120.0), Vector2(-109.0, 94.0), Vector2(-158.0, 46.0)
 	])
 	var beach_outline := PackedVector2Array([
-		Vector2(-120.0, -20.0), Vector2(-106.0, -66.0), Vector2(-58.0, -88.0),
-		Vector2(8.0, -94.0), Vector2(72.0, -78.0), Vector2(116.0, -42.0),
-		Vector2(124.0, 12.0), Vector2(98.0, 62.0), Vector2(48.0, 88.0),
-		Vector2(-14.0, 94.0), Vector2(-82.0, 76.0), Vector2(-116.0, 36.0)
+		Vector2(-198.0, -34.0), Vector2(-175.0, -108.0), Vector2(-96.0, -142.0),
+		Vector2(13.0, -152.0), Vector2(119.0, -128.0), Vector2(190.0, -70.0),
+		Vector2(205.0, 20.0), Vector2(162.0, 100.0), Vector2(79.0, 142.0),
+		Vector2(-23.0, 152.0), Vector2(-135.0, 122.0), Vector2(-190.0, 58.0)
 	])
 	_add_harbour_shore_ring(center, beach_outline, water_outline)
 	_add_harbour_water(center, water_outline)
@@ -603,12 +615,12 @@ func _build_harbour_coastal_vegetation(center: Vector3) -> void:
 	var shrub_asset := "res://assets/tevy/park/juniper-shrub_lod2.glb"
 	var fern_asset := "res://assets/tevy/park/bracken-fern_lod1.glb"
 	var coastal_points: Array[Vector3] = [
-		Vector3(-128.0, 0.0, -24.0), Vector3(-116.0, 0.0, -72.0),
-		Vector3(-66.0, 0.0, -101.0), Vector3(2.0, 0.0, -108.0),
-		Vector3(78.0, 0.0, -91.0), Vector3(130.0, 0.0, -48.0),
-		Vector3(136.0, 0.0, 16.0), Vector3(110.0, 0.0, 72.0),
-		Vector3(52.0, 0.0, 103.0), Vector3(-16.0, 0.0, 108.0),
-		Vector3(-92.0, 0.0, 88.0), Vector3(-128.0, 0.0, 44.0)
+		Vector3(-190.0, 0.0, -34.0), Vector3(-175.0, 0.0, -108.0),
+		Vector3(-96.0, 0.0, -142.0), Vector3(13.0, 0.0, -152.0),
+		Vector3(119.0, 0.0, -128.0), Vector3(190.0, 0.0, -70.0),
+		Vector3(205.0, 0.0, 20.0), Vector3(162.0, 0.0, 100.0),
+		Vector3(79.0, 0.0, 142.0), Vector3(-23.0, 0.0, 152.0),
+		Vector3(-135.0, 0.0, 122.0), Vector3(-190.0, 0.0, 58.0)
 	]
 	for i in range(coastal_points.size()):
 		var p: Vector3 = center + coastal_points[i]
@@ -2237,7 +2249,7 @@ func _add_city_box(box_size: Vector3, box_position: Vector3, color: Color) -> Me
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
 	material.roughness = 0.9
-	if color.is_equal_approx(Color(0.075, 0.085, 0.10)) and road_pbr_material != null:
+	if (color.is_equal_approx(Color(0.075, 0.085, 0.10)) or color.is_equal_approx(Color(0.065, 0.075, 0.085))) and road_pbr_material != null:
 		material = road_pbr_material
 	elif color.is_equal_approx(Color(0.31, 0.33, 0.32)) and sidewalk_pbr_material != null:
 		material = sidewalk_pbr_material
