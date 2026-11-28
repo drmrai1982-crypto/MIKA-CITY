@@ -231,6 +231,88 @@ func _capture_city() -> void:
 			quit(1)
 			return
 
+	# Verify each traffic car's visible tyres touch the same road height as the player car.
+	for traffic_index in range(traffic_count):
+		var traffic_node := traffic_nodes[traffic_index] as AnimatableBody3D
+		var traffic_visual: Node3D = null
+		for traffic_child in traffic_node.get_children():
+			if traffic_child is Node3D and not traffic_child is CollisionShape3D:
+				traffic_visual = traffic_child as Node3D
+				break
+		if traffic_visual == null:
+			push_error("Traffic car has no visible imported model: %s" % traffic_node.name)
+			quit(1)
+			return
+		traffic_visual.force_update_transform()
+		var traffic_wheel_bottom := INF
+		var traffic_wheel_count := 0
+		var traffic_mesh_bottom := INF
+		for traffic_mesh_node in traffic_visual.find_children("*", "MeshInstance3D", true, false):
+			var traffic_mesh := traffic_mesh_node as MeshInstance3D
+			if traffic_mesh.mesh == null:
+				continue
+			var mesh_bounds: AABB = traffic_mesh.mesh.get_aabb()
+			var world_bounds: AABB = mesh_bounds * traffic_mesh.global_transform
+			traffic_mesh_bottom = minf(traffic_mesh_bottom, world_bounds.position.y)
+			var mesh_name := String(traffic_mesh.name).to_lower()
+			if mesh_name.contains("wheel") or mesh_name.contains("tire") or mesh_name.contains("tyre"):
+				var mesh_center := traffic_mesh.global_transform * (mesh_bounds.position + mesh_bounds.size * 0.5)
+				var basis := traffic_mesh.global_transform.basis
+				var scale_lengths := Vector3(basis.x.length(), basis.y.length(), basis.z.length())
+				var scaled_size := Vector3(mesh_bounds.size.x * scale_lengths.x, mesh_bounds.size.y * scale_lengths.y, mesh_bounds.size.z * scale_lengths.z)
+				var tyre_radius := maxf(scaled_size.x, maxf(scaled_size.y, scaled_size.z)) * 0.5
+				traffic_wheel_bottom = minf(traffic_wheel_bottom, mesh_center.y - tyre_radius)
+				traffic_wheel_count += 1
+		var measured_bottom := traffic_wheel_bottom if traffic_wheel_count >= 4 else traffic_mesh_bottom
+		var grounding_error := measured_bottom - 0.08
+		print("TRAFFIC_GROUNDING_DIAGNOSTIC index=", traffic_index, " wheel_meshes=", traffic_wheel_count, " tyre_bottom_y=", measured_bottom, " road_top_y=0.080 error=", grounding_error)
+		if not is_finite(grounding_error) or absf(grounding_error) > 0.08:
+			push_error("Traffic vehicle tyres do not meet the road surface: %s (error %.3f m)." % [traffic_node.name, grounding_error])
+			quit(1)
+			return
+
+	# Confirm no imported city building collider intrudes into a road or sidewalk.
+	var road_overlap_count := 0
+	for candidate in gameplay.find_children("*", "StaticBody3D", true, false):
+		var candidate_name := String(candidate.name).to_lower()
+		if not candidate_name.contains("_lod") or candidate_name.ends_with("_collision"):
+			continue
+		var building_box: BoxShape3D = null
+		for candidate_child in candidate.get_children():
+			if candidate_child is CollisionShape3D and (candidate_child as CollisionShape3D).shape is BoxShape3D:
+				building_box = (candidate_child as CollisionShape3D).shape as BoxShape3D
+				break
+		if building_box == null:
+			continue
+		var p := (candidate as Node3D).global_position
+		var half_x := building_box.size.x * 0.5 + 0.6
+		var half_z := building_box.size.z * 0.5 + 0.6
+		var overlaps_road := false
+		for axis in [-60.0, 0.0, 60.0]:
+			if absf(p.x - axis) < 8.8 + half_x and p.z + half_z > -320.0 and p.z - half_z < 126.0:
+				overlaps_road = true
+			if absf(p.z - axis) < 8.8 + half_z and p.x + half_x > -108.0 and p.x - half_x < 108.0:
+				overlaps_road = true
+		if absf(p.z) < 8.8 + half_z and p.x + half_x > -320.0 and p.x - half_x < 320.0:
+			overlaps_road = true
+		if absf(p.z - 120.0) < 8.8 + half_z and p.x + half_x > -332.0 and p.x - half_x < 332.0:
+			overlaps_road = true
+		for road_z in [-220.0, -320.0]:
+			var road_half_span := 220.0 if is_equal_approx(road_z, -220.0) else 320.0
+			if absf(p.z - road_z) < 8.8 + half_z and p.x + half_x > -road_half_span and p.x - half_x < road_half_span:
+				overlaps_road = true
+		for road_x in [-220.0, 220.0, -320.0, 320.0]:
+			var road_z_min := -320.0 if absf(road_x) > 300.0 else -220.0
+			if absf(p.x - road_x) < 8.8 + half_x and p.z + half_z > road_z_min and p.z - half_z < 126.0:
+				overlaps_road = true
+		if overlaps_road:
+			road_overlap_count += 1
+			push_error("City building overlaps a street/sidewalk: %s at %s" % [candidate.name, p])
+	if road_overlap_count > 0:
+		quit(1)
+		return
+	print("Verified all city building footprints remain clear of the main roads and sidewalks.")
+
 	var tree_collision_count := 0
 	for child in gameplay.get_children():
 		if child is StaticBody3D and child.name.contains("_Collision"):
@@ -524,9 +606,9 @@ func _capture_city() -> void:
 
 	# Harbour: the expanded basin, cargo apron, customs gate and coast must all
 	# appear in a real gameplay render before the city is considered ready.
-	overview_camera.global_position = Vector3(-128.0, 285.0, 320.0)
+	overview_camera.global_position = Vector3(-128.0, 350.0, 380.0)
 	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-	overview_camera.fov = 58.0
+	overview_camera.fov = 66.0
 	await create_timer(0.6).timeout
 	var harbour_image := root.get_texture().get_image()
 	var harbour_error := harbour_image.save_png(output_dir.path_join("harbour-aerial-detail.png"))
@@ -572,9 +654,9 @@ func _capture_city() -> void:
 		return
 
 	# Airport overview checks the reduced hangar against nearby city buildings.
-	overview_camera.global_position = Vector3(128.0, 175.0, -150.0)
+	overview_camera.global_position = Vector3(270.0, 185.0, -150.0)
 	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-	overview_camera.fov = 52.0
+	overview_camera.fov = 58.0
 	await create_timer(0.6).timeout
 	var airport_image := root.get_texture().get_image()
 	var airport_error := airport_image.save_png(output_dir.path_join("airport-aerial-detail.png"))
@@ -604,6 +686,30 @@ func _capture_city() -> void:
 	var roundabout_error := roundabout_image.save_png(output_dir.path_join("central-roundabout-zoom.png"))
 	if roundabout_error != OK:
 		push_error("Could not save roundabout zoom: %s" % roundabout_error)
+		quit(1)
+		return
+
+	# South-facing coastline view: verify the harbour mouth continues into open sea.
+	overview_camera.global_position = Vector3(-80.0, 215.0, 760.0)
+	overview_camera.look_at(Vector3(-80.0, 0.0, 430.0), Vector3.UP)
+	overview_camera.fov = 58.0
+	await create_timer(0.6).timeout
+	var open_sea_image := root.get_texture().get_image()
+	var open_sea_error := open_sea_image.save_png(output_dir.path_join("southern-open-sea-coastline.png"))
+	if open_sea_error != OK:
+		push_error("Could not save open-sea coastline preview: %s" % open_sea_error)
+		quit(1)
+		return
+
+	# Northern recreation meadow and mountain backdrop.
+	overview_camera.global_position = Vector3(0.0, 190.0, -414.0)
+	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	overview_camera.fov = 66.0
+	await create_timer(0.6).timeout
+	var mountain_meadow_image := root.get_texture().get_image()
+	var mountain_meadow_error := mountain_meadow_image.save_png(output_dir.path_join("north-mountain-recreation-aerial.png"))
+	if mountain_meadow_error != OK:
+		push_error("Could not save north mountain recreation preview: %s" % mountain_meadow_error)
 		quit(1)
 		return
 
