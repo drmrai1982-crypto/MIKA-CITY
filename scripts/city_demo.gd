@@ -401,15 +401,15 @@ func _build_road() -> void:
 	for mark_x in range(-194, 87, 12):
 		_add_city_box(Vector3(6.0, 0.035, 0.22), Vector3(float(mark_x), 0.105, 120.0), Color(0.98, 0.94, 0.76))
 	# Customs access spur joins the boulevard to the controlled truck gate on dry land.
-	_add_city_box(Vector3(12.0, 0.08, 38.0), Vector3(-76.0, 0.04, 139.0), south_asphalt)
-	_add_road_collision_box(Vector3(12.0, 0.18, 38.0), Vector3(-76.0, 0.04, 139.0), "HarbourCustomsAccessCollision")
-	for mark_z in [128.0, 140.0, 152.0]:
+	_add_city_box(Vector3(12.0, 0.08, 70.0), Vector3(-76.0, 0.04, 155.0), south_asphalt)
+	_add_road_collision_box(Vector3(12.0, 0.18, 70.0), Vector3(-76.0, 0.04, 155.0), "HarbourCustomsAccessCollision")
+	for mark_z in [128.0, 140.0, 152.0, 164.0, 176.0]:
 		_add_city_box(Vector3(0.22, 0.035, 6.0), Vector3(-76.0, 0.105, mark_z), Color(0.98, 0.94, 0.76))
 	# Airport access remains on the north-east; the port route now reaches the expanded southern terminal.
 	_add_curved_road(Vector3(60.0, 0.10, -108.0), Vector3(83.0, 0.10, -139.0), Vector3(128.0, 0.10, -150.0), 12.0)
-	_add_curved_road(Vector3(-60.0, 0.10, 108.0), Vector3(-88.0, 0.10, 205.0), Vector3(-128.0, 0.10, 300.0), 14.0)
+	_add_curved_road(Vector3(-60.0, 0.10, 108.0), Vector3(-88.0, 0.10, 215.0), Vector3(-128.0, 0.10, 320.0), 14.0)
 	_build_terminal_marker(Vector3(128.0, 0.0, -150.0), "فرودگاه")
-	_build_terminal_marker(Vector3(-128.0, 0.0, 300.0), "بندر")
+	_build_terminal_marker(Vector3(-128.0, 0.0, 320.0), "بندر")
 	_build_street_lights()
 	_build_traffic_signals()
 	_build_street_furniture()
@@ -2422,7 +2422,7 @@ func _build_harbour_service_truck() -> void:
 	harbour_service_truck.collision_layer = 2
 	harbour_service_truck.collision_mask = 1
 	harbour_service_truck.sync_to_physics = true
-	harbour_service_truck.position = Vector3(-111.0, 0.0, 20.0)
+	harbour_service_truck.position = Vector3(-111.0, 0.0, 199.0)
 	var truck_paint := StandardMaterial3D.new()
 	truck_paint.albedo_color = Color(0.78, 0.66, 0.34)
 	truck_paint.metallic = 0.18
@@ -2459,10 +2459,10 @@ func _build_harbour_service_truck() -> void:
 	harbour_service_truck.add_child(collision)
 	add_child(harbour_service_truck)
 	harbour_truck_waypoints = [
-		Vector3(-111.0, 0.0, 20.0),
-		Vector3(-111.0, 0.0, 58.0),
-		Vector3(-41.0, 0.0, 58.0),
-		Vector3(-41.0, 0.0, 20.0)
+		Vector3(-111.0, 0.0, 199.0),
+		Vector3(-111.0, 0.0, 239.0),
+		Vector3(-41.0, 0.0, 239.0),
+		Vector3(-41.0, 0.0, 199.0)
 	]
 	harbour_truck_target_index = 1
 
