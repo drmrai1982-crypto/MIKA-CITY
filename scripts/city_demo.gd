@@ -474,7 +474,123 @@ func _build_airport_terminal(center: Vector3) -> void:
 	_add_road_collision_box(Vector3(36.0, 0.24, 30.0), center + Vector3(38.0, 0.10, 82.0), "AirportHelipadEastCollision")
 	_add_city_box(Vector3(20.0, 0.035, 0.24), center + Vector3(38.0, 0.21, 82.0), Color(0.92, 0.92, 0.86))
 	_add_city_box(Vector3(0.24, 0.035, 14.0), center + Vector3(38.0, 0.21, 82.0), Color(0.92, 0.92, 0.86))
+
 	_add_terminal_asset("res://assets/tevy/airport/tandem-rotor-helicopter_lod2.glb", center + Vector3(38.0, 0.65, 82.0), Vector3(0.72, 0.72, 0.72), 0.0)
+
+	# Passenger terminal and parking sit east of the helicopter stands, outside
+	# the runway/taxiway envelope and clear of the north-side city perimeter.
+	_build_airport_passenger_terminal(center + Vector3(66.0, 0.0, 120.0))
+	_add_curved_road(
+		center + Vector3(0.0, 0.10, 50.0),
+		center + Vector3(80.0, 0.10, 42.0),
+		center + Vector3(66.0, 0.10, 105.0),
+		10.0
+	)
+
+
+func _build_airport_passenger_terminal(position: Vector3) -> void:
+	var terminal := StaticBody3D.new()
+	terminal.name = "AirportPassengerTerminal"
+	terminal.position = position
+	terminal.collision_layer = 1
+	terminal.collision_mask = 1
+
+	var concrete := StandardMaterial3D.new()
+	concrete.albedo_color = Color(0.62, 0.66, 0.67)
+	concrete.roughness = 0.88
+	var dark_roof := StandardMaterial3D.new()
+	dark_roof.albedo_color = Color(0.16, 0.20, 0.23)
+	dark_roof.roughness = 0.72
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.12, 0.31, 0.40, 0.94)
+	glass.metallic = 0.22
+	glass.roughness = 0.24
+	var trim := StandardMaterial3D.new()
+	trim.albedo_color = Color(0.82, 0.72, 0.43)
+	trim.metallic = 0.38
+	trim.roughness = 0.55
+
+	var main_mesh := MeshInstance3D.new()
+	main_mesh.name = "TerminalMainVolume"
+	var main_box := BoxMesh.new()
+	main_box.size = Vector3(40.0, 11.0, 20.0)
+	main_mesh.mesh = main_box
+	main_mesh.position.y = 5.5
+	main_mesh.material_override = concrete
+	main_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	terminal.add_child(main_mesh)
+
+	var roof_mesh := MeshInstance3D.new()
+	var roof_box := BoxMesh.new()
+	roof_box.size = Vector3(42.0, 0.75, 22.0)
+	roof_mesh.mesh = roof_box
+	roof_mesh.position.y = 11.25
+	roof_mesh.material_override = dark_roof
+	roof_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	terminal.add_child(roof_mesh)
+
+	# Repeating glass bays provide a recognisable modern passenger facade.
+	for window_index in range(8):
+		var window_panel := MeshInstance3D.new()
+		var window_box := BoxMesh.new()
+		window_box.size = Vector3(4.0, 4.2, 0.22)
+		window_panel.mesh = window_box
+		window_panel.position = Vector3(-16.0 + float(window_index) * 4.55, 6.2, 10.12)
+		window_panel.material_override = glass
+		window_panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		terminal.add_child(window_panel)
+
+	# Entrance glazing and the projecting passenger canopy face the access road.
+	var entrance := MeshInstance3D.new()
+	var entrance_box := BoxMesh.new()
+	entrance_box.size = Vector3(6.2, 4.8, 0.24)
+	entrance.mesh = entrance_box
+	entrance.position = Vector3(0.0, 3.8, 10.16)
+	entrance.material_override = glass
+	terminal.add_child(entrance)
+
+	var canopy := MeshInstance3D.new()
+	var canopy_box := BoxMesh.new()
+	canopy_box.size = Vector3(28.0, 0.65, 4.8)
+	canopy.mesh = canopy_box
+	canopy.position = Vector3(0.0, 7.0, 12.1)
+	canopy.material_override = trim
+	canopy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	terminal.add_child(canopy)
+
+	var canopy_support := MeshInstance3D.new()
+	var support_box := BoxMesh.new()
+	support_box.size = Vector3(0.24, 5.6, 0.24)
+	canopy_support.mesh = support_box
+	canopy_support.position = Vector3(0.0, 3.7, 14.0)
+	canopy_support.material_override = dark_roof
+	terminal.add_child(canopy_support)
+
+	var terminal_sign := Label3D.new()
+	terminal_sign.name = "AirportTerminalSign"
+	terminal_sign.text = "MIKA  •  AIRPORT"
+	terminal_sign.font_size = 64
+	terminal_sign.pixel_size = 0.012
+	terminal_sign.modulate = Color(0.95, 0.88, 0.66)
+	terminal_sign.position = Vector3(0.0, 9.0, 10.35)
+	terminal_sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	terminal.add_child(terminal_sign)
+
+	var collision := CollisionShape3D.new()
+	var collision_box := BoxShape3D.new()
+	collision_box.size = Vector3(40.0, 11.0, 20.0)
+	collision.shape = collision_box
+	collision.position.y = 5.5
+	terminal.add_child(collision)
+	add_child(terminal)
+
+	# Compact passenger car park with clear bay lines and planted edge islands.
+	_add_city_box(Vector3(42.0, 0.10, 22.0), position + Vector3(-46.0, 0.05, 0.0), Color(0.22, 0.25, 0.27))
+	_add_city_box(Vector3(42.0, 0.035, 0.22), position + Vector3(-46.0, 0.12, -9.0), Color(0.91, 0.88, 0.74))
+	_add_city_box(Vector3(42.0, 0.035, 0.22), position + Vector3(-46.0, 0.12, 9.0), Color(0.91, 0.88, 0.74))
+	for bay_index in range(7):
+		var bay_x := -65.0 + float(bay_index) * 6.3
+		_add_city_box(Vector3(0.18, 0.035, 16.0), position + Vector3(bay_x, 0.12, 0.0), Color(0.91, 0.88, 0.74))
 
 
 func _build_harbour_terminal(center: Vector3) -> void:
