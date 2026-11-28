@@ -217,6 +217,66 @@ func _capture_city() -> void:
 		quit(1)
 		return
 
+	# Confirm the imported player-car mesh really reaches the road surface;
+	# this catches a visual pivot error that a correctly placed physics box cannot.
+	var player_car_model := gameplay.get_node_or_null("PlayerVehicle/CarVisual/سوپرکار") as Node3D
+	if player_car_model == null:
+		push_error("Selected player-car visual node was not found for grounding validation.")
+		quit(1)
+		return
+	var visual_bottom_y := INF
+	for car_mesh_node in player_car_model.find_children("*", "MeshInstance3D", true, false):
+		var car_mesh := car_mesh_node as MeshInstance3D
+		if car_mesh.mesh == null:
+			continue
+		var world_bounds: AABB = car_mesh.get_aabb() * car_mesh.global_transform
+		visual_bottom_y = minf(visual_bottom_y, world_bounds.position.y)
+		var lower_name := String(car_mesh.name).to_lower()
+		if lower_name.contains("wheel") or lower_name.contains("tire") or lower_name.contains("tyre"):
+			print("PLAYER_WHEEL_DIAGNOSTIC name=%s world_min_y=%.3f world_max_y=%.3f" % [car_mesh.get_path(), world_bounds.position.y, world_bounds.end.y])
+	if not is_finite(visual_bottom_y):
+		push_error("Player-car visible mesh bounds could not be measured.")
+		quit(1)
+		return
+	var ground_error := visual_bottom_y - 0.08
+	print("PLAYER_GROUNDING_DIAGNOSTIC mesh_bottom_y=%.3f road_top_y=0.080 error=%.3f vehicle_y=%.3f" % [visual_bottom_y, ground_error, player_physics_body.global_position.y])
+	if absf(ground_error) > 0.16:
+		push_error("Player car does not visually meet the road surface (grounding error %.3f m)." % ground_error)
+		quit(1)
+		return
+
+	# Real shape sweeps verify that a car-sized collider is blocked by both
+	# moving traffic and a tree trunk, not just that CollisionShape nodes exist.
+	var traffic_probe := player_physics_body.global_transform
+	var traffic_target := traffic_nodes[0] as AnimatableBody3D
+	traffic_probe.origin = traffic_target.global_position + Vector3(6.0, 0.0, 0.0)
+	if not player_physics_body.test_move(traffic_probe, Vector3(-8.0, 0.0, 0.0)):
+		push_error("A car-sized sweep passed through the first traffic vehicle; collision response is not working.")
+		quit(1)
+		return
+	print("Verified player-car shape sweep is blocked by live traffic.")
+
+	var tree_target: StaticBody3D = null
+	for candidate in gameplay.get_children():
+		if candidate is StaticBody3D and String(candidate.name).to_lower().contains("plane_tree"):
+			tree_target = candidate as StaticBody3D
+			break
+	if tree_target == null:
+		push_error("A named park tree collision body was not found for the physical sweep test.")
+		quit(1)
+		return
+	var original_collision_mask := player_physics_body.collision_mask
+	player_physics_body.collision_mask = 1
+	var tree_probe := player_physics_body.global_transform
+	tree_probe.origin = tree_target.global_position + Vector3(4.0, 2.1, 0.0)
+	var tree_blocked := player_physics_body.test_move(tree_probe, Vector3(-5.0, 0.0, 0.0))
+	player_physics_body.collision_mask = original_collision_mask
+	if not tree_blocked:
+		push_error("A car-sized sweep passed through a park tree trunk; tree collision is not working.")
+		quit(1)
+		return
+	print("Verified player-car shape sweep is blocked by park tree trunks.")
+
 	var pedestrians := gameplay.get("city_pedestrians") as Array
 	var pedestrian_axes := gameplay.get("city_pedestrian_axes") as Array
 	if pedestrians.is_empty():
