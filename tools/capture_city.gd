@@ -281,6 +281,40 @@ func _capture_city() -> void:
 		return
 	print("Verified player-car shape sweep is blocked by park tree trunks.")
 
+	# The harbour is surrounded by a physics-only seawall. Verify every segment
+	# exists, then sweep the player collider from the beach toward open water.
+	var harbour_boundaries: Array[StaticBody3D] = []
+	for candidate in gameplay.get_children():
+		if candidate is StaticBody3D and String(candidate.name).begins_with("HarbourWaterBoundary_"):
+			harbour_boundaries.append(candidate as StaticBody3D)
+	if harbour_boundaries.size() < 12:
+		push_error("Harbour perimeter is incomplete; expected 12 collision segments, found %d." % harbour_boundaries.size())
+		quit(1)
+		return
+	var harbour_wall := harbour_boundaries[0]
+	var harbour_outward := Vector3(harbour_wall.global_position.x + 128.0, 0.0, harbour_wall.global_position.z - 320.0).normalized()
+	var harbour_probe := player_physics_body.global_transform
+	harbour_probe.origin = Vector3(harbour_wall.global_position.x, 0.73, harbour_wall.global_position.z) + harbour_outward * 5.0
+	var harbour_wall_blocked := player_physics_body.test_move(harbour_probe, -harbour_outward * 10.0)
+	if not harbour_wall_blocked:
+		push_error("Player car can drive through the harbour shoreline barrier into the water.")
+		quit(1)
+		return
+	print("Verified %d harbour water-boundary collision segments." % harbour_boundaries.size())
+
+	# Leaving the playable boundary must restore the last grounded vehicle transform.
+	var last_safe_before: Transform3D = player_physics_body.global_transform
+	var recovery_count_before := int(gameplay.get("vehicle_recovery_count"))
+	player_physics_body.global_position = Vector3(500.0, 0.73, 0.0)
+	gameplay.call("_update_vehicle_safety")
+	var recovered_transform: Transform3D = player_physics_body.global_transform
+	var recovery_count_after := int(gameplay.get("vehicle_recovery_count"))
+	if recovery_count_after != recovery_count_before + 1 or recovered_transform.origin.distance_to(last_safe_before.origin) > 3.0:
+		push_error("Player vehicle did not recover to its last safe position after leaving the playable world.")
+		quit(1)
+		return
+	print("Verified vehicle recovery from outside the playable city boundary.")
+
 	var pedestrians := gameplay.get("city_pedestrians") as Array
 	var pedestrian_axes := gameplay.get("city_pedestrian_axes") as Array
 	if pedestrians.is_empty():
