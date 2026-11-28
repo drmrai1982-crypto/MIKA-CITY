@@ -2883,8 +2883,14 @@ func _update_harbour_service_truck(delta: float) -> void:
 
 
 func _align_traffic_model_to_origin(model: Node3D) -> void:
-	# Align imported traffic by its tyres, not by the lower edge of the chassis.
-	# This prevents the floating-wheel appearance when the source pivot is high.
+	# Imported traffic GLBs can have an off-centre root pivot. Centre the
+	# complete visual in X/Z, but set height from the tyre geometry.
+	var overall_result := _get_model_local_mesh_bounds(model)
+	if not bool(overall_result["valid"]):
+		return
+	var overall_bounds: AABB = overall_result["bounds"]
+	model.position.x -= overall_bounds.get_center().x
+	model.position.z -= overall_bounds.get_center().z
 	model.force_update_transform()
 	for descendant in model.find_children("*", "Node3D", true, false):
 		(descendant as Node3D).force_update_transform()
@@ -2919,12 +2925,14 @@ func _align_traffic_model_to_origin(model: Node3D) -> void:
 		print("TRAFFIC_GROUNDING_DIAGNOSTIC model=", model.name, " wheel_meshes=", wheel_count, " tyre_bottom_y=", wheel_bottom_y, " correction=", correction)
 		return
 
-	# Keep a safe fallback for assets that do not expose separate wheel meshes.
+	# If the low-detail GLB combines its tyres with the chassis mesh, use the
+	# complete visual bounds as a conservative fallback after X/Z centring.
 	var result := _get_model_local_mesh_bounds(model)
 	if not bool(result["valid"]):
 		return
 	var bounds: AABB = result["bounds"]
-	model.position += Vector3(-bounds.get_center().x, 0.08 - bounds.position.y, -bounds.get_center().z)
+	model.position.y += 0.08 - bounds.position.y
+	model.force_update_transform()
 	print("TRAFFIC_GROUNDING_DIAGNOSTIC model=", model.name, " wheel_meshes=", wheel_count, " mode=whole_model_fallback")
 
 
