@@ -375,8 +375,6 @@ func _build_road() -> void:
 				_add_city_box(Vector3(6.0, 0.035, 0.24), Vector3(float(x_mark), 0.105, z_pos), marking)
 	for x_pos in road_centers:
 		for z_mark in range(-102, 103, 10):
-			if z_mark > 122:
-				continue
 			var near_junction := false
 			for junction_z in road_centers:
 				if absf(float(z_mark) - junction_z) < 11.0:
@@ -397,12 +395,12 @@ func _build_road() -> void:
 	# Continuous southern boulevard: all three vertical avenues terminate at this road.
 	var south_asphalt := Color(0.075, 0.085, 0.10)
 	_add_city_box(Vector3(292.0, 0.08, 14.0), Vector3(-54.0, 0.04, 120.0), south_asphalt)
-	_add_road_collision_box(Vector3(292.0, 0.18, 14.0), Vector3(-54.0, 0.04, 120.0), "SouthCoastalBoulevardCollision")
+	_add_road_collision_box(Vector3(292.0, 0.08, 14.0), Vector3(-54.0, 0.04, 120.0), "SouthCoastalBoulevardCollision")
 	for mark_x in range(-194, 87, 12):
 		_add_city_box(Vector3(6.0, 0.035, 0.22), Vector3(float(mark_x), 0.105, 120.0), Color(0.98, 0.94, 0.76))
 	# Customs access spur joins the boulevard to the controlled truck gate on dry land.
 	_add_city_box(Vector3(12.0, 0.08, 70.0), Vector3(-76.0, 0.04, 155.0), south_asphalt)
-	_add_road_collision_box(Vector3(12.0, 0.18, 70.0), Vector3(-76.0, 0.04, 155.0), "HarbourCustomsAccessCollision")
+	_add_road_collision_box(Vector3(12.0, 0.08, 70.0), Vector3(-76.0, 0.04, 155.0), "HarbourCustomsAccessCollision")
 	for mark_z in [128.0, 140.0, 152.0, 164.0, 176.0]:
 		_add_city_box(Vector3(0.22, 0.035, 6.0), Vector3(-76.0, 0.105, mark_z), Color(0.98, 0.94, 0.76))
 	# Airport access remains on the north-east; the port route now reaches the expanded southern terminal.
@@ -473,16 +471,16 @@ func _build_airport_terminal(center: Vector3) -> void:
 func _build_harbour_terminal(center: Vector3) -> void:
 	# A wider, asymmetrical harbour basin with a curved natural beach edge.
 	var water_outline := PackedVector2Array([
-		Vector2(-168.0, -30.0), Vector2(-145.0, -84.0), Vector2(-82.0, -112.0),
-		Vector2(8.0, -122.0), Vector2(96.0, -104.0), Vector2(155.0, -56.0),
+		Vector2(-168.0, -30.0), Vector2(-145.0, -84.0), Vector2(-82.0, -82.0),
+		Vector2(8.0, -78.0), Vector2(96.0, -80.0), Vector2(155.0, -56.0),
 		Vector2(168.0, 16.0), Vector2(135.0, 78.0), Vector2(69.0, 110.0),
 		Vector2(-20.0, 120.0), Vector2(-109.0, 94.0), Vector2(-158.0, 46.0)
 	])
 	var beach_outline := PackedVector2Array([
 		Vector2(-198.0, -34.0), Vector2(-175.0, -108.0), Vector2(-96.0, -142.0),
 		Vector2(13.0, -152.0), Vector2(119.0, -128.0), Vector2(190.0, -70.0),
-		Vector2(205.0, 20.0), Vector2(162.0, 100.0), Vector2(79.0, 142.0),
-		Vector2(-23.0, 152.0), Vector2(-135.0, 122.0), Vector2(-190.0, 58.0)
+		Vector2(205.0, 20.0), Vector2(162.0, 100.0), Vector2(79.0, 132.0),
+		Vector2(-23.0, 132.0), Vector2(-135.0, 122.0), Vector2(-190.0, 58.0)
 	])
 	_add_harbour_shore_ring(center, beach_outline, water_outline)
 	_add_harbour_water(center, water_outline)
@@ -508,24 +506,24 @@ func _build_harbour_terminal(center: Vector3) -> void:
 			_add_terminal_building_asset("res://assets/tevy/harbour/container-stack-20-ft-three-high_lod2.glb", center + Vector3(stack_x, 0.0, stack_z), Vector3(0.9, 0.9, 0.9), 0.0, Vector3(6.0, 8.0, 2.6))
 	# Customs yard perimeter, loading apron and a clear vehicle gate.
 	_add_city_box(Vector3(74.0, 0.08, 46.0), center + Vector3(52.0, 0.04, -111.0), Color(0.20, 0.23, 0.24))
-	_add_road_collision_box(Vector3(74.0, 0.18, 46.0), center + Vector3(52.0, 0.04, -111.0), "HarbourCargoApronCollision")
+	_add_road_collision_box(Vector3(74.0, 0.08, 46.0), center + Vector3(52.0, 0.04, -111.0), "HarbourCargoApronCollision")
 	# Split the north fence around a real 14 m vehicle entrance.
 	_add_city_box(Vector3(34.0, 0.12, 2.0), center + Vector3(28.0, 0.06, -138.0), Color(0.30, 0.34, 0.34))
 	_add_city_box(Vector3(34.0, 0.12, 2.0), center + Vector3(76.0, 0.06, -138.0), Color(0.30, 0.34, 0.34))
 	_add_city_box(Vector3(2.0, 0.12, 54.0), center + Vector3(10.0, 0.06, -111.0), Color(0.30, 0.34, 0.34))
 	# The entry lane overlaps the cargo apron slightly so there is no seam in the drivable surface.
 	_add_city_box(Vector3(14.0, 0.08, 34.0), center + Vector3(52.0, 0.04, -150.0), Color(0.20, 0.23, 0.24))
-	_add_road_collision_box(Vector3(14.0, 0.18, 34.0), center + Vector3(52.0, 0.04, -150.0), "HarbourCustomsEntryLaneCollision")
+	_add_road_collision_box(Vector3(14.0, 0.08, 34.0), center + Vector3(52.0, 0.04, -150.0), "HarbourCustomsEntryLaneCollision")
 	_build_harbour_customs_gate(center)
 
 	# Truck circulation: a cross-aisle between container rows, a southern loading lane,
 	# and a central connector aligned with the customs gate. All surfaces are drivable.
 	_add_city_box(Vector3(74.0, 0.08, 7.0), center + Vector3(52.0, 0.04, -116.0), Color(0.25, 0.28, 0.28))
-	_add_road_collision_box(Vector3(74.0, 0.18, 7.0), center + Vector3(52.0, 0.04, -116.0), "HarbourContainerCrossAisleCollision")
+	_add_road_collision_box(Vector3(74.0, 0.08, 7.0), center + Vector3(52.0, 0.04, -116.0), "HarbourContainerCrossAisleCollision")
 	_add_city_box(Vector3(74.0, 0.08, 7.0), center + Vector3(52.0, 0.04, -96.0), Color(0.25, 0.28, 0.28))
-	_add_road_collision_box(Vector3(74.0, 0.18, 7.0), center + Vector3(52.0, 0.04, -96.0), "HarbourContainerLoadingLaneCollision")
+	_add_road_collision_box(Vector3(74.0, 0.08, 7.0), center + Vector3(52.0, 0.04, -96.0), "HarbourContainerLoadingLaneCollision")
 	_add_city_box(Vector3(7.0, 0.08, 39.0), center + Vector3(52.0, 0.04, -106.0), Color(0.25, 0.28, 0.28))
-	_add_road_collision_box(Vector3(7.0, 0.18, 39.0), center + Vector3(52.0, 0.04, -106.0), "HarbourContainerTruckConnectorCollision")
+	_add_road_collision_box(Vector3(7.0, 0.08, 39.0), center + Vector3(52.0, 0.04, -106.0), "HarbourContainerTruckConnectorCollision")
 
 	# Four marked loading/parking bays sit on the open southern edge, clear of the stacks.
 	for bay_x in [22.0, 42.0, 62.0, 82.0]:
@@ -1535,10 +1533,10 @@ func _build_outer_district() -> void:
 	# procedural fallback until the binary GLBs are present in the repository.
 	# Optional source hospital models are used when the approved Vinish pack is
 	# installed; bundled Tevy landmarks remain the safe fallback otherwise.
-	_add_optional_city_building("res://assets/vinish/hospital-buildings/emergency-department.glb", "res://assets/tevy/city/hospital-building_lod2.glb", Vector3(105.0, 0.0, -184.0), Vector3(28.0, 20.0, 20.0), Color(0.78, 0.80, 0.77), Vector3(0.82, 0.82, 0.82))
+	_add_optional_city_building("res://assets/vinish/hospital-buildings/emergency-department.glb", "res://assets/tevy/city/hospital-building_lod1.glb", Vector3(105.0, 0.0, -184.0), Vector3(28.0, 20.0, 20.0), Color(0.78, 0.80, 0.77), Vector3(0.82, 0.82, 0.82))
 	# The ambulance station occupies a separate inner block, clear of the X=164
 	# avenue, the civic promenade and the nearby mixed-use building footprints.
-	_add_optional_city_building("res://assets/vinish/hospital-buildings/ambulance-station.glb", "res://assets/tevy/city/fire-station_lod2.glb", Vector3(-100.0, 0.0, -145.0), Vector3(24.0, 12.0, 18.0), Color(0.70, 0.73, 0.72), Vector3(0.82, 0.82, 0.82))
+	_add_optional_city_building("res://assets/vinish/hospital-buildings/ambulance-station.glb", "res://assets/tevy/city/fire-station_lod1.glb", Vector3(-100.0, 0.0, -145.0), Vector3(24.0, 12.0, 18.0), Color(0.70, 0.73, 0.72), Vector3(0.82, 0.82, 0.82))
 
 	for side in [-1.0, 1.0]:
 		for offset in [-180.0, -60.0, 60.0, 180.0]:
@@ -1580,8 +1578,8 @@ func _build_outer_expansion() -> void:
 	# Extra mid-rise and service buildings fill the long empty blocks between landmarks.
 	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(-270.0, 0.0, -115.0), Vector3(20.0, 30.0, 16.0), Color(0.38, 0.47, 0.53), Vector3(0.72, 0.72, 0.72))
 	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-270.0, 0.0, 115.0), Vector3(24.0, 12.0, 18.0), Color(0.60, 0.53, 0.43), Vector3(0.82, 0.82, 0.82))
-	_add_tevy_building("res://assets/tevy/city/fuel-station_lod2.glb", Vector3(270.0, 0.0, -115.0), Vector3(24.0, 8.0, 18.0), Color(0.50, 0.50, 0.46), Vector3(0.95, 0.95, 0.95))
-	_add_tevy_building("res://assets/tevy/city/fire-station_lod2.glb", Vector3(270.0, 0.0, 115.0), Vector3(26.0, 10.0, 18.0), Color(0.58, 0.34, 0.29), Vector3(0.86, 0.86, 0.86))
+	_add_tevy_building("res://assets/tevy/city/fuel-station_lod1.glb", Vector3(270.0, 0.0, -115.0), Vector3(24.0, 8.0, 18.0), Color(0.50, 0.50, 0.46), Vector3(0.95, 0.95, 0.95))
+	_add_tevy_building("res://assets/tevy/city/fire-station_lod1.glb", Vector3(270.0, 0.0, 115.0), Vector3(26.0, 10.0, 18.0), Color(0.58, 0.34, 0.29), Vector3(0.86, 0.86, 0.86))
 
 	# Infill the broad blocks between the inner avenues and the outer districts.
 	# Keep every footprint away from the 14 m roads and the existing pocket parks.
@@ -2432,7 +2430,7 @@ func _build_harbour_service_truck() -> void:
 	harbour_service_truck.collision_layer = 2
 	harbour_service_truck.collision_mask = 1
 	harbour_service_truck.sync_to_physics = true
-	harbour_service_truck.position = Vector3(-111.0, 0.0, 199.0)
+	harbour_service_truck.position = Vector3(-111.0, 0.0, 194.0)
 	var truck_paint := StandardMaterial3D.new()
 	truck_paint.albedo_color = Color(0.78, 0.66, 0.34)
 	truck_paint.metallic = 0.18
@@ -2469,10 +2467,10 @@ func _build_harbour_service_truck() -> void:
 	harbour_service_truck.add_child(collision)
 	add_child(harbour_service_truck)
 	harbour_truck_waypoints = [
-		Vector3(-111.0, 0.0, 199.0),
-		Vector3(-111.0, 0.0, 239.0),
-		Vector3(-41.0, 0.0, 239.0),
-		Vector3(-41.0, 0.0, 199.0)
+		Vector3(-111.0, 0.0, 194.0),
+		Vector3(-111.0, 0.0, 224.0),
+		Vector3(-41.0, 0.0, 224.0),
+		Vector3(-41.0, 0.0, 194.0)
 	]
 	harbour_truck_target_index = 1
 
