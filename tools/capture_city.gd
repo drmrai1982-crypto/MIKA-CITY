@@ -510,6 +510,18 @@ func _capture_city() -> void:
 		quit(1)
 		return
 
+	# A low oblique view shows actual building heights, façades and street canyons.
+	overview_camera.global_position = Vector3(-185.0, 165.0, 205.0)
+	overview_camera.look_at(Vector3(0.0, 0.0, 0.0), Vector3.UP)
+	overview_camera.fov = 66.0
+	await create_timer(0.6).timeout
+	var downtown_perspective_image := root.get_texture().get_image()
+	var downtown_perspective_error := downtown_perspective_image.save_png(output_dir.path_join("downtown-perspective.png"))
+	if downtown_perspective_error != OK:
+		push_error("Could not save downtown perspective preview: %s" % downtown_perspective_error)
+		quit(1)
+		return
+
 	# Harbour: the expanded basin, cargo apron, customs gate and coast must all
 	# appear in a real gameplay render before the city is considered ready.
 	overview_camera.global_position = Vector3(-128.0, 285.0, 320.0)
