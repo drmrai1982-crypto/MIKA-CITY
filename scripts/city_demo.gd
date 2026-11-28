@@ -2422,6 +2422,8 @@ func _build_mountain_meadow() -> void:
 	_add_curved_strip(Vector3(-205.0, 0.0, -430.0), Vector3(-160.0, 0.0, -402.0), Vector3(-105.0, 0.0, -430.0), 2.8, 0.0, 0.085, path_material.albedo_color)
 	_add_curved_strip(Vector3(-60.0, 0.0, -430.0), Vector3(-10.0, 0.0, -402.0), Vector3(45.0, 0.0, -430.0), 2.8, 0.0, 0.085, path_material.albedo_color)
 	_add_curved_strip(Vector3(90.0, 0.0, -430.0), Vector3(140.0, 0.0, -402.0), Vector3(205.0, 0.0, -430.0), 2.8, 0.0, 0.085, path_material.albedo_color)
+	# Connect the meadow footpaths to the end of the mountain approach road.
+	_add_curved_strip(Vector3(0.0, 0.0, -378.0), Vector3(4.0, 0.0, -394.0), Vector3(0.0, 0.0, -410.0), 3.0, 0.0, 0.085, path_material.albedo_color)
 
 	# Reuse the project's lightweight LOD2 vegetation assets; trees retain trunk collision.
 	var tree_positions: Array[Vector3] = [
@@ -2516,11 +2518,11 @@ func _build_mountain_meadow() -> void:
 	# recreation destination at the eastern edge of the meadow.
 	_add_tevy_building("res://assets/tevy/roadside/roadside-motel_lod2.glb", Vector3(230.0, 0.0, -452.0), Vector3(30.0, 18.0, 22.0), Color(0.55, 0.43, 0.33), Vector3(0.88, 1.0, 0.88))
 	_add_city_box(Vector3(42.0, 0.08, 16.0), Vector3(185.0, 0.04, -452.0), Color(0.23, 0.25, 0.24))
-	_add_city_box(Vector3(26.0, 0.16, 10.0), Vector3(70.0, 0.08, -468.0), Color(0.43, 0.38, 0.30))
+	_add_city_box(Vector3(26.0, 0.16, 10.0), Vector3(70.0, 0.08, -458.0), Color(0.43, 0.38, 0.30))
 	for side in [-1.0, 1.0]:
-		_add_city_box(Vector3(26.0, 0.75, 0.22), Vector3(70.0, 0.58, -468.0 + side * 4.8), Color(0.29, 0.25, 0.20))
-	_add_park_bench(Vector3(62.0, 0.0, -465.0))
-	_add_park_bench(Vector3(78.0, 0.0, -465.0))
+		_add_city_box(Vector3(26.0, 0.75, 0.22), Vector3(70.0, 0.58, -458.0 + side * 4.8), Color(0.29, 0.25, 0.20))
+	_add_park_bench(Vector3(62.0, 0.0, -455.0))
+	_add_park_bench(Vector3(78.0, 0.0, -455.0))
 	var lodge_label := Label3D.new()
 	lodge_label.text = "کلبه تفرجگاه کوهستان"
 	lodge_label.position = Vector3(230.0, 13.0, -452.0)
