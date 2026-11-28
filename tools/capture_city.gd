@@ -712,6 +712,19 @@ func _capture_city() -> void:
 		quit(1)
 		return
 
+	# Oblique passenger-terminal view reveals the glazed facade, canopy, parking
+	# and the dedicated access road instead of showing the terminal only from above.
+	overview_camera.global_position = Vector3(450.0, 72.0, -255.0)
+	overview_camera.look_at(Vector3(416.0, 4.0, -330.0), Vector3.UP)
+	overview_camera.fov = 52.0
+	await create_timer(0.6).timeout
+	var airport_terminal_image := root.get_texture().get_image()
+	var airport_terminal_error := airport_terminal_image.save_png(output_dir.path_join("airport-terminal-perspective.png"))
+	if airport_terminal_error != OK:
+		push_error("Could not save airport terminal perspective preview: %s" % airport_terminal_error)
+		quit(1)
+		return
+
 	# The active compact city park at (30, 30): frame the fountain, paths and autumn trees.
 	overview_camera.global_position = Vector3(30.0, 78.0, 30.0)
 	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
