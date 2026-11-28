@@ -502,8 +502,8 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	_add_terminal_asset("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(-8.0, 0.18, 4.0), Vector3(0.85, 0.85, 0.85), PI * 0.5)
 
 	# Small craft are moored close to the curved southern/eastern shoreline.
-	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(66.0, 0.18, 54.0), Vector3(1.0, 1.0, 1.0), -0.45)
-	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(36.0, 0.18, 62.0), Vector3(0.90, 0.90, 0.90), -0.25)
+	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(112.0, 0.18, 18.0), Vector3(0.92, 0.92, 0.92), 0.18)
+	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(68.0, 0.18, 94.0), Vector3(0.84, 0.84, 0.84), -0.55)
 
 	# Dedicated customs and container terminal on dry land beyond the north-eastern beach.
 	_add_terminal_building_asset("res://assets/tevy/harbour/harbour-office_lod1.glb", center + Vector3(100.0, 0.0, -112.0), Vector3(0.72, 0.72, 0.72), 0.0, Vector3(20.0, 9.0, 15.0))
@@ -2054,53 +2054,18 @@ func _build_mountain_route() -> void:
 		wall.shape = wall_shape
 		wall.position = Vector3(side * 8.1, 4.0, -300.0)
 		tunnel.add_child(wall)
-		var wall_visual := MeshInstance3D.new()
-		var wall_mesh := BoxMesh.new()
-		wall_mesh.size = wall_shape.size
-		wall_visual.mesh = wall_mesh
-		wall_visual.position = wall.position
-		var wall_material := StandardMaterial3D.new()
-		wall_material.albedo_color = Color(0.25, 0.27, 0.29)
-		wall_material.roughness = 0.96
-		wall_visual.material_override = wall_material
-		tunnel.add_child(wall_visual)
 	var roof := CollisionShape3D.new()
 	var roof_shape := BoxShape3D.new()
 	roof_shape.size = Vector3(17.0, 0.8, 118.0)
 	roof.shape = roof_shape
 	roof.position = Vector3(0.0, 8.0, -300.0)
 	tunnel.add_child(roof)
-	var roof_visual := MeshInstance3D.new()
-	var roof_mesh := BoxMesh.new()
-	roof_mesh.size = roof_shape.size
-	roof_visual.mesh = roof_mesh
-	roof_visual.position = roof.position
-	var roof_material := StandardMaterial3D.new()
-	roof_material.albedo_color = Color(0.22, 0.24, 0.26)
-	roof_material.roughness = 0.98
-	roof_visual.material_override = roof_material
-	tunnel.add_child(roof_visual)
 	add_child(tunnel)
 
-	_build_procedural_mountain_ridge(Vector3(-300.0, 0.0, -420.0))
-	# Short, low embankments flank the road; they no longer form giant floating ovals.
-	_build_roadside_rock_cut(Vector3(-15.0, 0.0, -300.0), 0.0)
-	_build_roadside_rock_cut(Vector3(15.0, 0.0, -300.0), 0.0)
-	# Low distant foothills blend into the ground and stay outside the drivable bridge/tunnel.
-	for hill_position in [Vector3(-112.0, 4.0, -300.0), Vector3(205.0, 4.0, -300.0), Vector3(-105.0, 4.0, -405.0), Vector3(205.0, 4.0, -195.0)]:
-		var hill := MeshInstance3D.new()
-		var hill_mesh := SphereMesh.new()
-		hill_mesh.radial_segments = 20
-		hill_mesh.rings = 8
-		hill.mesh = hill_mesh
-		hill.position = hill_position - Vector3(0.0, 1.5, 0.0)
-		hill.scale = Vector3(22.0, 5.0, 32.0)
-		var rock := StandardMaterial3D.new()
-		rock.albedo_color = Color(0.24, 0.28, 0.26)
-		rock.roughness = 1.0
-		hill.material_override = rock
-		hill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(hill)
+	# Cover the flat tunnel collider with a natural low-poly earth-and-rock mound.
+	_build_mountain_tunnel_hill_surface()
+	# The mountain range is a continuous backdrop outside the playable boundary.
+	_build_procedural_mountain_ridge(Vector3(0.0, 0.0, -530.0))
 	for tree_position in [Vector3(-28.0, 0.0, -270.0), Vector3(28.0, 0.0, -330.0), Vector3(-34.0, 0.0, -350.0), Vector3(34.0, 0.0, -260.0), Vector3(-46.0, 0.0, -300.0), Vector3(46.0, 0.0, -300.0), Vector3(-58.0, 0.0, -340.0), Vector3(58.0, 0.0, -260.0)]:
 		_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", tree_position, Vector3(0.72, 0.72, 0.72))
 	for shrub_position in [Vector3(-22.0, 0.0, -285.0), Vector3(22.0, 0.0, -315.0), Vector3(-42.0, 0.0, -325.0), Vector3(42.0, 0.0, -275.0), Vector3(-50.0, 0.0, -285.0), Vector3(50.0, 0.0, -315.0)]:
@@ -2199,26 +2164,135 @@ func _build_tunnel_portal(portal_position: Vector3, portal_rotation: float) -> v
 	add_child(portal)
 
 
+func _build_mountain_tunnel_hill_surface() -> void:
+	var noise := FastNoiseLite.new()
+	noise.seed = 190734
+	noise.frequency = 0.11
+	noise.fractal_octaves = 3
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for z_index in range(71):
+		var z0 := -70.0 + float(z_index) * 2.0
+		var z1 := z0 + 2.0
+		for x_index in range(26):
+			var x0 := -26.0 + float(x_index) * 2.0
+			var x1 := x0 + 2.0
+			var p00 := _mountain_tunnel_hill_point(x0, z0, noise)
+			var p10 := _mountain_tunnel_hill_point(x1, z0, noise)
+			var p01 := _mountain_tunnel_hill_point(x0, z1, noise)
+			var p11 := _mountain_tunnel_hill_point(x1, z1, noise)
+			_add_mountain_terrain_triangle(surface, p00, p01, p10)
+			_add_mountain_terrain_triangle(surface, p10, p01, p11)
+	surface.generate_normals()
+	var mound := MeshInstance3D.new()
+	mound.name = "MountainTunnelEarthCover"
+	mound.mesh = surface.commit()
+	mound.position = Vector3(0.0, 0.0, -300.0)
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.roughness = 1.0
+	mound.material_override = material
+	mound.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mound)
+
+
+func _mountain_tunnel_hill_point(x: float, z: float, noise: FastNoiseLite) -> Vector3:
+	var x_ratio := absf(x) / 26.0
+	var x_profile := 11.2 * sqrt(maxf(0.0, 1.0 - x_ratio * x_ratio))
+	var z_factor := 1.0 if absf(z) <= 58.0 else clampf(1.0 - (absf(z) - 58.0) / 12.0, 0.0, 1.0)
+	var irregularity := noise.get_noise_2d(x, z) * 0.62
+	var height := maxf(0.0, x_profile * z_factor + irregularity)
+	if absf(x) <= 8.7 and absf(z) <= 59.0:
+		height = maxf(8.48, height)
+	return Vector3(x, height, z)
+
+
+func _add_mountain_terrain_triangle(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
+	for point in [a, b, c]:
+		var rock_mix := clampf((point.y - 1.0) / 10.0, 0.0, 1.0)
+		var grass_color := Color(0.22, 0.30, 0.21)
+		var rock_color := Color(0.36, 0.37, 0.34)
+		surface.set_color(grass_color.lerp(rock_color, rock_mix))
+		surface.set_uv(Vector2(point.x / 52.0 + 0.5, point.z / 140.0 + 0.5))
+		surface.add_vertex(point)
+
+
 func _build_procedural_mountain_ridge(ridge_position: Vector3) -> void:
-	var ridge := Node3D.new()
-	ridge.name = "MountainRidge_LOD"
+	var noise := FastNoiseLite.new()
+	noise.seed = 84621
+	noise.frequency = 0.035
+	noise.fractal_octaves = 4
+	var peaks: Array[Dictionary] = [
+		{"x": -190.0, "height": 26.0, "width": 62.0, "depth": 42.0},
+		{"x": -112.0, "height": 42.0, "width": 70.0, "depth": 55.0},
+		{"x": -20.0, "height": 35.0, "width": 66.0, "depth": 58.0},
+		{"x": 86.0, "height": 46.0, "width": 72.0, "depth": 52.0},
+		{"x": 184.0, "height": 29.0, "width": 66.0, "depth": 44.0}
+	]
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for z_index in range(27):
+		var z0 := -65.0 + float(z_index) * 5.0
+		var z1 := z0 + 5.0
+		for x_index in range(60):
+			var x0 := -240.0 + float(x_index) * 8.0
+			var x1 := x0 + 8.0
+			var p00 := _mountain_ridge_point(x0, z0, peaks, noise)
+			var p10 := _mountain_ridge_point(x1, z0, peaks, noise)
+			var p01 := _mountain_ridge_point(x0, z1, peaks, noise)
+			var p11 := _mountain_ridge_point(x1, z1, peaks, noise)
+			_add_mountain_terrain_triangle(surface, p00, p01, p10)
+			_add_mountain_terrain_triangle(surface, p10, p01, p11)
+	surface.generate_normals()
+	var ridge := MeshInstance3D.new()
+	ridge.name = "MountainRange_TerrainLOD"
+	ridge.mesh = surface.commit()
 	ridge.position = ridge_position
-	var rock_material := StandardMaterial3D.new()
-	rock_material.albedo_color = Color(0.27, 0.30, 0.28)
-	rock_material.roughness = 1.0
-	for peak in range(5):
-		var summit := MeshInstance3D.new()
-		var peak_mesh := SphereMesh.new()
-		peak_mesh.radial_segments = 20
-		peak_mesh.rings = 8
-		summit.mesh = peak_mesh
-		summit.position = Vector3(float(peak) * 34.0 - 68.0, 4.5 + float((peak * 7) % 4) * 1.5, float((peak % 2) * 18 - 9))
-		summit.scale = Vector3(19.0, 9.0 + float((peak * 3) % 4), 13.0)
-		summit.material_override = rock_material
-		summit.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		ridge.add_child(summit)
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.roughness = 1.0
+	ridge.material_override = material
+	ridge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ridge)
 
+
+func _mountain_ridge_point(x: float, z: float, peaks: Array[Dictionary], noise: FastNoiseLite) -> Vector3:
+	var height := 0.0
+	for peak in peaks:
+		var dx := (x - float(peak["x"])) / float(peak["width"])
+		var dz := z / float(peak["depth"])
+		var influence := exp(-(dx * dx * 1.2 + dz * dz * 0.8))
+		height = maxf(height, float(peak["height"]) * influence)
+	var terrain_mask := clampf(height / 16.0, 0.0, 1.0)
+	height = maxf(0.0, height + noise.get_noise_2d(x, z) * 2.0 * terrain_mask)
+	return Vector3(x, height, z)
+
+
+func _add_irregular_ground_patch(center: Vector3, radius_x: float, radius_z: float, material: StandardMaterial3D, seed_value: int) -> void:
+	var outline := PackedVector2Array()
+	var point_count := 24
+	for i in range(point_count):
+		var angle := TAU * float(i) / float(point_count)
+		var variation := 1.0 + 0.075 * sin(angle * 3.0 + float(seed_value)) + 0.045 * cos(angle * 5.0 - float(seed_value) * 0.7)
+		outline.append(Vector2(cos(angle) * radius_x * variation, sin(angle) * radius_z * variation))
+	var triangles := Geometry2D.triangulate_polygon(outline)
+	if triangles.is_empty():
+		push_warning("MIKA CITY: could not triangulate a mountain meadow patch.")
+		return
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for index in triangles:
+		var point := outline[index]
+		surface.set_uv(Vector2(point.x / (radius_x * 2.0) + 0.5, point.y / (radius_z * 2.0) + 0.5))
+		surface.add_vertex(Vector3(point.x, 0.0, point.y))
+	surface.generate_normals()
+	var patch := MeshInstance3D.new()
+	patch.name = "MountainMeadow_IrregularPatch_%02d" % seed_value
+	patch.mesh = surface.commit()
+	patch.position = center
+	patch.material_override = material
+	patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(patch)
 
 func _build_roadside_rock_cut(cut_position: Vector3, cut_rotation: float) -> void:
 	var cut := Node3D.new()
@@ -2252,19 +2326,8 @@ func _build_mountain_meadow() -> void:
 	var meadow_material := StandardMaterial3D.new()
 	meadow_material.albedo_color = Color(0.25, 0.39, 0.22)
 	meadow_material.roughness = 1.0
-	for center in meadow_centers:
-		var meadow := MeshInstance3D.new()
-		var meadow_mesh := CylinderMesh.new()
-		meadow_mesh.top_radius = 1.0
-		meadow_mesh.bottom_radius = 1.0
-		meadow_mesh.height = 0.07
-		meadow_mesh.radial_segments = 32
-		meadow.mesh = meadow_mesh
-		meadow.scale = Vector3(69.0, 1.0, 29.0)
-		meadow.position = center
-		meadow.material_override = meadow_material
-		meadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(meadow)
+	for patch_index in range(meadow_centers.size()):
+		_add_irregular_ground_patch(meadow_centers[patch_index], 69.0, 29.0, meadow_material, patch_index + 1)
 
 	# Curving dirt footpaths divide the grass into walkable picnic clearings.
 	var path_material := StandardMaterial3D.new()
