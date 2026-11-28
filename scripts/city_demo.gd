@@ -3047,44 +3047,45 @@ func _load_player_car(index: int) -> void:
 
 
 func _align_player_car_model_to_collision_floor(model: Node3D) -> void:
-	# The player collider is 1.3 m tall and centered on the vehicle origin.
-	# Align the lowest imported tire/mesh point with the collider bottom.
-	var wheel_bounds := AABB()
-	var has_wheel_bounds := false
-	var all_mesh_bounds := AABB()
-	var has_all_mesh_bounds := false
+	# Imported GLB hierarchies may contain rotated wheel pivots and helper meshes.
+	# Let Godot settle the full hierarchy first, then align using actual world-space
+	# tyre bounds rather than a merged local AABB.
+	call_deferred("_finish_player_car_grounding", model)
+
+
+func _finish_player_car_grounding(model: Node3D) -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not is_instance_valid(model) or not model.is_inside_tree():
+		return
+	var wheel_bottom_y := INF
+	var wheel_count := 0
+	var all_mesh_bottom_y := INF
 	for mesh_node in model.find_children("*", "MeshInstance3D", true, false):
 		var mesh_instance := mesh_node as MeshInstance3D
 		if mesh_instance.mesh == null:
 			continue
-		var mesh_to_model: Transform3D = model.global_transform.affine_inverse() * mesh_instance.global_transform
-		var mesh_bounds: AABB = mesh_instance.get_aabb() * mesh_to_model
-		if has_all_mesh_bounds:
-			all_mesh_bounds = all_mesh_bounds.merge(mesh_bounds)
-		else:
-			all_mesh_bounds = mesh_bounds
-			has_all_mesh_bounds = true
+		var world_bounds: AABB = mesh_instance.get_aabb() * mesh_instance.global_transform
+		all_mesh_bottom_y = minf(all_mesh_bottom_y, world_bounds.position.y)
 		var mesh_name := String(mesh_instance.name).to_lower()
-		if mesh_name.begins_with("wheel_") or mesh_name.begins_with("tire_") or mesh_name.begins_with("tyre_"):
-			if has_wheel_bounds:
-				wheel_bounds = wheel_bounds.merge(mesh_bounds)
-			else:
-				wheel_bounds = mesh_bounds
-				has_wheel_bounds = true
-	if not has_wheel_bounds:
-		push_warning("MIKA CITY: named wheel meshes unavailable; falling back to overall vehicle bounds.")
-		if not has_all_mesh_bounds:
-			push_warning("MIKA CITY: player car mesh bounds unavailable; keeping imported model pivot.")
-			return
-		wheel_bounds = all_mesh_bounds
-	var collider_bottom := -0.65
-	# Use the actual tire geometry as the ground-contact reference. Some GLB
-	# supercars have deep underbody/collision helper meshes below the visible tyres.
-	model.position.y = collider_bottom - wheel_bounds.position.y
-	print("MIKA CITY: player car wheel-grounded offset=", model.position.y,
-		" local_wheel_bottom=", wheel_bounds.position.y,
-		" local_all_mesh_bottom=", all_mesh_bounds.position.y if has_all_mesh_bounds else 0.0,
-		" collider_bottom=", collider_bottom)
+		if mesh_name.begins_with("wheel_fl") or mesh_name.begins_with("wheel_fr") or mesh_name.begins_with("wheel_rl") or mesh_name.begins_with("wheel_rr") or mesh_name.begins_with("tire_") or mesh_name.begins_with("tyre_"):
+			wheel_bottom_y = minf(wheel_bottom_y, world_bounds.position.y)
+			wheel_count += 1
+	if wheel_count == 0:
+		push_warning("MIKA CITY: named wheel meshes unavailable; using overall model bounds for visual grounding.")
+		wheel_bottom_y = all_mesh_bottom_y
+	if not is_finite(wheel_bottom_y):
+		push_warning("MIKA CITY: player car mesh bounds unavailable; keeping imported model pivot.")
+		return
+	# The road and the top of the player collider both sit at Y=0.08.
+	var target_ground_y := 0.08
+	var correction := target_ground_y - wheel_bottom_y
+	model.global_position.y += correction
+	print("MIKA CITY: player car world-space grounding correction=", correction,
+		" prior_wheel_bottom=", wheel_bottom_y,
+		" all_mesh_bottom=", all_mesh_bottom_y,
+		" target_ground_y=", target_ground_y,
+		" wheel_meshes=", wheel_count)
 
 
 func _on_car_selected(index: int) -> void:
