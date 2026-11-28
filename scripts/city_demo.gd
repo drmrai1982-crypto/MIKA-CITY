@@ -395,8 +395,8 @@ func _build_road() -> void:
 	# One final southern coastal boulevard receives every city avenue and outer loop leg.
 	# Its span is wide enough to connect both side collectors without continuing roads into the port basin.
 	var south_asphalt := Color(0.075, 0.085, 0.10)
-	_add_city_box(Vector3(640.0, 0.08, 14.0), Vector3(0.0, 0.04, 120.0), south_asphalt)
-	_add_road_collision_box(Vector3(640.0, 0.08, 14.0), Vector3(0.0, 0.04, 120.0), "SouthCoastalBoulevardCollision")
+	_add_city_box(Vector3(664.0, 0.08, 14.0), Vector3(0.0, 0.04, 120.0), south_asphalt)
+	_add_road_collision_box(Vector3(664.0, 0.08, 14.0), Vector3(0.0, 0.04, 120.0), "SouthCoastalBoulevardCollision")
 	for mark_x in range(-310, 311, 12):
 		_add_city_box(Vector3(6.0, 0.035, 0.22), Vector3(float(mark_x), 0.105, 120.0), Color(0.98, 0.94, 0.76))
 	# The customs spur is the only road leaving the city to enter the harbour terminal.
@@ -715,7 +715,9 @@ func _add_terminal_asset(asset_path: String, asset_position: Vector3, asset_scal
 func _add_terminal_building_asset(asset_path: String, asset_position: Vector3, asset_scale: Vector3, rotation_y: float, collider_size: Vector3) -> void:
 	# Airport/harbour buildings are imported scenery too; wrap them in a cheap
 	# static box collider so the player cannot drive through their walls.
-	var packed_scene := load(asset_path) as PackedScene
+	var packed_scene: PackedScene = null
+	if ResourceLoader.exists(asset_path):
+		packed_scene = load(asset_path) as PackedScene
 	var building := StaticBody3D.new()
 	building.name = asset_path.get_file().get_basename().replace("-", "_") + "_Collision"
 	building.position = asset_position
