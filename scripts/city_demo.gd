@@ -941,14 +941,14 @@ func _fit_city_building_visual(visual: Node3D, footprint: Vector3) -> void:
 	var bounds: AABB = result["bounds"]
 	if bounds.size.x <= 0.01 or bounds.size.z <= 0.01:
 		return
-	var allowed_x := maxf(2.0, footprint.x * 0.84)
-	var allowed_z := maxf(2.0, footprint.z * 0.84)
+	var allowed_x := maxf(2.0, footprint.x * 0.92)
+	var allowed_z := maxf(2.0, footprint.z * 0.92)
 	var current_x := bounds.size.x * absf(visual.scale.x)
 	var current_z := bounds.size.z * absf(visual.scale.z)
 	if current_x <= 0.01 or current_z <= 0.01:
 		return
 	var fit_factor := minf(allowed_x / current_x, allowed_z / current_z)
-	fit_factor = clampf(fit_factor, 0.25, 3.0)
+	fit_factor = clampf(fit_factor, 0.25, 4.0)
 	visual.scale *= fit_factor
 	visual.position.x -= bounds.get_center().x * visual.scale.x
 	visual.position.z -= bounds.get_center().z * visual.scale.z
@@ -1584,19 +1584,23 @@ func _build_test_buildings() -> void:
 		var visual_scale: Vector3 = spec.get("scale", Vector3.ONE)
 		_add_tevy_building(str(spec["path"]), building_position, spec["size"], spec["color"], visual_scale)
 
-		# Two small frontages fill opposite corners of ordinary blocks while preserving
-		# 14 m road corridors and leaving landmark-size school/police/motel plots clear.
+		# Four modest secondary frontages occupy the four safe corners of ordinary
+		# blocks. Their box colliders remain within the 60 m block and clear sidewalks.
 		if not special_specs.has(position_key):
-			var infill_offset_a := Vector3(16.0 if building_position.x >= 0.0 else -16.0, 0.0, -16.0)
-			var infill_position_a := building_position + infill_offset_a
-			var infill_path_a := "res://assets/tevy/city/korean-villa-block_lod2.glb" if i % 2 == 0 else "res://assets/tevy/city/corner-shop-block_lod2.glb"
-			var infill_color_a := Color(0.58, 0.47, 0.39) if i % 2 == 0 else Color(0.43, 0.48, 0.44)
-			_add_tevy_building(infill_path_a, infill_position_a, Vector3(10.0, 10.0, 9.0), infill_color_a, Vector3(0.82, 0.82, 0.82))
-			var infill_offset_b := Vector3(-16.0 if building_position.x >= 0.0 else 16.0, 0.0, 16.0)
-			var infill_position_b := building_position + infill_offset_b
-			var infill_path_b := "res://assets/tevy/city/corner-shop-block_lod2.glb" if i % 2 == 0 else "res://assets/tevy/city/korean-villa-block_lod2.glb"
-			var infill_color_b := Color(0.43, 0.48, 0.44) if i % 2 == 0 else Color(0.58, 0.47, 0.39)
-			_add_tevy_building(infill_path_b, infill_position_b, Vector3(10.0, 10.0, 9.0), infill_color_b, Vector3(0.80, 0.80, 0.80))
+			var x_sign := 1.0 if building_position.x >= 0.0 else -1.0
+			var infill_offsets: Array[Vector3] = [
+				Vector3(x_sign * 16.0, 0.0, -16.0),
+				Vector3(-x_sign * 16.0, 0.0, 16.0),
+				Vector3(x_sign * 16.0, 0.0, 16.0),
+				Vector3(-x_sign * 16.0, 0.0, -16.0)
+			]
+			for infill_index in range(infill_offsets.size()):
+				var infill_position := building_position + infill_offsets[infill_index]
+				var use_villa := (i + infill_index) % 2 == 0
+				var infill_path := "res://assets/tevy/city/korean-villa-block_lod2.glb" if use_villa else "res://assets/tevy/city/corner-shop-block_lod2.glb"
+				var infill_color := Color(0.58, 0.47, 0.39) if use_villa else Color(0.43, 0.48, 0.44)
+				var infill_scale := 0.82 if use_villa else 0.80
+				_add_tevy_building(infill_path, infill_position, Vector3(10.0, 11.0, 9.0), infill_color, Vector3.ONE * infill_scale)
 
 	# A truck-stop canopy belongs beside the harbour access road, outside the
 	# compact city blocks. It is a lightweight roadside landmark, not a full
