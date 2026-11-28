@@ -673,7 +673,7 @@ func _capture_city() -> void:
 
 	# Airport overview checks the new north-east plateau entrance and keeps the runway
 	# visibly separate from every city avenue and perimeter road.
-	overview_camera.global_position = Vector3(350.0, 190.0, -450.0)
+	overview_camera.global_position = Vector3(385.0, 250.0, -390.0)
 	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 	overview_camera.fov = 60.0
 	await create_timer(0.6).timeout
