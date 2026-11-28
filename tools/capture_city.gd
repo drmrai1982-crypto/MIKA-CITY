@@ -450,7 +450,8 @@ func _capture_city() -> void:
 		push_error("Airport terminal, runway or apron collision is missing.")
 		quit(1)
 		return
-	if airport_terminal.get_node_or_null("CollisionShape3D") == null:
+	var airport_terminal_collision := airport_terminal.get_node_or_null("AirportPassengerTerminalCollision") as CollisionShape3D
+	if airport_terminal_collision == null or airport_terminal_collision.shape == null:
 		push_error("Airport passenger terminal is missing its building collision.")
 		quit(1)
 		return
