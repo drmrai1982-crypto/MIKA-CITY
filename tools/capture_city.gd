@@ -441,6 +441,33 @@ func _capture_city() -> void:
 		return
 	print("Verified open southern sea is visually open and physically bounded for vehicles.")
 
+	# The expanded airport must include a collision-backed passenger terminal,
+	# separated from both the runway and apron so the airport has a usable layout.
+	var airport_terminal := gameplay.get_node_or_null("AirportPassengerTerminal") as StaticBody3D
+	var airport_runway := gameplay.get_node_or_null("AirportRunwayCollision") as StaticBody3D
+	var airport_apron := gameplay.get_node_or_null("AirportApronCollision") as StaticBody3D
+	if airport_terminal == null or airport_runway == null or airport_apron == null:
+		push_error("Airport terminal, runway or apron collision is missing.")
+		quit(1)
+		return
+	if airport_terminal.get_node_or_null("CollisionShape3D") == null:
+		push_error("Airport passenger terminal is missing its building collision.")
+		quit(1)
+		return
+	var terminal_runway_gap := Vector2(
+		airport_terminal.global_position.x - airport_runway.global_position.x,
+		airport_terminal.global_position.z - airport_runway.global_position.z
+	).length()
+	var terminal_apron_gap := Vector2(
+		airport_terminal.global_position.x - airport_apron.global_position.x,
+		airport_terminal.global_position.z - airport_apron.global_position.z
+	).length()
+	if terminal_runway_gap < 90.0 or terminal_apron_gap < 55.0:
+		push_error("Airport terminal is too close to the runway/apron; check aircraft and vehicle clearance.")
+		quit(1)
+		return
+	print("Verified airport passenger terminal collision and clear separation from runway/apron.")
+
 	# Leaving the playable boundary must restore the last grounded vehicle transform.
 	var last_safe_before: Transform3D = player_physics_body.global_transform
 	var recovery_count_before := int(gameplay.get("vehicle_recovery_count"))
