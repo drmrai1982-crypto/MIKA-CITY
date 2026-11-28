@@ -3047,15 +3047,21 @@ func _load_player_car(index: int) -> void:
 
 
 func _align_player_car_model_to_collision_floor(model: Node3D) -> void:
-	# Defer until Godot has registered the full imported GLB hierarchy and its transforms.
+	# The imported GLB may contain nested pivots and non-trivial basis transforms.
+	# Wait until the root is in the live scene before reading world-space wheel bounds.
 	call_deferred("_finish_player_car_grounding", model, 0)
 
 
 func _finish_player_car_grounding(model: Node3D, correction_pass: int = 0) -> void:
 	if not is_instance_valid(model) or not model.is_inside_tree():
 		return
+	model.force_update_transform()
+	for descendant in model.find_children("*", "Node3D", true, false):
+		(descendant as Node3D).force_update_transform()
+
 	var wheel_bottom_y := INF
 	var wheel_count := 0
+	var wheel_debug := PackedStringArray()
 	for mesh_node in model.find_children("*", "MeshInstance3D", true, false):
 		var mesh_instance := mesh_node as MeshInstance3D
 		if mesh_instance.mesh == null:
@@ -3066,25 +3072,42 @@ func _finish_player_car_grounding(model: Node3D, correction_pass: int = 0) -> vo
 		var world_bounds: AABB = mesh_instance.get_aabb() * mesh_instance.global_transform
 		wheel_bottom_y = minf(wheel_bottom_y, world_bounds.position.y)
 		wheel_count += 1
+		wheel_debug.append("%s local=%s global=%s bottom=%.3f" % [
+			mesh_instance.get_path(), str(mesh_instance.position), str(mesh_instance.global_position), world_bounds.position.y
+		])
 	if wheel_count == 0 or not is_finite(wheel_bottom_y):
 		push_warning("MIKA CITY: player wheel world bounds unavailable; keeping imported vehicle pivot.")
 		return
 
 	var target_ground_y := 0.08
 	var error := target_ground_y - wheel_bottom_y
+	var parent_3d := model.get_parent_node_3d()
+	var parent_basis := parent_3d.global_transform.basis if parent_3d != null else Basis.IDENTITY
+	print("PLAYER_GROUND_ROOT_DIAGNOSTIC pass=", correction_pass,
+		" model_local=", model.position,
+		" model_global=", model.global_position,
+		" parent_global=", parent_3d.global_position if parent_3d != null else Vector3.ZERO,
+		" parent_basis_y=", parent_basis.y,
+		" wheel_bottom=", wheel_bottom_y,
+		" error=", error,
+		" wheels=", " | ".join(wheel_debug))
 	if absf(error) <= 0.025:
 		print("MIKA CITY: final player wheel grounding bottom=", wheel_bottom_y,
 			" target_ground_y=", target_ground_y,
 			" residual_error=", error,
-			" wheel_meshes=", wheel_count,
-			" correction_passes=", correction_pass)
+			" wheel_meshes=", wheel_count)
 		return
-	if correction_pass >= 5:
-		push_warning("MIKA CITY: player wheel grounding did not converge; residual error=%.3f m" % error)
+	if correction_pass >= 1:
+		push_warning("MIKA CITY: player wheel grounding did not converge after local correction; residual error=%.3f m" % error)
 		return
 
-	# A second deferred pass reads the refreshed child transforms after this adjustment.
-	model.global_position.y += error
+	# Shift the GLB root in its parent's local coordinates. This avoids applying
+	# a world-space setter through a rotated/scaled imported hierarchy.
+	var parent_local_vertical := parent_basis.inverse() * Vector3(0.0, error, 0.0)
+	model.position += parent_local_vertical
+	model.force_update_transform()
+	for descendant in model.find_children("*", "Node3D", true, false):
+		(descendant as Node3D).force_update_transform()
 	call_deferred("_finish_player_car_grounding", model, correction_pass + 1)
 
 
