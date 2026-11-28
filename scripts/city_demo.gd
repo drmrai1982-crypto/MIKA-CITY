@@ -1779,8 +1779,8 @@ func _build_outer_district() -> void:
 	# Four outer neighbourhoods use existing mobile LOD2 architecture.
 	_add_tevy_building("res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(-150.0, 0.0, -72.0), Vector3(22.0, 40.0, 14.0), Color(0.50, 0.56, 0.60), Vector3(0.78, 0.78, 0.78))
 	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(150.0, 0.0, -72.0), Vector3(20.0, 34.0, 16.0), Color(0.37, 0.45, 0.52), Vector3(0.82, 0.82, 0.82))
-	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-150.0, 0.0, 72.0), Vector3(16.0, 15.0, 12.0), Color(0.62, 0.48, 0.38))
-	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(150.0, 0.0, 72.0), Vector3(18.0, 12.0, 14.0), Color(0.43, 0.48, 0.44), Vector3(0.85, 0.85, 0.85))
+	_add_tevy_building("res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(-150.0, 0.0, 72.0), Vector3(18.0, 52.0, 15.0), Color(0.50, 0.56, 0.60), Vector3(0.82, 1.20, 0.82))
+	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(150.0, 0.0, 72.0), Vector3(18.0, 48.0, 15.0), Color(0.39, 0.47, 0.53), Vector3(0.82, 1.18, 0.82))
 
 	# A compact civic green and sparse perimeter lighting.
 	_add_city_box(Vector3(48.0, 0.12, 30.0), Vector3(0.0, 0.06, -184.0), Color(0.24, 0.34, 0.27))
@@ -1858,6 +1858,13 @@ func _build_outer_expansion() -> void:
 
 	# The second U-shaped collector also opens into the coastal boulevard.
 	_build_rounded_perimeter_road(new_edge, road_width, 2.2, sidewalk, curb, true, 126.0)
+
+	# A compact north-side high-rise row gives the expanded district a real skyline.
+	# These plots sit between the -220 m and -320 m collectors, well clear of lanes.
+	_add_tevy_building("res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(-150.0, 0.0, -270.0), Vector3(18.0, 60.0, 16.0), Color(0.48, 0.55, 0.60), Vector3(0.84, 1.34, 0.84))
+	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(-30.0, 0.0, -270.0), Vector3(18.0, 56.0, 16.0), Color(0.37, 0.45, 0.52), Vector3(0.84, 1.30, 0.84))
+	_add_tevy_building("res://assets/tevy/city/apartment-block_lod1.glb", Vector3(30.0, 0.0, -270.0), Vector3(18.0, 58.0, 16.0), Color(0.30, 0.40, 0.48), Vector3(0.84, 1.32, 0.84))
+	_add_tevy_building("res://assets/tevy/city/office-tower_lod1.glb", Vector3(150.0, 0.0, -270.0), Vector3(18.0, 64.0, 16.0), Color(0.42, 0.49, 0.55), Vector3(0.82, 1.42, 0.82))
 
 	# Four new neighbourhood clusters: apartments, shops, civic services and villas.
 	_add_tevy_building("res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(-270.0, 0.0, -270.0), Vector3(22.0, 40.0, 14.0), Color(0.50, 0.56, 0.60), Vector3(0.78, 0.78, 0.78))
@@ -2307,11 +2314,11 @@ func _build_procedural_mountain_ridge(ridge_position: Vector3) -> void:
 	noise.frequency = 0.035
 	noise.fractal_octaves = 4
 	var peaks: Array[Dictionary] = [
-		{"x": -190.0, "height": 26.0, "width": 62.0, "depth": 42.0},
-		{"x": -112.0, "height": 42.0, "width": 70.0, "depth": 55.0},
-		{"x": -20.0, "height": 35.0, "width": 66.0, "depth": 58.0},
-		{"x": 86.0, "height": 46.0, "width": 72.0, "depth": 52.0},
-		{"x": 184.0, "height": 29.0, "width": 66.0, "depth": 44.0}
+		{"x": -205.0, "height": 48.0, "width": 76.0, "depth": 54.0},
+		{"x": -118.0, "height": 68.0, "width": 82.0, "depth": 66.0},
+		{"x": -18.0, "height": 58.0, "width": 78.0, "depth": 68.0},
+		{"x": 92.0, "height": 74.0, "width": 84.0, "depth": 64.0},
+		{"x": 198.0, "height": 52.0, "width": 78.0, "depth": 56.0}
 	]
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -2335,6 +2342,7 @@ func _build_procedural_mountain_ridge(ridge_position: Vector3) -> void:
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
 	material.roughness = 1.0
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	ridge.material_override = material
 	ridge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ridge)
@@ -2402,16 +2410,11 @@ func _build_roadside_rock_cut(cut_position: Vector3, cut_rotation: float) -> voi
 func _build_mountain_meadow() -> void:
 	# A small, open countryside recreation belt beyond the tunnel approach.
 	# The broad green ground patches sit on the existing world ground and add no physics cost.
-	var meadow_centers: Array[Vector3] = [
-		Vector3(-145.0, 0.035, -414.0),
-		Vector3(5.0, 0.035, -414.0),
-		Vector3(155.0, 0.035, -414.0)
-	]
 	var meadow_material := StandardMaterial3D.new()
 	meadow_material.albedo_color = Color(0.25, 0.39, 0.22)
 	meadow_material.roughness = 1.0
-	for patch_index in range(meadow_centers.size()):
-		_add_irregular_ground_patch(meadow_centers[patch_index], 69.0, 29.0, meadow_material, patch_index + 1)
+	# One continuous northern picnic meadow replaces the three isolated green islands.
+	_add_irregular_ground_patch(Vector3(0.0, 0.035, -420.0), 258.0, 62.0, meadow_material, 17)
 
 	# Curving dirt footpaths divide the grass into walkable picnic clearings.
 	var path_material := StandardMaterial3D.new()
