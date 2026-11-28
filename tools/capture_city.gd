@@ -16,6 +16,17 @@ func _capture_city() -> void:
 	await process_frame
 	await process_frame
 
+	# The five-second branded splash is part of the player experience, but
+	# automated screenshots must show the actual city rather than the overlay.
+	var startup_splash := gameplay.get_node_or_null("StartupSplash")
+	if startup_splash != null:
+		startup_splash.queue_free()
+		await process_frame
+	if gameplay.get_node_or_null("StartupSplash") != null:
+		push_error("Startup splash still covers the gameplay preview.")
+		quit(1)
+		return
+
 	# Asset integration is part of validation: fail instead of silently
 	# accepting primitive fallbacks when imported GLB models are missing.
 	var car_visual := gameplay.get_node_or_null("PlayerVehicle/CarVisual") as Node3D
@@ -316,8 +327,9 @@ func _capture_city() -> void:
 		quit(1)
 		return
 	overview_camera.current = true
-	# Raise the overview camera so the full starter district is visible.
-	overview_camera.global_position = Vector3(0.0, 235.0, 0.0)
+	# A high orthographic-like perspective frame includes the full expanded
+	# city envelope: downtown, outer ring, mountain access and southern coast.
+	overview_camera.global_position = Vector3(0.0, 660.0, 0.0)
 	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 	overview_camera.fov = 72.0
 	await create_timer(1.0).timeout
@@ -337,6 +349,55 @@ func _capture_city() -> void:
 	var north_error := north_image.save_png(output_dir.path_join("signalized-junction-zoom.png"))
 	if north_error != OK:
 		push_error("Could not save north-junction zoom: %s" % north_error)
+		quit(1)
+		return
+
+	# Downtown close-up: city blocks, main roundabouts, park and south boulevard.
+	overview_camera.global_position = Vector3(0.0, 230.0, 0.0)
+	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	overview_camera.fov = 72.0
+	await create_timer(0.6).timeout
+	var downtown_image := root.get_texture().get_image()
+	var downtown_error := downtown_image.save_png(output_dir.path_join("downtown-district-aerial.png"))
+	if downtown_error != OK:
+		push_error("Could not save downtown aerial preview: %s" % downtown_error)
+		quit(1)
+		return
+
+	# Harbour: the expanded basin, cargo apron, customs gate and coast must all
+	# appear in a real gameplay render before the city is considered ready.
+	overview_camera.global_position = Vector3(-128.0, 285.0, 320.0)
+	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	overview_camera.fov = 58.0
+	await create_timer(0.6).timeout
+	var harbour_image := root.get_texture().get_image()
+	var harbour_error := harbour_image.save_png(output_dir.path_join("harbour-aerial-detail.png"))
+	if harbour_error != OK:
+		push_error("Could not save harbour aerial preview: %s" % harbour_error)
+		quit(1)
+		return
+
+	# Mountain access and creek bridge.
+	overview_camera.global_position = Vector3(0.0, 190.0, -320.0)
+	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	overview_camera.fov = 55.0
+	await create_timer(0.6).timeout
+	var mountain_image := root.get_texture().get_image()
+	var mountain_error := mountain_image.save_png(output_dir.path_join("mountain-route-aerial.png"))
+	if mountain_error != OK:
+		push_error("Could not save mountain-route aerial preview: %s" % mountain_error)
+		quit(1)
+		return
+
+	# Central park and its paths, fountain and planting.
+	overview_camera.global_position = Vector3(63.0, 92.0, 0.0)
+	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	overview_camera.fov = 48.0
+	await create_timer(0.6).timeout
+	var park_image := root.get_texture().get_image()
+	var park_error := park_image.save_png(output_dir.path_join("central-park-aerial.png"))
+	if park_error != OK:
+		push_error("Could not save central-park aerial preview: %s" % park_error)
 		quit(1)
 		return
 
