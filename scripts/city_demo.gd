@@ -854,7 +854,7 @@ func _add_harbour_shore_ring(center: Vector3, outer: PackedVector2Array, inner: 
 	shore.name = "HarbourNaturalShore"
 	shore.mesh = mesh
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.62, 0.55, 0.39)
+	material.albedo_color = Color(0.48, 0.40, 0.28)
 	material.roughness = 1.0
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	shore.material_override = material
@@ -948,7 +948,7 @@ func _fit_city_building_visual(visual: Node3D, footprint: Vector3) -> void:
 	if current_x <= 0.01 or current_z <= 0.01:
 		return
 	var fit_factor := minf(allowed_x / current_x, allowed_z / current_z)
-	fit_factor = clampf(fit_factor, 0.55, 3.0)
+	fit_factor = clampf(fit_factor, 0.25, 3.0)
 	visual.scale *= fit_factor
 	visual.position.x -= bounds.get_center().x * visual.scale.x
 	visual.position.z -= bounds.get_center().z * visual.scale.z
@@ -1584,14 +1584,19 @@ func _build_test_buildings() -> void:
 		var visual_scale: Vector3 = spec.get("scale", Vector3.ONE)
 		_add_tevy_building(str(spec["path"]), building_position, spec["size"], spec["color"], visual_scale)
 
-		# A compact second frontage is added only where a landmark footprint leaves room.
-		# Keep its collider clear of the 14 m road and the larger school/police/motel plots.
+		# Two small frontages fill opposite corners of ordinary blocks while preserving
+		# 14 m road corridors and leaving landmark-size school/police/motel plots clear.
 		if not special_specs.has(position_key):
-			var infill_offset := Vector3(16.0 if building_position.x >= 0.0 else -16.0, 0.0, -16.0)
-			var infill_position := building_position + infill_offset
-			var infill_path := "res://assets/tevy/city/korean-villa-block_lod2.glb" if i % 2 == 0 else "res://assets/tevy/city/corner-shop-block_lod2.glb"
-			var infill_color := Color(0.58, 0.47, 0.39) if i % 2 == 0 else Color(0.43, 0.48, 0.44)
-			_add_tevy_building(infill_path, infill_position, Vector3(10.0, 10.0, 9.0), infill_color, Vector3(0.82, 0.82, 0.82))
+			var infill_offset_a := Vector3(16.0 if building_position.x >= 0.0 else -16.0, 0.0, -16.0)
+			var infill_position_a := building_position + infill_offset_a
+			var infill_path_a := "res://assets/tevy/city/korean-villa-block_lod2.glb" if i % 2 == 0 else "res://assets/tevy/city/corner-shop-block_lod2.glb"
+			var infill_color_a := Color(0.58, 0.47, 0.39) if i % 2 == 0 else Color(0.43, 0.48, 0.44)
+			_add_tevy_building(infill_path_a, infill_position_a, Vector3(10.0, 10.0, 9.0), infill_color_a, Vector3(0.82, 0.82, 0.82))
+			var infill_offset_b := Vector3(-16.0 if building_position.x >= 0.0 else 16.0, 0.0, 16.0)
+			var infill_position_b := building_position + infill_offset_b
+			var infill_path_b := "res://assets/tevy/city/corner-shop-block_lod2.glb" if i % 2 == 0 else "res://assets/tevy/city/korean-villa-block_lod2.glb"
+			var infill_color_b := Color(0.43, 0.48, 0.44) if i % 2 == 0 else Color(0.58, 0.47, 0.39)
+			_add_tevy_building(infill_path_b, infill_position_b, Vector3(10.0, 10.0, 9.0), infill_color_b, Vector3(0.80, 0.80, 0.80))
 
 	# A truck-stop canopy belongs beside the harbour access road, outside the
 	# compact city blocks. It is a lightweight roadside landmark, not a full
@@ -2084,8 +2089,8 @@ func _build_mountain_route() -> void:
 		hill_mesh.radial_segments = 20
 		hill_mesh.rings = 8
 		hill.mesh = hill_mesh
-		hill.position = hill_position
-		hill.scale = Vector3(34.0, 8.0, 48.0)
+		hill.position = hill_position - Vector3(0.0, 1.5, 0.0)
+		hill.scale = Vector3(22.0, 5.0, 32.0)
 		var rock := StandardMaterial3D.new()
 		rock.albedo_color = Color(0.24, 0.28, 0.26)
 		rock.roughness = 1.0
@@ -2203,8 +2208,8 @@ func _build_procedural_mountain_ridge(ridge_position: Vector3) -> void:
 		peak_mesh.radial_segments = 20
 		peak_mesh.rings = 8
 		summit.mesh = peak_mesh
-		summit.position = Vector3(float(peak) * 34.0 - 68.0, 7.0 + float((peak * 7) % 4) * 2.0, float((peak % 2) * 18 - 9))
-		summit.scale = Vector3(27.0, 14.0 + float((peak * 3) % 4) * 2.0, 18.0)
+		summit.position = Vector3(float(peak) * 34.0 - 68.0, 4.5 + float((peak * 7) % 4) * 1.5, float((peak % 2) * 18 - 9))
+		summit.scale = Vector3(19.0, 9.0 + float((peak * 3) % 4), 13.0)
 		summit.material_override = rock_material
 		summit.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		ridge.add_child(summit)
@@ -2224,8 +2229,8 @@ func _build_roadside_rock_cut(cut_position: Vector3, cut_rotation: float) -> voi
 	embankment_mesh.radial_segments = 16
 	embankment_mesh.rings = 6
 	embankment.mesh = embankment_mesh
-	embankment.position = Vector3(0.0, 2.2, 0.0)
-	embankment.scale = Vector3(5.5, 2.4, 48.0)
+	embankment.position = Vector3(0.0, 1.65, 0.0)
+	embankment.scale = Vector3(4.0, 1.8, 34.0)
 	embankment.material_override = rock_material
 	embankment.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	cut.add_child(embankment)
