@@ -3058,33 +3058,43 @@ func _finish_player_car_grounding(model: Node3D) -> void:
 	await get_tree().process_frame
 	if not is_instance_valid(model) or not model.is_inside_tree():
 		return
-	var wheel_bottom_y := INF
 	var wheel_count := 0
-	var all_mesh_bottom_y := INF
 	for mesh_node in model.find_children("*", "MeshInstance3D", true, false):
 		var mesh_instance := mesh_node as MeshInstance3D
-		if mesh_instance.mesh == null:
-			continue
-		var world_bounds: AABB = mesh_instance.get_aabb() * mesh_instance.global_transform
-		all_mesh_bottom_y = minf(all_mesh_bottom_y, world_bounds.position.y)
 		var mesh_name := String(mesh_instance.name).to_lower()
-		if mesh_name.begins_with("wheel_fl") or mesh_name.begins_with("wheel_fr") or mesh_name.begins_with("wheel_rl") or mesh_name.begins_with("wheel_rr") or mesh_name.begins_with("tire_") or mesh_name.begins_with("tyre_"):
-			wheel_bottom_y = minf(wheel_bottom_y, world_bounds.position.y)
+		if mesh_instance.mesh != null and (mesh_name.begins_with("wheel_fl") or mesh_name.begins_with("wheel_fr") or mesh_name.begins_with("wheel_rl") or mesh_name.begins_with("wheel_rr") or mesh_name.begins_with("tire_") or mesh_name.begins_with("tyre_")):
 			wheel_count += 1
-	if wheel_count == 0:
-		push_warning("MIKA CITY: named wheel meshes unavailable; using overall model bounds for visual grounding.")
-		wheel_bottom_y = all_mesh_bottom_y
-	if not is_finite(wheel_bottom_y):
-		push_warning("MIKA CITY: player car mesh bounds unavailable; keeping imported model pivot.")
-		return
-	# The road and the top of the player collider both sit at Y=0.08.
 	var target_ground_y := 0.08
-	var correction := target_ground_y - wheel_bottom_y
-	model.global_position.y += correction
-	print("MIKA CITY: player car world-space grounding correction=", correction,
-		" prior_wheel_bottom=", wheel_bottom_y,
-		" all_mesh_bottom=", all_mesh_bottom_y,
+	if wheel_count == 0:
+		push_warning("MIKA CITY: named wheel meshes unavailable; keeping imported vehicle pivot.")
+		return
+
+	# Apply corrections iteratively, allowing the SceneTree to refresh every
+	# descendant's global transform between measurements.
+	var final_wheel_bottom := INF
+	for correction_pass in range(3):
+		final_wheel_bottom = INF
+		for mesh_node in model.find_children("*", "MeshInstance3D", true, false):
+			var mesh_instance := mesh_node as MeshInstance3D
+			if mesh_instance.mesh == null:
+				continue
+			var mesh_name := String(mesh_instance.name).to_lower()
+			if not (mesh_name.begins_with("wheel_fl") or mesh_name.begins_with("wheel_fr") or mesh_name.begins_with("wheel_rl") or mesh_name.begins_with("wheel_rr") or mesh_name.begins_with("tire_") or mesh_name.begins_with("tyre_")):
+				continue
+			var world_bounds: AABB = mesh_instance.get_aabb() * mesh_instance.global_transform
+			final_wheel_bottom = minf(final_wheel_bottom, world_bounds.position.y)
+		if not is_finite(final_wheel_bottom):
+			push_warning("MIKA CITY: player wheel world bounds unavailable; keeping imported vehicle pivot.")
+			return
+		var error := target_ground_y - final_wheel_bottom
+		if absf(error) <= 0.025:
+			break
+		model.global_position.y += error
+		await get_tree().process_frame
+
+	print("MIKA CITY: final player wheel grounding bottom=", final_wheel_bottom,
 		" target_ground_y=", target_ground_y,
+		" residual_error=", final_wheel_bottom - target_ground_y,
 		" wheel_meshes=", wheel_count)
 
 
