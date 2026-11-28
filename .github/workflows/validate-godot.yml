@@ -83,7 +83,7 @@ jobs:
           # Use a real software OpenGL context instead of Godot's dummy headless
           # renderer; the dummy texture backend emits false null-texture errors
           # while GLB materials are being imported.
-          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT_BIN" --editor --path . --quit
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT_BIN" --editor --import --path . --quit
 
       - name: Run project startup smoke test
         shell: bash
