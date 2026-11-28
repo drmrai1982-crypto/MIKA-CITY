@@ -661,6 +661,31 @@ func _add_harbour_water(center: Vector3, outline: PackedVector2Array) -> void:
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	water.material_override = material
 	add_child(water)
+	_add_harbour_water_boundary_collision(center, outline)
+
+
+func _add_harbour_water_boundary_collision(center: Vector3, outline: PackedVector2Array) -> void:
+	# Physics-only low seawall keeps the player on the beach/quays instead of driving
+	# across the water surface supported by the large world-ground collision plane.
+	for i in range(outline.size()):
+		var start := outline[i]
+		var finish := outline[(i + 1) % outline.size()]
+		var segment := finish - start
+		var segment_length := segment.length()
+		if segment_length < 0.5:
+			continue
+		var boundary := StaticBody3D.new()
+		boundary.name = "HarbourWaterBoundary_%02d" % i
+		boundary.collision_layer = 1
+		boundary.collision_mask = 0
+		boundary.position = center + Vector3((start.x + finish.x) * 0.5, 1.6, (start.y + finish.y) * 0.5)
+		boundary.rotation.y = atan2(-segment.y, segment.x)
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(segment_length + 0.8, 3.2, 1.2)
+		collision.shape = shape
+		boundary.add_child(collision)
+		add_child(boundary)
 
 
 func _add_harbour_shore_ring(center: Vector3, outer: PackedVector2Array, inner: PackedVector2Array) -> void:
@@ -1597,7 +1622,7 @@ func _build_outer_expansion() -> void:
 	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(-270.0, 0.0, -115.0), Vector3(20.0, 30.0, 16.0), Color(0.38, 0.47, 0.53), Vector3(0.72, 0.72, 0.72))
 	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-270.0, 0.0, 115.0), Vector3(24.0, 12.0, 18.0), Color(0.60, 0.53, 0.43), Vector3(0.82, 0.82, 0.82))
 	_add_tevy_building("res://assets/tevy/city/fuel-station_lod1.glb", Vector3(270.0, 0.0, -115.0), Vector3(24.0, 8.0, 18.0), Color(0.50, 0.50, 0.46), Vector3(0.95, 0.95, 0.95))
-	_add_tevy_building("res://assets/tevy/city/fire-station_lod1.glb", Vector3(270.0, 0.0, 115.0), Vector3(26.0, 10.0, 18.0), Color(0.58, 0.34, 0.29), Vector3(0.86, 0.86, 0.86))
+	_add_tevy_building("res://assets/tevy/city/fire-station_lod1.glb", Vector3(270.0, 0.0, -180.0), Vector3(26.0, 10.0, 18.0), Color(0.58, 0.34, 0.29), Vector3(0.86, 0.86, 0.86))
 
 	# Infill the broad blocks between the inner avenues and the outer districts.
 	# Keep every footprint away from the 14 m roads and the existing pocket parks.
@@ -1642,12 +1667,12 @@ func _build_outer_expansion() -> void:
 	_build_street_landscaping()
 	_build_outer_road_markings()
 	_add_landmark_sign(Vector3(-250.0, 0.0, -220.0), "منطقه مسکونی شمال", "↑", 0.0)
-	_add_landmark_sign(Vector3(250.0, 0.0, 220.0), "ایستگاه آتش‌نشانی", "↑", 0.0)
+	_add_landmark_sign(Vector3(250.0, 0.0, -158.0), "ایستگاه آتش‌نشانی", "↑", 0.0)
 	_add_landmark_sign(Vector3(250.0, 0.0, -220.0), "جایگاه سوخت", "↑", 0.0)
 
 	# Four pocket greens and tree rows soften the new district without dense foliage.
 	for park_center in [Vector3(-270.0, 0.0, -205.0), Vector3(-270.0, 0.0, 205.0), Vector3(270.0, 0.0, -205.0), Vector3(270.0, 0.0, 205.0)]:
-		if park_center.z > 126.0:
+		if park_center.z > 108.0:
 			continue
 		_add_city_box(Vector3(34.0, 0.12, 22.0), park_center + Vector3(0.0, 0.06, 0.0), Color(0.22, 0.34, 0.25))
 		for tree_offset in [-12.0, 0.0, 12.0]:
@@ -1706,7 +1731,7 @@ func _build_outer_expansion() -> void:
 	for tree_index in range(boulevard_tree_positions.size()):
 		var tree_asset := str(supplied_boulevard_trees[tree_index])
 		var tree_position: Vector3 = boulevard_tree_positions[tree_index]
-		if tree_position.z > 126.0:
+		if tree_position.z > 108.0:
 			continue
 		if ResourceLoader.exists(tree_asset):
 			var tree_scale := 0.42
@@ -1783,8 +1808,8 @@ func _build_street_landscaping() -> void:
 
 	# Small ornamental trees are placed in broad verge pockets, not in the road or crossing zones.
 	for tree_at in [
-		Vector3(-72.0, 0.0, -120.0), Vector3(-72.0, 0.0, 120.0),
-		Vector3(72.0, 0.0, -120.0), Vector3(72.0, 0.0, 120.0),
+		Vector3(-72.0, 0.0, -120.0),
+		Vector3(72.0, 0.0, -120.0),
 		Vector3(-120.0, 0.0, -72.0), Vector3(120.0, 0.0, -72.0),
 		Vector3(-120.0, 0.0, 72.0), Vector3(120.0, 0.0, 72.0)
 	]:
@@ -2243,7 +2268,7 @@ func _add_optional_city_building(asset_path: String, fallback_path: String, buil
 
 func _add_tevy_building(asset_path: String, building_position: Vector3, collision_size: Vector3, fallback_color: Color, visual_scale: Vector3 = Vector3.ONE) -> void:
 	# The southern waterfront is reserved for the harbour and customs district.
-	if building_position.z > 126.0:
+	if building_position.z > 108.0:
 		return
 	var packed_scene := load(asset_path) as PackedScene
 	if packed_scene == null:
@@ -2783,7 +2808,7 @@ func _build_park() -> void:
 
 func _add_park_asset(asset_path: String, asset_position: Vector3, visual_scale: Vector3 = Vector3.ONE) -> void:
 	# Keep urban park trees and shrubs out of the reserved harbour/coast zone.
-	if asset_position.z > 126.0:
+	if asset_position.z > 108.0:
 		return
 	var packed_scene := load(asset_path) as PackedScene
 	if packed_scene == null:
