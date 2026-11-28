@@ -523,6 +523,18 @@ func _capture_city() -> void:
 		quit(1)
 		return
 
+	# Oblique harbour view reveals crane height, ship scale and customs-side access.
+	overview_camera.global_position = Vector3(-360.0, 210.0, 420.0)
+	overview_camera.look_at(Vector3(-128.0, 3.0, 320.0), Vector3.UP)
+	overview_camera.fov = 58.0
+	await create_timer(0.6).timeout
+	var harbour_perspective_image := root.get_texture().get_image()
+	var harbour_perspective_error := harbour_perspective_image.save_png(output_dir.path_join("harbour-port-perspective.png"))
+	if harbour_perspective_error != OK:
+		push_error("Could not save harbour perspective preview: %s" % harbour_perspective_error)
+		quit(1)
+		return
+
 	# Mountain access and creek bridge.
 	overview_camera.global_position = Vector3(0.0, 190.0, -320.0)
 	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
