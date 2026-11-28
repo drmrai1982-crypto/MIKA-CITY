@@ -392,20 +392,20 @@ func _build_road() -> void:
 					_add_city_box(Vector3(1.1, 0.035, 2.2), Vector3(x_pos + cross_offset, 0.105, z_pos + side * 8.2), Color(0.82, 0.85, 0.84))
 					_add_city_box(Vector3(2.2, 0.035, 1.1), Vector3(x_pos + side * 8.2, 0.105, z_pos + cross_offset), Color(0.82, 0.85, 0.84))
 
-	# Continuous southern boulevard: all three vertical avenues terminate at this road.
+	# One final southern coastal boulevard receives every city avenue and outer loop leg.
+	# Its span is wide enough to connect both side collectors without continuing roads into the port basin.
 	var south_asphalt := Color(0.075, 0.085, 0.10)
-	_add_city_box(Vector3(292.0, 0.08, 14.0), Vector3(-54.0, 0.04, 120.0), south_asphalt)
-	_add_road_collision_box(Vector3(292.0, 0.08, 14.0), Vector3(-54.0, 0.04, 120.0), "SouthCoastalBoulevardCollision")
-	for mark_x in range(-194, 87, 12):
+	_add_city_box(Vector3(640.0, 0.08, 14.0), Vector3(0.0, 0.04, 120.0), south_asphalt)
+	_add_road_collision_box(Vector3(640.0, 0.08, 14.0), Vector3(0.0, 0.04, 120.0), "SouthCoastalBoulevardCollision")
+	for mark_x in range(-310, 311, 12):
 		_add_city_box(Vector3(6.0, 0.035, 0.22), Vector3(float(mark_x), 0.105, 120.0), Color(0.98, 0.94, 0.76))
-	# Customs access spur joins the boulevard to the controlled truck gate on dry land.
+	# The customs spur is the only road leaving the city to enter the harbour terminal.
 	_add_city_box(Vector3(12.0, 0.08, 70.0), Vector3(-76.0, 0.04, 155.0), south_asphalt)
 	_add_road_collision_box(Vector3(12.0, 0.08, 70.0), Vector3(-76.0, 0.04, 155.0), "HarbourCustomsAccessCollision")
 	for mark_z in [128.0, 140.0, 152.0, 164.0, 176.0]:
 		_add_city_box(Vector3(0.22, 0.035, 6.0), Vector3(-76.0, 0.105, mark_z), Color(0.98, 0.94, 0.76))
-	# Airport access remains on the north-east; the port route now reaches the expanded southern terminal.
+	# The airport retains its northern curved access; no road crosses the harbour water.
 	_add_curved_road(Vector3(60.0, 0.10, -108.0), Vector3(83.0, 0.10, -139.0), Vector3(128.0, 0.10, -150.0), 12.0)
-	_add_curved_road(Vector3(-60.0, 0.10, 108.0), Vector3(-88.0, 0.10, 215.0), Vector3(-128.0, 0.10, 320.0), 14.0)
 	_build_terminal_marker(Vector3(128.0, 0.0, -150.0), "فرودگاه")
 	_build_terminal_marker(Vector3(-128.0, 0.0, 320.0), "بندر")
 	_build_street_lights()
@@ -418,7 +418,10 @@ func _build_road() -> void:
 func _build_terminal_marker(position: Vector3, caption: String) -> void:
 	var label := Label3D.new()
 	label.text = caption
-	label.position = position + Vector3(0.0, 8.0, 0.0)
+	var label_position := position
+	if caption == "بندر":
+		label_position = Vector3(-76.0, 0.0, 188.0)
+	label.position = label_position + Vector3(0.0, 8.0, 0.0)
 	label.font_size = 72
 	label.pixel_size = 0.012
 	label.modulate = Color(0.95, 0.88, 0.62)
@@ -478,9 +481,9 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	])
 	var beach_outline := PackedVector2Array([
 		Vector2(-198.0, -34.0), Vector2(-175.0, -108.0), Vector2(-96.0, -142.0),
-		Vector2(13.0, -152.0), Vector2(119.0, -128.0), Vector2(190.0, -70.0),
-		Vector2(205.0, 20.0), Vector2(162.0, 100.0), Vector2(79.0, 132.0),
-		Vector2(-23.0, 132.0), Vector2(-135.0, 122.0), Vector2(-190.0, 58.0)
+		Vector2(13.0, -142.0), Vector2(119.0, -128.0), Vector2(190.0, -70.0),
+		Vector2(205.0, 20.0), Vector2(162.0, 100.0), Vector2(79.0, 128.0),
+		Vector2(-23.0, 128.0), Vector2(-135.0, 122.0), Vector2(-190.0, 58.0)
 	])
 	_add_harbour_shore_ring(center, beach_outline, water_outline)
 	_add_harbour_water(center, water_outline)
@@ -614,11 +617,11 @@ func _build_harbour_coastal_vegetation(center: Vector3) -> void:
 	var fern_asset := "res://assets/tevy/park/bracken-fern_lod1.glb"
 	var coastal_points: Array[Vector3] = [
 		Vector3(-190.0, 0.0, -34.0), Vector3(-175.0, 0.0, -108.0),
-		Vector3(-96.0, 0.0, -142.0), Vector3(13.0, 0.0, -152.0),
+		Vector3(-96.0, 0.0, -142.0), Vector3(13.0, 0.0, -142.0),
 		Vector3(119.0, 0.0, -128.0), Vector3(190.0, 0.0, -70.0),
 		Vector3(205.0, 0.0, 20.0), Vector3(162.0, 0.0, 100.0),
-		Vector3(79.0, 0.0, 142.0), Vector3(-23.0, 0.0, 152.0),
-		Vector3(-135.0, 0.0, 122.0), Vector3(-190.0, 0.0, 58.0)
+		Vector3(79.0, 0.0, 112.0), Vector3(-23.0, 0.0, 112.0),
+		Vector3(-135.0, 0.0, 112.0), Vector3(-190.0, 0.0, 58.0)
 	]
 	for i in range(coastal_points.size()):
 		var p: Vector3 = center + coastal_points[i]
@@ -995,39 +998,46 @@ func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, m
 			edge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
-func _build_rounded_perimeter_road(edge: float, road_width: float, sidewalk_width: float, sidewalk_color: Color, curb_color: Color) -> void:
-	# Build a continuous ring with four broad quarter-turns instead of sharp square corners.
-	# The inner avenues intersect the straight sections naturally at x/z = -60, 0 and 60.
+func _build_rounded_perimeter_road(edge: float, road_width: float, sidewalk_width: float, sidewalk_color: Color, curb_color: Color, open_south: bool = false, south_limit: float = 126.0) -> void:
+	# Two northern corners remain rounded. In harbour mode the southern side is
+	# intentionally open and the west/east collectors end at the coastal boulevard.
 	var corner_radius := 26.0
 	var asphalt := Color(0.075, 0.085, 0.10)
 	var curb_offset := road_width * 0.5 + 0.13
 	var sidewalk_offset := road_width * 0.5 + sidewalk_width * 0.5 + 0.27
 	var straight_length := edge * 2.0 - corner_radius * 2.0
+	var side_start := -edge + corner_radius
+	var side_end := south_limit if open_south else edge - corner_radius
+	var side_length := side_end - side_start
+	var side_center := (side_start + side_end) * 0.5
 
-	# Four straight ring sections, shortened so the curved corner meshes join without square overlaps.
+	# North and west/east collectors are continuous; omit the southern ring road near the port.
 	_add_city_box(Vector3(straight_length, 0.10, road_width), Vector3(0.0, 0.05, -edge), asphalt)
-	_add_city_box(Vector3(straight_length, 0.10, road_width), Vector3(0.0, 0.05, edge), asphalt)
-	_add_city_box(Vector3(road_width, 0.10, straight_length), Vector3(-edge, 0.05, 0.0), asphalt)
-	_add_city_box(Vector3(road_width, 0.10, straight_length), Vector3(edge, 0.05, 0.0), asphalt)
+	if not open_south:
+		_add_city_box(Vector3(straight_length, 0.10, road_width), Vector3(0.0, 0.05, edge), asphalt)
+	_add_city_box(Vector3(road_width, 0.10, side_length), Vector3(-edge, 0.05, side_center), asphalt)
+	_add_city_box(Vector3(road_width, 0.10, side_length), Vector3(edge, 0.05, side_center), asphalt)
 
-	# Matching curb and sidewalk runs along each straight section.
 	for side in [-1.0, 1.0]:
-		_add_city_box(Vector3(straight_length, 0.24, 0.22), Vector3(0.0, 0.12, side * (edge + curb_offset)), curb_color)
-		_add_city_box(Vector3(0.22, 0.24, straight_length), Vector3(side * (edge + curb_offset), 0.12, 0.0), curb_color)
-		_add_city_box(Vector3(straight_length, 0.20, sidewalk_width), Vector3(0.0, 0.10, side * (edge + sidewalk_offset)), sidewalk_color)
-		_add_city_box(Vector3(sidewalk_width, 0.20, straight_length), Vector3(side * (edge + sidewalk_offset), 0.10, 0.0), sidewalk_color)
+		if not open_south or side < 0.0:
+			_add_city_box(Vector3(straight_length, 0.24, 0.22), Vector3(0.0, 0.12, side * (edge + curb_offset)), curb_color)
+			_add_city_box(Vector3(straight_length, 0.20, sidewalk_width), Vector3(0.0, 0.10, side * (edge + sidewalk_offset)), sidewalk_color)
+		_add_city_box(Vector3(0.22, 0.24, side_length), Vector3(side * (edge + curb_offset), 0.12, side_center), curb_color)
+		_add_city_box(Vector3(sidewalk_width, 0.20, side_length), Vector3(side * (edge + sidewalk_offset), 0.10, side_center), sidewalk_color)
 
-	# Four quadratic Bezier quarter-turns; the tangent aligns with each incoming/outgoing straight.
+	# Curved north-west and north-east corners; southern turns are omitted for port clearance.
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
+			if open_south and sz > 0.0:
+				continue
 			var start_point := Vector3(sx * (edge - corner_radius), 0.0, sz * edge)
 			var control_point := Vector3(sx * edge, 0.0, sz * edge)
 			var end_point := Vector3(sx * edge, 0.0, sz * (edge - corner_radius))
 			_add_curved_strip(start_point, control_point, end_point, road_width, 0.0, 0.10, asphalt)
+			_add_curved_road_collision(start_point, control_point, end_point, road_width)
 			for side in [-1.0, 1.0]:
 				_add_curved_strip(start_point, control_point, end_point, 0.22, side * curb_offset, 0.24, curb_color)
 				_add_curved_strip(start_point, control_point, end_point, sidewalk_width, side * sidewalk_offset, 0.20, sidewalk_color)
-
 
 func _add_curved_road(start_point: Vector3, control_point: Vector3, end_point: Vector3, road_width: float) -> void:
 	# The same Bézier centerline drives asphalt, raised curbs, sidewalks and low-cost segmented collision.
@@ -1478,17 +1488,20 @@ func _build_outer_district() -> void:
 	var asphalt := Color(0.075, 0.085, 0.10)
 	var sidewalk := Color(0.31, 0.33, 0.32)
 	var avenue_width := 14.0
+	# Northern avenues continue to the first U-shaped collector; the southern
+	# vertical tails are deliberately omitted because every avenue ends at Z=120.
 	for axis in [-60.0, 0.0, 60.0]:
-		for side in [-1.0, 1.0]:
-			var offset: float = side * 164.0
-			_add_city_box(Vector3(avenue_width, 0.08, 112.0), Vector3(axis, 0.04, offset), asphalt)
-			_add_city_box(Vector3(112.0, 0.08, avenue_width), Vector3(offset, 0.04, axis), asphalt)
-			for edge in [-1.0, 1.0]:
-				_add_city_box(Vector3(2.4, 0.20, 112.0), Vector3(axis + edge * 8.3, 0.10, offset), sidewalk)
-				_add_city_box(Vector3(112.0, 0.20, 2.4), Vector3(offset, 0.10, axis + edge * 8.3), sidewalk)
+		_add_city_box(Vector3(avenue_width, 0.08, 112.0), Vector3(axis, 0.04, -164.0), asphalt)
+		for edge in [-1.0, 1.0]:
+			_add_city_box(Vector3(2.4, 0.20, 112.0), Vector3(axis + edge * 8.3, 0.10, -164.0), sidewalk)
+	for side in [-1.0, 1.0]:
+		var offset: float = side * 164.0
+		_add_city_box(Vector3(112.0, 0.08, avenue_width), Vector3(offset, 0.04, 0.0), asphalt)
+		for edge in [-1.0, 1.0]:
+			_add_city_box(Vector3(112.0, 0.20, 2.4), Vector3(offset, 0.10, edge * 8.3), sidewalk)
 
-	# Rounded perimeter ring: straight avenues meet smooth, drivable corner arcs.
-	_build_rounded_perimeter_road(220.0, avenue_width, 2.4, sidewalk, Color(0.62, 0.65, 0.62))
+	# Open-south U-shaped ring collectors now merge into the continuous final boulevard.
+	_build_rounded_perimeter_road(220.0, avenue_width, 2.4, sidewalk, Color(0.62, 0.65, 0.62), true, 126.0)
 
 	# Four outer neighbourhoods use existing mobile LOD2 architecture.
 	_add_tevy_building("res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(-150.0, 0.0, -72.0), Vector3(22.0, 40.0, 14.0), Color(0.50, 0.56, 0.60), Vector3(0.78, 0.78, 0.78))
@@ -1538,9 +1551,10 @@ func _build_outer_district() -> void:
 	# avenue, the civic promenade and the nearby mixed-use building footprints.
 	_add_optional_city_building("res://assets/vinish/hospital-buildings/ambulance-station.glb", "res://assets/tevy/city/fire-station_lod1.glb", Vector3(-100.0, 0.0, -145.0), Vector3(24.0, 12.0, 18.0), Color(0.70, 0.73, 0.72), Vector3(0.82, 0.82, 0.82))
 
-	for side in [-1.0, 1.0]:
-		for offset in [-180.0, -60.0, 60.0, 180.0]:
-			_add_outer_street_light(Vector3(offset, 0.0, side * 212.0), 0.0)
+	# Streetlights follow the north collector and both side collectors only.
+	for offset in [-180.0, -60.0, 60.0]:
+		_add_outer_street_light(Vector3(offset, 0.0, -212.0), 0.0)
+		for side in [-1.0, 1.0]:
 			_add_outer_street_light(Vector3(side * 212.0, 0.0, offset), PI * 0.5)
 
 
@@ -1555,20 +1569,22 @@ func _build_outer_expansion() -> void:
 	var new_edge := 320.0
 	var segment_length := new_edge - old_edge
 
-	# Six avenues continue from the first perimeter to the new outer loop.
+	# Continue only the northern vertical avenues. East/west collectors remain
+	# linked to the side streets and terminate where they meet the coastal boulevard.
 	for axis in [-60.0, 0.0, 60.0]:
-		for side in [-1.0, 1.0]:
-			var center: float = float(side) * (old_edge + segment_length * 0.5)
-			_add_city_box(Vector3(road_width, 0.10, segment_length), Vector3(axis, 0.05, center), asphalt)
-			_add_city_box(Vector3(segment_length, 0.10, road_width), Vector3(center, 0.05, axis), asphalt)
-			for edge in [-1.0, 1.0]:
-				_add_city_box(Vector3(2.2, 0.20, segment_length), Vector3(axis + edge * 8.2, 0.10, center), sidewalk)
-				_add_city_box(Vector3(segment_length, 0.20, 2.2), Vector3(center, 0.10, axis + edge * 8.2), sidewalk)
-				_add_city_box(Vector3(0.22, 0.24, segment_length), Vector3(axis + edge * 6.95, 0.12, center), curb)
-				_add_city_box(Vector3(segment_length, 0.24, 0.22), Vector3(center, 0.12, axis + edge * 6.95), curb)
+		_add_city_box(Vector3(road_width, 0.10, segment_length), Vector3(axis, 0.05, -270.0), asphalt)
+		for edge in [-1.0, 1.0]:
+			_add_city_box(Vector3(2.2, 0.20, segment_length), Vector3(axis + edge * 8.2, 0.10, -270.0), sidewalk)
+			_add_city_box(Vector3(0.22, 0.24, segment_length), Vector3(axis + edge * 6.95, 0.12, -270.0), curb)
+	for side in [-1.0, 1.0]:
+		var center: float = side * 270.0
+		_add_city_box(Vector3(segment_length, 0.10, road_width), Vector3(center, 0.05, 0.0), asphalt)
+		for edge in [-1.0, 1.0]:
+			_add_city_box(Vector3(segment_length, 0.20, 2.2), Vector3(center, 0.10, edge * 8.2), sidewalk)
+			_add_city_box(Vector3(segment_length, 0.24, 0.22), Vector3(center, 0.12, edge * 6.95), curb)
 
-	# The outer loop uses the same rounded geometry and keeps its sidewalks continuous.
-	_build_rounded_perimeter_road(new_edge, road_width, 2.2, sidewalk, curb)
+	# The second U-shaped collector also opens into the coastal boulevard.
+	_build_rounded_perimeter_road(new_edge, road_width, 2.2, sidewalk, curb, true, 126.0)
 
 	# Four new neighbourhood clusters: apartments, shops, civic services and villas.
 	_add_tevy_building("res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(-270.0, 0.0, -270.0), Vector3(22.0, 40.0, 14.0), Color(0.50, 0.56, 0.60), Vector3(0.78, 0.78, 0.78))
@@ -1615,6 +1631,8 @@ func _build_outer_expansion() -> void:
 
 	# Tree groups and low shrubs give the infill streets a lived-in scale.
 	for block_center in [Vector3(-145.0, 0.0, -145.0), Vector3(145.0, 0.0, -145.0), Vector3(-145.0, 0.0, 145.0), Vector3(145.0, 0.0, 145.0)]:
+		if block_center.z > 126.0:
+			continue
 		for tree_offset in [Vector2(-20.0, -18.0), Vector2(20.0, 18.0)]:
 			_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", block_center + Vector3(tree_offset.x, 0.0, tree_offset.y), Vector3(0.58, 0.58, 0.58))
 			_add_park_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", block_center + Vector3(tree_offset.x + 3.0, 0.0, tree_offset.y + 2.0), Vector3(0.58, 0.58, 0.58))
@@ -1627,6 +1645,8 @@ func _build_outer_expansion() -> void:
 
 	# Four pocket greens and tree rows soften the new district without dense foliage.
 	for park_center in [Vector3(-270.0, 0.0, -205.0), Vector3(-270.0, 0.0, 205.0), Vector3(270.0, 0.0, -205.0), Vector3(270.0, 0.0, 205.0)]:
+		if park_center.z > 126.0:
+			continue
 		_add_city_box(Vector3(34.0, 0.12, 22.0), park_center + Vector3(0.0, 0.06, 0.0), Color(0.22, 0.34, 0.25))
 		for tree_offset in [-12.0, 0.0, 12.0]:
 			_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", park_center + Vector3(tree_offset, 0.0, -6.0), Vector3(0.68, 0.68, 0.68))
@@ -1641,6 +1661,8 @@ func _build_outer_expansion() -> void:
 	# Small planted corner pockets soften the four rounded turns without narrowing sidewalks.
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
+			if sz > 0.0:
+				continue
 			var pocket_center := Vector3(sx * 348.0, 0.0, sz * 348.0)
 			_add_city_box(Vector3(18.0, 0.12, 18.0), pocket_center + Vector3(0.0, 0.06, 0.0), Color(0.20, 0.32, 0.23))
 			_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", pocket_center + Vector3(-5.0, 0.0, -4.5), Vector3(0.52, 0.52, 0.52))
@@ -1676,11 +1698,14 @@ func _build_outer_expansion() -> void:
 	var boulevard_tree_positions: Array[Vector3] = []
 	for along in [-220.0, -180.0, -140.0, 140.0, 180.0]:
 		for side in [-1.0, 1.0]:
-			boulevard_tree_positions.append(Vector3(along, 0.0, side * 333.0))
+			if side < 0.0:
+				boulevard_tree_positions.append(Vector3(along, 0.0, -333.0))
 			boulevard_tree_positions.append(Vector3(side * 333.0, 0.0, along))
 	for tree_index in range(boulevard_tree_positions.size()):
 		var tree_asset := str(supplied_boulevard_trees[tree_index])
 		var tree_position: Vector3 = boulevard_tree_positions[tree_index]
+		if tree_position.z > 126.0:
+			continue
 		if ResourceLoader.exists(tree_asset):
 			var tree_scale := 0.42
 			if tree_asset.contains("fan-palm-clump"):
@@ -1717,8 +1742,9 @@ func _build_street_landscaping() -> void:
 	# A second, lighter rhythm of planters continues along the outer avenues.
 	for road_axis in [-60.0, 0.0, 60.0]:
 		for side in [-1.0, 1.0]:
-			for along in [-270.0, -230.0, 230.0, 270.0]:
+			for along in [-270.0, -230.0]:
 				planter_positions.append(Vector3(road_axis + side * 10.4, 0.0, along))
+			for along in [-270.0, -230.0, 230.0, 270.0]:
 				planter_positions.append(Vector3(along, 0.0, road_axis + side * 10.4))
 
 	var shrub_asset := "res://assets/tevy/park/juniper-shrub_lod2.glb"
@@ -1768,26 +1794,27 @@ func _build_outer_road_markings() -> void:
 	# Match the downtown asphalt material and add visible centre dashes to every new avenue.
 	var marking := Color(0.96, 0.92, 0.76)
 	for axis in [-60.0, 0.0, 60.0]:
-		for side in [-1.0, 1.0]:
-			var start_pos: float = float(side) * 220.0
-			for offset in range(12, 101, 12):
-				var p: float = start_pos + float(side) * float(offset)
-				_add_city_box(Vector3(0.22, 0.035, 4.8), Vector3(axis, 0.125, p), marking)
-				_add_city_box(Vector3(4.8, 0.035, 0.22), Vector3(p, 0.125, axis), marking)
+		for offset in range(12, 101, 12):
+			var north_p: float = -220.0 - float(offset)
+			_add_city_box(Vector3(0.22, 0.035, 4.8), Vector3(axis, 0.125, north_p), marking)
+			for side in [-1.0, 1.0]:
+				var side_p: float = side * (220.0 + float(offset))
+				_add_city_box(Vector3(4.8, 0.035, 0.22), Vector3(side_p, 0.125, axis), marking)
 	# Zebra crossings make the twelve avenue-to-ring junctions readable to drivers.
 	# Each crossing is seven slim meshes; this stays inexpensive on mid-range phones.
 	for avenue in [-60.0, 0.0, 60.0]:
 		for side in [-1.0, 1.0]:
 			for stripe in range(-3, 4):
 				var cross_x: float = avenue + float(stripe) * 1.05
-				_add_city_box(Vector3(0.58, 0.045, 7.6), Vector3(cross_x, 0.145, side * 320.0), marking)
+				if side < 0.0:
+					_add_city_box(Vector3(0.58, 0.045, 7.6), Vector3(cross_x, 0.145, -320.0), marking)
 				var cross_z: float = avenue + float(stripe) * 1.05
 				_add_city_box(Vector3(7.6, 0.045, 0.58), Vector3(side * 320.0, 0.145, cross_z), marking)
 
 	# Dashed centre lines on the four sides of the outer ring.
 	for p in range(-300, 301, 12):
 		_add_city_box(Vector3(4.8, 0.035, 0.22), Vector3(float(p), 0.125, -320.0), marking)
-		_add_city_box(Vector3(4.8, 0.035, 0.22), Vector3(float(p), 0.125, 320.0), marking)
+	for p in range(-300, 133, 12):
 		_add_city_box(Vector3(0.22, 0.035, 4.8), Vector3(-320.0, 0.125, float(p)), marking)
 		_add_city_box(Vector3(0.22, 0.035, 4.8), Vector3(320.0, 0.125, float(p)), marking)
 
@@ -2213,6 +2240,9 @@ func _add_optional_city_building(asset_path: String, fallback_path: String, buil
 
 
 func _add_tevy_building(asset_path: String, building_position: Vector3, collision_size: Vector3, fallback_color: Color, visual_scale: Vector3 = Vector3.ONE) -> void:
+	# The southern waterfront is reserved for the harbour and customs district.
+	if building_position.z > 126.0:
+		return
 	var packed_scene := load(asset_path) as PackedScene
 	if packed_scene == null:
 		push_warning("MIKA CITY: Tevy asset could not be loaded; using lightweight fallback: " + asset_path)
@@ -2750,6 +2780,9 @@ func _build_park() -> void:
 		_add_city_box(Vector3(0.28, 0.10, 0.28), light_position + Vector3(0.0, 1.12, 0.0), Color(0.85, 0.76, 0.48))
 
 func _add_park_asset(asset_path: String, asset_position: Vector3, visual_scale: Vector3 = Vector3.ONE) -> void:
+	# Keep urban park trees and shrubs out of the reserved harbour/coast zone.
+	if asset_position.z > 126.0:
+		return
 	var packed_scene := load(asset_path) as PackedScene
 	if packed_scene == null:
 		push_warning("MIKA CITY: Park vegetation could not be loaded: " + asset_path)
