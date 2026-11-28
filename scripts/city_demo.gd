@@ -494,6 +494,10 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	_add_city_box(Vector3(72.0, 0.22, 10.0), center + Vector3(22.0, 0.11, 88.0), Color(0.42, 0.44, 0.43))
 	_add_road_collision_box(Vector3(72.0, 0.28, 10.0), center + Vector3(22.0, 0.11, 88.0), "HarbourSouthQuayCollision")
 
+	# Ship-to-shore gantry cranes make the north quay read as a working commercial port.
+	_build_harbour_gantry_cranes(center)
+	_build_harbour_warehouse(center)
+
 	# Keep the cargo ship in the deeper central water, farther from the beach and small boats.
 	_add_terminal_asset("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(-8.0, 0.0, 4.0), Vector3(0.85, 0.85, 0.85), PI * 0.5)
 
@@ -546,6 +550,141 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	add_child(customs_label)
 
 	_build_harbour_coastal_vegetation(center)
+
+
+func _build_harbour_gantry_cranes(center: Vector3) -> void:
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color(0.20, 0.25, 0.27)
+	steel.metallic = 0.48
+	steel.roughness = 0.62
+	var safety_yellow := StandardMaterial3D.new()
+	safety_yellow.albedo_color = Color(0.78, 0.57, 0.20)
+	safety_yellow.metallic = 0.28
+	safety_yellow.roughness = 0.72
+	var cable_material := StandardMaterial3D.new()
+	cable_material.albedo_color = Color(0.10, 0.13, 0.14)
+	cable_material.metallic = 0.35
+	for crane_index in range(2):
+		var crane_x := -24.0 + float(crane_index) * 48.0
+		var crane := Node3D.new()
+		crane.name = "HarbourGantryCrane_%02d" % (crane_index + 1)
+		crane.position = center
+		add_child(crane)
+		# Portal legs straddle the quay apron; all crane meshes are visual-only and mobile-light.
+		for x_side in [-8.0, 8.0]:
+			for z_side in [-3.0, 3.0]:
+				var leg := MeshInstance3D.new()
+				var leg_mesh := BoxMesh.new()
+				leg_mesh.size = Vector3(0.9, 14.0, 0.9)
+				leg.mesh = leg_mesh
+				leg.position = Vector3(crane_x + x_side, 7.0, -89.0 + z_side)
+				leg.material_override = safety_yellow
+				leg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				crane.add_child(leg)
+		var cross_beam := MeshInstance3D.new()
+		var cross_mesh := BoxMesh.new()
+		cross_mesh.size = Vector3(19.0, 1.4, 1.5)
+		cross_beam.mesh = cross_mesh
+		cross_beam.position = Vector3(crane_x, 14.0, -89.0)
+		cross_beam.material_override = steel
+		crane.add_child(cross_beam)
+		var boom := MeshInstance3D.new()
+		var boom_mesh := BoxMesh.new()
+		boom_mesh.size = Vector3(3.2, 1.25, 34.0)
+		boom.mesh = boom_mesh
+		boom.position = Vector3(crane_x, 14.1, -70.0)
+		boom.material_override = safety_yellow
+		crane.add_child(boom)
+		var rear_jib := MeshInstance3D.new()
+		var rear_mesh := BoxMesh.new()
+		rear_mesh.size = Vector3(2.4, 1.0, 11.0)
+		rear_jib.mesh = rear_mesh
+		rear_jib.position = Vector3(crane_x, 13.8, -99.0)
+		rear_jib.material_override = steel
+		crane.add_child(rear_jib)
+		var trolley := MeshInstance3D.new()
+		var trolley_mesh := BoxMesh.new()
+		trolley_mesh.size = Vector3(4.0, 1.4, 3.0)
+		trolley.mesh = trolley_mesh
+		trolley.position = Vector3(crane_x, 12.8, -57.0)
+		trolley.material_override = steel
+		crane.add_child(trolley)
+		var hoist := MeshInstance3D.new()
+		var hoist_mesh := BoxMesh.new()
+		hoist_mesh.size = Vector3(0.18, 6.2, 0.18)
+		hoist.mesh = hoist_mesh
+		hoist.position = Vector3(crane_x, 8.8, -57.0)
+		hoist.material_override = cable_material
+		crane.add_child(hoist)
+		var spreader := MeshInstance3D.new()
+		var spreader_mesh := BoxMesh.new()
+		spreader_mesh.size = Vector3(8.0, 0.42, 1.6)
+		spreader.mesh = spreader_mesh
+		spreader.position = Vector3(crane_x, 5.5, -57.0)
+		spreader.material_override = safety_yellow
+		crane.add_child(spreader)
+		var identifier := Label3D.new()
+		identifier.text = "STS-%02d" % (crane_index + 1)
+		identifier.position = Vector3(crane_x, 16.0, -89.0)
+		identifier.font_size = 24
+		identifier.pixel_size = 0.008
+		identifier.modulate = Color(0.90, 0.80, 0.54)
+		identifier.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		crane.add_child(identifier)
+
+
+func _build_harbour_warehouse(center: Vector3) -> void:
+	var warehouse := StaticBody3D.new()
+	warehouse.name = "HarbourMaintenanceWarehouse"
+	warehouse.position = center + Vector3(-57.0, 0.0, -111.0)
+	var building_mesh := MeshInstance3D.new()
+	var building_box := BoxMesh.new()
+	building_box.size = Vector3(26.0, 8.0, 16.0)
+	building_mesh.mesh = building_box
+	building_mesh.position.y = 4.0
+	var wall_material := StandardMaterial3D.new()
+	wall_material.albedo_color = Color(0.43, 0.47, 0.47)
+	wall_material.roughness = 0.88
+	building_mesh.material_override = wall_material
+	warehouse.add_child(building_mesh)
+	var roof := MeshInstance3D.new()
+	var roof_mesh := BoxMesh.new()
+	roof_mesh.size = Vector3(27.0, 0.65, 17.0)
+	roof.mesh = roof_mesh
+	roof.position.y = 8.25
+	var roof_material := StandardMaterial3D.new()
+	roof_material.albedo_color = Color(0.19, 0.24, 0.27)
+	roof_material.metallic = 0.24
+	roof_material.roughness = 0.7
+	roof.material_override = roof_material
+	warehouse.add_child(roof)
+	var loading_door := MeshInstance3D.new()
+	var door_mesh := BoxMesh.new()
+	door_mesh.size = Vector3(8.0, 5.0, 0.12)
+	loading_door.mesh = door_mesh
+	loading_door.position = Vector3(0.0, 2.9, 8.08)
+	var door_material := StandardMaterial3D.new()
+	door_material.albedo_color = Color(0.12, 0.17, 0.19)
+	door_material.roughness = 0.76
+	loading_door.material_override = door_material
+	warehouse.add_child(loading_door)
+	var sign := Label3D.new()
+	sign.text = "MIKA PORT | LOGISTICS"
+	sign.position = Vector3(0.0, 6.1, 8.16)
+	sign.font_size = 20
+	sign.pixel_size = 0.01
+	sign.modulate = Color(0.94, 0.85, 0.62)
+	warehouse.add_child(sign)
+	var collision := CollisionShape3D.new()
+	var collision_box := BoxShape3D.new()
+	collision_box.size = Vector3(26.0, 8.0, 16.0)
+	collision.shape = collision_box
+	collision.position.y = 4.0
+	warehouse.add_child(collision)
+	add_child(warehouse)
+	# A small dry loading slab ties the warehouse visually to the cargo yard.
+	_add_city_box(Vector3(30.0, 0.08, 20.0), center + Vector3(-57.0, 0.04, -111.0), Color(0.25, 0.28, 0.28))
+	_add_road_collision_box(Vector3(30.0, 0.08, 20.0), center + Vector3(-57.0, 0.04, -111.0), "HarbourWarehouseApronCollision")
 
 
 func _build_harbour_customs_gate(center: Vector3) -> void:
@@ -794,7 +933,8 @@ func _get_model_local_mesh_bounds(root: Node3D) -> Dictionary:
 
 
 func _fit_city_building_visual(visual: Node3D, footprint: Vector3) -> void:
-	# Fit imported X/Z bounds inside the assigned plot; preserve proportions.
+	# Match both undersized and oversized imported LOD meshes to their assigned
+	# plot. The old 1.0 upper cap left many tiny source models as little boxes.
 	var result := _get_model_local_mesh_bounds(visual)
 	if not bool(result["valid"]):
 		return
@@ -803,11 +943,15 @@ func _fit_city_building_visual(visual: Node3D, footprint: Vector3) -> void:
 		return
 	var allowed_x := maxf(2.0, footprint.x * 0.84)
 	var allowed_z := maxf(2.0, footprint.z * 0.84)
-	var fit_factor := minf(1.0, minf(allowed_x / bounds.size.x, allowed_z / bounds.size.z))
-	if fit_factor < 0.999:
-		visual.scale *= fit_factor
-		visual.position.x -= bounds.get_center().x * fit_factor
-		visual.position.z -= bounds.get_center().z * fit_factor
+	var current_x := bounds.size.x * absf(visual.scale.x)
+	var current_z := bounds.size.z * absf(visual.scale.z)
+	if current_x <= 0.01 or current_z <= 0.01:
+		return
+	var fit_factor := minf(allowed_x / current_x, allowed_z / current_z)
+	fit_factor = clampf(fit_factor, 0.55, 3.0)
+	visual.scale *= fit_factor
+	visual.position.x -= bounds.get_center().x * visual.scale.x
+	visual.position.z -= bounds.get_center().z * visual.scale.z
 
 func _add_terminal_fallback_mesh(parent: Node3D, size: Vector3, asset_path: String) -> void:
 	var path_lower := asset_path.to_lower()
@@ -1440,6 +1584,14 @@ func _build_test_buildings() -> void:
 		var visual_scale: Vector3 = spec.get("scale", Vector3.ONE)
 		_add_tevy_building(str(spec["path"]), building_position, spec["size"], spec["color"], visual_scale)
 
+		# A second compact residence/shop fills the unused half of each broad block.
+		# Positions stay 18 m off the primary plots and 12 m from the nearest road axis.
+		var infill_offset := Vector3(18.0 if building_position.x >= 0.0 else -18.0, 0.0, -18.0)
+		var infill_position := building_position + infill_offset
+		var infill_path := "res://assets/tevy/city/korean-villa-block_lod2.glb" if i % 2 == 0 else "res://assets/tevy/city/corner-shop-block_lod2.glb"
+		var infill_color := Color(0.58, 0.47, 0.39) if i % 2 == 0 else Color(0.43, 0.48, 0.44)
+		_add_tevy_building(infill_path, infill_position, Vector3(12.0, 11.0, 10.0), infill_color, Vector3(0.82, 0.82, 0.82))
+
 	# A truck-stop canopy belongs beside the harbour access road, outside the
 	# compact city blocks. It is a lightweight roadside landmark, not a full
 	# extra fuel-station building in the residential grid.
@@ -1921,19 +2073,20 @@ func _build_mountain_route() -> void:
 	add_child(tunnel)
 
 	_build_procedural_mountain_ridge(Vector3(-300.0, 0.0, -420.0))
-	_build_roadside_rock_cut(Vector3(-15.0, 0.0, -300.0), PI * 0.5)
-	_build_roadside_rock_cut(Vector3(15.0, 0.0, -300.0), -PI * 0.5)
-	# Rocky silhouettes are lightweight decorative meshes; vegetation remains low-density.
-	for hill_position in [Vector3(-112.0, 9.0, -300.0), Vector3(205.0, 12.0, -300.0), Vector3(-105.0, 16.0, -405.0), Vector3(205.0, 14.0, -195.0)]:
+	# Short, low embankments flank the road; they no longer form giant floating ovals.
+	_build_roadside_rock_cut(Vector3(-15.0, 0.0, -300.0), 0.0)
+	_build_roadside_rock_cut(Vector3(15.0, 0.0, -300.0), 0.0)
+	# Low distant foothills blend into the ground and stay outside the drivable bridge/tunnel.
+	for hill_position in [Vector3(-112.0, 4.0, -300.0), Vector3(205.0, 4.0, -300.0), Vector3(-105.0, 4.0, -405.0), Vector3(205.0, 4.0, -195.0)]:
 		var hill := MeshInstance3D.new()
 		var hill_mesh := SphereMesh.new()
-		hill_mesh.radial_segments = 12
-		hill_mesh.rings = 6
+		hill_mesh.radial_segments = 20
+		hill_mesh.rings = 8
 		hill.mesh = hill_mesh
 		hill.position = hill_position
-		hill.scale = Vector3(44.0, 22.0, 90.0)
+		hill.scale = Vector3(34.0, 8.0, 48.0)
 		var rock := StandardMaterial3D.new()
-		rock.albedo_color = Color(0.31, 0.34, 0.32)
+		rock.albedo_color = Color(0.24, 0.28, 0.26)
 		rock.roughness = 1.0
 		hill.material_override = rock
 		hill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -2041,16 +2194,16 @@ func _build_procedural_mountain_ridge(ridge_position: Vector3) -> void:
 	ridge.name = "MountainRidge_LOD"
 	ridge.position = ridge_position
 	var rock_material := StandardMaterial3D.new()
-	rock_material.albedo_color = Color(0.30, 0.34, 0.33)
+	rock_material.albedo_color = Color(0.27, 0.30, 0.28)
 	rock_material.roughness = 1.0
 	for peak in range(5):
 		var summit := MeshInstance3D.new()
 		var peak_mesh := SphereMesh.new()
-		peak_mesh.radial_segments = 12
-		peak_mesh.rings = 6
+		peak_mesh.radial_segments = 20
+		peak_mesh.rings = 8
 		summit.mesh = peak_mesh
-		summit.position = Vector3(float(peak) * 34.0 - 68.0, 13.0 + float((peak * 7) % 4) * 4.0, float((peak % 2) * 18 - 9))
-		summit.scale = Vector3(32.0, 26.0 + float((peak * 3) % 5) * 3.0, 20.0)
+		summit.position = Vector3(float(peak) * 34.0 - 68.0, 7.0 + float((peak * 7) % 4) * 2.0, float((peak % 2) * 18 - 9))
+		summit.scale = Vector3(27.0, 14.0 + float((peak * 3) % 4) * 2.0, 18.0)
 		summit.material_override = rock_material
 		summit.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		ridge.add_child(summit)
@@ -2063,19 +2216,18 @@ func _build_roadside_rock_cut(cut_position: Vector3, cut_rotation: float) -> voi
 	cut.position = cut_position
 	cut.rotation.y = cut_rotation
 	var rock_material := StandardMaterial3D.new()
-	rock_material.albedo_color = Color(0.35, 0.37, 0.34)
+	rock_material.albedo_color = Color(0.25, 0.28, 0.26)
 	rock_material.roughness = 1.0
-	for side in [-1.0, 1.0]:
-		var slope := MeshInstance3D.new()
-		var slope_mesh := SphereMesh.new()
-		slope_mesh.radial_segments = 10
-		slope_mesh.rings = 5
-		slope.mesh = slope_mesh
-		slope.position = Vector3(side * 10.0, 4.0, 0.0)
-		slope.scale = Vector3(9.0, 8.0, 70.0)
-		slope.material_override = rock_material
-		slope.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		cut.add_child(slope)
+	var embankment := MeshInstance3D.new()
+	var embankment_mesh := SphereMesh.new()
+	embankment_mesh.radial_segments = 16
+	embankment_mesh.rings = 6
+	embankment.mesh = embankment_mesh
+	embankment.position = Vector3(0.0, 2.2, 0.0)
+	embankment.scale = Vector3(5.5, 2.4, 48.0)
+	embankment.material_override = rock_material
+	embankment.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cut.add_child(embankment)
 	add_child(cut)
 
 
@@ -2092,9 +2244,13 @@ func _build_mountain_meadow() -> void:
 	meadow_material.roughness = 1.0
 	for center in meadow_centers:
 		var meadow := MeshInstance3D.new()
-		var meadow_mesh := BoxMesh.new()
-		meadow_mesh.size = Vector3(138.0, 0.07, 58.0)
+		var meadow_mesh := CylinderMesh.new()
+		meadow_mesh.top_radius = 1.0
+		meadow_mesh.bottom_radius = 1.0
+		meadow_mesh.height = 0.07
+		meadow_mesh.radial_segments = 32
 		meadow.mesh = meadow_mesh
+		meadow.scale = Vector3(69.0, 1.0, 29.0)
 		meadow.position = center
 		meadow.material_override = meadow_material
 		meadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
