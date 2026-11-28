@@ -3069,7 +3069,7 @@ func _finish_player_car_grounding(model: Node3D, correction_pass: int = 0) -> vo
 		var mesh_name := String(mesh_instance.name).to_lower()
 		if not (mesh_name.begins_with("wheel_fl") or mesh_name.begins_with("wheel_fr") or mesh_name.begins_with("wheel_rl") or mesh_name.begins_with("wheel_rr") or mesh_name.begins_with("tire_") or mesh_name.begins_with("tyre_")):
 			continue
-		var world_bounds: AABB = mesh_instance.get_aabb() * mesh_instance.global_transform
+		var world_bounds: AABB = mesh_instance.mesh.get_aabb() * mesh_instance.global_transform
 		wheel_bottom_y = minf(wheel_bottom_y, world_bounds.position.y)
 		wheel_count += 1
 		wheel_debug.append("%s local=%s global=%s bottom=%.3f" % [
