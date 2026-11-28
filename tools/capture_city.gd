@@ -49,7 +49,7 @@ func _capture_city() -> void:
 		if mesh_instance.mesh == null:
 			continue
 		var mesh_to_car: Transform3D = hero_car.global_transform.affine_inverse() * mesh_instance.global_transform
-		var mesh_bounds: AABB = mesh_instance.get_aabb() * mesh_to_car
+		var mesh_bounds: AABB = mesh_instance.mesh.get_aabb() * mesh_to_car
 		if has_car_mesh_bounds:
 			car_mesh_bounds = car_mesh_bounds.merge(mesh_bounds)
 		else:
@@ -231,7 +231,7 @@ func _capture_city() -> void:
 		var car_mesh := car_mesh_node as MeshInstance3D
 		if car_mesh.mesh == null:
 			continue
-		var world_bounds: AABB = car_mesh.get_aabb() * car_mesh.global_transform
+		var world_bounds: AABB = car_mesh.mesh.get_aabb() * car_mesh.global_transform
 		all_mesh_bottom_y = minf(all_mesh_bottom_y, world_bounds.position.y)
 		var lower_name := String(car_mesh.name).to_lower()
 		if lower_name.begins_with("wheel_fl") or lower_name.begins_with("wheel_fr") or lower_name.begins_with("wheel_rl") or lower_name.begins_with("wheel_rr") or lower_name.begins_with("tire_") or lower_name.begins_with("tyre_"):
