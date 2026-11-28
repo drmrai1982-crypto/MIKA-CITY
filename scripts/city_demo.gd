@@ -1038,6 +1038,14 @@ func _add_curved_road(start_point: Vector3, control_point: Vector3, end_point: V
 	for side in [-1.0, 1.0]:
 		_add_curved_strip(start_point, control_point, end_point, 0.26, side * (road_width * 0.5 + 0.13), 0.14, Color(0.62, 0.65, 0.62))
 		_add_curved_strip(start_point, control_point, end_point, 2.2, side * (road_width * 0.5 + 1.23), 0.11, Color(0.31, 0.33, 0.32))
+	# Dashed centre markings follow the Bézier tangent, so curved exits remain legible.
+	for mark_index in range(1, 16):
+		var t := float(mark_index) / 16.0
+		var one_minus := 1.0 - t
+		var point := one_minus * one_minus * start_point + 2.0 * one_minus * t * control_point + t * t * end_point
+		var tangent := (2.0 * one_minus * (control_point - start_point) + 2.0 * t * (end_point - control_point)).normalized()
+		var dash := _add_city_box(Vector3(3.2, 0.035, 0.22), point + Vector3(0.0, 0.105, 0.0), Color(0.98, 0.94, 0.76))
+		dash.rotation.y = atan2(-tangent.z, tangent.x)
 
 
 func _add_curved_road_collision(start_point: Vector3, control_point: Vector3, end_point: Vector3, road_width: float) -> void:
@@ -1103,6 +1111,8 @@ func _add_curved_strip(start_point: Vector3, control_point: Vector3, end_point: 
 	material.albedo_color = color
 	material.roughness = 0.98
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if color.is_equal_approx(Color(0.075, 0.085, 0.10)) and road_pbr_material != null:
+		material = road_pbr_material
 	strip.material_override = material
 	strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(strip)
