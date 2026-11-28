@@ -510,7 +510,7 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	_add_terminal_asset("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(-8.0, 0.18, 4.0), Vector3(0.85, 0.85, 0.85), PI * 0.5)
 
 	# Small craft sit inside near-shore water so players can see them from the beach.
-	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(110.0, 0.20, 64.0), Vector3(1.20, 1.20, 1.20), 0.18)
+	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-34.0, 0.20, 106.0), Vector3(1.20, 1.20, 1.20), 0.18)
 	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(68.0, 0.20, 100.0), Vector3(1.12, 1.12, 1.12), -0.55)
 
 	# Dedicated customs and container terminal on dry land beyond the north-eastern beach.
@@ -558,6 +558,28 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	add_child(customs_label)
 
 	_build_harbour_coastal_vegetation(center)
+	_build_southern_coast_extension()
+
+
+func _build_southern_coast_extension() -> void:
+	# Continue the south-facing sandy shore beyond the harbour on both sides.
+	# Buildings are reserved beyond the boulevard, so the view remains coastal.
+	var sand := Color(0.57, 0.47, 0.34)
+	var promenade := Color(0.43, 0.40, 0.34)
+	for beach_spec in [
+		{"center_x": -390.0, "width": 110.0},
+		{"center_x": 260.0, "width": 340.0}
+	]:
+		var center_x := float(beach_spec["center_x"])
+		var width := float(beach_spec["width"])
+		_add_city_box(Vector3(width, 0.10, 34.0), Vector3(center_x, 0.05, 418.0), sand)
+		_add_city_box(Vector3(width - 8.0, 0.08, 2.6), Vector3(center_x, 0.13, 397.0), promenade)
+		for index in range(6):
+			var x := center_x - width * 0.42 + float(index) * width * 0.168
+			if index % 2 == 0:
+				_add_terminal_asset("res://assets/tevy/park/bald-cypress_lod2.glb", Vector3(x, 0.0, 405.0), Vector3.ONE * 0.54, float(index) * 0.31)
+			_add_terminal_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", Vector3(x + 5.0, 0.0, 422.0), Vector3.ONE * 0.62, float(index) * 0.27)
+			_add_terminal_asset("res://assets/tevy/park/bracken-fern_lod1.glb", Vector3(x - 4.0, 0.0, 425.0), Vector3.ONE * 0.56, float(index) * 0.19)
 
 
 func _build_harbour_gantry_cranes(center: Vector3) -> void:
