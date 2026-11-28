@@ -684,10 +684,10 @@ func _capture_city() -> void:
 		quit(1)
 		return
 
-	# Central park and its paths, fountain and planting.
-	overview_camera.global_position = Vector3(63.0, 92.0, 0.0)
+	# The active compact city park at (30, 30): frame the fountain, paths and autumn trees.
+	overview_camera.global_position = Vector3(30.0, 78.0, 30.0)
 	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-	overview_camera.fov = 48.0
+	overview_camera.fov = 42.0
 	await create_timer(0.6).timeout
 	var park_image := root.get_texture().get_image()
 	var park_error := park_image.save_png(output_dir.path_join("central-park-aerial.png"))
