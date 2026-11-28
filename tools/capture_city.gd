@@ -408,8 +408,8 @@ func _capture_city() -> void:
 	for candidate in gameplay.get_children():
 		if candidate is StaticBody3D and String(candidate.name).begins_with("HarbourWaterBoundary_"):
 			harbour_boundaries.append(candidate as StaticBody3D)
-	if harbour_boundaries.size() < 12:
-		push_error("Harbour perimeter is incomplete; expected 12 collision segments, found %d." % harbour_boundaries.size())
+	if harbour_boundaries.size() < 8:
+		push_error("Harbour landward shoreline is incomplete; expected at least 8 collision segments, found %d." % harbour_boundaries.size())
 		quit(1)
 		return
 	var harbour_wall := harbour_boundaries[0]
@@ -421,7 +421,25 @@ func _capture_city() -> void:
 		push_error("Player car can drive through the harbour shoreline barrier into the water.")
 		quit(1)
 		return
-	print("Verified %d harbour water-boundary collision segments." % harbour_boundaries.size())
+	print("Verified %d landward harbour boundary segments." % harbour_boundaries.size())
+
+	# The harbour mouth is visually open, but cars must stop at the coast.
+	var open_sea_wall := gameplay.get_node_or_null("OpenSeaShoreBoundary") as StaticBody3D
+	if open_sea_wall == null:
+		push_error("Open southern coastline is missing its invisible vehicle boundary.")
+		quit(1)
+		return
+	var sea_probe := player_physics_body.global_transform
+	sea_probe.origin = Vector3(-128.0, 0.73, 402.0)
+	var sea_original_mask := player_physics_body.collision_mask
+	player_physics_body.collision_mask = 1
+	var sea_blocked := player_physics_body.test_move(sea_probe, Vector3(0.0, 0.0, 14.0))
+	player_physics_body.collision_mask = sea_original_mask
+	if not sea_blocked:
+		push_error("Player car can drive straight from the southern beach into the open sea.")
+		quit(1)
+		return
+	print("Verified open southern sea is visually open and physically bounded for vehicles.")
 
 	# Leaving the playable boundary must restore the last grounded vehicle transform.
 	var last_safe_before: Transform3D = player_physics_body.global_transform
@@ -653,10 +671,11 @@ func _capture_city() -> void:
 		quit(1)
 		return
 
-	# Airport overview checks the reduced hangar against nearby city buildings.
-	overview_camera.global_position = Vector3(270.0, 185.0, -150.0)
+	# Airport overview checks the new north-east plateau entrance and keeps the runway
+	# visibly separate from every city avenue and perimeter road.
+	overview_camera.global_position = Vector3(350.0, 190.0, -450.0)
 	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-	overview_camera.fov = 58.0
+	overview_camera.fov = 60.0
 	await create_timer(0.6).timeout
 	var airport_image := root.get_texture().get_image()
 	var airport_error := airport_image.save_png(output_dir.path_join("airport-aerial-detail.png"))
@@ -690,9 +709,9 @@ func _capture_city() -> void:
 		return
 
 	# South-facing coastline view: verify the harbour mouth continues into open sea.
-	overview_camera.global_position = Vector3(-80.0, 215.0, 760.0)
+	overview_camera.global_position = Vector3(-80.0, 235.0, 760.0)
 	overview_camera.look_at(Vector3(-80.0, 0.0, 430.0), Vector3.UP)
-	overview_camera.fov = 58.0
+	overview_camera.fov = 62.0
 	await create_timer(0.6).timeout
 	var open_sea_image := root.get_texture().get_image()
 	var open_sea_error := open_sea_image.save_png(output_dir.path_join("southern-open-sea-coastline.png"))
@@ -701,15 +720,51 @@ func _capture_city() -> void:
 		quit(1)
 		return
 
-	# Northern recreation meadow and mountain backdrop.
-	overview_camera.global_position = Vector3(0.0, 190.0, -414.0)
-	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-	overview_camera.fov = 66.0
+	# Northern recreation meadow and mountain backdrop, viewed obliquely to show relief.
+	overview_camera.global_position = Vector3(0.0, 155.0, -315.0)
+	overview_camera.look_at(Vector3(0.0, 26.0, -535.0), Vector3.UP)
+	overview_camera.fov = 62.0
 	await create_timer(0.6).timeout
 	var mountain_meadow_image := root.get_texture().get_image()
 	var mountain_meadow_error := mountain_meadow_image.save_png(output_dir.path_join("north-mountain-recreation-aerial.png"))
 	if mountain_meadow_error != OK:
 		push_error("Could not save north mountain recreation preview: %s" % mountain_meadow_error)
+		quit(1)
+		return
+
+	# High top-down view confirms the meadow is one connected recreation area.
+	overview_camera.global_position = Vector3(0.0, 250.0, -420.0)
+	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	overview_camera.fov = 62.0
+	await create_timer(0.6).timeout
+	var meadow_topdown_image := root.get_texture().get_image()
+	var meadow_topdown_error := meadow_topdown_image.save_png(output_dir.path_join("north-meadow-topdown.png"))
+	if meadow_topdown_error != OK:
+		push_error("Could not save north meadow top-down preview: %s" % meadow_topdown_error)
+		quit(1)
+		return
+
+	# Skyline view shows the new residential and office towers in their street context.
+	overview_camera.global_position = Vector3(-310.0, 190.0, 235.0)
+	overview_camera.look_at(Vector3(0.0, 24.0, -75.0), Vector3.UP)
+	overview_camera.fov = 62.0
+	await create_timer(0.6).timeout
+	var skyline_image := root.get_texture().get_image()
+	var skyline_error := skyline_image.save_png(output_dir.path_join("modern-city-skyline.png"))
+	if skyline_error != OK:
+		push_error("Could not save modern city skyline preview: %s" % skyline_error)
+		quit(1)
+		return
+
+	# Aerial of the northern high-rise belt between the city and the recreation hills.
+	overview_camera.global_position = Vector3(0.0, 205.0, -245.0)
+	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	overview_camera.fov = 62.0
+	await create_timer(0.6).timeout
+	var north_skyline_image := root.get_texture().get_image()
+	var north_skyline_error := north_skyline_image.save_png(output_dir.path_join("northern-highrise-belt.png"))
+	if north_skyline_error != OK:
+		push_error("Could not save northern high-rise belt preview: %s" % north_skyline_error)
 		quit(1)
 		return
 
