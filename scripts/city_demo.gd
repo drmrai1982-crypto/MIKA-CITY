@@ -424,39 +424,24 @@ func _build_road() -> void:
 
 func _build_middle_street_connectors() -> void:
 	# Finish the two incomplete east-west middle avenues (Z=-60 and Z=60).
-	# Each avenue now reaches the side collectors, with a matching pair of
-	# north-south links. Junction gaps keep curb/sidewalk meshes from interpenetrating.
+	# Extend them all the way to the existing perimeter collectors. Sidewalks
+	# and curbs stop short of the collector junction so their corner geometry
+	# does not overlap the perimeter sidewalk meshes.
 	var asphalt := Color(0.075, 0.085, 0.10)
 	var sidewalk := Color(0.31, 0.33, 0.32)
 	var curb := Color(0.62, 0.65, 0.62)
 	var marking := Color(0.98, 0.94, 0.76)
 	for z_axis in [-60.0, 60.0]:
 		for side in [-1.0, 1.0]:
-			var segment_center_x := side * 136.0
-			_add_city_box(Vector3(56.0, 0.08, 14.0), Vector3(segment_center_x, 0.04, z_axis), asphalt)
-			_add_road_collision_box(Vector3(56.0, 0.08, 14.0), Vector3(segment_center_x, 0.04, z_axis), "MiddleAvenueLinkCollision")
+			var segment_center_x := side * 164.0
+			_add_city_box(Vector3(112.0, 0.08, 14.0), Vector3(segment_center_x, 0.04, z_axis), asphalt)
+			_add_road_collision_box(Vector3(112.0, 0.08, 14.0), Vector3(segment_center_x, 0.04, z_axis), "MiddleAvenueLinkCollision")
 			for edge in [-1.0, 1.0]:
-				_add_city_box(Vector3(42.0, 0.22, 2.2), Vector3(segment_center_x, 0.11, z_axis + edge * 8.2), sidewalk)
-				_add_city_box(Vector3(42.0, 0.28, 0.26), Vector3(segment_center_x, 0.14, z_axis + edge * 7.12), curb)
-			for dash_index in range(4):
-				var dash_x := side * (114.0 + float(dash_index) * 12.0)
+				_add_city_box(Vector3(92.0, 0.22, 2.2), Vector3(segment_center_x, 0.11, z_axis + edge * 8.2), sidewalk)
+				_add_city_box(Vector3(92.0, 0.28, 0.26), Vector3(segment_center_x, 0.14, z_axis + edge * 7.12), curb)
+			for dash_index in range(8):
+				var dash_x := side * (116.0 + float(dash_index) * 12.0)
 				_add_city_box(Vector3(6.0, 0.035, 0.22), Vector3(dash_x, 0.105, z_axis), marking)
-	# Side links connect both middle avenues to the existing Z=0 collector.
-	for x_axis in [-164.0, 164.0]:
-		_add_city_box(Vector3(14.0, 0.08, 120.0), Vector3(x_axis, 0.04, 0.0), asphalt)
-		_add_road_collision_box(Vector3(14.0, 0.08, 120.0), Vector3(x_axis, 0.04, 0.0), "MiddleNorthSouthLinkCollision")
-		for edge in [-1.0, 1.0]:
-			_add_city_box(Vector3(2.2, 0.22, 84.0), Vector3(x_axis + edge * 8.2, 0.11, 0.0), sidewalk)
-			_add_city_box(Vector3(0.26, 0.28, 84.0), Vector3(x_axis + edge * 7.12, 0.14, 0.0), curb)
-		for dash_index in range(8):
-			var dash_z := -48.0 + float(dash_index) * 12.0
-			_add_city_box(Vector3(0.22, 0.035, 6.0), Vector3(x_axis, 0.105, dash_z), marking)
-	# Four compact corner pads finish the new junctions without placing paving over asphalt.
-	for x_axis in [-164.0, 164.0]:
-		for z_axis in [-60.0, 60.0]:
-			for sx in [-1.0, 1.0]:
-				for sz in [-1.0, 1.0]:
-					_add_city_box(Vector3(4.4, 0.20, 4.4), Vector3(x_axis + sx * 9.2, 0.10, z_axis + sz * 9.2), sidewalk)
 
 
 func _build_terminal_marker(position: Vector3, caption: String) -> void:
@@ -953,6 +938,15 @@ func _build_harbour_coastal_vegetation(center: Vector3) -> void:
 		_add_terminal_asset(tree_asset, p, Vector3(0.78, 0.78, 0.78), float(i) * 0.37)
 		_add_terminal_asset(shrub_asset, p + Vector3(4.0, 0.0, 2.5), Vector3(0.82, 0.82, 0.82), float(i) * 0.61)
 		_add_terminal_asset(fern_asset, p + Vector3(-3.5, 0.0, -2.0), Vector3(0.78, 0.78, 0.78), float(i) * 0.29)
+	# Extra mixed coastal planting fills the quieter shore sections while keeping the waterline open.
+	for coast_tree in [
+		Vector3(-158.0, 0.0, 84.0), Vector3(-104.0, 0.0, 88.0),
+		Vector3(-28.0, 0.0, 90.0), Vector3(42.0, 0.0, 90.0),
+		Vector3(112.0, 0.0, 88.0), Vector3(158.0, 0.0, 82.0)
+	]:
+		_add_terminal_asset("res://assets/tevy/park/plane-tree_lod2.glb", center + coast_tree, Vector3(0.58, 0.58, 0.58), coast_tree.x * 0.01)
+		_add_terminal_asset(shrub_asset, center + coast_tree + Vector3(3.0, 0.0, 2.0), Vector3(0.64, 0.64, 0.64), 0.3)
+
 	# A second staggered row fills the sandy verge between the larger tree groups.
 	for plant_offset in [
 		Vector3(-178.0, 0.0, -12.0), Vector3(-176.0, 0.0, 24.0),
@@ -2638,6 +2632,16 @@ func _build_mountain_meadow() -> void:
 	for i in range(tree_positions.size()):
 		var tree_scale := Vector3(0.68, 0.68, 0.68) if i % 3 == 0 else Vector3(0.56, 0.56, 0.56)
 		_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", tree_positions[i], tree_scale)
+
+	# Additional native trees and understory extend the woodland edge around the picnic clearings.
+	for woodland_point in [
+		Vector3(-232.0, 0.0, -448.0), Vector3(-220.0, 0.0, -386.0),
+		Vector3(-118.0, 0.0, -468.0), Vector3(-18.0, 0.0, -382.0),
+		Vector3(118.0, 0.0, -468.0), Vector3(218.0, 0.0, -386.0),
+		Vector3(242.0, 0.0, -446.0)
+	]:
+		_add_park_asset("res://assets/tevy/park/horse-chestnut_lod2.glb", woodland_point, Vector3(0.54, 0.54, 0.54))
+		_add_park_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", woodland_point + Vector3(3.0, 0.0, 2.0), Vector3(0.56, 0.56, 0.56))
 
 	# Golden and copper autumn trees create a visible seasonal transition
 	# along the mountain picnic meadow, without relying on optional GLB packs.
