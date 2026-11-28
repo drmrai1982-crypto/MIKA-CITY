@@ -477,7 +477,7 @@ func _build_airport_terminal(center: Vector3) -> void:
 
 
 func _build_harbour_terminal(center: Vector3) -> void:
-	# A wider, asymmetrical harbour basin with a curved natural beach edge.
+	# A working harbour opens south into the continuous sea instead of reading as a lake.
 	var water_outline := PackedVector2Array([
 		Vector2(-168.0, -30.0), Vector2(-145.0, -84.0), Vector2(-82.0, -82.0),
 		Vector2(8.0, -78.0), Vector2(96.0, -80.0), Vector2(155.0, -56.0),
@@ -490,8 +490,11 @@ func _build_harbour_terminal(center: Vector3) -> void:
 		Vector2(205.0, 20.0), Vector2(162.0, 100.0), Vector2(79.0, 128.0),
 		Vector2(-23.0, 128.0), Vector2(-135.0, 122.0), Vector2(-190.0, 58.0)
 	])
-	_add_harbour_shore_ring(center, beach_outline, water_outline)
+	# Ocean first, harbour water second, and the beach rim last: the bay opens
+	# through its southern mouth while the landward beach remains visible.
+	_add_harbour_open_sea(center)
 	_add_harbour_water(center, water_outline)
+	_add_harbour_shore_ring(center, beach_outline, water_outline, true)
 
 	# Quays are shorter and sit on the landward edges rather than forming a rectangular wall.
 	_add_city_box(Vector3(78.0, 0.22, 10.0), center + Vector3(-4.0, 0.11, -88.0), Color(0.42, 0.44, 0.43))
@@ -506,9 +509,9 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	# Keep the cargo ship in the deeper central water, farther from the beach and small boats.
 	_add_terminal_asset("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(-8.0, 0.18, 4.0), Vector3(0.85, 0.85, 0.85), PI * 0.5)
 
-	# Small craft are moored close to the curved southern/eastern shoreline.
-	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(112.0, 0.18, 18.0), Vector3(0.92, 0.92, 0.92), 0.18)
-	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(68.0, 0.18, 94.0), Vector3(0.84, 0.84, 0.84), -0.55)
+	# Small craft sit inside near-shore water so players can see them from the beach.
+	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(110.0, 0.20, 64.0), Vector3(1.20, 1.20, 1.20), 0.18)
+	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(68.0, 0.20, 100.0), Vector3(1.12, 1.12, 1.12), -0.55)
 
 	# Dedicated customs and container terminal on dry land beyond the north-eastern beach.
 	_add_terminal_building_asset("res://assets/tevy/harbour/harbour-office_lod1.glb", center + Vector3(100.0, 0.0, -112.0), Vector3(0.72, 0.72, 0.72), 0.0, Vector3(20.0, 9.0, 15.0))
@@ -755,27 +758,33 @@ func _build_harbour_customs_gate(center: Vector3) -> void:
 
 
 func _build_harbour_coastal_vegetation(center: Vector3) -> void:
-	# Salt-tolerant cypress, low junipers and ferns frame the beach without blocking the quay.
+	# Salt-tolerant trees, layered junipers and ferns frame the landward arcs
+	# of the beach without growing through the harbour water or cargo apron.
 	var tree_asset := "res://assets/tevy/park/bald-cypress_lod2.glb"
 	var shrub_asset := "res://assets/tevy/park/juniper-shrub_lod2.glb"
 	var fern_asset := "res://assets/tevy/park/bracken-fern_lod1.glb"
 	var coastal_points: Array[Vector3] = [
-		Vector3(-190.0, 0.0, -34.0), Vector3(-175.0, 0.0, -108.0),
-		Vector3(-96.0, 0.0, -142.0), Vector3(13.0, 0.0, -142.0),
-		Vector3(119.0, 0.0, -128.0), Vector3(190.0, 0.0, -70.0),
-		Vector3(205.0, 0.0, 20.0), Vector3(162.0, 0.0, 100.0),
-		Vector3(79.0, 0.0, 112.0), Vector3(-23.0, 0.0, 112.0),
-		Vector3(-135.0, 0.0, 112.0), Vector3(-190.0, 0.0, 58.0)
+		Vector3(-188.0, 0.0, -40.0), Vector3(-178.0, 0.0, -104.0),
+		Vector3(-145.0, 0.0, -132.0), Vector3(-88.0, 0.0, -139.0),
+		Vector3(128.0, 0.0, -126.0), Vector3(184.0, 0.0, -72.0),
+		Vector3(194.0, 0.0, 12.0), Vector3(164.0, 0.0, 78.0),
+		Vector3(145.0, 0.0, 90.0), Vector3(-166.0, 0.0, 72.0),
+		Vector3(-186.0, 0.0, 32.0)
 	]
 	for i in range(coastal_points.size()):
 		var p: Vector3 = center + coastal_points[i]
 		if i % 2 == 0:
-			_add_terminal_asset(tree_asset, p, Vector3(0.62, 0.62, 0.62), float(i) * 0.37)
-		_add_terminal_asset(shrub_asset, p + Vector3(5.0, 0.0, 2.5), Vector3(0.62, 0.62, 0.62), float(i) * 0.61)
-		_add_terminal_asset(fern_asset, p + Vector3(-4.0, 0.0, -2.0), Vector3(0.72, 0.72, 0.72), float(i) * 0.29)
-	# A few extra low plants soften the sandy coves between the larger vegetation groups.
-	for plant_offset in [Vector3(-88.0, 0.0, -82.0), Vector3(34.0, 0.0, -102.0), Vector3(116.0, 0.0, 48.0), Vector3(-102.0, 0.0, 70.0)]:
-		_add_terminal_asset(shrub_asset, center + plant_offset, Vector3(0.55, 0.55, 0.55), 0.4)
+			_add_terminal_asset(tree_asset, p, Vector3(0.70, 0.70, 0.70), float(i) * 0.37)
+		_add_terminal_asset(shrub_asset, p + Vector3(4.0, 0.0, 2.5), Vector3(0.72, 0.72, 0.72), float(i) * 0.61)
+		_add_terminal_asset(fern_asset, p + Vector3(-3.5, 0.0, -2.0), Vector3(0.78, 0.78, 0.78), float(i) * 0.29)
+	# A second staggered row fills the sandy verge between the larger tree groups.
+	for plant_offset in [
+		Vector3(-178.0, 0.0, -12.0), Vector3(-176.0, 0.0, 24.0),
+		Vector3(-154.0, 0.0, 50.0), Vector3(164.0, 0.0, -28.0),
+		Vector3(174.0, 0.0, 28.0), Vector3(153.0, 0.0, 62.0)
+	]:
+		_add_terminal_asset(shrub_asset, center + plant_offset, Vector3(0.66, 0.66, 0.66), 0.4)
+		_add_terminal_asset(fern_asset, center + plant_offset + Vector3(3.0, 0.0, -2.0), Vector3(0.72, 0.72, 0.72), 0.2)
 
 
 func _add_harbour_water(center: Vector3, outline: PackedVector2Array) -> void:
@@ -832,7 +841,7 @@ func _add_harbour_water_boundary_collision(center: Vector3, outline: PackedVecto
 		add_child(boundary)
 
 
-func _add_harbour_shore_ring(center: Vector3, outer: PackedVector2Array, inner: PackedVector2Array) -> void:
+func _add_harbour_shore_ring(center: Vector3, outer: PackedVector2Array, inner: PackedVector2Array, open_south: bool = false) -> void:
 	if outer.size() != inner.size() or outer.size() < 3:
 		return
 	var vertices := PackedVector3Array()
@@ -840,6 +849,10 @@ func _add_harbour_shore_ring(center: Vector3, outer: PackedVector2Array, inner: 
 	var indices := PackedInt32Array()
 	for i in range(outer.size()):
 		var next := (i + 1) % outer.size()
+		var shoreline_mid_z := (outer[i].y + outer[next].y) * 0.5
+		# Leave the southern shoreline open so harbour water and open sea read as one body.
+		if open_south and shoreline_mid_z > 58.0:
+			continue
 		var base := vertices.size()
 		vertices.append(center + Vector3(outer[i].x, 0.10, outer[i].y))
 		vertices.append(center + Vector3(outer[next].x, 0.10, outer[next].y))
@@ -864,6 +877,35 @@ func _add_harbour_shore_ring(center: Vector3, outer: PackedVector2Array, inner: 
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	shore.material_override = material
 	add_child(shore)
+
+
+func _add_harbour_open_sea(center: Vector3) -> void:
+	# A broad ocean surface continues south from the harbour mouth to the edge
+	# of the playable world; this makes the coastline read as an open sea.
+	var vertices := PackedVector3Array([
+		center + Vector3(-600.0, 0.17, 116.0),
+		center + Vector3(600.0, 0.17, 116.0),
+		center + Vector3(600.0, 0.17, 900.0),
+		center + Vector3(-600.0, 0.17, 900.0)
+	])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
+	arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 2, 1, 0, 3, 2])
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var sea := MeshInstance3D.new()
+	sea.name = "OpenSouthSea"
+	sea.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.025, 0.24, 0.34)
+	material.roughness = 0.42
+	material.metallic = 0.08
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	sea.material_override = material
+	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sea)
 
 
 func _add_terminal_asset(asset_path: String, asset_position: Vector3, asset_scale: Vector3, rotation_y: float) -> void:
@@ -1547,11 +1589,12 @@ func _build_grid_park() -> void:
 	for shrub_offset in [Vector2(0.0, -15.0), Vector2(15.0, 0.0), Vector2(0.0, 15.0), Vector2(-15.0, 0.0)]:
 		_add_park_shrub(center + Vector3(shrub_offset.x, 0.0, shrub_offset.y))
 
-	# One restrained autumn accent in the central park; keep the other corners
-	# on the existing evergreen LOD assets for visual balance and mobile cost.
-	var maple_path := "res://assets/vinish/autumn-trees/japanese-maple-in-autumn.glb"
-	if ResourceLoader.exists(maple_path):
-		_add_park_asset(maple_path, center + Vector3(0.0, 0.0, -11.0), Vector3.ONE * 0.52)
+	# Use the bundled autumn-coloured aspen asset so seasonal foliage is always
+	# present in the central park instead of depending on an optional external pack.
+	var autumn_aspen := "res://assets/tevy/park/aspen_lod1.glb"
+	if ResourceLoader.exists(autumn_aspen):
+		for autumn_position in [Vector3(45.0, 0.0, -18.0), Vector3(78.0, 0.0, 18.0), Vector3(102.0, 0.0, -18.0)]:
+			_add_park_asset(autumn_aspen, autumn_position, Vector3.ONE * 0.56)
 
 
 func _build_test_buildings() -> void:
@@ -2355,18 +2398,11 @@ func _build_mountain_meadow() -> void:
 		var tree_scale := Vector3(0.68, 0.68, 0.68) if i % 3 == 0 else Vector3(0.56, 0.56, 0.56)
 		_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", tree_positions[i], tree_scale)
 
-	# Seasonal hero trees enrich the mountain recreation belt when the approved
-	# GLBs are present. Existing Tevy trees remain the safe fallback.
-	var autumn_tree_specs: Array[Dictionary] = [
-		{"path": "res://assets/vinish/autumn-trees/japanese-maple-in-autumn.glb", "position": Vector3(-165.0, 0.0, -414.0), "scale": 0.62},
-		{"path": "res://assets/vinish/autumn-trees/sweetgum-in-autumn.glb", "position": Vector3(-75.0, 0.0, -414.0), "scale": 0.48},
-		{"path": "res://assets/vinish/autumn-trees/golden-birch.glb", "position": Vector3(75.0, 0.0, -414.0), "scale": 0.48},
-		{"path": "res://assets/vinish/autumn-trees/autumn-oak.glb", "position": Vector3(165.0, 0.0, -414.0), "scale": 0.48}
-	]
-	for tree_spec in autumn_tree_specs:
-		var autumn_path := str(tree_spec["path"])
-		if ResourceLoader.exists(autumn_path):
-			_add_park_asset(autumn_path, tree_spec["position"], Vector3.ONE * float(tree_spec["scale"]))
+	# The bundled aspen LOD1 is a reliable seasonal accent in the northern recreation belt.
+	var autumn_aspen := "res://assets/tevy/park/aspen_lod1.glb"
+	if ResourceLoader.exists(autumn_aspen):
+		for autumn_position in [Vector3(-170.0, 0.0, -414.0), Vector3(-75.0, 0.0, -414.0), Vector3(75.0, 0.0, -414.0), Vector3(170.0, 0.0, -414.0)]:
+			_add_park_asset(autumn_aspen, autumn_position, Vector3.ONE * 0.52)
 
 	var shrub_positions: Array[Vector3] = [
 		Vector3(-190.0, 0.0, -416.0), Vector3(-158.0, 0.0, -430.0),
@@ -2501,13 +2537,46 @@ func _add_optional_city_building(asset_path: String, fallback_path: String, buil
 
 
 func _is_harbour_reserved_position(world_position: Vector3) -> bool:
-	# The harbour occupies the south-west waterfront only. Preserve the eastern
-	# southern neighbourhoods for city blocks and pocket parks.
-	return world_position.x > -350.0 and world_position.x < 100.0 and world_position.z > 108.0 and world_position.z < 480.0
+	# The whole southern waterfront is reserved for beach, coastal planting and sea;
+	# buildings stop at the coastal boulevard instead of appearing behind it.
+	return world_position.x > -360.0 and world_position.x < 360.0 and world_position.z > 128.0 and world_position.z < 470.0
+
+
+func _city_building_overlaps_road_corridor(building_position: Vector3, footprint: Vector3) -> bool:
+	# Test the whole collidable footprint, not only its centre, against streets
+	# and sidewalks. This prevents building corners invading junctions.
+	var half_x := footprint.x * 0.625 + 0.6
+	var half_z := footprint.z * 0.625 + 0.6
+	var road_clearance := 8.8
+	for axis in [-60.0, 0.0, 60.0]:
+		if absf(building_position.x - axis) < road_clearance + half_x and building_position.z + half_z > -320.0 and building_position.z - half_z < 126.0:
+			return true
+		if absf(building_position.z - axis) < road_clearance + half_z and building_position.x + half_x > -108.0 and building_position.x - half_x < 108.0:
+			return true
+	# East/west outer connectors continue the Z=0 avenue outside the starter grid.
+	if absf(building_position.z) < road_clearance + half_z and building_position.x + half_x > -320.0 and building_position.x - half_x < 320.0:
+		return true
+	# Continuous southern boulevard; the beach beyond it must remain building-free.
+	if absf(building_position.z - 120.0) < road_clearance + half_z and building_position.x + half_x > -332.0 and building_position.x - half_x < 332.0:
+		return true
+	# Northern collector roads at the edge of each urban tier.
+	for road_z in [-220.0, -320.0]:
+		var road_half_span := 220.0 if is_equal_approx(road_z, -220.0) else 320.0
+		if absf(building_position.z - road_z) < road_clearance + half_z and building_position.x + half_x > -road_half_span and building_position.x - half_x < road_half_span:
+			return true
+	# The two perimeter side collectors are also kept clear of structures.
+	for road_x in [-220.0, 220.0, -320.0, 320.0]:
+		var road_z_min := -320.0 if absf(road_x) > 300.0 else -220.0
+		if absf(building_position.x - road_x) < road_clearance + half_x and building_position.z + half_z > road_z_min and building_position.z - half_z < 126.0:
+			return true
+	return false
 
 
 func _add_tevy_building(asset_path: String, building_position: Vector3, collision_size: Vector3, fallback_color: Color, visual_scale: Vector3 = Vector3.ONE) -> void:
 	if _is_harbour_reserved_position(building_position):
+		return
+	if _city_building_overlaps_road_corridor(building_position, collision_size):
+		push_warning("MIKA CITY: skipped building footprint overlapping a road/sidewalk: %s at %s" % [asset_path, building_position])
 		return
 	var packed_scene := load(asset_path) as PackedScene
 	if packed_scene == null:
