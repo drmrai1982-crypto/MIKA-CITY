@@ -3097,15 +3097,20 @@ func _build_park() -> void:
 	_add_city_box(Vector3(1.2, 0.7, 1.2), Vector3(93.0, 0.55, -12.0), Color(0.65, 0.37, 0.28))
 	_add_city_box(Vector3(1.2, 1.1, 1.2), Vector3(93.0, 0.75, -9.5), Color(0.73, 0.60, 0.31))
 
-	# Mobile-friendly botanical layout using the newly imported Tevy CC0 LOD2 models.
-	# Plane trees form a spaced perimeter canopy; gaps preserve sightlines and paths.
-	for tree_position in [
+	# Mobile-friendly botanical layout mixes evergreen plane trees with
+	# seasonal golden aspens so the main city park visibly has autumn foliage.
+	var park_tree_positions: Array[Vector3] = [
 		Vector3(28.0, 0.0, -21.0), Vector3(55.0, 0.0, -21.0),
 		Vector3(83.0, 0.0, -21.0), Vector3(105.0, 0.0, -20.0),
 		Vector3(28.0, 0.0, 21.0), Vector3(55.0, 0.0, 21.0),
 		Vector3(83.0, 0.0, 21.0), Vector3(105.0, 0.0, 20.0)
-	]:
-		_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", tree_position)
+	]
+	var park_aspen_path := "res://assets/tevy/park/aspen_lod1.glb"
+	for tree_index in range(park_tree_positions.size()):
+		var tree_asset := "res://assets/tevy/park/plane-tree_lod2.glb"
+		if (tree_index == 1 or tree_index == 6) and ResourceLoader.exists(park_aspen_path):
+			tree_asset = park_aspen_path
+		_add_park_asset(tree_asset, park_tree_positions[tree_index], Vector3.ONE * (0.50 if tree_asset == park_aspen_path else 1.0))
 
 	# Two broad-canopy horse chestnuts act as focal trees without crowding the fountain.
 	_add_park_asset("res://assets/tevy/park/horse-chestnut_lod2.glb", Vector3(42.0, 0.0, -19.0))
