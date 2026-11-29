@@ -1802,8 +1802,8 @@ func _build_test_buildings() -> void:
 	# Real Tevy architecture replaces the old primitive box-only skyline.
 	# Keep a procedural fallback so the game still starts if an asset fails to import.
 	var asset_specs: Array[Dictionary] = [
-		{"path": "res://assets/tevy/city/apartment-block_lod1.glb", "size": Vector3(16.0, 54.0, 14.0), "scale": Vector3(0.84, 1.24, 0.84), "color": Color(0.22, 0.32, 0.40)},
-		{"path": "res://assets/tevy/city/office-tower_lod1.glb", "size": Vector3(17.0, 64.0, 15.0), "scale": Vector3(0.82, 1.42, 0.82), "color": Color(0.34, 0.38, 0.43)},
+		{"path": "res://assets/tevy/city/korean-apartment-tower_lod2.glb", "size": Vector3(16.0, 54.0, 14.0), "scale": Vector3(0.84, 1.24, 0.84), "color": Color(0.22, 0.32, 0.40)},
+		{"path": "res://assets/tevy/city/office-tower_lod2.glb", "size": Vector3(17.0, 64.0, 15.0), "scale": Vector3(0.82, 1.42, 0.82), "color": Color(0.34, 0.38, 0.43)},
 		{"path": "res://assets/tevy/city/korean-apartment-tower_lod2.glb", "size": Vector3(16.0, 60.0, 14.0), "scale": Vector3(0.86, 1.36, 0.86), "color": Color(0.27, 0.35, 0.34)},
 		{"path": "res://assets/tevy/city/office-tower_lod2.glb", "size": Vector3(16.0, 52.0, 14.0), "scale": Vector3(0.86, 1.30, 0.86), "color": Color(0.39, 0.43, 0.47)},
 		{"path": "res://assets/tevy/city/hospital-building_lod1.glb", "size": Vector3(18.0, 30.0, 16.0), "scale": Vector3(0.88, 1.05, 0.88), "color": Color(0.39, 0.34, 0.29)},
@@ -1813,8 +1813,8 @@ func _build_test_buildings() -> void:
 	# not collide with the existing central buildings or the 3x3 road junctions.
 	var special_specs: Dictionary = {
 		"-90,-90": {"path": "res://assets/tevy/city/korean-apartment-tower_lod2.glb", "size": Vector3(18.0, 70.0, 16.0), "scale": Vector3(0.84, 1.55, 0.84), "color": Color(0.72, 0.73, 0.70)},
-		"-90,90": {"path": "res://assets/tevy/city/office-tower_lod1.glb", "size": Vector3(18.0, 64.0, 16.0), "scale": Vector3(0.82, 1.45, 0.82), "color": Color(0.45, 0.51, 0.56)},
-		"90,90": {"path": "res://assets/tevy/city/apartment-block_lod1.glb", "size": Vector3(18.0, 58.0, 16.0), "scale": Vector3(0.86, 1.35, 0.86), "color": Color(0.30, 0.40, 0.48)},
+		"-90,90": {"path": "res://assets/tevy/city/office-tower_lod2.glb", "size": Vector3(18.0, 64.0, 16.0), "scale": Vector3(0.82, 1.45, 0.82), "color": Color(0.45, 0.51, 0.56)},
+		"90,90": {"path": "res://assets/tevy/city/korean-apartment-tower_lod2.glb", "size": Vector3(18.0, 58.0, 16.0), "scale": Vector3(0.86, 1.35, 0.86), "color": Color(0.30, 0.40, 0.48)},
 		"90,-90": {"path": "res://assets/tevy/roadside/roadside-motel_lod2.glb", "size": Vector3(24.0, 12.0, 16.0), "scale": Vector3(0.84, 1.0, 0.84), "color": Color(0.63, 0.55, 0.43)}
 	}
 	var positions: Array[Vector3] = []
@@ -1835,13 +1835,11 @@ func _build_test_buildings() -> void:
 
 		# Build each block as a coordinated housing estate: reuse the exact same
 		# GLB resource for every copy in this block instead of mixing extra models.
-		# Four smaller companion buildings form a tidy courtyard around the main one.
+		# Two smaller companion buildings form a compact courtyard around the main one.
 		var x_sign := 1.0 if building_position.x >= 0.0 else -1.0
 		var estate_offsets: Array[Vector3] = [
-			Vector3(x_sign * 15.0, 0.0, -15.0),
-			Vector3(-x_sign * 15.0, 0.0, 15.0),
-			Vector3(x_sign * 15.0, 0.0, 15.0),
-			Vector3(-x_sign * 15.0, 0.0, -15.0)
+			Vector3(x_sign * 14.0, 0.0, -14.0),
+			Vector3(-x_sign * 14.0, 0.0, 14.0)
 		]
 		var estate_path := str(spec["path"])
 		var estate_color: Color = spec["color"]
