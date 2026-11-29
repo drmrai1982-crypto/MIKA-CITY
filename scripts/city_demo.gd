@@ -897,8 +897,7 @@ func _build_harbour_customs_gate(center: Vector3) -> void:
 	dark_material.albedo_color = Color(0.10, 0.15, 0.18)
 	dark_material.roughness = 0.42
 	for side in [-1.0, 1.0]:
-		var booth := StaticBody3D.new()
-		booth.name = "HarbourCustomsGuardBooth"
+		var booth := StaticBody3D.new()		booth.name = "HarbourCustomsGuardBooth"
 		booth.position = center + Vector3(52.0 + side * 11.0, 0.0, -138.0)
 		var body_mesh := MeshInstance3D.new()
 		var body_box := BoxMesh.new()
@@ -1798,7 +1797,6 @@ func _add_road_sign(sign_position: Vector3, caption: String, frame_color: Color,
 	sign_root.add_child(label)
 	add_child(sign_root)
 
-
 func _build_street_furniture() -> void:
 	# Small, static props add street scale without dynamic physics or extra lights.
 	var sign_post := Color(0.16, 0.19, 0.20)
@@ -2697,8 +2695,7 @@ func _build_mountain_tunnel_hill_surface() -> void:
 	var mound := MeshInstance3D.new()
 	mound.name = "MountainTunnelEarthCover"
 	mound.mesh = surface.commit()
-	mound.position = Vector3(0.0, 0.0, -300.0)
-	var material := StandardMaterial3D.new()
+	mound.position = Vector3(0.0, 0.0, -300.0)	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
 	material.roughness = 1.0
 	mound.material_override = material
@@ -2720,7 +2717,8 @@ func _mountain_tunnel_hill_point(x: float, z: float, noise: FastNoiseLite) -> Ve
 func _add_mountain_terrain_triangle(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
 	for point in [a, b, c]:
 		var rock_mix := clampf((point.y - 2.0) / 18.0, 0.0, 1.0)
-		var grass_color := Color(0.12, 0.20, 0.13)		var rock_color := Color(0.22, 0.25, 0.23)
+		var grass_color := Color(0.12, 0.20, 0.13)
+		var rock_color := Color(0.22, 0.25, 0.23)
 		var exposed_stone := clampf((point.y - 48.0) / 34.0, 0.0, 0.28)
 		var ridge_color := grass_color.lerp(rock_color, rock_mix)
 		ridge_color = ridge_color.lerp(Color(0.32, 0.33, 0.31), exposed_stone)
@@ -3598,25 +3596,3 @@ func _build_park() -> void:
 	# Swing frame and two seats.
 	var swing_frame := Color(0.82, 0.48, 0.20)
 	for swing_x in [84.0, 90.0]:
-		_add_city_box(Vector3(0.16, 3.1, 0.16), Vector3(swing_x, 1.85, -11.0), swing_frame)
-	_add_city_box(Vector3(6.4, 0.18, 0.18), Vector3(87.0, 3.35, -11.0), swing_frame)
-	for seat_x in [85.5, 88.5]:
-		_add_city_box(Vector3(0.07, 2.1, 0.07), Vector3(seat_x, 2.25, -11.0), Color(0.22, 0.23, 0.24))
-		_add_city_box(Vector3(0.9, 0.16, 0.48), Vector3(seat_x, 1.18, -11.0), Color(0.86, 0.68, 0.30))
-	# Small slide: platform, ladder supports and inclined chute.
-	_add_city_box(Vector3(2.0, 0.18, 1.8), Vector3(80.8, 1.65, -11.0), Color(0.86, 0.68, 0.30))
-	_add_city_box(Vector3(0.16, 1.8, 0.16), Vector3(80.0, 0.9, -11.5), Color(0.22, 0.34, 0.42))
-	_add_city_box(Vector3(0.16, 1.8, 0.16), Vector3(81.6, 0.9, -11.5), Color(0.22, 0.34, 0.42))
-	var slide := _add_city_box(Vector3(1.5, 0.12, 3.2), Vector3(80.8, 0.78, -9.0), Color(0.24, 0.53, 0.67))
-	slide.rotation.x = deg_to_rad(-24.0)
-	# Low climbing blocks on the west side of the play pad.
-	_add_city_box(Vector3(1.2, 0.7, 1.2), Vector3(93.0, 0.55, -12.0), Color(0.65, 0.37, 0.28))
-	_add_city_box(Vector3(1.2, 1.1, 1.2), Vector3(93.0, 0.75, -9.5), Color(0.73, 0.60, 0.31))
-
-	# Mobile-friendly botanical layout mixes evergreen plane trees with
-	# guaranteed golden/orange autumn maples around the central paths.
-	var park_tree_positions: Array[Vector3] = [
-		Vector3(28.0, 0.0, -21.0), Vector3(55.0, 0.0, -21.0),
-		Vector3(83.0, 0.0, -21.0), Vector3(105.0, 0.0, -20.0),
-		Vector3(28.0, 0.0, 21.0), Vector3(55.0, 0.0, 21.0),
-		Vector3(83.0, 0.0, 21.0), Vector3(105.0, 0.0, 20.0)
