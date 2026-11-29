@@ -1946,11 +1946,13 @@ func _build_outer_district() -> void:
 	for axis in [-60.0, 0.0, 60.0]:
 		_add_city_box(Vector3(avenue_width, 0.08, 112.0), Vector3(axis, 0.04, -164.0), asphalt)
 		for edge in [-1.0, 1.0]:
+			_add_city_box(Vector3(0.22, 0.28, 112.0), Vector3(axis + edge * 6.95, 0.14, -164.0), Color(0.62, 0.65, 0.62))
 			_add_city_box(Vector3(2.4, 0.20, 112.0), Vector3(axis + edge * 8.3, 0.10, -164.0), sidewalk)
 	for side in [-1.0, 1.0]:
 		var offset: float = side * 164.0
 		_add_city_box(Vector3(112.0, 0.08, avenue_width), Vector3(offset, 0.04, 0.0), asphalt)
 		for edge in [-1.0, 1.0]:
+			_add_city_box(Vector3(112.0, 0.28, 0.22), Vector3(offset, 0.14, edge * 6.95), Color(0.62, 0.65, 0.62))
 			_add_city_box(Vector3(112.0, 0.20, 2.4), Vector3(offset, 0.10, edge * 8.3), sidewalk)
 
 	# Open-south U-shaped ring collectors now merge into the continuous final boulevard.
