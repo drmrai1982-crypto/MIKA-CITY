@@ -3,13 +3,14 @@ name: Import Tevy CC0 city assets
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [fix/harbour-roads-vehicle-grounding]
     paths:
       - docs/TEVY_ASSET_IMPORT.md
       - .github/workflows/import-tevy-assets.yml
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: tevy-asset-import
@@ -22,7 +23,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.ref }}
           fetch-depth: 0
 
       - name: Download and validate pinned GLB assets
@@ -206,6 +207,13 @@ jobs:
           download_model young-spruce v1 2 assets/tevy/park/young-spruce_lod2.glb
           download_model split-leaf-monstera v1 2 assets/tevy/park/split-leaf-monstera_lod2.glb
 
+          # Additional reviewed city, park and mountain assets (mobile-friendly LOD2).
+          download_model town-hall v1 2 assets/tevy/civic/town-hall_lod2.glb
+          download_model public-housing-slab v1 2 assets/tevy/city/public-housing-slab_lod2.glb
+          download_model hazel-shrub v1 2 assets/tevy/park/hazel-shrub_lod2.glb
+          download_model lawn-tufts v1 2 assets/tevy/park/lawn-tufts_lod2.glb
+          download_model road-cutting v1 2 assets/tevy/landscape/road-cutting_lod2.glb
+
           # Pedestrian: one animated character prototype, not a full crowd.
           download_model casual-walker v1 1 assets/tevy/people/casual-walker_lod1.glb
           download_model casual-walker v1 2 assets/tevy/people/casual-walker_lod2.glb
@@ -273,6 +281,13 @@ jobs:
           - Young Norway Spruce v1 LOD2 (532 triangles; lightweight accent planting)
           - Split Leaf Monstera v1 LOD2 (382 triangles; tropical accent planting)
 
+          ## Newly reviewed assets (2026-11-30)
+          - Town Hall v1 LOD2 (1,531 triangles; civic landmark)
+          - Public Housing Slab v1 LOD2 (1,205 triangles; use sparingly on large plots)
+          - Hazel Shrub v1 LOD2 (1,070 triangles; park/roadside shrub)
+          - Lawn Grass Tufts v1 LOD2 (256 triangles; ground cover)
+          - Blasted Road Cutting v1 LOD2 (1,799 triangles; mountain road scenery)
+
           ## People and race staff
           - Casual Walker v1 LOD1 (8,999 triangles; near player) and LOD2 (1,799 triangles; distant pedestrians)
           - Dog Walker v1 LOD2 (1,800 triangles; dog is not included in this model)
@@ -301,4 +316,12 @@ jobs:
             exit 0
           fi
           git commit -m "Add validated Tevy CC0 airport city and harbour assets"
-          git push origin HEAD:main
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Trigger Godot validation on imported assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh workflow run validate-godot.yml --ref "${GITHUB_REF_NAME}"
