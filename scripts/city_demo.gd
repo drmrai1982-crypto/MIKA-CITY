@@ -1434,6 +1434,17 @@ func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, m
 			edge.rotation.y = -angle
 			edge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
+	# Continue each approach sidewalk and its curb into the curved corner sectors.
+	# These short runs sit beside the carriageways; they never cross the roundabout lanes.
+	var approach_sidewalk_color := Color(0.31, 0.33, 0.32)
+	var approach_curb_color := Color(0.62, 0.65, 0.62)
+	for side in [-1.0, 1.0]:
+		for direction in [-1.0, 1.0]:
+			_add_city_box(Vector3(sidewalk_width, 0.22, 4.2), center + Vector3(side * 7.23, 0.11, direction * 16.0), approach_sidewalk_color)
+			_add_city_box(Vector3(0.26, 0.28, 4.2), center + Vector3(side * 6.13, 0.14, direction * 16.0), approach_curb_color)
+			_add_city_box(Vector3(4.2, 0.22, sidewalk_width), center + Vector3(direction * 16.0, 0.11, side * 7.23), approach_sidewalk_color)
+			_add_city_box(Vector3(4.2, 0.28, 0.26), center + Vector3(direction * 16.0, 0.14, side * 6.13), approach_curb_color)
+
 
 func _build_rounded_perimeter_road(edge: float, road_width: float, sidewalk_width: float, sidewalk_color: Color, curb_color: Color, open_south: bool = false, south_limit: float = 126.0) -> void:
 	# Two northern corners remain rounded. In harbour mode the southern side is
@@ -1858,6 +1869,8 @@ func _build_test_buildings() -> void:
 		if position_key == "90,-90":
 			building_position += Vector3(8.0, 0.0, -8.0)
 		var visual_scale: Vector3 = spec.get("scale", Vector3.ONE)
+		if position_key == "90,-90":
+			visual_scale = Vector3(0.62, 0.62, 0.62)
 		_add_tevy_building(str(spec["path"]), building_position, spec["size"], spec["color"], visual_scale)
 
 		# Reuse small residential/commercial models inside low-rise blocks.
