@@ -1833,21 +1833,22 @@ func _build_test_buildings() -> void:
 		var visual_scale: Vector3 = spec.get("scale", Vector3.ONE)
 		_add_tevy_building(str(spec["path"]), building_position, spec["size"], spec["color"], visual_scale)
 
-		# Build each block as a coordinated housing estate: reuse the exact same
-		# GLB resource for every copy in this block instead of mixing extra models.
-		# Two smaller companion buildings form a compact courtyard around the main one.
-		var x_sign := 1.0 if building_position.x >= 0.0 else -1.0
-		var estate_offsets: Array[Vector3] = [
-			Vector3(x_sign * 14.0, 0.0, -14.0),
-			Vector3(-x_sign * 14.0, 0.0, 14.0)
-		]
-		var estate_path := str(spec["path"])
-		var estate_color: Color = spec["color"]
-		var estate_scale: Vector3 = visual_scale * 0.62
-		var estate_size: Vector3 = spec["size"] * 0.52
-		for estate_offset in estate_offsets:
-			var estate_position := building_position + estate_offset
-			_add_tevy_building(estate_path, estate_position, estate_size, estate_color, estate_scale)
+		# Reuse small residential/commercial models inside low-rise blocks.
+		# High-rise plots keep one landmark tower: cloning tall towers would make
+		# the skyline crowded and add unnecessary mobile draw calls.
+		if float(spec["size"].y) <= 32.0:
+			var x_sign := 1.0 if building_position.x >= 0.0 else -1.0
+			var estate_offsets: Array[Vector3] = [
+				Vector3(x_sign * 14.0, 0.0, -14.0),
+				Vector3(-x_sign * 14.0, 0.0, 14.0)
+			]
+			var estate_path := str(spec["path"])
+			var estate_color: Color = spec["color"]
+			var estate_scale: Vector3 = visual_scale * 0.62
+			var estate_size: Vector3 = spec["size"] * 0.52
+			for estate_offset in estate_offsets:
+				var estate_position := building_position + estate_offset
+				_add_tevy_building(estate_path, estate_position, estate_size, estate_color, estate_scale)
 
 	# A truck-stop canopy belongs beside the harbour access road, outside the
 	# compact city blocks. It is a lightweight roadside landmark, not a full
