@@ -30,7 +30,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p assets/tevy/airport assets/tevy/city assets/tevy/harbour assets/tevy/people assets/tevy/vehicles assets/tevy/park assets/tevy/civic assets/tevy/roadside
+          mkdir -p assets/tevy/airport assets/tevy/city assets/tevy/harbour assets/tevy/people assets/tevy/vehicles assets/tevy/park assets/tevy/civic assets/tevy/roadside assets/tevy/landscape
 
           # Godot 4.4.1 cannot import the Tevy meshopt/quantized GLBs directly.
           # Use the official meshoptimizer gltfpack release to decode and emit
