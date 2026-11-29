@@ -1853,6 +1853,10 @@ func _build_test_buildings() -> void:
 		var position_key := "%d,%d" % [int(building_position.x), int(building_position.z)]
 		if special_specs.has(position_key):
 			spec = special_specs[position_key]
+		# Pull the north-east corner motel deeper into its plot; its imported
+		# facade overhang was visually touching the roundabout sidewalk.
+		if position_key == "90,-90":
+			building_position += Vector3(8.0, 0.0, -8.0)
 		var visual_scale: Vector3 = spec.get("scale", Vector3.ONE)
 		_add_tevy_building(str(spec["path"]), building_position, spec["size"], spec["color"], visual_scale)
 
