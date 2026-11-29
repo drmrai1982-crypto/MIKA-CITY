@@ -2949,53 +2949,36 @@ func _is_harbour_reserved_position(world_position: Vector3) -> bool:
 
 
 func _city_building_overlaps_road_corridor(building_position: Vector3, footprint: Vector3) -> bool:
-	# Conservative world-space footprint test. Imported meshes/colliders can extend beyond their origin.
-	var half_x := footprint.x * 0.625 + 1.0
-	var half_z := footprint.z * 0.625 + 1.0
-	# Include asphalt, curb, and the complete sidewalk apron with a safety margin.
-	var road_half_width := 10.2
+	# Use the full collider envelope plus an extra margin. This intentionally
+	# favours clear roads over filling every plot.
+	var half_x := footprint.x * 0.625 + 2.0
+	var half_z := footprint.z * 0.625 + 2.0
+	var road_clearance := 12.0
 
-	# Starter-district avenues.
-	for axis in [-60.0, 0.0, 60.0]:
-		if absf(building_position.x - axis) < road_half_width + half_x and building_position.z + half_z > -320.0 and building_position.z - half_z < 126.0:
-			return true
-		if absf(building_position.z - axis) < road_half_width + half_z and building_position.x + half_x > -108.0 and building_position.x - half_x < 108.0:
-			return true
+	# Reserve every continuous north/south avenue and collector corridor.
+	# These axes cover the starter grid, outer neighbourhood and perimeter belt.
+	for road_x in [-320.0, -220.0, -164.0, -60.0, 0.0, 60.0, 164.0, 220.0, 320.0]:
+		if absf(building_position.x - road_x) < road_clearance + half_x:
+			if building_position.z > -340.0 and building_position.z < 150.0:
+				return true
 
-	# Middle connectors and coastal boulevard.
-	if absf(building_position.z) < road_half_width + half_z and building_position.x + half_x > -320.0 and building_position.x - half_x < 320.0:
-		return true
-	if absf(building_position.z - 120.0) < road_half_width + half_z and building_position.x + half_x > -332.0 and building_position.x - half_x < 332.0:
-		return true
+	# Reserve the east/west collectors. The test spans the complete city width
+	# so a building cannot slip onto a road where two road segments join.
+	for road_z in [-320.0, -270.0, -220.0, -60.0, 0.0, 60.0, 120.0, 220.0, 270.0, 320.0]:
+		if absf(building_position.z - road_z) < road_clearance + half_z:
+			if building_position.x > -340.0 and building_position.x < 340.0:
+				return true
 
-	# Northern collectors at the edges of the city tiers.
-	for road_z in [-220.0, -320.0]:
-		var road_half_span := 220.0 if is_equal_approx(road_z, -220.0) else 320.0
-		if absf(building_position.z - road_z) < road_half_width + half_z and building_position.x + half_x > -road_half_span and building_position.x - half_x < road_half_span:
-			return true
-
-	# Side collectors around the inner and outer districts.
-	for road_x in [-164.0, 164.0, -220.0, 220.0, -320.0, 320.0]:
-		var road_z_min := -320.0 if absf(road_x) > 300.0 else -220.0
-		if absf(building_position.x - road_x) < road_half_width + half_x and building_position.z + half_z > road_z_min and building_position.z - half_z < 126.0:
-			return true
-
-	# The northern extension of the three central avenues ends at Z=-320;
-	# its east/west collector at Z=-270 spans only the central 440 m.
-	if absf(building_position.z + 270.0) < road_half_width + half_z:
-		if building_position.x + half_x > -220.0 and building_position.x - half_x < 220.0:
-			return true
-
-	# Keep complete roundabout aprons clear.
+	# Roundabouts need an additional circular apron around the road and sidewalk.
 	for junction in [Vector2(0.0, 0.0), Vector2(-60.0, 60.0), Vector2(60.0, -60.0)]:
-		var junction_clearance := 19.0 + maxf(half_x, half_z)
+		var junction_clearance := 21.0 + maxf(half_x, half_z)
 		if Vector2(building_position.x - junction.x, building_position.z - junction.y).length() < junction_clearance:
 			return true
 
-	# Reserve the full northwest superblock park and the central pocket park.
+	# Reserve parks as full rectangles, including paths, benches and planting beds.
 	var parks: Array[Dictionary] = [
 		{"center": Vector2(-112.0, -112.0), "half": Vector2(48.0, 48.0)},
-		{"center": Vector2(30.0, 30.0), "half": Vector2(18.0, 18.0)}
+		{"center": Vector2(30.0, 30.0), "half": Vector2(19.0, 19.0)}
 	]
 	for park in parks:
 		var center: Vector2 = park["center"]
