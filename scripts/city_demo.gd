@@ -2155,7 +2155,9 @@ func _build_outer_expansion() -> void:
 	# Extra mid-rise and service buildings fill the long empty blocks between landmarks.
 	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(-270.0, 0.0, -115.0), Vector3(20.0, 30.0, 16.0), Color(0.38, 0.47, 0.53), Vector3(0.72, 0.72, 0.72))
 	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-270.0, 0.0, 115.0), Vector3(24.0, 12.0, 18.0), Color(0.60, 0.53, 0.43), Vector3(0.82, 0.82, 0.82))
-	_add_tevy_building("res://assets/tevy/city/fuel-station_lod1.glb", Vector3(270.0, 0.0, -115.0), Vector3(24.0, 8.0, 18.0), Color(0.50, 0.50, 0.46), Vector3(0.95, 0.95, 0.95))
+	# Place the fuel station in the wide block between the X=60 and X=164 avenues,
+	# away from the perimeter access road and the civic hospital plot.
+	_add_tevy_building("res://assets/tevy/city/fuel-station_lod1.glb", Vector3(112.0, 0.0, -140.0), Vector3(24.0, 8.0, 18.0), Color(0.50, 0.50, 0.46), Vector3(0.95, 0.95, 0.95))
 	_add_tevy_building("res://assets/tevy/city/fire-station_lod1.glb", Vector3(270.0, 0.0, -180.0), Vector3(26.0, 10.0, 18.0), Color(0.58, 0.34, 0.29), Vector3(0.86, 0.86, 0.86))
 
 	# Infill the broad blocks between the inner avenues and the outer districts.
