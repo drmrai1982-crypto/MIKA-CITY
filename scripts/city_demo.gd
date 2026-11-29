@@ -1853,6 +1853,7 @@ func _build_test_buildings() -> void:
 		# the skyline crowded and add unnecessary mobile draw calls.
 		if float(spec["size"].y) <= 32.0:
 			var x_sign := 1.0 if building_position.x >= 0.0 else -1.0
+			var z_sign := 1.0 if building_position.z >= 0.0 else -1.0
 			var estate_offsets: Array[Vector3] = [
 				Vector3(x_sign * 14.0, 0.0, -14.0),
 				Vector3(-x_sign * 14.0, 0.0, 14.0)
@@ -1864,13 +1865,11 @@ func _build_test_buildings() -> void:
 			for estate_offset in estate_offsets:
 				var estate_position := building_position + estate_offset
 				_add_tevy_building(estate_path, estate_position, estate_size, estate_color, estate_scale)
-		# One more small residential/shop unit fills the remaining open corner
-		# of each 60 m block. The road-corridor guard below rejects unsafe plots.
-		var compact_offset := Vector3(-x_sign * 14.0, 0.0, -z_sign * 14.0)
-		var compact_path := "res://assets/tevy/city/korean-villa-block_lod2.glb" if i % 2 == 0 else "res://assets/tevy/city/corner-shop-block_lod2.glb"
-		_add_tevy_building(compact_path, building_position + compact_offset,
-			Vector3(8.5, 10.0, 7.5), Color(0.57, 0.48, 0.39), Vector3(0.50, 0.50, 0.50))
-
+			# Fill the last safe corner of low-rise blocks with one compact LOD2 home/shop.
+			var compact_offset := Vector3(-x_sign * 14.0, 0.0, -z_sign * 14.0)
+			var compact_path := "res://assets/tevy/city/korean-villa-block_lod2.glb" if i % 2 == 0 else "res://assets/tevy/city/corner-shop-block_lod2.glb"
+			_add_tevy_building(compact_path, building_position + compact_offset,
+				Vector3(8.5, 10.0, 7.5), Color(0.57, 0.48, 0.39), Vector3(0.50, 0.50, 0.50))
 		else:
 			# Fill tall-building plots with two compact LOD2 street-front buildings.
 			var x_sign := 1.0 if building_position.x >= 0.0 else -1.0
