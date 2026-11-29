@@ -1780,7 +1780,7 @@ func _build_grid_park() -> void:
 	_add_park_asset("res://assets/tevy/park/bald-cypress_lod2.glb", center + Vector3(12.0, 0.0, 12.0))
 	for autumn_offset in [
 		Vector2(12.0, -12.0), Vector2(-12.0, 12.0),
-		Vector2(-15.0, -15.0), Vector2(15.0, 15.0)
+		Vector2(-14.0, 6.0), Vector2(14.0, -6.0)
 	]:
 		_add_autumn_park_tree(center + Vector3(autumn_offset.x, 0.0, autumn_offset.y), 0.72)
 
