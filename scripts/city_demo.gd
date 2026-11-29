@@ -315,7 +315,7 @@ func _build_road() -> void:
 	var sidewalk_width := 2.2
 	var curb_offset := road_width * 0.5 + 0.13
 	var sidewalk_offset := road_width * 0.5 + sidewalk_width * 0.5 + 0.27
-	var junction_gap := 18.0
+	var roundabout_nodes: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(-60.0, 60.0), Vector2(60.0, -60.0)]
 
 	# Six straight road corridors; junctions remain open and are finished below.
 	for z_pos in road_centers:
@@ -330,6 +330,8 @@ func _build_road() -> void:
 		for side in [-1.0, 1.0]:
 			var cursor := road_start
 			for junction_x in road_centers:
+				var junction_node := Vector2(junction_x, z_pos)
+				var junction_gap: float = 18.0 if roundabout_nodes.has(junction_node) else 12.0
 				var segment_end: float = junction_x - junction_gap
 				if segment_end > cursor:
 					_add_city_box(Vector3(segment_end - cursor, 0.22, sidewalk_width), Vector3((cursor + segment_end) * 0.5, 0.11, z_pos + side * sidewalk_offset), sidewalk_color)
@@ -344,6 +346,8 @@ func _build_road() -> void:
 		for side in [-1.0, 1.0]:
 			var cursor := road_start
 			for junction_z in road_centers:
+				var junction_node := Vector2(x_pos, junction_z)
+				var junction_gap: float = 18.0 if roundabout_nodes.has(junction_node) else 12.0
 				var segment_end: float = junction_z - junction_gap
 				if segment_end > cursor:
 					_add_city_box(Vector3(sidewalk_width, 0.22, segment_end - cursor), Vector3(x_pos + side * sidewalk_offset, 0.11, (cursor + segment_end) * 0.5), sidewalk_color)
@@ -354,7 +358,6 @@ func _build_road() -> void:
 				_add_city_box(Vector3(0.26, 0.28, vertical_sidewalk_end - cursor), Vector3(x_pos + side * curb_offset, 0.14, (cursor + vertical_sidewalk_end) * 0.5), curb_color)
 
 	# Six ordinary four-way junction corners use four independent, non-overlapping sidewalk pads.
-	var roundabout_nodes: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(-60.0, 60.0), Vector2(60.0, -60.0)]
 	for z_pos in road_centers:
 		for x_pos in road_centers:
 			var node := Vector2(x_pos, z_pos)
