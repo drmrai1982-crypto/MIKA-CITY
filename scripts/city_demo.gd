@@ -2020,6 +2020,18 @@ func _build_northwest_block_park() -> void:
 		center + Vector3(-39.0, 0.0, 15.0), center + Vector3(39.0, 0.0, -15.0)
 	]:
 		_add_park_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", shrub_position, Vector3(0.48, 0.48, 0.48))
+	# Hazel shrubs and grass tufts stay inside the park's planted interior.
+	for hazel_position in [
+		center + Vector3(-31.0, 0.0, -25.0), center + Vector3(31.0, 0.0, -25.0),
+		center + Vector3(-31.0, 0.0, 25.0), center + Vector3(31.0, 0.0, 25.0)
+	]:
+		_add_park_asset("res://assets/tevy/park/hazel-shrub_lod2.glb", hazel_position, Vector3(0.28, 0.28, 0.28))
+	for grass_position in [
+		center + Vector3(-15.0, 0.0, -28.0), center + Vector3(15.0, 0.0, -28.0),
+		center + Vector3(-15.0, 0.0, 28.0), center + Vector3(15.0, 0.0, 28.0),
+		center + Vector3(-28.0, 0.0, 0.0), center + Vector3(28.0, 0.0, 0.0)
+	]:
+		_add_park_asset("res://assets/tevy/park/lawn-tufts_lod2.glb", grass_position, Vector3(0.72, 0.72, 0.72))
 	for bench_position in [
 		center + Vector3(-9.0, 0.0, -9.0), center + Vector3(9.0, 0.0, -9.0),
 		center + Vector3(-9.0, 0.0, 9.0), center + Vector3(9.0, 0.0, 9.0)
@@ -2310,6 +2322,12 @@ func _build_outer_expansion() -> void:
 		for along in [-220.0, -140.0, 140.0, 220.0]:
 			_add_park_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", Vector3(along + 4.0, 0.0, side * 333.0), Vector3(0.42, 0.42, 0.42))
 			_add_park_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", Vector3(side * 333.0, 0.0, along + 4.0), Vector3(0.42, 0.42, 0.42))
+	# Fine grass detail stays inside the four planted pocket greens, away from curbs.
+	for green_center in [Vector3(-270.0, 0.0, -205.0), Vector3(-270.0, 0.0, 205.0), Vector3(270.0, 0.0, -205.0), Vector3(270.0, 0.0, 205.0)]:
+		for tuft_offset in [Vector2(-7.0, -3.0), Vector2(7.0, -3.0), Vector2(-7.0, 3.0), Vector2(7.0, 3.0)]:
+			_add_park_asset("res://assets/tevy/park/lawn-tufts_lod2.glb", green_center + Vector3(tuft_offset.x, 0.0, tuft_offset.y), Vector3(0.68, 0.68, 0.68))
+		_add_park_asset("res://assets/tevy/park/hazel-shrub_lod2.glb", green_center + Vector3(-10.0, 0.0, 0.0), Vector3(0.26, 0.26, 0.26))
+		_add_park_asset("res://assets/tevy/park/hazel-shrub_lod2.glb", green_center + Vector3(10.0, 0.0, 0.0), Vector3(0.26, 0.26, 0.26))
 
 	# Sparse lamps make the new perimeter legible at night.
 	for side in [-1.0, 1.0]:
@@ -2464,6 +2482,10 @@ func _build_mountain_route() -> void:
 
 	# Cover the flat tunnel collider with a natural low-poly earth-and-rock mound.
 	_build_mountain_tunnel_hill_surface()
+	# Low-poly blasted rock cuttings dress the tunnel approach shoulders.
+	# Their 30 m length is oriented along X, with a deliberate 12 m gap from the road edge.
+	_add_park_asset("res://assets/tevy/landscape/road-cutting_lod2.glb", Vector3(-30.0, 0.0, -300.0), Vector3(0.66, 0.66, 0.66))
+	_add_park_asset("res://assets/tevy/landscape/road-cutting_lod2.glb", Vector3(30.0, 0.0, -300.0), Vector3(0.66, 0.66, 0.66))
 	# The mountain range is a continuous backdrop outside the playable boundary.
 	_build_procedural_mountain_ridge(Vector3(0.0, 0.0, -530.0))
 	for tree_position in [Vector3(-28.0, 0.0, -270.0), Vector3(28.0, 0.0, -330.0), Vector3(-34.0, 0.0, -350.0), Vector3(34.0, 0.0, -260.0), Vector3(-46.0, 0.0, -300.0), Vector3(46.0, 0.0, -300.0), Vector3(-58.0, 0.0, -340.0), Vector3(58.0, 0.0, -260.0)]:
@@ -2970,6 +2992,17 @@ func _city_building_overlaps_road_corridor(building_position: Vector3, footprint
 		if absf(building_position.z - road_z) < road_clearance + half_z:
 			if building_position.x > -340.0 and building_position.x < 340.0:
 				return true
+
+	# Special corridors outside the rectangular grid: mountain tunnel approach,
+	# bridge deck/access and the harbour customs spur. Include collider margins.
+	if absf(building_position.x) < road_clearance + half_x and building_position.z > -382.0 and building_position.z < -218.0:
+		return true
+	if building_position.z - half_z < -282.0 and building_position.z + half_z > -318.0:
+		if building_position.x + half_x > -6.0 and building_position.x - half_x < 194.0:
+			return true
+	if absf(building_position.x + 76.0) < road_clearance + half_x:
+		if building_position.z + half_z > 120.0 and building_position.z - half_z < 190.0:
+			return true
 
 	# Roundabouts need an additional circular apron around the road and sidewalk.
 	for junction in [Vector2(0.0, 0.0), Vector2(-60.0, 60.0), Vector2(60.0, -60.0)]:
