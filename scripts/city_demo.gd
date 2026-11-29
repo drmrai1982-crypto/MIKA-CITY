@@ -2142,10 +2142,10 @@ func _build_outer_expansion() -> void:
 
 	# A compact north-side high-rise row gives the expanded district a real skyline.
 	# These plots sit between the -220 m and -320 m collectors, well clear of lanes.
-	_add_tevy_building("res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(-150.0, 0.0, -270.0), Vector3(18.0, 60.0, 16.0), Color(0.48, 0.55, 0.60), Vector3(0.84, 1.34, 0.84))
-	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(-30.0, 0.0, -270.0), Vector3(18.0, 56.0, 16.0), Color(0.37, 0.45, 0.52), Vector3(0.84, 1.30, 0.84))
-	_add_tevy_building("res://assets/tevy/city/apartment-block_lod1.glb", Vector3(30.0, 0.0, -270.0), Vector3(18.0, 58.0, 16.0), Color(0.30, 0.40, 0.48), Vector3(0.84, 1.32, 0.84))
-	_add_tevy_building("res://assets/tevy/city/office-tower_lod1.glb", Vector3(150.0, 0.0, -270.0), Vector3(18.0, 64.0, 16.0), Color(0.42, 0.49, 0.55), Vector3(0.82, 1.42, 0.82))
+	_add_tevy_building("res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(-130.0, 0.0, -245.0), Vector3(18.0, 60.0, 16.0), Color(0.48, 0.55, 0.60), Vector3(0.84, 1.34, 0.84))
+	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(-30.0, 0.0, -245.0), Vector3(18.0, 56.0, 16.0), Color(0.37, 0.45, 0.52), Vector3(0.84, 1.30, 0.84))
+	_add_tevy_building("res://assets/tevy/city/apartment-block_lod1.glb", Vector3(30.0, 0.0, -245.0), Vector3(18.0, 58.0, 16.0), Color(0.30, 0.40, 0.48), Vector3(0.84, 1.32, 0.84))
+	_add_tevy_building("res://assets/tevy/city/office-tower_lod1.glb", Vector3(130.0, 0.0, -245.0), Vector3(18.0, 64.0, 16.0), Color(0.42, 0.49, 0.55), Vector3(0.82, 1.42, 0.82))
 
 	# Four new neighbourhood clusters: apartments, shops, civic services and villas.
 	_add_tevy_building("res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(-270.0, 0.0, -270.0), Vector3(22.0, 40.0, 14.0), Color(0.50, 0.56, 0.60), Vector3(0.78, 0.78, 0.78))
@@ -2980,13 +2980,11 @@ func _city_building_overlaps_road_corridor(building_position: Vector3, footprint
 		if absf(building_position.x - road_x) < road_half_width + half_x and building_position.z + half_z > road_z_min and building_position.z - half_z < 126.0:
 			return true
 
-	# Outer expansion belt: east/west collectors at Z=+/-270 were missing before.
-	for road_z in [-270.0, 270.0]:
-		if absf(building_position.z - road_z) < road_half_width + half_z:
-			var in_west_segment := building_position.x + half_x > -320.0 and building_position.x - half_x < -220.0
-			var in_east_segment := building_position.x + half_x > 220.0 and building_position.x - half_x < 320.0
-			if in_west_segment or in_east_segment:
-				return true
+	# The northern extension of the three central avenues ends at Z=-320;
+	# its east/west collector at Z=-270 spans only the central 440 m.
+	if absf(building_position.z + 270.0) < road_half_width + half_z:
+		if building_position.x + half_x > -220.0 and building_position.x - half_x < 220.0:
+			return true
 
 	# Keep complete roundabout aprons clear.
 	for junction in [Vector2(0.0, 0.0), Vector2(-60.0, 60.0), Vector2(60.0, -60.0)]:
