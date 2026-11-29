@@ -2949,41 +2949,63 @@ func _is_harbour_reserved_position(world_position: Vector3) -> bool:
 
 
 func _city_building_overlaps_road_corridor(building_position: Vector3, footprint: Vector3) -> bool:
-	# Test the whole collidable footprint, not only its centre, against streets
-	# and sidewalks. This prevents building corners invading junctions.
-	var half_x := footprint.x * 0.625 + 0.6
-	var half_z := footprint.z * 0.625 + 0.6
-	var road_clearance := 8.8
+	# Conservative world-space footprint test. Imported meshes/colliders can extend beyond their origin.
+	var half_x := footprint.x * 0.625 + 1.0
+	var half_z := footprint.z * 0.625 + 1.0
+	# Include asphalt, curb, and the complete sidewalk apron with a safety margin.
+	var road_half_width := 10.2
+
+	# Starter-district avenues.
 	for axis in [-60.0, 0.0, 60.0]:
-		if absf(building_position.x - axis) < road_clearance + half_x and building_position.z + half_z > -320.0 and building_position.z - half_z < 126.0:
+		if absf(building_position.x - axis) < road_half_width + half_x and building_position.z + half_z > -320.0 and building_position.z - half_z < 126.0:
 			return true
-		if absf(building_position.z - axis) < road_clearance + half_z and building_position.x + half_x > -108.0 and building_position.x - half_x < 108.0:
+		if absf(building_position.z - axis) < road_half_width + half_z and building_position.x + half_x > -108.0 and building_position.x - half_x < 108.0:
 			return true
-	# East/west outer connectors continue the Z=0 avenue outside the starter grid.
-	if absf(building_position.z) < road_clearance + half_z and building_position.x + half_x > -320.0 and building_position.x - half_x < 320.0:
+
+	# Middle connectors and coastal boulevard.
+	if absf(building_position.z) < road_half_width + half_z and building_position.x + half_x > -320.0 and building_position.x - half_x < 320.0:
 		return true
-	# Continuous southern boulevard; the beach beyond it must remain building-free.
-	if absf(building_position.z - 120.0) < road_clearance + half_z and building_position.x + half_x > -332.0 and building_position.x - half_x < 332.0:
+	if absf(building_position.z - 120.0) < road_half_width + half_z and building_position.x + half_x > -332.0 and building_position.x - half_x < 332.0:
 		return true
-	# Northern collector roads at the edge of each urban tier.
+
+	# Northern collectors at the edges of the city tiers.
 	for road_z in [-220.0, -320.0]:
 		var road_half_span := 220.0 if is_equal_approx(road_z, -220.0) else 320.0
-		if absf(building_position.z - road_z) < road_clearance + half_z and building_position.x + half_x > -road_half_span and building_position.x - half_x < road_half_span:
+		if absf(building_position.z - road_z) < road_half_width + half_z and building_position.x + half_x > -road_half_span and building_position.x - half_x < road_half_span:
 			return true
-	# Keep a generous exclusion radius around roundabout rings and their raised
-	# pedestrian aprons; a building must not visually intrude into a junction.
+
+	# Side collectors around the inner and outer districts.
+	for road_x in [-164.0, 164.0, -220.0, 220.0, -320.0, 320.0]:
+		var road_z_min := -320.0 if absf(road_x) > 300.0 else -220.0
+		if absf(building_position.x - road_x) < road_half_width + half_x and building_position.z + half_z > road_z_min and building_position.z - half_z < 126.0:
+			return true
+
+	# Outer expansion belt: east/west collectors at Z=+/-270 were missing before.
+	for road_z in [-270.0, 270.0]:
+		if absf(building_position.z - road_z) < road_half_width + half_z:
+			var in_west_segment := building_position.x + half_x > -320.0 and building_position.x - half_x < -220.0
+			var in_east_segment := building_position.x + half_x > 220.0 and building_position.x - half_x < 320.0
+			if in_west_segment or in_east_segment:
+				return true
+
+	# Keep complete roundabout aprons clear.
 	for junction in [Vector2(0.0, 0.0), Vector2(-60.0, 60.0), Vector2(60.0, -60.0)]:
 		var junction_clearance := 19.0 + maxf(half_x, half_z)
 		if Vector2(building_position.x - junction.x, building_position.z - junction.y).length() < junction_clearance:
 			return true
-	# The two perimeter side collectors are also kept clear of structures. Include
-	# their full sidewalk width, not just the asphalt centre line.
-	for road_x in [-164.0, 164.0, -220.0, 220.0, -320.0, 320.0]:
-		var road_z_min := -320.0 if absf(road_x) > 300.0 else -220.0
-		if absf(building_position.x - road_x) < road_clearance + half_x and building_position.z + half_z > road_z_min and building_position.z - half_z < 126.0:
-			return true
-	return false
 
+	# Reserve the full northwest superblock park and the central pocket park.
+	var parks: Array[Dictionary] = [
+		{"center": Vector2(-112.0, -112.0), "half": Vector2(48.0, 48.0)},
+		{"center": Vector2(30.0, 30.0), "half": Vector2(18.0, 18.0)}
+	]
+	for park in parks:
+		var center: Vector2 = park["center"]
+		var park_half: Vector2 = park["half"]
+		if absf(building_position.x - center.x) < park_half.x + half_x and absf(building_position.z - center.y) < park_half.y + half_z:
+			return true
+
+	return false
 
 func _add_tevy_building(asset_path: String, building_position: Vector3, collision_size: Vector3, fallback_color: Color, visual_scale: Vector3 = Vector3.ONE) -> void:
 	if _is_harbour_reserved_position(building_position):
