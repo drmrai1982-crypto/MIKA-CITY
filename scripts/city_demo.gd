@@ -1993,8 +1993,8 @@ func _build_test_buildings() -> void:
 
 
 func _build_northwest_block_park() -> void:
-	# Convert the full north-west superblock between the outer and inner avenues
-	# into a public park. The 92 m footprint leaves a safe verge beside both roads.
+	# Full-block landscape park: keep the entire 92 x 92 m parcel free of buildings.
+	# The surrounding collector roads and sidewalks remain outside the park verge.
 	var center := Vector3(-112.0, 0.0, -112.0)
 	_add_city_box(Vector3(92.0, 0.14, 92.0), center + Vector3(0.0, 0.07, 0.0), Color(0.12, 0.30, 0.17))
 	var path_color := Color(0.67, 0.62, 0.51)
@@ -2007,37 +2007,53 @@ func _build_northwest_block_park() -> void:
 		var path_b := _add_city_box(Vector3(2.0, 0.08, 28.0), center + Vector3(-diagonal * 19.0, 0.19, diagonal * 19.0), path_color)
 		path_b.rotation.y = -diagonal * deg_to_rad(42.0)
 	_add_city_box(Vector3(12.0, 0.12, 12.0), center + Vector3(0.0, 0.22, 0.0), paving_color)
-	for tree_position in [
-		center + Vector3(-36.0, 0.0, -36.0), center + Vector3(0.0, 0.0, -36.0), center + Vector3(36.0, 0.0, -36.0),
-		center + Vector3(-36.0, 0.0, 0.0), center + Vector3(36.0, 0.0, 0.0),
-		center + Vector3(-36.0, 0.0, 36.0), center + Vector3(0.0, 0.0, 36.0), center + Vector3(36.0, 0.0, 36.0)
+
+	# Mixed canopy trees break up the repeated silhouette while staying clear of paths.
+	var tree_specs: Array[Dictionary] = [
+		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(-37.0,-36.0),"scale":0.50},
+		{"asset":"res://assets/tevy/park/horse-chestnut_lod2.glb","offset":Vector2(0.0,-38.0),"scale":0.42},
+		{"asset":"res://assets/tevy/park/bald-cypress_lod2.glb","offset":Vector2(37.0,-36.0),"scale":0.48},
+		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(-38.0,0.0),"scale":0.48},
+		{"asset":"res://assets/tevy/park/young-spruce_lod2.glb","offset":Vector2(38.0,0.0),"scale":0.44},
+		{"asset":"res://assets/tevy/park/horse-chestnut_lod2.glb","offset":Vector2(-37.0,36.0),"scale":0.42},
+		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(0.0,38.0),"scale":0.48},
+		{"asset":"res://assets/tevy/park/bald-cypress_lod2.glb","offset":Vector2(37.0,36.0),"scale":0.46}
+	]
+	for spec in tree_specs:
+		var offset: Vector2 = spec["offset"]
+		var tree_pos := center + Vector3(offset.x, 0.0, offset.y)
+		_add_park_asset(str(spec["asset"]), tree_pos, Vector3.ONE * float(spec["scale"]))
+
+	# Low shrubs and fern clumps create continuous planted edges without closing sightlines.
+	var shrub_positions: Array[Vector2] = [
+		Vector2(-27,-38),Vector2(-15,-38),Vector2(15,-38),Vector2(27,-38),
+		Vector2(-27,38),Vector2(-15,38),Vector2(15,38),Vector2(27,38),
+		Vector2(-39,-25),Vector2(-39,25),Vector2(39,-25),Vector2(39,25),
+		Vector2(-39,-12),Vector2(39,12),Vector2(-39,12),Vector2(39,-12)
+	]
+	for i in range(shrub_positions.size()):
+		var p: Vector2 = shrub_positions[i]
+		var shrub_asset := "res://assets/tevy/park/juniper-shrub_lod2.glb" if i % 2 == 0 else "res://assets/tevy/park/hazel-shrub_lod2.glb"
+		_add_park_asset(shrub_asset, center + Vector3(p.x, 0.0, p.y), Vector3.ONE * 0.38)
+	for fern_offset in [Vector2(-30,-28),Vector2(30,-28),Vector2(-30,28),Vector2(30,28),Vector2(-24,0),Vector2(24,0)]:
+		_add_park_asset("res://assets/tevy/park/bracken-fern_lod1.glb", center + Vector3(fern_offset.x,0.0,fern_offset.y), Vector3(0.42,0.42,0.42))
+	for bamboo_offset in [Vector2(-20,-34),Vector2(20,-34),Vector2(-20,34),Vector2(20,34)]:
+		_add_park_asset("res://assets/tevy/park/bamboo-clump_lod2.glb", center + Vector3(bamboo_offset.x,0.0,bamboo_offset.y), Vector3(0.34,0.34,0.34))
+
+	# Dense but inexpensive LOD2 grass tufts fill the remaining lawn in small clusters.
+	for grass_offset in [
+		Vector2(-31,-22),Vector2(-22,-31),Vector2(-10,-31),Vector2(10,-31),Vector2(22,-31),Vector2(31,-22),
+		Vector2(-31,-8),Vector2(-22,-16),Vector2(22,-16),Vector2(31,-8),
+		Vector2(-31,8),Vector2(-22,16),Vector2(22,16),Vector2(31,8),
+		Vector2(-31,22),Vector2(-22,31),Vector2(-10,31),Vector2(10,31),Vector2(22,31),Vector2(31,22),
+		Vector2(-12,-22),Vector2(12,-22),Vector2(-12,22),Vector2(12,22)
 	]:
-		_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", tree_position, Vector3(0.54, 0.54, 0.54))
-	for shrub_position in [
-		center + Vector3(-25.0, 0.0, -36.0), center + Vector3(25.0, 0.0, -36.0),
-		center + Vector3(-25.0, 0.0, 36.0), center + Vector3(25.0, 0.0, 36.0),
-		center + Vector3(-39.0, 0.0, -15.0), center + Vector3(39.0, 0.0, 15.0),
-		center + Vector3(-39.0, 0.0, 15.0), center + Vector3(39.0, 0.0, -15.0)
-	]:
-		_add_park_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", shrub_position, Vector3(0.48, 0.48, 0.48))
-	# Hazel shrubs and grass tufts stay inside the park's planted interior.
-	for hazel_position in [
-		center + Vector3(-31.0, 0.0, -25.0), center + Vector3(31.0, 0.0, -25.0),
-		center + Vector3(-31.0, 0.0, 25.0), center + Vector3(31.0, 0.0, 25.0)
-	]:
-		_add_park_asset("res://assets/tevy/park/hazel-shrub_lod2.glb", hazel_position, Vector3(0.28, 0.28, 0.28))
-	for grass_position in [
-		center + Vector3(-15.0, 0.0, -28.0), center + Vector3(15.0, 0.0, -28.0),
-		center + Vector3(-15.0, 0.0, 28.0), center + Vector3(15.0, 0.0, 28.0),
-		center + Vector3(-28.0, 0.0, 0.0), center + Vector3(28.0, 0.0, 0.0)
-	]:
-		_add_park_asset("res://assets/tevy/park/lawn-tufts_lod2.glb", grass_position, Vector3(0.72, 0.72, 0.72))
+		_add_park_asset("res://assets/tevy/park/lawn-tufts_lod2.glb", center + Vector3(grass_offset.x,0.0,grass_offset.y), Vector3(0.78,0.78,0.78))
 	for bench_position in [
-		center + Vector3(-9.0, 0.0, -9.0), center + Vector3(9.0, 0.0, -9.0),
-		center + Vector3(-9.0, 0.0, 9.0), center + Vector3(9.0, 0.0, 9.0)
+		center + Vector3(-9.0,0.0,-9.0),center + Vector3(9.0,0.0,-9.0),
+		center + Vector3(-9.0,0.0,9.0),center + Vector3(9.0,0.0,9.0)
 	]:
 		_add_park_bench(bench_position)
-
 
 func _build_outer_district() -> void:
 	# Expand the starter district into a connected, drivable outer city.
