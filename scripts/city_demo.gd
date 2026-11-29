@@ -646,12 +646,12 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	# Keep the cargo ship in the deeper central water, farther from the beach and small boats.
 	_add_terminal_asset("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(-8.0, 0.18, 4.0), Vector3(0.85, 0.85, 0.85), PI * 0.5)
 
-	# Five small craft are staged just inside the bay mouth, close enough to read clearly from shore.
-	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-76.0, 0.20, 76.0), Vector3(1.72, 1.72, 1.72), 0.18)
-	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(76.0, 0.20, 76.0), Vector3(1.62, 1.62, 1.62), -0.55)
-	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-112.0, 0.20, 52.0), Vector3(1.42, 1.42, 1.42), 0.42)
-	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(112.0, 0.20, 52.0), Vector3(1.48, 1.48, 1.48), -0.32)
-	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(0.0, 0.20, 84.0), Vector3(1.35, 1.35, 1.35), 0.08)
+	# Five larger small craft are spread in a near-shore line inside the bay, clearly visible from the promenade.
+	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-125.0, 0.20, 60.0), Vector3(2.05, 2.05, 2.05), 0.18)
+	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(-65.0, 0.20, 74.0), Vector3(2.35, 2.35, 2.35), -0.55)
+	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(0.0, 0.20, 60.0), Vector3(2.05, 2.05, 2.05), 0.42)
+	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(65.0, 0.20, 74.0), Vector3(2.35, 2.35, 2.35), -0.32)
+	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(125.0, 0.20, 60.0), Vector3(2.05, 2.05, 2.05), 0.08)
 
 	# Dedicated customs and container terminal on dry land beyond the north-eastern beach.
 	_add_terminal_building_asset("res://assets/tevy/harbour/harbour-office_lod1.glb", center + Vector3(100.0, 0.0, -112.0), Vector3(0.72, 0.72, 0.72), 0.0, Vector3(20.0, 9.0, 15.0))
@@ -1776,8 +1776,8 @@ func _build_grid_park() -> void:
 	add_child(fountain)
 	# Keep the two original green cypresses and interleave four autumn trees.
 	# All trunks remain in the four outer planting pockets, clear of both crossing paths.
-	_add_park_asset("res://assets/tevy/park/bald-cypress_lod2.glb", center + Vector3(-12.0, 0.0, -12.0))
-	_add_park_asset("res://assets/tevy/park/bald-cypress_lod2.glb", center + Vector3(12.0, 0.0, 12.0))
+	_add_park_asset("res://assets/tevy/park/bald-cypress_lod2.glb", center + Vector3(-14.0, 0.0, -14.0), Vector3(0.58, 0.58, 0.58))
+	_add_park_asset("res://assets/tevy/park/bald-cypress_lod2.glb", center + Vector3(14.0, 0.0, 14.0), Vector3(0.58, 0.58, 0.58))
 	for autumn_offset in [
 		Vector2(12.0, -12.0), Vector2(-12.0, 12.0),
 		Vector2(-14.0, 6.0), Vector2(14.0, -6.0)
