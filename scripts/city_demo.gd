@@ -2097,6 +2097,17 @@ func _build_outer_expansion() -> void:
 	_add_tevy_building("res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(-190.0, 0.0, 40.0), Vector3(22.0, 46.0, 18.0), Color(0.49, 0.56, 0.60), Vector3(0.84, 1.20, 0.84))
 	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(190.0, 0.0, 40.0), Vector3(22.0, 42.0, 18.0), Color(0.39, 0.47, 0.53), Vector3(0.84, 1.14, 0.84))
 
+	# Secondary mixed-use blocks close the large open plots between the inner avenues and the outer ring.
+	# Their footprints stay centered in the blocks, away from curbs and crossing approaches.
+	_add_tevy_building("res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(-112.0, 0.0, -150.0), Vector3(16.0, 34.0, 14.0), Color(0.48, 0.55, 0.60), Vector3(0.72, 0.88, 0.72))
+	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(112.0, 0.0, -150.0), Vector3(16.0, 30.0, 14.0), Color(0.38, 0.46, 0.53), Vector3(0.70, 0.82, 0.70))
+	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(-112.0, 0.0, 150.0), Vector3(16.0, 30.0, 14.0), Color(0.39, 0.47, 0.53), Vector3(0.70, 0.82, 0.70))
+	_add_tevy_building("res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(112.0, 0.0, 150.0), Vector3(16.0, 34.0, 14.0), Color(0.49, 0.56, 0.60), Vector3(0.72, 0.88, 0.72))
+	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(-112.0, 0.0, -90.0), Vector3(14.0, 12.0, 12.0), Color(0.44, 0.49, 0.45), Vector3(0.78, 0.78, 0.78))
+	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(112.0, 0.0, -90.0), Vector3(15.0, 13.0, 12.0), Color(0.60, 0.49, 0.40), Vector3(0.80, 0.80, 0.80))
+	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-112.0, 0.0, 90.0), Vector3(15.0, 13.0, 12.0), Color(0.61, 0.50, 0.41), Vector3(0.80, 0.80, 0.80))
+	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(112.0, 0.0, 90.0), Vector3(14.0, 12.0, 12.0), Color(0.45, 0.49, 0.45), Vector3(0.78, 0.78, 0.78))
+
 	# Tree groups and low shrubs give the infill streets a lived-in scale.
 	for block_center in [Vector3(-145.0, 0.0, -145.0), Vector3(145.0, 0.0, -145.0), Vector3(-145.0, 0.0, 145.0), Vector3(145.0, 0.0, 145.0)]:
 		if _is_harbour_reserved_position(block_center):
