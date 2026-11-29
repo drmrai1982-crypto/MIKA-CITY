@@ -433,14 +433,14 @@ func _build_middle_street_connectors() -> void:
 	var marking := Color(0.98, 0.94, 0.76)
 	for z_axis in [-60.0, 60.0]:
 		for side in [-1.0, 1.0]:
-			var segment_center_x := side * 164.0
+			var segment_center_x: float = float(side) * 164.0
 			_add_city_box(Vector3(112.0, 0.08, 14.0), Vector3(segment_center_x, 0.04, z_axis), asphalt)
 			_add_road_collision_box(Vector3(112.0, 0.08, 14.0), Vector3(segment_center_x, 0.04, z_axis), "MiddleAvenueLinkCollision")
 			for edge in [-1.0, 1.0]:
 				_add_city_box(Vector3(92.0, 0.22, 2.2), Vector3(segment_center_x, 0.11, z_axis + edge * 8.2), sidewalk)
 				_add_city_box(Vector3(92.0, 0.28, 0.26), Vector3(segment_center_x, 0.14, z_axis + edge * 7.12), curb)
 			for dash_index in range(8):
-				var dash_x := side * (116.0 + float(dash_index) * 12.0)
+				var dash_x: float = float(side) * (116.0 + float(dash_index) * 12.0)
 				_add_city_box(Vector3(6.0, 0.035, 0.22), Vector3(dash_x, 0.105, z_axis), marking)
 
 
