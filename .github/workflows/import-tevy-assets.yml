@@ -30,7 +30,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p assets/tevy/airport assets/tevy/city assets/tevy/harbour assets/tevy/people assets/tevy/vehicles assets/tevy/park assets/tevy/civic assets/tevy/roadside assets/tevy/landscape
+          mkdir -p assets/tevy/airport assets/tevy/city assets/tevy/harbour assets/tevy/people assets/tevy/vehicles assets/tevy/park assets/tevy/civic assets/tevy/roadside assets/tevy/landscape assets/tevy/road
 
           # Godot 4.4.1 cannot import the Tevy meshopt/quantized GLBs directly.
           # Use the official meshoptimizer gltfpack release to decode and emit
@@ -49,6 +49,7 @@ jobs:
           download_model() {
             local slug="$1" version="$2" lod="$3" output="$4"
             local url="https://tevy.dev/models/${slug}/${version}/lod${lod}.glb"
+            mkdir -p "$(dirname "$output")"
             echo "Downloading ${slug} LOD${lod} from ${url}"
             curl --fail --location --retry 3 --retry-delay 2 --connect-timeout 20 --max-time 180 \
               --user-agent "MIKA-CITY-asset-import/1.0" "$url" --output "$output"
@@ -119,6 +120,7 @@ jobs:
           # CC BY 4.0: retain the attribution in the game's credits.
           download_external_model() {
             local slug="$1" url="$2" output="$3"
+            mkdir -p "$(dirname "$output")"
             echo "Downloading ${slug} from ${url}"
             curl --fail --location --retry 3 --retry-delay 2 --connect-timeout 20 --max-time 180 \
               --user-agent "MIKA-CITY-asset-import/1.0" "$url" --output "$output"
