@@ -2238,6 +2238,31 @@ func _build_outer_expansion() -> void:
 			_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", block_center + Vector3(tree_offset.x, 0.0, tree_offset.y), Vector3(0.58, 0.58, 0.58))
 			_add_park_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", block_center + Vector3(tree_offset.x + 3.0, 0.0, tree_offset.y + 2.0), Vector3(0.58, 0.58, 0.58))
 
+	# Four additional infill plots occupy the remaining clear parcels between
+	# the X=+/-164 and X=+/-220 collectors, and between Z=-60/0/60.
+	# Their 18 x 18 m collider footprints are deliberately compact: the road
+	# corridor validator still adds its full sidewalk and safety margins.
+	_add_tevy_building(
+		"res://assets/tevy/civic/town-hall_lod2.glb",
+		Vector3(-192.0, 0.0, -30.0), Vector3(18.0, 24.0, 18.0),
+		Color(0.62, 0.59, 0.51), Vector3(0.70, 0.70, 0.70)
+	)
+	_add_tevy_building(
+		"res://assets/tevy/city/korean-villa-block_lod2.glb",
+		Vector3(192.0, 0.0, -30.0), Vector3(18.0, 14.0, 18.0),
+		Color(0.60, 0.48, 0.39), Vector3(0.82, 0.82, 0.82)
+	)
+	_add_tevy_building(
+		"res://assets/tevy/city/corner-shop-block_lod2.glb",
+		Vector3(-192.0, 0.0, 30.0), Vector3(18.0, 12.0, 18.0),
+		Color(0.45, 0.49, 0.44), Vector3(0.82, 0.82, 0.82)
+	)
+	_add_tevy_building(
+		"res://assets/tevy/city/office-tower_lod2.glb",
+		Vector3(192.0, 0.0, 30.0), Vector3(18.0, 28.0, 18.0),
+		Color(0.39, 0.47, 0.53), Vector3(0.66, 0.82, 0.66)
+	)
+
 	_build_street_landscaping()
 	_build_outer_road_markings()
 	_add_landmark_sign(Vector3(-250.0, 0.0, -220.0), "منطقه مسکونی شمال", "↑", 0.0)
