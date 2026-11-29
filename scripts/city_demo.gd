@@ -2956,8 +2956,8 @@ func _city_building_overlaps_road_corridor(building_position: Vector3, footprint
 	var road_clearance := 12.0
 
 	# Reserve every continuous north/south avenue and collector corridor.
-	# These axes cover the starter grid, outer neighbourhood and perimeter belt.
-	for road_x in [-320.0, -220.0, -164.0, -60.0, 0.0, 60.0, 164.0, 220.0, 320.0]:
+	# The outer expansion adds the X=+/-270 m side streets between Z=-100 and Z=100.
+	for road_x in [-320.0, -270.0, -220.0, -164.0, -60.0, 0.0, 60.0, 164.0, 220.0, 270.0, 320.0]:
 		if absf(building_position.x - road_x) < road_clearance + half_x:
 			if building_position.z > -340.0 and building_position.z < 150.0:
 				return true
