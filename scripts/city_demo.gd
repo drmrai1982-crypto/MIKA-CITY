@@ -650,11 +650,11 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	_add_terminal_asset("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(-8.0, 0.18, 4.0), Vector3(0.85, 0.85, 0.85), PI * 0.5)
 
 	# Five larger small craft are spread in a near-shore line inside the bay, clearly visible from the promenade.
-	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-125.0, 0.20, 60.0), Vector3(2.05, 2.05, 2.05), 0.18)
-	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(-65.0, 0.20, 74.0), Vector3(2.35, 2.35, 2.35), -0.55)
-	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(0.0, 0.20, 60.0), Vector3(2.05, 2.05, 2.05), 0.42)
-	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(65.0, 0.20, 74.0), Vector3(2.35, 2.35, 2.35), -0.32)
-	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(125.0, 0.20, 60.0), Vector3(2.05, 2.05, 2.05), 0.08)
+	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-128.0, 0.20, -62.0), Vector3(2.05, 2.05, 2.05), 0.18)
+	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(-72.0, 0.20, -66.0), Vector3(2.35, 2.35, 2.35), -0.55)
+	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-16.0, 0.20, -64.0), Vector3(2.05, 2.05, 2.05), 0.42)
+	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(48.0, 0.20, -66.0), Vector3(2.35, 2.35, 2.35), -0.32)
+	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(112.0, 0.20, -62.0), Vector3(2.05, 2.05, 2.05), 0.08)
 
 	# Dedicated customs and container terminal on dry land beyond the north-eastern beach.
 	_add_terminal_building_asset("res://assets/tevy/harbour/harbour-office_lod1.glb", center + Vector3(100.0, 0.0, -112.0), Vector3(0.72, 0.72, 0.72), 0.0, Vector3(20.0, 9.0, 15.0))
@@ -923,8 +923,8 @@ func _build_harbour_customs_gate(center: Vector3) -> void:
 
 
 func _build_harbour_coastal_vegetation(center: Vector3) -> void:
-	# Salt-tolerant trees, layered junipers and ferns frame the landward arcs
-	# of the beach without growing through the harbour water or cargo apron.
+	# Salt-tolerant planting frames the dry beach strip. Keep all props outside
+	# the water polygon so no trees or shrubs appear to grow from the sea.
 	var tree_asset := "res://assets/tevy/park/bald-cypress_lod2.glb"
 	var shrub_asset := "res://assets/tevy/park/juniper-shrub_lod2.glb"
 	var fern_asset := "res://assets/tevy/park/bracken-fern_lod1.glb"
@@ -933,31 +933,29 @@ func _build_harbour_coastal_vegetation(center: Vector3) -> void:
 		Vector3(-145.0, 0.0, -132.0), Vector3(-88.0, 0.0, -139.0),
 		Vector3(128.0, 0.0, -126.0), Vector3(184.0, 0.0, -72.0),
 		Vector3(194.0, 0.0, 12.0), Vector3(164.0, 0.0, 74.0),
-		Vector3(145.0, 0.0, 76.0), Vector3(-166.0, 0.0, 72.0),
-		Vector3(-186.0, 0.0, 32.0)
+		Vector3(-166.0, 0.0, 72.0), Vector3(-186.0, 0.0, 32.0)
 	]
 	for i in range(coastal_points.size()):
 		var p: Vector3 = center + coastal_points[i]
 		_add_terminal_asset(tree_asset, p, Vector3(0.78, 0.78, 0.78), float(i) * 0.37)
 		_add_terminal_asset(shrub_asset, p + Vector3(4.0, 0.0, 2.5), Vector3(0.82, 0.82, 0.82), float(i) * 0.61)
 		_add_terminal_asset(fern_asset, p + Vector3(-3.5, 0.0, -2.0), Vector3(0.78, 0.78, 0.78), float(i) * 0.29)
-	# Extra mixed coastal planting fills the quieter shore sections while keeping the waterline open.
+
+	# A second planted line sits on the north beach between the bay and the city.
 	for coast_tree in [
-		Vector3(-158.0, 0.0, 84.0), Vector3(-104.0, 0.0, 88.0),
-		Vector3(-28.0, 0.0, 90.0), Vector3(42.0, 0.0, 90.0),
-		Vector3(112.0, 0.0, 88.0), Vector3(158.0, 0.0, 82.0)
+		Vector3(-150.0, 0.0, -120.0), Vector3(-118.0, 0.0, -124.0),
+		Vector3(-82.0, 0.0, -126.0), Vector3(-46.0, 0.0, -128.0),
+		Vector3(-10.0, 0.0, -126.0), Vector3(26.0, 0.0, -124.0)
 	]:
 		_add_terminal_asset("res://assets/tevy/park/plane-tree_lod2.glb", center + coast_tree, Vector3(0.58, 0.58, 0.58), coast_tree.x * 0.01)
-		_add_terminal_asset(shrub_asset, center + coast_tree + Vector3(3.0, 0.0, 2.0), Vector3(0.64, 0.64, 0.64), 0.3)
+		_add_terminal_asset(shrub_asset, center + coast_tree + Vector3(3.0, 0.0, 2.5), Vector3(0.64, 0.64, 0.64), 0.3)
 
-	# A second staggered row fills the sandy verge between the larger tree groups.
+	# Low shrubs and ferns follow the outer dry beach margins only.
 	for plant_offset in [
-		Vector3(-178.0, 0.0, -12.0), Vector3(-176.0, 0.0, 24.0),
-		Vector3(-154.0, 0.0, 50.0), Vector3(-126.0, 0.0, 62.0),
-		Vector3(-92.0, 0.0, 70.0), Vector3(-44.0, 0.0, 74.0),
-		Vector3(8.0, 0.0, 76.0), Vector3(52.0, 0.0, 74.0),
-		Vector3(104.0, 0.0, 72.0), Vector3(142.0, 0.0, 66.0),
-		Vector3(164.0, 0.0, -28.0), Vector3(174.0, 0.0, 28.0), Vector3(153.0, 0.0, 62.0)
+		Vector3(-188.0, 0.0, -12.0), Vector3(-186.0, 0.0, 24.0),
+		Vector3(-174.0, 0.0, 52.0), Vector3(-150.0, 0.0, 66.0),
+		Vector3(148.0, 0.0, 64.0), Vector3(174.0, 0.0, 42.0),
+		Vector3(188.0, 0.0, 8.0)
 	]:
 		_add_terminal_asset(shrub_asset, center + plant_offset, Vector3(0.66, 0.66, 0.66), 0.4)
 		_add_terminal_asset(fern_asset, center + plant_offset + Vector3(3.0, 0.0, -2.0), Vector3(0.72, 0.72, 0.72), 0.2)
@@ -1849,6 +1847,24 @@ func _build_test_buildings() -> void:
 			for estate_offset in estate_offsets:
 				var estate_position := building_position + estate_offset
 				_add_tevy_building(estate_path, estate_position, estate_size, estate_color, estate_scale)
+		else:
+			# Fill tall-building plots with two compact LOD2 street-front buildings.
+			var x_sign := 1.0 if building_position.x >= 0.0 else -1.0
+			var z_sign := 1.0 if building_position.z >= 0.0 else -1.0
+			var infill_positions: Array[Vector3] = [
+				building_position + Vector3(x_sign * 15.0, 0.0, z_sign * 15.0),
+				building_position + Vector3(-x_sign * 15.0, 0.0, -z_sign * 15.0)
+			]
+			var infill_paths: Array[String] = [
+				"res://assets/tevy/city/korean-villa-block_lod2.glb",
+				"res://assets/tevy/city/corner-shop-block_lod2.glb"
+			]
+			for infill_index in range(infill_positions.size()):
+				_add_tevy_building(
+					infill_paths[infill_index], infill_positions[infill_index],
+					Vector3(9.0, 10.0, 8.0), Color(0.58, 0.48, 0.39),
+					Vector3(0.54, 0.54, 0.54)
+				)
 
 	# A truck-stop canopy belongs beside the harbour access road, outside the
 	# compact city blocks. It is a lightweight roadside landmark, not a full
@@ -2655,6 +2671,16 @@ func _build_mountain_meadow() -> void:
 	]:
 		_add_park_asset("res://assets/tevy/park/horse-chestnut_lod2.glb", woodland_point, Vector3(0.54, 0.54, 0.54))
 		_add_park_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", woodland_point + Vector3(3.0, 0.0, 2.0), Vector3(0.56, 0.56, 0.56))
+
+	# A continuous foothill tree belt softens the bare mountain silhouette in street views.
+	# It sits on the meadow edge below the steep rocky ridge.
+	for foothill_index in range(13):
+		var foothill_x := -228.0 + float(foothill_index) * 38.0
+		var foothill_position := Vector3(foothill_x, 0.0, -458.0 + (6.0 if foothill_index % 2 == 0 else 0.0))
+		var foothill_asset := "res://assets/tevy/park/horse-chestnut_lod2.glb" if foothill_index % 3 == 0 else "res://assets/tevy/park/plane-tree_lod2.glb"
+		var foothill_scale := Vector3(0.62, 0.62, 0.62) if foothill_index % 2 == 0 else Vector3(0.56, 0.56, 0.56)
+		_add_park_asset(foothill_asset, foothill_position, foothill_scale)
+		_add_park_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", foothill_position + Vector3(5.0, 0.0, 2.0), Vector3(0.58, 0.58, 0.58))
 
 	# Golden and copper autumn trees create a visible seasonal transition
 	# along the mountain picnic meadow, without relying on optional GLB packs.
