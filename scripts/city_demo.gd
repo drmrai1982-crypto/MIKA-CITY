@@ -1841,8 +1841,8 @@ func _build_test_buildings() -> void:
 	var asset_specs: Array[Dictionary] = [
 		{"path": "res://assets/tevy/city/korean-apartment-tower_lod2.glb", "size": Vector3(16.0, 54.0, 14.0), "scale": Vector3(0.84, 1.24, 0.84), "color": Color(0.22, 0.32, 0.40)},
 		{"path": "res://assets/tevy/city/office-tower_lod2.glb", "size": Vector3(17.0, 64.0, 15.0), "scale": Vector3(0.82, 1.42, 0.82), "color": Color(0.34, 0.38, 0.43)},
-		{"path": "res://assets/tevy/city/korean-apartment-tower_lod2.glb", "size": Vector3(16.0, 60.0, 14.0), "scale": Vector3(0.86, 1.36, 0.86), "color": Color(0.27, 0.35, 0.34)},
-		{"path": "res://assets/tevy/city/office-tower_lod2.glb", "size": Vector3(16.0, 52.0, 14.0), "scale": Vector3(0.86, 1.30, 0.86), "color": Color(0.39, 0.43, 0.47)},
+		{"path": "res://assets/tevy/city/apartment-block_lod1.glb", "size": Vector3(17.0, 38.0, 15.0), "scale": Vector3(0.82, 1.10, 0.82), "color": Color(0.34, 0.43, 0.49)},
+		{"path": "res://assets/tevy/city/fire-station_lod1.glb", "size": Vector3(16.0, 18.0, 14.0), "scale": Vector3(0.82, 0.92, 0.82), "color": Color(0.55, 0.36, 0.31)},
 		{"path": "res://assets/tevy/city/hospital-building_lod1.glb", "size": Vector3(18.0, 30.0, 16.0), "scale": Vector3(0.88, 1.05, 0.88), "color": Color(0.39, 0.34, 0.29)},
 		{"path": "res://assets/tevy/city/corner-shop-block_lod1.glb", "size": Vector3(13.0, 15.0, 12.0), "scale": Vector3(0.84, 0.96, 0.84), "color": Color(0.27, 0.35, 0.34)}
 	]
