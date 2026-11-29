@@ -1969,7 +1969,6 @@ func _build_test_buildings() -> void:
 
 	# Four smaller corner buildings occupy the remaining diagonal plots between
 	# the 60 m and 164 m avenues, leaving the central park and pavements clear.
-	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-112.0, 0.0, -112.0), Vector3(16.0, 13.0, 12.0), Color(0.61, 0.48, 0.39), Vector3(0.88, 0.88, 0.88))
 	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(112.0, 0.0, -112.0), Vector3(18.0, 12.0, 14.0), Color(0.45, 0.49, 0.44), Vector3(0.86, 0.86, 0.86))
 	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(-112.0, 0.0, 112.0), Vector3(18.0, 24.0, 14.0), Color(0.39, 0.47, 0.53), Vector3(0.68, 0.68, 0.68))
 	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(112.0, 0.0, 112.0), Vector3(16.0, 13.0, 12.0), Color(0.60, 0.47, 0.39), Vector3(0.88, 0.88, 0.88))
@@ -1980,8 +1979,6 @@ func _build_test_buildings() -> void:
 	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(140.0, 0.0, 84.0), Vector3(16.0, 13.0, 12.0), Color(0.61, 0.48, 0.39), Vector3(0.84, 0.84, 0.84))
 	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-84.0, 0.0, 140.0), Vector3(16.0, 13.0, 12.0), Color(0.60, 0.47, 0.39), Vector3(0.84, 0.84, 0.84))
 	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(-140.0, 0.0, 84.0), Vector3(18.0, 24.0, 14.0), Color(0.39, 0.47, 0.53), Vector3(0.68, 0.68, 0.68))
-	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(-84.0, 0.0, -140.0), Vector3(18.0, 24.0, 14.0), Color(0.40, 0.48, 0.54), Vector3(0.68, 0.68, 0.68))
-	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(-140.0, 0.0, -84.0), Vector3(18.0, 12.0, 14.0), Color(0.46, 0.50, 0.45), Vector3(0.82, 0.82, 0.82))
 	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(84.0, 0.0, -140.0), Vector3(16.0, 13.0, 12.0), Color(0.62, 0.49, 0.40), Vector3(0.84, 0.84, 0.84))
 	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(140.0, 0.0, -84.0), Vector3(18.0, 12.0, 14.0), Color(0.44, 0.48, 0.43), Vector3(0.82, 0.82, 0.82))
 
@@ -1989,44 +1986,43 @@ func _build_test_buildings() -> void:
 	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-190.0, 0.0, -190.0), Vector3(13.0, 12.0, 10.0), Color(0.60, 0.48, 0.39), Vector3(0.76, 0.76, 0.76))
 	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(-112.0, 0.0, -190.0), Vector3(14.0, 11.0, 11.0), Color(0.45, 0.49, 0.44), Vector3(0.76, 0.76, 0.76))
 	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-190.0, 0.0, -112.0), Vector3(13.0, 12.0, 10.0), Color(0.61, 0.48, 0.39), Vector3(0.76, 0.76, 0.76))
+	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(-190.0, 0.0, -250.0), Vector3(14.0, 24.0, 12.0), Color(0.39, 0.47, 0.53), Vector3(0.58, 0.58, 0.58))
 
 	_build_grid_park()
 
 
 
 func _build_northwest_block_park() -> void:
-	# Convert the large north-west landmark plot into a compact neighbourhood
-	# green. It replaces a high-rise plus its infill copies with low-cost plants.
-	# The entire 60 x 60 m north-west city block is now a public park.
-	# Keep a 3 m planted edge inside the block and connect all four entrances.
-	var center := Vector3(-90.0, 0.0, -90.0)
-	_add_city_box(Vector3(54.0, 0.14, 54.0), center + Vector3(0.0, 0.07, 0.0), Color(0.12, 0.30, 0.17))
+	# Convert the full north-west superblock between the outer and inner avenues
+	# into a public park. The 92 m footprint leaves a safe verge beside both roads.
+	var center := Vector3(-112.0, 0.0, -112.0)
+	_add_city_box(Vector3(92.0, 0.14, 92.0), center + Vector3(0.0, 0.07, 0.0), Color(0.12, 0.30, 0.17))
 	var path_color := Color(0.67, 0.62, 0.51)
 	var paving_color := Color(0.48, 0.49, 0.43)
-	_add_city_box(Vector3(3.0, 0.09, 50.0), center + Vector3(0.0, 0.18, 0.0), path_color)
-	_add_city_box(Vector3(50.0, 0.09, 3.0), center + Vector3(0.0, 0.18, 0.0), path_color)
+	_add_city_box(Vector3(3.0, 0.09, 86.0), center + Vector3(0.0, 0.18, 0.0), path_color)
+	_add_city_box(Vector3(86.0, 0.09, 3.0), center + Vector3(0.0, 0.18, 0.0), path_color)
 	for diagonal in [-1.0, 1.0]:
-		var path_a := _add_city_box(Vector3(2.0, 0.08, 18.0), center + Vector3(diagonal * 11.0, 0.19, diagonal * 11.0), path_color)
+		var path_a := _add_city_box(Vector3(2.0, 0.08, 28.0), center + Vector3(diagonal * 19.0, 0.19, diagonal * 19.0), path_color)
 		path_a.rotation.y = diagonal * deg_to_rad(42.0)
-		var path_b := _add_city_box(Vector3(2.0, 0.08, 18.0), center + Vector3(-diagonal * 11.0, 0.19, diagonal * 11.0), path_color)
+		var path_b := _add_city_box(Vector3(2.0, 0.08, 28.0), center + Vector3(-diagonal * 19.0, 0.19, diagonal * 19.0), path_color)
 		path_b.rotation.y = -diagonal * deg_to_rad(42.0)
-	_add_city_box(Vector3(10.0, 0.12, 10.0), center + Vector3(0.0, 0.22, 0.0), paving_color)
+	_add_city_box(Vector3(12.0, 0.12, 12.0), center + Vector3(0.0, 0.22, 0.0), paving_color)
 	for tree_position in [
-		center + Vector3(-21.0, 0.0, -21.0), center + Vector3(0.0, 0.0, -22.0), center + Vector3(21.0, 0.0, -21.0),
-		center + Vector3(-21.0, 0.0, 0.0), center + Vector3(21.0, 0.0, 0.0),
-		center + Vector3(-21.0, 0.0, 21.0), center + Vector3(0.0, 0.0, 22.0), center + Vector3(21.0, 0.0, 21.0)
+		center + Vector3(-36.0, 0.0, -36.0), center + Vector3(0.0, 0.0, -36.0), center + Vector3(36.0, 0.0, -36.0),
+		center + Vector3(-36.0, 0.0, 0.0), center + Vector3(36.0, 0.0, 0.0),
+		center + Vector3(-36.0, 0.0, 36.0), center + Vector3(0.0, 0.0, 36.0), center + Vector3(36.0, 0.0, 36.0)
 	]:
 		_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", tree_position, Vector3(0.54, 0.54, 0.54))
 	for shrub_position in [
-		center + Vector3(-12.0, 0.0, -22.0), center + Vector3(12.0, 0.0, -22.0),
-		center + Vector3(-12.0, 0.0, 22.0), center + Vector3(12.0, 0.0, 22.0),
-		center + Vector3(-24.0, 0.0, -10.0), center + Vector3(24.0, 0.0, 10.0),
-		center + Vector3(-24.0, 0.0, 10.0), center + Vector3(24.0, 0.0, -10.0)
+		center + Vector3(-25.0, 0.0, -36.0), center + Vector3(25.0, 0.0, -36.0),
+		center + Vector3(-25.0, 0.0, 36.0), center + Vector3(25.0, 0.0, 36.0),
+		center + Vector3(-39.0, 0.0, -15.0), center + Vector3(39.0, 0.0, 15.0),
+		center + Vector3(-39.0, 0.0, 15.0), center + Vector3(39.0, 0.0, -15.0)
 	]:
 		_add_park_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", shrub_position, Vector3(0.48, 0.48, 0.48))
 	for bench_position in [
-		center + Vector3(-7.0, 0.0, -7.0), center + Vector3(7.0, 0.0, -7.0),
-		center + Vector3(-7.0, 0.0, 7.0), center + Vector3(7.0, 0.0, 7.0)
+		center + Vector3(-9.0, 0.0, -9.0), center + Vector3(9.0, 0.0, -9.0),
+		center + Vector3(-9.0, 0.0, 9.0), center + Vector3(9.0, 0.0, 9.0)
 	]:
 		_add_park_bench(bench_position)
 
@@ -2164,7 +2160,6 @@ func _build_outer_expansion() -> void:
 
 	# Infill the broad blocks between the inner avenues and the outer districts.
 	# Keep every footprint away from the 14 m roads and the existing pocket parks.
-	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-145.0, 0.0, -145.0), Vector3(15.0, 13.0, 12.0), Color(0.60, 0.48, 0.39), Vector3(0.88, 0.88, 0.88))
 	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(145.0, 0.0, -145.0), Vector3(17.0, 12.0, 14.0), Color(0.43, 0.48, 0.44), Vector3(0.82, 0.82, 0.82))
 	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-145.0, 0.0, 145.0), Vector3(15.0, 13.0, 12.0), Color(0.62, 0.49, 0.40), Vector3(0.88, 0.88, 0.88))
 	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(145.0, 0.0, 145.0), Vector3(19.0, 28.0, 15.0), Color(0.38, 0.46, 0.52), Vector3(0.70, 0.70, 0.70))
