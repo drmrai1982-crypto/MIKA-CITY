@@ -2903,7 +2903,14 @@ func _city_building_overlaps_road_corridor(building_position: Vector3, footprint
 		var road_half_span := 220.0 if is_equal_approx(road_z, -220.0) else 320.0
 		if absf(building_position.z - road_z) < road_clearance + half_z and building_position.x + half_x > -road_half_span and building_position.x - half_x < road_half_span:
 			return true
-	# The two perimeter side collectors are also kept clear of structures.
+	# Keep a generous exclusion radius around roundabout rings and their raised
+	# pedestrian aprons; a building must not visually intrude into a junction.
+	for junction in [Vector2(0.0, 0.0), Vector2(-60.0, 60.0), Vector2(60.0, -60.0)]:
+		var junction_clearance := 19.0 + maxf(half_x, half_z)
+		if Vector2(building_position.x - junction.x, building_position.z - junction.y).length() < junction_clearance:
+			return true
+	# The two perimeter side collectors are also kept clear of structures. Include
+	# their full sidewalk width, not just the asphalt centre line.
 	for road_x in [-164.0, 164.0, -220.0, 220.0, -320.0, 320.0]:
 		var road_z_min := -320.0 if absf(road_x) > 300.0 else -220.0
 		if absf(building_position.x - road_x) < road_clearance + half_x and building_position.z + half_z > road_z_min and building_position.z - half_z < 126.0:
