@@ -265,6 +265,7 @@ func _build_world() -> void:
 
 	_build_road()
 	_build_test_buildings()
+	_build_northwest_block_park()
 	_build_outer_district()
 	_build_outer_expansion()
 	_build_middle_street_connectors()
@@ -377,7 +378,8 @@ func _build_road() -> void:
 		for x_mark in range(-102, 103, 10):
 			var near_junction := false
 			for junction_x in road_centers:
-				if absf(float(x_mark) - junction_x) < 11.0:
+				var gap := 18.0 if roundabout_nodes.has(Vector2(junction_x, z_pos)) else 11.0
+				if absf(float(x_mark) - junction_x) < gap:
 					near_junction = true
 			if not near_junction:
 				_add_city_box(Vector3(6.0, 0.035, 0.24), Vector3(float(x_mark), 0.105, z_pos), marking)
@@ -385,7 +387,8 @@ func _build_road() -> void:
 		for z_mark in range(-102, 103, 10):
 			var near_junction := false
 			for junction_z in road_centers:
-				if absf(float(z_mark) - junction_z) < 11.0:
+				var gap := 18.0 if roundabout_nodes.has(Vector2(x_pos, junction_z)) else 11.0
+				if absf(float(z_mark) - junction_z) < gap:
 					near_junction = true
 			if not near_junction:
 				_add_city_box(Vector3(0.24, 0.035, 6.0), Vector3(x_pos, 0.105, float(z_mark)), marking)
@@ -1311,11 +1314,12 @@ func _build_roundabout(center: Vector3, island_radius: float, outer_radius: floa
 	ring_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var ring := MeshInstance3D.new()
 	ring.mesh = ring_mesh
-	var road_material := StandardMaterial3D.new()
-	road_material.albedo_color = Color(0.28, 0.30, 0.32)
-	road_material.roughness = 0.98
-	# Keep the ring visually consistent with the lit straight asphalt on all renderers.
-	road_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var road_material := road_pbr_material
+	if road_material == null:
+		road_material = StandardMaterial3D.new()
+		road_material.albedo_color = Color(0.42, 0.44, 0.46)
+		road_material.roughness = 0.98
+	# Use the same asphalt PBR surface as the approach roads, not a flat grey disc.
 	road_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	ring.material_override = road_material
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1411,9 +1415,11 @@ func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, m
 		sector_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		var sector := MeshInstance3D.new()
 		sector.mesh = sector_mesh
-		var material := StandardMaterial3D.new()
-		material.albedo_color = material_color
-		material.roughness = 1.0
+		var material := sidewalk_pbr_material
+		if material == null:
+			material = StandardMaterial3D.new()
+			material.albedo_color = Color(0.55, 0.56, 0.53)
+			material.roughness = 1.0
 		material.cull_mode = BaseMaterial3D.CULL_DISABLED
 		sector.material_override = material
 		sector.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1838,6 +1844,8 @@ func _build_test_buildings() -> void:
 		for z_pos in [-90.0, -30.0, 30.0, 90.0]:
 			if is_equal_approx(x_pos, 30.0) and is_equal_approx(z_pos, 30.0):
 				continue
+			if is_equal_approx(x_pos, -90.0) and is_equal_approx(z_pos, -90.0):
+				continue # The north-west landmark plot becomes a landscaped neighbourhood park.
 			positions.append(Vector3(x_pos, 0.0, z_pos))
 	for i in range(positions.size()):
 		var building_position := positions[i]
@@ -1956,6 +1964,35 @@ func _build_test_buildings() -> void:
 	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(140.0, 0.0, -84.0), Vector3(18.0, 12.0, 14.0), Color(0.44, 0.48, 0.43), Vector3(0.82, 0.82, 0.82))
 
 	_build_grid_park()
+
+
+
+func _build_northwest_block_park() -> void:
+	# Convert the large north-west landmark plot into a compact neighbourhood
+	# green. It replaces a high-rise plus its infill copies with low-cost plants.
+	var center := Vector3(-87.0, 0.0, -87.0)
+	_add_city_box(Vector3(38.0, 0.12, 38.0), center + Vector3(0.0, 0.07, 0.0), Color(0.12, 0.30, 0.17))
+	var path_color := Color(0.67, 0.62, 0.51)
+	_add_city_box(Vector3(2.2, 0.08, 34.0), center + Vector3(0.0, 0.16, 0.0), path_color)
+	_add_city_box(Vector3(34.0, 0.08, 2.2), center + Vector3(0.0, 0.16, 0.0), path_color)
+	# A small paved seating node gives the park a focal point without a heavy fountain mesh.
+	_add_city_box(Vector3(7.0, 0.10, 7.0), center + Vector3(0.0, 0.18, 0.0), Color(0.48, 0.49, 0.43))
+	for tree_position in [
+		center + Vector3(-14.0, 0.0, -13.0), center + Vector3(14.0, 0.0, -13.0),
+		center + Vector3(-14.0, 0.0, 13.0), center + Vector3(14.0, 0.0, 13.0),
+		center + Vector3(-15.0, 0.0, 0.0), center + Vector3(15.0, 0.0, 0.0)
+	]:
+		_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", tree_position, Vector3(0.52, 0.52, 0.52))
+	for shrub_position in [
+		center + Vector3(-8.0, 0.0, -15.0), center + Vector3(8.0, 0.0, -15.0),
+		center + Vector3(-8.0, 0.0, 15.0), center + Vector3(8.0, 0.0, 15.0),
+		center + Vector3(-17.0, 0.0, -7.0), center + Vector3(17.0, 0.0, 7.0)
+	]:
+		_add_park_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", shrub_position, Vector3(0.48, 0.48, 0.48))
+	for bench_position in [
+		center + Vector3(-5.0, 0.0, -5.0), center + Vector3(5.0, 0.0, 5.0)
+	]:
+		_add_park_bench(bench_position)
 
 
 func _build_outer_district() -> void:
