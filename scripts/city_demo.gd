@@ -2263,6 +2263,30 @@ func _build_outer_expansion() -> void:
 		Color(0.39, 0.47, 0.53), Vector3(0.66, 0.82, 0.66)
 	)
 
+	# Additional outer-neighbourhood infill: compact footprints sit midway
+	# between the X=220/270 and X=270/320 avenues. All four are checked by
+	# _city_building_overlaps_road_corridor before a collider is created.
+	_add_tevy_building(
+		"res://assets/tevy/civic/school-building_lod2.glb",
+		Vector3(-245.0, 0.0, -140.0), Vector3(14.0, 16.0, 14.0),
+		Color(0.66, 0.58, 0.43), Vector3(0.62, 0.62, 0.62)
+	)
+	_add_tevy_building(
+		"res://assets/tevy/civic/police-station_lod2.glb",
+		Vector3(245.0, 0.0, -140.0), Vector3(14.0, 13.0, 14.0),
+		Color(0.42, 0.49, 0.56), Vector3(0.62, 0.62, 0.62)
+	)
+	_add_tevy_building(
+		"res://assets/tevy/city/korean-apartment-tower_lod2.glb",
+		Vector3(-245.0, 0.0, 90.0), Vector3(14.0, 28.0, 14.0),
+		Color(0.49, 0.56, 0.60), Vector3(0.62, 0.78, 0.62)
+	)
+	_add_tevy_building(
+		"res://assets/tevy/city/corner-shop-block_lod2.glb",
+		Vector3(245.0, 0.0, 90.0), Vector3(14.0, 12.0, 14.0),
+		Color(0.45, 0.49, 0.44), Vector3(0.72, 0.72, 0.72)
+	)
+
 	_build_street_landscaping()
 	_build_outer_road_markings()
 	_add_landmark_sign(Vector3(-250.0, 0.0, -220.0), "منطقه مسکونی شمال", "↑", 0.0)
