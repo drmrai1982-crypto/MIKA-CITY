@@ -2103,7 +2103,7 @@ func _build_outer_district() -> void:
 	_add_optional_city_building("res://assets/vinish/hospital-buildings/emergency-department.glb", "res://assets/tevy/city/hospital-building_lod1.glb", Vector3(105.0, 0.0, -184.0), Vector3(28.0, 20.0, 20.0), Color(0.78, 0.80, 0.77), Vector3(0.82, 0.82, 0.82))
 	# The ambulance station occupies a separate inner block, clear of the X=164
 	# avenue, the civic promenade and the nearby mixed-use building footprints.
-	_add_optional_city_building("res://assets/vinish/hospital-buildings/ambulance-station.glb", "res://assets/tevy/city/fire-station_lod1.glb", Vector3(-100.0, 0.0, -145.0), Vector3(24.0, 12.0, 18.0), Color(0.70, 0.73, 0.72), Vector3(0.82, 0.82, 0.82))
+	_add_optional_city_building("res://assets/vinish/hospital-buildings/ambulance-station.glb", "res://assets/tevy/city/fire-station_lod1.glb", Vector3(-100.0, 0.0, -180.0), Vector3(24.0, 12.0, 18.0), Color(0.70, 0.73, 0.72), Vector3(0.82, 0.82, 0.82))
 
 	# Streetlights follow the north collector and both side collectors only.
 	for offset in [-180.0, -60.0, 60.0]:
