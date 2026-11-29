@@ -897,7 +897,8 @@ func _build_harbour_customs_gate(center: Vector3) -> void:
 	dark_material.albedo_color = Color(0.10, 0.15, 0.18)
 	dark_material.roughness = 0.42
 	for side in [-1.0, 1.0]:
-		var booth := StaticBody3D.new()		booth.name = "HarbourCustomsGuardBooth"
+		var booth := StaticBody3D.new()
+		booth.name = "HarbourCustomsGuardBooth"
 		booth.position = center + Vector3(52.0 + side * 11.0, 0.0, -138.0)
 		var body_mesh := MeshInstance3D.new()
 		var body_box := BoxMesh.new()
@@ -921,7 +922,8 @@ func _build_harbour_customs_gate(center: Vector3) -> void:
 		booth.add_child(collision)
 		add_child(booth)
 	# Low reflective bollards mark the lane edges without blocking cars or trucks.
-	for side in [-1.0, 1.0]:		for offset in [0.0, 5.0]:
+	for side in [-1.0, 1.0]:
+		for offset in [0.0, 5.0]:
 			var bollard := StaticBody3D.new()
 			bollard.name = "HarbourGateBollard"
 			bollard.position = center + Vector3(52.0 + side * 8.2, 0.0, -145.0 - offset)
@@ -1819,7 +1821,8 @@ func _build_street_furniture() -> void:
 
 
 func _build_grid_park() -> void:
-	# Compact park fits inside the south-east city block without touching streets.	var center := Vector3(30.0, 0.0, 30.0)
+	# Compact park fits inside the south-east city block without touching streets.
+	var center := Vector3(30.0, 0.0, 30.0)
 	_add_city_box(Vector3(34.0, 0.12, 34.0), center + Vector3(0.0, 0.07, 0.0), Color(0.07, 0.20, 0.11))
 	_add_city_box(Vector3(2.2, 0.08, 30.0), center + Vector3(0.0, 0.16, 0.0), Color(0.67, 0.61, 0.48))
 	_add_city_box(Vector3(30.0, 0.08, 2.2), center + Vector3(0.0, 0.17, 0.0), Color(0.67, 0.61, 0.48))
@@ -2695,7 +2698,8 @@ func _build_mountain_tunnel_hill_surface() -> void:
 	var mound := MeshInstance3D.new()
 	mound.name = "MountainTunnelEarthCover"
 	mound.mesh = surface.commit()
-	mound.position = Vector3(0.0, 0.0, -300.0)	var material := StandardMaterial3D.new()
+	mound.position = Vector3(0.0, 0.0, -300.0)
+	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
 	material.roughness = 1.0
 	mound.material_override = material
