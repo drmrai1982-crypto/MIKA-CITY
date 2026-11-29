@@ -1833,23 +1833,23 @@ func _build_test_buildings() -> void:
 		var visual_scale: Vector3 = spec.get("scale", Vector3.ONE)
 		_add_tevy_building(str(spec["path"]), building_position, spec["size"], spec["color"], visual_scale)
 
-		# Four modest secondary frontages occupy the four safe corners of ordinary
-		# blocks. Their box colliders remain within the 60 m block and clear sidewalks.
-		if not special_specs.has(position_key):
-			var x_sign := 1.0 if building_position.x >= 0.0 else -1.0
-			var infill_offsets: Array[Vector3] = [
-				Vector3(x_sign * 15.0, 0.0, -15.0),
-				Vector3(-x_sign * 15.0, 0.0, 15.0),
-				Vector3(x_sign * 15.0, 0.0, 15.0),
-				Vector3(-x_sign * 15.0, 0.0, -15.0)
-			]
-			for infill_index in range(infill_offsets.size()):
-				var infill_position := building_position + infill_offsets[infill_index]
-				var use_villa := (i + infill_index) % 2 == 0
-				var infill_path := "res://assets/tevy/city/korean-villa-block_lod2.glb" if use_villa else "res://assets/tevy/city/corner-shop-block_lod2.glb"
-				var infill_color := Color(0.58, 0.47, 0.39) if use_villa else Color(0.43, 0.48, 0.44)
-				var infill_scale := 0.70 if use_villa else 0.68
-				_add_tevy_building(infill_path, infill_position, Vector3(7.5, 11.0, 7.5), infill_color, Vector3.ONE * infill_scale)
+		# Build each block as a coordinated housing estate: reuse the exact same
+		# GLB resource for every copy in this block instead of mixing extra models.
+		# Four smaller companion buildings form a tidy courtyard around the main one.
+		var x_sign := 1.0 if building_position.x >= 0.0 else -1.0
+		var estate_offsets: Array[Vector3] = [
+			Vector3(x_sign * 15.0, 0.0, -15.0),
+			Vector3(-x_sign * 15.0, 0.0, 15.0),
+			Vector3(x_sign * 15.0, 0.0, 15.0),
+			Vector3(-x_sign * 15.0, 0.0, -15.0)
+		]
+		var estate_path := str(spec["path"])
+		var estate_color: Color = spec["color"]
+		var estate_scale: Vector3 = visual_scale * 0.62
+		var estate_size: Vector3 = spec["size"] * 0.52
+		for estate_offset in estate_offsets:
+			var estate_position := building_position + estate_offset
+			_add_tevy_building(estate_path, estate_position, estate_size, estate_color, estate_scale)
 
 	# A truck-stop canopy belongs beside the harbour access road, outside the
 	# compact city blocks. It is a lightweight roadside landmark, not a full
