@@ -282,6 +282,7 @@ func _build_world() -> void:
 	_build_batch_city_infill(30)
 	_build_batch_city_infill(30)
 	_build_batch_city_infill(30)
+	_build_batch_city_infill(30)
 
 
 func _build_dense_city_infill() -> void:
@@ -2343,6 +2344,19 @@ func _build_northeast_block_park() -> void:
 		var woodland_scale := 0.38 if woodland_index % 5 == 0 else (0.40 if woodland_index % 2 == 0 else 0.42)
 		_add_park_asset(woodland_assets[woodland_index % woodland_assets.size()], center + Vector3(woodland_offset.x, 0.0, woodland_offset.y), Vector3.ONE * woodland_scale)
 
+	# Outer-canopy groups thicken the woodland while remaining outside the main
+	# cross paths and diagonal walkways.
+	var outer_woodland_offsets: Array[Vector2] = [
+		Vector2(-38.0,-18.0),Vector2(-18.0,-38.0),Vector2(18.0,-38.0),Vector2(38.0,-18.0),
+		Vector2(-38.0,18.0),Vector2(-18.0,38.0),Vector2(18.0,38.0),Vector2(38.0,18.0),
+		Vector2(-36.0,-8.0),Vector2(36.0,-8.0),Vector2(-36.0,8.0),Vector2(36.0,8.0),
+		Vector2(-8.0,-36.0),Vector2(8.0,-36.0),Vector2(-8.0,36.0),Vector2(8.0,36.0)
+	]
+	for outer_index in range(outer_woodland_offsets.size()):
+		var outer_offset: Vector2 = outer_woodland_offsets[outer_index]
+		var outer_scale := 0.46 if outer_index % 3 == 0 else 0.44
+		_add_park_asset(woodland_assets[(outer_index + 2) % woodland_assets.size()], center + Vector3(outer_offset.x, 0.0, outer_offset.y), Vector3.ONE * outer_scale)
+
 	# Low mixed understory links the tree groups without hiding the footpaths.
 	for understory_offset in [
 		Vector2(-24.0,-12.0),Vector2(-12.0,-24.0),Vector2(12.0,-24.0),Vector2(24.0,-12.0),
@@ -3199,12 +3213,12 @@ func _build_mountain_meadow() -> void:
 		var ridge_x := -225.0 + float(ridge_index) * 30.0
 		var ridge_asset := ridge_tree_assets[ridge_index % ridge_tree_assets.size()]
 		var ridge_scale := 0.46 if ridge_index % 3 == 0 else 0.42
-		_add_park_asset(ridge_asset, Vector3(ridge_x, 0.0, -482.0), Vector3.ONE * ridge_scale)
-	for ridge_index in range(15):
-		var ridge_x := -210.0 + float(ridge_index) * 30.0
+		_add_park_asset(ridge_asset, Vector3(ridge_x, 0.0, -466.0), Vector3.ONE * ridge_scale)
+	for ridge_index in range(14):
+		var ridge_x := -195.0 + float(ridge_index) * 30.0
 		var ridge_asset := ridge_tree_assets[(ridge_index + 2) % ridge_tree_assets.size()]
-		var ridge_scale := 0.44 if ridge_index % 2 == 0 else 0.40
-		_add_park_asset(ridge_asset, Vector3(ridge_x, 0.0, -496.0), Vector3.ONE * ridge_scale)
+		var ridge_scale := 0.45 if ridge_index % 2 == 0 else 0.41
+		_add_park_asset(ridge_asset, Vector3(ridge_x, 0.0, -448.0), Vector3.ONE * ridge_scale)
 
 	# Side groves wrap the picnic clearings on the west and east margins.
 	# The eastern lodge, bridge approach and all three curved paths remain clear.
@@ -3225,7 +3239,7 @@ func _build_mountain_meadow() -> void:
 	for forest_floor_index in range(16):
 		var floor_x := -210.0 + float(forest_floor_index) * 28.0
 		var floor_asset := "res://assets/tevy/park/juniper-shrub_lod2.glb" if forest_floor_index % 2 == 0 else "res://assets/tevy/park/hazel-shrub_lod2.glb"
-		_add_park_asset(floor_asset, Vector3(floor_x, 0.0, -488.0), Vector3(0.46, 0.46, 0.46))
+		_add_park_asset(floor_asset, Vector3(floor_x, 0.0, -458.0), Vector3(0.46, 0.46, 0.46))
 	for fern_position in [
 		Vector3(-245.0,0.0,-448.0),Vector3(-245.0,0.0,-408.0),Vector3(-245.0,0.0,-388.0),
 		Vector3(245.0,0.0,-408.0),Vector3(245.0,0.0,-388.0),Vector3(245.0,0.0,-368.0)
