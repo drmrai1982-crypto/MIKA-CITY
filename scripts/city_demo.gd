@@ -443,9 +443,10 @@ func _build_road() -> void:
 			else:
 				for sx in [-1.0, 1.0]:
 					for sz in [-1.0, 1.0]:
-						_add_city_box(Vector3(5.6, 0.22, 5.6), Vector3(x_pos + sx * 9.2, 0.11, z_pos + sz * 9.2), sidewalk_color)
-						_add_city_box(Vector3(0.26, 0.28, 5.6), Vector3(x_pos + sx * 6.28, 0.14, z_pos + sz * 9.2), curb_color)
-						_add_city_box(Vector3(5.6, 0.28, 0.26), Vector3(x_pos + sx * 9.2, 0.14, z_pos + sz * 6.28), curb_color)
+						# Compact corner pads and matching short kerbs: all geometry stays beyond the 6 m road edge.
+						_add_city_box(Vector3(4.8, 0.22, 4.8), Vector3(x_pos + sx * 8.9, 0.11, z_pos + sz * 8.9), sidewalk_color)
+						_add_city_box(Vector3(0.24, 0.22, 4.8), Vector3(x_pos + sx * 6.28, 0.13, z_pos + sz * 8.9), curb_color)
+						_add_city_box(Vector3(4.8, 0.22, 0.24), Vector3(x_pos + sx * 8.9, 0.13, z_pos + sz * 6.28), curb_color)
 
 	# High-contrast center dashes on every corridor, including the two central axes.
 	var marking := Color(0.98, 0.94, 0.76)
@@ -453,7 +454,7 @@ func _build_road() -> void:
 		for x_mark in range(-102, 103, 10):
 			var near_junction := false
 			for junction_x in road_centers:
-				var gap := 24.0 if roundabout_nodes.has(Vector2(junction_x, z_pos)) else 11.0
+				var gap := 28.0 if roundabout_nodes.has(Vector2(junction_x, z_pos)) else 15.0
 				if absf(float(x_mark) - junction_x) < gap:
 					near_junction = true
 			if not near_junction:
@@ -462,7 +463,7 @@ func _build_road() -> void:
 		for z_mark in range(-102, 103, 10):
 			var near_junction := false
 			for junction_z in road_centers:
-				var gap := 24.0 if roundabout_nodes.has(Vector2(x_pos, junction_z)) else 11.0
+				var gap := 28.0 if roundabout_nodes.has(Vector2(x_pos, junction_z)) else 15.0
 				if absf(float(z_mark) - junction_z) < gap:
 					near_junction = true
 			if not near_junction:
@@ -473,22 +474,27 @@ func _build_road() -> void:
 			if roundabout_nodes.has(Vector2(x_pos, z_pos)):
 				continue
 			for side in [-1.0, 1.0]:
-				_add_zebra_crosswalk(Vector3(x_pos + side * 8.2, 0.0, z_pos), true, road_width, Color(0.88, 0.90, 0.88))
-				_add_zebra_crosswalk(Vector3(x_pos, 0.0, z_pos + side * 8.2), false, road_width, Color(0.88, 0.90, 0.88))
+				_add_zebra_crosswalk(Vector3(x_pos + side * 9.2, 0.0, z_pos), true, road_width, Color(0.88, 0.90, 0.88))
+				_add_zebra_crosswalk(Vector3(x_pos, 0.0, z_pos + side * 9.2), false, road_width, Color(0.88, 0.90, 0.88))
 
 	# Roundabouts also receive pedestrian crossings on each approach, before the circulating lane.
 	for roundabout in roundabout_nodes:
 		var roundabout_center := Vector3(roundabout.x, 0.0, roundabout.y)
 		for side in [-1.0, 1.0]:
-			_add_zebra_crosswalk(Vector3(roundabout_center.x + side * 18.5, 0.0, roundabout_center.z), true, road_width, Color(0.88, 0.90, 0.88))
-			_add_zebra_crosswalk(Vector3(roundabout_center.x, 0.0, roundabout_center.z + side * 18.5), false, road_width, Color(0.88, 0.90, 0.88))
+			_add_zebra_crosswalk(Vector3(roundabout_center.x + side * 21.5, 0.0, roundabout_center.z), true, road_width, Color(0.88, 0.90, 0.88))
+			_add_zebra_crosswalk(Vector3(roundabout_center.x, 0.0, roundabout_center.z + side * 21.5), false, road_width, Color(0.88, 0.90, 0.88))
 
 	# One final southern coastal boulevard receives every city avenue and outer loop leg.
 	# Its span is wide enough to connect both side collectors without continuing roads into the port basin.
 	var south_asphalt := Color(0.075, 0.085, 0.10)
 	_add_city_box(Vector3(664.0, 0.08, 14.0), Vector3(0.0, 0.04, 120.0), south_asphalt)
 	_add_road_collision_box(Vector3(664.0, 0.08, 14.0), Vector3(0.0, 0.04, 120.0), "SouthCoastalBoulevardCollision")
-	var south_boulevard_crossings: Array[float] = [-320.0, -220.0, -76.0, -60.0, 0.0, 60.0, 220.0, 320.0]
+	var south_boulevard_crossings: Array[float] = []
+	for junction_x in [-320.0, -220.0, -60.0, 0.0, 60.0, 220.0, 320.0]:
+		for side in [-1.0, 1.0]:
+			var crossing_x: float = junction_x + side * 9.2
+			south_boulevard_crossings.append(crossing_x)
+			_add_zebra_crosswalk(Vector3(crossing_x, 0.0, 120.0), true, 14.0, Color(0.88, 0.90, 0.88))
 	for mark_x in range(-310, 311, 12):
 		var near_south_crossing := false
 		for crossing_x in south_boulevard_crossings:
@@ -1401,14 +1407,21 @@ func _build_roundabout(center: Vector3, island_radius: float, outer_radius: floa
 	ring_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var ring := MeshInstance3D.new()
 	ring.mesh = ring_mesh
-	var road_material := road_pbr_material.duplicate() as StandardMaterial3D if road_pbr_material != null else StandardMaterial3D.new()
-	if road_pbr_material == null:
-		road_material.albedo_color = Color(0.34, 0.36, 0.37)
+	var road_material := StandardMaterial3D.new()
+	if road_pbr_material != null:
+		# Keep the asphalt colour map, but remove the AO/metallic darkening that
+		# made the circular lane much darker than the adjoining straight roads.
+		road_material.albedo_texture = road_pbr_material.albedo_texture
+		road_material.albedo_color = Color(0.96, 0.97, 0.97)
+		road_material.uv1_triplanar = true
+		road_material.uv1_scale = Vector3(0.18, 0.18, 0.18)
+		road_material.normal_enabled = false
+		road_material.ao_enabled = false
+		road_material.metallic = 0.0
 		road_material.roughness = 0.98
 	else:
-		road_material.albedo_color = Color(0.78, 0.80, 0.82)
-		road_material.uv1_triplanar = true
-		road_material.uv1_scale = Vector3(0.16, 0.16, 0.16)
+		road_material.albedo_color = Color(0.38, 0.40, 0.41)
+		road_material.roughness = 0.98
 	road_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	ring.material_override = road_material
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1477,9 +1490,9 @@ func _build_roundabout(center: Vector3, island_radius: float, outer_radius: floa
 
 
 func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, material_color: Color) -> void:
-	# Four separate curved corner sectors, leaving the four road entries completely open.
+	# Four separate curved corner sectors; the cardinal openings remain clear for traffic.
 	var inner_radius := 14.15
-	var outer_radius := inner_radius + width
+	var outer_radius := 16.35
 	var half_sector := deg_to_rad(34.0)
 	for sector_center in [PI * 0.25, PI * 0.75, PI * 1.25, PI * 1.75]:
 		var vertices := PackedVector3Array()
@@ -1517,25 +1530,30 @@ func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, m
 		sector.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(sector)
 
-	# Raised curb segments follow the inner sidewalk edge without creating shadow wedges.
+	# Curved outer kerbs lie on the road edge (r=14 m), never across the four entries.
 	for sector_center in [PI * 0.25, PI * 0.75, PI * 1.25, PI * 1.75]:
 		for piece in range(16):
 			var angle := float(sector_center) - half_sector + 2.0 * half_sector * (float(piece) + 0.5) / 16.0
-			var arc_length := 14.0 * (2.0 * half_sector / 16.0) * 1.03
-			var edge := _add_city_box(Vector3(0.26, 0.24, arc_length), center + Vector3(cos(angle) * 14.0, 0.13, sin(angle) * 14.0), Color(0.62, 0.65, 0.62))
+			var arc_length := 14.0 * (2.0 * half_sector / 16.0) * 1.01
+			var edge := _add_city_box(Vector3(0.24, 0.20, arc_length), center + Vector3(cos(angle) * 14.0, 0.14, sin(angle) * 14.0), Color(0.62, 0.65, 0.62))
 			edge.rotation.y = -angle
 			edge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-	# Continue each approach sidewalk and its curb into the curved corner sectors.
-	# These short runs sit beside the carriageways; they never cross the roundabout lanes.
-	var approach_sidewalk_color := Color(0.31, 0.33, 0.32)
-	var approach_curb_color := Color(0.62, 0.65, 0.62)
+	# Straight kerbs and pavements use exactly the same offsets as the adjoining streets.
+	var road_half_width := 6.0
+	var curb_center := road_half_width + 0.28
+	var sidewalk_center := road_half_width + width * 0.5 + 0.52
+	var curb_start := sqrt(14.0 * 14.0 - curb_center * curb_center)
+	var sidewalk_start := sqrt(outer_radius * outer_radius - sidewalk_center * sidewalk_center)
+	var approach_end := 18.0
+	var curb_length := approach_end - curb_start
+	var sidewalk_length := approach_end - sidewalk_start
 	for side in [-1.0, 1.0]:
 		for direction in [-1.0, 1.0]:
-			_add_city_box(Vector3(width, 0.22, 4.2), center + Vector3(side * 8.52, 0.11, direction * 16.0), approach_sidewalk_color)
-			_add_city_box(Vector3(0.26, 0.28, 4.2), center + Vector3(side * 6.28, 0.14, direction * 16.0), approach_curb_color)
-			_add_city_box(Vector3(4.2, 0.22, width), center + Vector3(direction * 16.0, 0.11, side * 8.52), approach_sidewalk_color)
-			_add_city_box(Vector3(4.2, 0.28, 0.26), center + Vector3(direction * 16.0, 0.14, side * 6.28), approach_curb_color)
+			_add_city_box(Vector3(width, 0.22, sidewalk_length), center + Vector3(side * sidewalk_center, 0.11, direction * (sidewalk_start + approach_end) * 0.5), Color(0.31, 0.33, 0.32))
+			_add_city_box(Vector3(0.24, 0.20, curb_length), center + Vector3(side * curb_center, 0.14, direction * (curb_start + approach_end) * 0.5), Color(0.62, 0.65, 0.62))
+			_add_city_box(Vector3(sidewalk_length, 0.22, width), center + Vector3(direction * (sidewalk_start + approach_end) * 0.5, 0.11, side * sidewalk_center), Color(0.31, 0.33, 0.32))
+			_add_city_box(Vector3(curb_length, 0.20, 0.24), center + Vector3(direction * (curb_start + approach_end) * 0.5, 0.14, side * curb_center), Color(0.62, 0.65, 0.62))
 
 
 func _build_rounded_perimeter_road(edge: float, road_width: float, sidewalk_width: float, sidewalk_color: Color, curb_color: Color, open_south: bool = false, south_limit: float = 126.0) -> void:
@@ -2224,19 +2242,19 @@ func _build_batch_city_infill(target_count: int, max_extent: float = 295.0) -> v
 
 
 func _build_marked_nine_block_infill() -> void:
-	# User-marked nine-block district only. Bounds are derived from the supplied
-	# top-down city map; the existing green central pocket is intentionally excluded.
-	# Each Rect2 is X/Z world-space parcel bounds, not a city-wide search window.
+	# Exact nine parcels from the user's red map, mapped against the real road grid:
+	# outer side streets X=+/-220, central avenues X=-60/0/60, and cross streets Z=-60/0/60/120.
+	# The central green pocket (X=0..60, Z=0..60) is intentionally left as a park.
 	var marked_blocks: Array[Dictionary] = [
-		{"name": "north-west-wide", "bounds": Rect2(Vector2(-165.0, 35.0), Vector2(120.0, 45.0)), "target": 14},
-		{"name": "north-inner-west", "bounds": Rect2(Vector2(-45.0, 35.0), Vector2(45.0, 45.0)), "target": 8},
-		{"name": "north-inner-east", "bounds": Rect2(Vector2(0.0, 35.0), Vector2(45.0, 45.0)), "target": 8},
-		{"name": "north-east-wide", "bounds": Rect2(Vector2(45.0, 35.0), Vector2(120.0, 45.0)), "target": 14},
-		{"name": "middle-west-wide", "bounds": Rect2(Vector2(-165.0, 80.0), Vector2(120.0, 45.0)), "target": 14},
-		{"name": "middle-inner-west", "bounds": Rect2(Vector2(-45.0, 80.0), Vector2(45.0, 45.0)), "target": 8},
-		{"name": "middle-east-wide", "bounds": Rect2(Vector2(45.0, 80.0), Vector2(120.0, 45.0)), "target": 14},
-		{"name": "south-inner-west", "bounds": Rect2(Vector2(-45.0, 125.0), Vector2(45.0, 45.0)), "target": 8},
-		{"name": "south-inner-east", "bounds": Rect2(Vector2(0.0, 125.0), Vector2(45.0, 45.0)), "target": 8}
+		{"name": "north-west-wide", "bounds": Rect2(Vector2(-220.0, -60.0), Vector2(160.0, 60.0)), "target": 14},
+		{"name": "north-inner-west", "bounds": Rect2(Vector2(-60.0, -60.0), Vector2(60.0, 60.0)), "target": 8},
+		{"name": "north-inner-east", "bounds": Rect2(Vector2(0.0, -60.0), Vector2(60.0, 60.0)), "target": 8},
+		{"name": "north-east-wide", "bounds": Rect2(Vector2(60.0, -60.0), Vector2(160.0, 60.0)), "target": 14},
+		{"name": "middle-west-wide", "bounds": Rect2(Vector2(-220.0, 0.0), Vector2(160.0, 60.0)), "target": 14},
+		{"name": "middle-inner-west", "bounds": Rect2(Vector2(-60.0, 0.0), Vector2(60.0, 60.0)), "target": 8},
+		{"name": "middle-east-wide", "bounds": Rect2(Vector2(60.0, 0.0), Vector2(160.0, 60.0)), "target": 14},
+		{"name": "south-inner-west", "bounds": Rect2(Vector2(-60.0, 60.0), Vector2(60.0, 60.0)), "target": 8},
+		{"name": "south-inner-east", "bounds": Rect2(Vector2(0.0, 60.0), Vector2(60.0, 60.0)), "target": 8}
 	]
 	var specs: Array[Dictionary] = [
 		{"path": "res://assets/tevy/city/korean-villa-block_lod2.glb", "size": Vector3(5.4, 10.0, 5.0), "color": Color(0.58, 0.43, 0.34), "scale": Vector3(0.40, 0.40, 0.40)},
@@ -2247,11 +2265,13 @@ func _build_marked_nine_block_infill() -> void:
 	var selection_footprint := Vector3(6.0, 16.0, 5.5)
 	var selection_half_x := selection_footprint.x * 0.625
 	var selection_half_z := selection_footprint.z * 0.625
-	var total_placed := 0
+	var total_added := 0
 
 	for block in marked_blocks:
 		var bounds: Rect2 = block["bounds"]
 		var target_count: int = int(block["target"])
+		var existing_count := _city_infill_count_buildings_in_bounds(bounds)
+		var needed := maxi(0, target_count - existing_count)
 		var candidates: Array[Vector3] = []
 		var x := bounds.position.x + selection_half_x
 		while x <= bounds.end.x - selection_half_x:
@@ -2260,17 +2280,17 @@ func _build_marked_nine_block_infill() -> void:
 				var candidate := Vector3(x, 0.0, z)
 				if not _is_harbour_reserved_position(candidate) and not _city_building_overlaps_road_corridor(candidate, selection_footprint):
 					candidates.append(candidate)
-				z += 9.0
-			x += 9.0
+				z += 8.5
+			x += 8.5
 
 		var candidate_clearances: Array[float] = []
 		for candidate in candidates:
 			candidate_clearances.append(_city_infill_nearest_footprint_gap(candidate, selection_footprint))
 
 		var placed := 0
-		while placed < target_count and not candidates.is_empty():
+		while placed < needed and not candidates.is_empty():
 			var best_index := -1
-			var best_clearance := 0.75
+			var best_clearance := 0.45
 			for candidate_index in range(candidates.size()):
 				if candidate_clearances[candidate_index] > best_clearance:
 					best_clearance = candidate_clearances[candidate_index]
@@ -2294,10 +2314,28 @@ func _build_marked_nine_block_infill() -> void:
 				var gap_z := maxf(absf(candidate.z - plot_position.z) - selection_half_z - new_half_z, 0.0)
 				candidate_clearances[candidate_index] = minf(candidate_clearances[candidate_index], Vector2(gap_x, gap_z).length())
 
-		total_placed += placed
-		print("MIKA CITY: targeted block %s filled with %d/%d additional buildings; no candidates outside its red parcel were considered." % [str(block["name"]), placed, target_count])
+		var final_count := _city_infill_count_buildings_in_bounds(bounds)
+		total_added += placed
+		print("MIKA CITY: targeted parcel %s has %d/%d buildings (added %d; safe candidates=%d)." % [str(block["name"]), final_count, target_count, placed, candidates.size() + placed])
+		if final_count < target_count:
+			push_warning("MIKA CITY: parcel %s remains under target after road/footprint checks (%d/%d)." % [str(block["name"]), final_count, target_count])
 
-	print("MIKA CITY: nine-block targeted pass complete; %d additional buildings placed. Existing roads, park and all other blocks were excluded." % total_placed)
+	print("MIKA CITY: targeted nine-parcel infill finished; %d additional buildings placed. The central park and all roads remain excluded." % total_added)
+
+
+func _city_infill_count_buildings_in_bounds(bounds: Rect2) -> int:
+	var count := 0
+	for child in get_children():
+		if not child is StaticBody3D:
+			continue
+		var building := child as StaticBody3D
+		if not String(building.name).to_lower().contains("_lod"):
+			continue
+		var position_2d := Vector2(building.position.x, building.position.z)
+		if bounds.has_point(position_2d):
+			count += 1
+	return count
+
 
 func _city_infill_too_close_to_existing(candidate: Vector3, minimum_distance: float) -> bool:
 	return _city_infill_nearest_existing_distance(candidate) < minimum_distance
@@ -2928,15 +2966,15 @@ func _build_street_landscaping() -> void:
 
 func _build_outer_road_markings() -> void:
 	var marking := Color(0.96, 0.92, 0.76)
+	var junction_axes: Array[float] = [-60.0, 0.0, 60.0]
 
-	# Northern avenues between the inner U-loop and the outer U-loop.
-	for axis in [-60.0, 0.0, 60.0]:
+	# Dashed centre lines on the three northern avenue extensions, Z=-220 to Z=-320.
+	for avenue_x in junction_axes:
 		for offset in range(12, 101, 12):
 			var north_p := -220.0 - float(offset)
-			_add_city_box(Vector3(0.22, 0.035, 4.8), Vector3(axis, 0.125, north_p), marking)
+			_add_city_box(Vector3(0.22, 0.035, 4.8), Vector3(avenue_x, 0.125, north_p), marking)
 
-	# East/west collector lanes at Z=0: mark only the two actual road spans.
-	# The old loop also placed these dashes at Z=-60 and Z=+60, where no X=232..320 road exists.
+	# East/west connectors at Z=0: the inner links (108..220 m) and outer links (220..320 m).
 	for side in [-1.0, 1.0]:
 		for offset in range(12, 101, 12):
 			var inner_collector_x: float = side * (108.0 + float(offset))
@@ -2944,67 +2982,57 @@ func _build_outer_road_markings() -> void:
 			_add_city_box(Vector3(4.8, 0.035, 0.22), Vector3(inner_collector_x, 0.125, 0.0), marking)
 			_add_city_box(Vector3(4.8, 0.035, 0.22), Vector3(outer_collector_x, 0.125, 0.0), marking)
 
-	# Inner north perimeter road at Z=-220.
-	for p in range(-192, 193, 12):
-		var near_inner_north_crossing := false
-		for avenue in [-60.0, 0.0, 60.0]:
-			if absf(float(p) - avenue) < 14.0:
-				near_inner_north_crossing = true
-				break
-		if not near_inner_north_crossing:
-			_add_city_box(Vector3(4.8, 0.035, 0.22), Vector3(float(p), 0.125, -220.0), marking)
-
-	# Inner side collectors at X=+/-220. Keep a clean gap at their three side-street junctions.
-	for side in [-1.0, 1.0]:
-		for p in range(-180, 121, 12):
-			var near_side_junction := false
-			for street_axis in [-60.0, 0.0, 60.0]:
-				if absf(float(p) - street_axis) < 14.0:
-					near_side_junction = true
+	# Dashed centre lines on the inner and outer northern perimeter roads.
+	for ring_spec in [
+		{"z": -220.0, "half_span": 194.0},
+		{"z": -320.0, "half_span": 294.0}
+	]:
+		var ring_z: float = ring_spec["z"]
+		var half_span: float = ring_spec["half_span"]
+		for p in range(int(-half_span + 6.0), int(half_span - 5.0), 12):
+			var near_crossing := false
+			for avenue_x in junction_axes:
+				for side in [-1.0, 1.0]:
+					var crossing_x: float = avenue_x + side * 9.2
+					if absf(float(p) - crossing_x) < 8.0:
+						near_crossing = true
+						break
+				if near_crossing:
 					break
-			if not near_side_junction:
-				_add_city_box(Vector3(0.22, 0.035, 4.8), Vector3(side * 220.0, 0.125, float(p)), marking)
+			if not near_crossing:
+				_add_city_box(Vector3(4.8, 0.035, 0.22), Vector3(float(p), 0.125, ring_z), marking)
 
-	# Pedestrian crossings at the north inner loop and side-collector junctions.
-	for avenue in [-60.0, 0.0, 60.0]:
-		for side in [-1.0, 1.0]:
-			_add_zebra_crosswalk(Vector3(avenue + side * 8.5, 0.0, -220.0), true, 14.0, Color(0.88, 0.90, 0.88))
-		_add_zebra_crosswalk(Vector3(avenue, 0.0, -210.0), false, 14.0, Color(0.88, 0.90, 0.88))
-		for side in [-1.0, 1.0]:
-			_add_zebra_crosswalk(Vector3(side * 220.0, 0.0, avenue + side * 8.5), false, 14.0, Color(0.88, 0.90, 0.88))
-			_add_zebra_crosswalk(Vector3(side * 210.0, 0.0, avenue), true, 14.0, Color(0.88, 0.90, 0.88))
-
-	# Outer north ring and side ring: all transverse markings remain on asphalt.
-	for avenue in [-60.0, 0.0, 60.0]:
-		_add_zebra_crosswalk(Vector3(avenue, 0.0, -320.0), true, 14.0, marking)
+	# Inner and outer side collectors run continuously north-to-south; stop only at real T-junctions.
 	for side in [-1.0, 1.0]:
-		for avenue in [-60.0, 0.0, 60.0]:
-			_add_zebra_crosswalk(Vector3(side * 320.0, 0.0, avenue), false, 14.0, marking)
+		for road_x in [220.0, 320.0]:
+			var z_start := -180 if is_equal_approx(road_x, 220.0) else -282
+			for p in range(z_start, 121, 12):
+				if absf(float(p)) < 15.0 or absf(float(p) - 120.0) < 15.0:
+					continue
+				_add_city_box(Vector3(0.22, 0.035, 4.8), Vector3(side * road_x, 0.125, float(p)), marking)
 
-	# Dashed centreline on the outer north collector; omit the crossing footprints.
-	for p in range(-300, 301, 12):
-		var near_outer_north_crossing := false
-		for avenue in [-60.0, 0.0, 60.0]:
-			if absf(float(p) - avenue) < 8.0:
-				near_outer_north_crossing = true
-				break
-		if not near_outer_north_crossing:
-			_add_city_box(Vector3(4.8, 0.035, 0.22), Vector3(float(p), 0.125, -320.0), marking)
+	# Zebra crossings on both approaches to every actual outer-ring/side-collector junction.
+	for ring_z in [-220.0, -320.0]:
+		for avenue_x in junction_axes:
+			for side in [-1.0, 1.0]:
+				_add_zebra_crosswalk(Vector3(avenue_x + side * 9.2, 0.0, ring_z), true, 14.0, Color(0.88, 0.90, 0.88))
 
-	# Dashed centrelines on both outer side collectors; do not paint through zebra crossings.
 	for side in [-1.0, 1.0]:
-		for p in range(-300, 121, 12):
-			var near_outer_side_crossing := false
-			for avenue in [-60.0, 0.0, 60.0]:
-				if absf(float(p) - avenue) < 8.0:
-					near_outer_side_crossing = true
-					break
-			if not near_outer_side_crossing:
-				_add_city_box(Vector3(0.22, 0.035, 4.8), Vector3(side * 320.0, 0.125, float(p)), marking)
+		for road_x in [220.0, 320.0]:
+			for junction_z in [0.0, 120.0]:
+				for approach_side in [-1.0, 1.0]:
+					var crossing_z := junction_z + approach_side * 9.2
+					_add_zebra_crosswalk(Vector3(side * road_x, 0.0, crossing_z), false, 14.0, Color(0.88, 0.90, 0.88))
 
-	# Crossings at the eight access points of the southern coastal boulevard.
-	for crossing_x in [-320.0, -220.0, -76.0, -60.0, 0.0, 60.0, 220.0, 320.0]:
-		_add_zebra_crosswalk(Vector3(crossing_x, 0.0, 120.0), true, 14.0, Color(0.88, 0.90, 0.88))
+	# Crossings on the east/west connectors just before they meet the side collectors.
+	for side in [-1.0, 1.0]:
+		for boundary_x in [220.0, 320.0]:
+			var crossing_x := side * (boundary_x - 9.2)
+			_add_zebra_crosswalk(Vector3(crossing_x, 0.0, 0.0), true, 14.0, Color(0.88, 0.90, 0.88))
+
+	# A pedestrian crossing on each northern avenue shortly before the inner ring.
+	for avenue_x in junction_axes:
+		_add_zebra_crosswalk(Vector3(avenue_x, 0.0, -210.0), false, 14.0, Color(0.88, 0.90, 0.88))
 
 
 func _build_mountain_route() -> void:
@@ -3672,18 +3700,16 @@ func _city_building_overlaps_road_corridor(building_position: Vector3, footprint
 	var half_z := footprint.z * 0.625 + 2.0
 	var road_clearance := 9.5
 
-	# Reserve actual north/south avenues and perimeter collectors. The X=+/-270 m
-	# segments are east/west side streets, not north/south roads; treating them
-	# as vertical corridors incorrectly discarded entire buildable blocks.
-	for road_x in [-320.0, -220.0, -164.0, -60.0, 0.0, 60.0, 164.0, 220.0, 320.0]:
+	# Reserve actual north/south avenues and perimeter collectors. The east/west
+	# connectors are centered along Z=0; their midpoints are not vertical roads.
+	for road_x in [-320.0, -220.0, -60.0, 0.0, 60.0, 220.0, 320.0]:
 		if absf(building_position.x - road_x) < road_clearance + half_x:
 			if building_position.z > -340.0 and building_position.z < 150.0:
 				return true
 
-	# Reserve actual east/west collectors across the city. Z=-270 m is the
-	# middle of the northern north/south avenue segment, not a cross-city road;
-	# Z=+270 m is not a continuous collector either.
-	for road_z in [-320.0, -220.0, -60.0, 0.0, 60.0, 120.0, 220.0, 320.0]:
+	# Reserve actual east/west streets: the central grid, the north rings, and
+	# the southern coastal boulevard. The southern perimeter is intentionally open.
+	for road_z in [-320.0, -220.0, -60.0, 0.0, 60.0, 120.0]:
 		if absf(building_position.z - road_z) < road_clearance + half_z:
 			if building_position.x > -340.0 and building_position.x < 340.0:
 				return true
