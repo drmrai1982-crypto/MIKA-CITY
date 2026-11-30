@@ -2123,9 +2123,9 @@ func _city_infill_too_close_to_existing(candidate: Vector3, minimum_distance: fl
 
 
 func _city_infill_nearest_footprint_gap(candidate: Vector3, footprint: Vector3) -> float:
-	# Compare the proposed collider envelope with the actual BoxShape3D (or
-	# conservative primitive bounds) of existing static bodies. This avoids
-	# rejecting safe gaps solely because two building centres are less than 21 m apart.
+	# Compare building-to-building envelopes only. Roads and sidewalks have their
+	# own authoritative corridor validator; tree trunks and other small props
+	# are not city-building footprints and must not consume entire buildable plots.
 	var candidate_half_x := footprint.x * 0.625 + 2.0
 	var candidate_half_z := footprint.z * 0.625 + 2.0
 	var nearest_gap := 1000000.0
@@ -2133,33 +2133,20 @@ func _city_infill_nearest_footprint_gap(candidate: Vector3, footprint: Vector3) 
 		if not child is StaticBody3D:
 			continue
 		var existing := child as StaticBody3D
-		if existing.name == "Ground" or existing.name.begins_with("WorldBoundary_"):
+		# Imported city and terminal buildings have their original asset stem
+		# (including _lod1/_lod2) in the body name. This excludes road collision
+		# boxes, world bounds and tree-trunk bodies ending in _Collision.
+		if not existing.name.to_lower().contains("_lod"):
 			continue
 		for shape_node in existing.get_children():
 			if not shape_node is CollisionShape3D:
 				continue
 			var collision := shape_node as CollisionShape3D
-			if collision.disabled or collision.shape == null:
+			if collision.disabled or not collision.shape is BoxShape3D:
 				continue
-			var existing_half_x := 8.0
-			var existing_half_z := 8.0
-			if collision.shape is BoxShape3D:
-				var box_shape := collision.shape as BoxShape3D
-				existing_half_x = box_shape.size.x * 0.5
-				existing_half_z = box_shape.size.z * 0.5
-			elif collision.shape is SphereShape3D:
-				var sphere_shape := collision.shape as SphereShape3D
-				existing_half_x = sphere_shape.radius
-				existing_half_z = sphere_shape.radius
-			elif collision.shape is CylinderShape3D:
-				var cylinder_shape := collision.shape as CylinderShape3D
-				existing_half_x = cylinder_shape.radius
-				existing_half_z = cylinder_shape.radius
-			elif collision.shape is CapsuleShape3D:
-				var capsule_shape := collision.shape as CapsuleShape3D
-				existing_half_x = capsule_shape.radius
-				existing_half_z = capsule_shape.radius
-
+			var box_shape := collision.shape as BoxShape3D
+			var existing_half_x := box_shape.size.x * 0.5
+			var existing_half_z := box_shape.size.z * 0.5
 			var existing_center := existing.position + collision.position
 			var gap_x := maxf(absf(existing_center.x - candidate.x) - candidate_half_x - existing_half_x, 0.0)
 			var gap_z := maxf(absf(existing_center.z - candidate.z) - candidate_half_z - existing_half_z, 0.0)
