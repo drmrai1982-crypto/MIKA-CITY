@@ -267,7 +267,6 @@ func _build_world() -> void:
 	_build_test_buildings()
 	_build_northeast_block_park()
 	_build_city_landmark_tower()
-	_build_city_planters()
 	_build_outer_district()
 	_build_outer_expansion()
 	_build_dense_city_infill()
@@ -301,6 +300,8 @@ func _build_world() -> void:
 	_build_batch_city_infill(30, 190.0)
 	# Final targeted pass: only the nine red-marked vacant blocks in the user's map.
 	_build_marked_nine_block_infill()
+	# Place micro-planters only after all building infill, so final clearances are checked.
+	_build_city_planters()
 
 
 func _build_dense_city_infill() -> void:
@@ -858,9 +859,38 @@ func _build_city_planters() -> void:
 		planter_positions.append(Vector3(x, 0.0, -42.0))
 	for x in [-290.0, -250.0, -190.0, -150.0, 150.0, 190.0, 250.0, 290.0]:
 		planter_positions.append(Vector3(x, 0.0, 100.0))
+	var placed_planters := 0
 	for index in range(planter_positions.size()):
-		_add_terminal_asset(planter_path, planter_positions[index], Vector3.ONE, float(index % 5) * 0.23)
-	print("MIKA CITY: placed %d compact herb planters along street-facing building edges." % planter_positions.size())
+		var planter_position: Vector3 = planter_positions[index]
+		# Keep every trough outside road/sidewalk envelopes and clear of all
+		# final building, tree and service colliders after city infill is complete.
+		if _city_building_overlaps_road_corridor(planter_position, Vector3(1.0, 0.45, 0.55), 9.5):
+			continue
+		var blocked_by_structure := false
+		for child in get_children():
+			if not child is StaticBody3D or child.name == "Ground":
+				continue
+			var body := child as StaticBody3D
+			for shape_node in body.get_children():
+				if not shape_node is CollisionShape3D:
+					continue
+				var collision := shape_node as CollisionShape3D
+				if not collision.shape is BoxShape3D:
+					continue
+				var box := collision.shape as BoxShape3D
+				var collider_center: Vector3 = body.position + collision.position
+				var dx := absf(planter_position.x - collider_center.x) - (box.size.x * 0.5 + 1.0)
+				var dz := absf(planter_position.z - collider_center.z) - (box.size.z * 0.5 + 1.0)
+				if dx < 0.0 and dz < 0.0:
+					blocked_by_structure = true
+					break
+			if blocked_by_structure:
+				break
+		if blocked_by_structure:
+			continue
+		_add_terminal_asset(planter_path, planter_position, Vector3.ONE, float(index % 5) * 0.23)
+		placed_planters += 1
+	print("MIKA CITY: placed %d compact herb planters in verified clear gaps between building frontages." % placed_planters)
 
 
 func _build_harbour_gantry_cranes(center: Vector3) -> void:
