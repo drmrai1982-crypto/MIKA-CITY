@@ -2042,7 +2042,7 @@ func _build_test_buildings() -> void:
 
 
 func _build_northwest_block_buildings() -> void:
-	# A compact 8 x 8 grid fills the north-west block around its retained landmark tower.
+	# A compact 9 x 9 grid fills the north-west block around its retained landmark tower.
 	# Every small LOD2 footprint is checked against actual collider extents and road setbacks.
 	var specs: Array[Dictionary] = [
 		{"path":"res://assets/tevy/city/korean-villa-block_lod2.glb","size":Vector3(5.4,10.0,5.0),"color":Color(0.58,0.43,0.34),"scale":Vector3(0.40,0.40,0.40)},
@@ -2054,10 +2054,10 @@ func _build_northwest_block_buildings() -> void:
 	var rejected_by_road := 0
 	var rejected_by_spacing := 0
 	var plots: Array[Vector3] = []
-	# Eight rows at 10 m pitch occupy the inner 70 m of the 84 m road-bounded parcel.
-	for x_index in range(8):
-		for z_index in range(8):
-			plots.append(Vector3(-150.0 + float(x_index) * 10.0, 0.0, -150.0 + float(z_index) * 10.0))
+	# Nine rows at 8.5 m pitch occupy the inner 68 m of the 84 m road-bounded parcel.
+	for x_index in range(9):
+		for z_index in range(9):
+			plots.append(Vector3(-148.0 + float(x_index) * 8.5, 0.0, -148.0 + float(z_index) * 8.5))
 
 	for plot_index in range(plots.size()):
 		var plot_position: Vector3 = plots[plot_index]
@@ -2128,7 +2128,7 @@ func _build_relocated_ne_block_buildings() -> void:
 
 
 func _build_batch_city_infill(target_count: int, max_extent: float = 295.0) -> void:
-	# Compact 10 m candidate grid fills the last buildable pockets between existing city blocks.
+	# Compact 9 m candidate grid fills the last buildable pockets between existing city blocks.
 	var specs: Array[Dictionary] = [
 		{"path": "res://assets/tevy/city/korean-villa-block_lod2.glb", "size": Vector3(5.4, 10.0, 5.0), "color": Color(0.58, 0.43, 0.34), "scale": Vector3(0.40, 0.40, 0.40)},
 		{"path": "res://assets/tevy/city/corner-shop-block_lod2.glb", "size": Vector3(5.6, 9.0, 5.0), "color": Color(0.43, 0.49, 0.45), "scale": Vector3(0.40, 0.40, 0.40)},
@@ -2139,11 +2139,11 @@ func _build_batch_city_infill(target_count: int, max_extent: float = 295.0) -> v
 	var selection_footprint := Vector3(6.0, 16.0, 5.5)
 	var selection_half_x := selection_footprint.x * 0.625
 	var selection_half_z := selection_footprint.z * 0.625
-	# Ten-metre lattice reaches smaller interior gaps while leaving all road,
+	# Nine-metre lattice reaches smaller interior gaps while leaving all road,
 	# sidewalk, harbour and park corridors under the same authoritative checks.
-	for x_index in range(-30, 31):
-		for z_index in range(-30, 31):
-			var candidate := Vector3(float(x_index) * 10.0 + 5.0, 0.0, float(z_index) * 10.0 + 5.0)
+	for x_index in range(-33, 34):
+		for z_index in range(-33, 34):
+			var candidate := Vector3(float(x_index) * 9.0 + 4.5, 0.0, float(z_index) * 9.0 + 4.5)
 			if absf(candidate.x) > max_extent or absf(candidate.z) > max_extent:
 				continue
 			if _is_harbour_reserved_position(candidate):
@@ -2189,7 +2189,7 @@ func _build_batch_city_infill(target_count: int, max_extent: float = 295.0) -> v
 			var new_gap := Vector2(gap_x, gap_z).length()
 			candidate_clearances[candidate_index] = minf(candidate_clearances[candidate_index], new_gap)
 
-	print("MIKA CITY: 10m-grid safe infill placed %d/%d compact buildings across %d candidate plots (extent +/-%.0f m)." % [placed, target_count, candidates.size() + placed, max_extent])
+	print("MIKA CITY: 9m-grid safe infill placed %d/%d compact buildings across %d candidate plots (extent +/-%.0f m)." % [placed, target_count, candidates.size() + placed, max_extent])
 
 func _city_infill_too_close_to_existing(candidate: Vector3, minimum_distance: float) -> bool:
 	return _city_infill_nearest_existing_distance(candidate) < minimum_distance
