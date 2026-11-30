@@ -931,6 +931,18 @@ func _capture_city() -> void:
 		quit(1)
 		return
 
+	# Two outer granite outcrops sit beyond the harbour mouth in the open sea.
+	overview_camera.global_position = Vector3(-420.0, 130.0, 265.0)
+	overview_camera.look_at(Vector3(-128.0, 0.0, 430.0), Vector3.UP)
+	overview_camera.fov = 56.0
+	await create_timer(0.6).timeout
+	var open_sea_rocks_image := root.get_texture().get_image()
+	var open_sea_rocks_error := open_sea_rocks_image.save_png(output_dir.path_join("coastal-islets-open-sea.png"))
+	if open_sea_rocks_error != OK:
+		push_error("Could not save open-sea rock islets preview: %s" % open_sea_rocks_error)
+		quit(1)
+		return
+
 	# Low oblique view of the Ferris wheel, central fountain and park canopy.
 	overview_camera.global_position = Vector3(205.0, 86.0, -68.0)
 	overview_camera.look_at(Vector3(140.0, 8.0, -140.0), Vector3.UP)
