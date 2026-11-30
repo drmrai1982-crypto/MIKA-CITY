@@ -837,8 +837,8 @@ func _build_coastal_rock_landmarks(center: Vector3) -> void:
 		{"asset":"res://assets/tevy/rocks/red-sandstone-hoodoo_lod2.glb","offset":Vector3(154.0,-0.48,35.0),"scale":1.06,"rotation":-0.24},
 		{"asset":"res://assets/tevy/rocks/rock-outcrop_lod2.glb","offset":Vector3(-112.0,-0.38,68.0),"scale":1.24,"rotation":0.20},
 		{"asset":"res://assets/tevy/rocks/rock-outcrop_lod2.glb","offset":Vector3(112.0,-0.38,68.0),"scale":1.20,"rotation":-0.35},
-		{"asset":"res://assets/tevy/rocks/rock-outcrop_lod2.glb","offset":Vector3(-178.0,-0.36,-2.0),"scale":1.05,"rotation":0.70},
-		{"asset":"res://assets/tevy/rocks/rock-outcrop_lod2.glb","offset":Vector3(178.0,-0.36,8.0),"scale":1.05,"rotation":-0.70}
+		{"asset":"res://assets/tevy/rocks/rock-outcrop_lod2.glb","offset":Vector3(-185.0,-0.36,112.0),"scale":1.05,"rotation":0.70},
+		{"asset":"res://assets/tevy/rocks/rock-outcrop_lod2.glb","offset":Vector3(185.0,-0.36,112.0),"scale":1.05,"rotation":-0.70}
 	]
 	for rock_spec in rock_specs:
 		var rock_offset: Vector3 = rock_spec["offset"]
