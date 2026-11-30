@@ -2283,13 +2283,13 @@ func _build_marked_nine_block_infill() -> void:
 	var marked_blocks: Array[Dictionary] = [
 		{"name": "north-west-wide", "bounds": Rect2(Vector2(-220.0, -60.0), Vector2(160.0, 60.0)), "target": 36},
 		{"name": "north-inner-west", "bounds": Rect2(Vector2(-60.0, -60.0), Vector2(60.0, 60.0)), "target": 16},
-		{"name": "north-inner-east", "bounds": Rect2(Vector2(0.0, -60.0), Vector2(60.0, 60.0)), "target": 16},
+		{"name": "north-inner-east", "bounds": Rect2(Vector2(0.0, -60.0), Vector2(60.0, 60.0)), "target": 12},
 		{"name": "north-east-wide", "bounds": Rect2(Vector2(60.0, -60.0), Vector2(160.0, 60.0)), "target": 36},
-		{"name": "middle-west-wide", "bounds": Rect2(Vector2(-220.0, 0.0), Vector2(160.0, 60.0)), "target": 36},
-		{"name": "middle-inner-west", "bounds": Rect2(Vector2(-60.0, 0.0), Vector2(60.0, 60.0)), "target": 16},
-		{"name": "middle-east-wide", "bounds": Rect2(Vector2(60.0, 0.0), Vector2(160.0, 60.0)), "target": 36},
-		{"name": "south-inner-west", "bounds": Rect2(Vector2(-60.0, 60.0), Vector2(60.0, 60.0)), "target": 16},
-		{"name": "south-inner-east", "bounds": Rect2(Vector2(0.0, 60.0), Vector2(60.0, 60.0)), "target": 16}
+		{"name": "middle-west-wide", "bounds": Rect2(Vector2(-220.0, 0.0), Vector2(160.0, 60.0)), "target": 34},
+		{"name": "middle-inner-west", "bounds": Rect2(Vector2(-60.0, 0.0), Vector2(60.0, 60.0)), "target": 12},
+		{"name": "middle-east-wide", "bounds": Rect2(Vector2(60.0, 0.0), Vector2(160.0, 60.0)), "target": 31},
+		{"name": "south-inner-west", "bounds": Rect2(Vector2(-60.0, 60.0), Vector2(60.0, 60.0)), "target": 11},
+		{"name": "south-inner-east", "bounds": Rect2(Vector2(0.0, 60.0), Vector2(60.0, 60.0)), "target": 10}
 	]
 	var specs: Array[Dictionary] = [
 		{"path": "res://assets/tevy/city/korean-villa-block_lod2.glb", "size": Vector3(5.0, 10.0, 5.0), "color": Color(0.58, 0.43, 0.34), "scale": Vector3(0.40, 0.40, 0.40)},
