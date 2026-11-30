@@ -2053,16 +2053,15 @@ func _build_relocated_ne_block_buildings() -> void:
 	var relocated := 0
 	for spec in specs:
 		var building_size: Vector3 = spec["size"]
-		var minimum_spacing := maxf(34.0, maxf(building_size.x, building_size.z) * 1.65)
 		var best_index := -1
-		var best_clearance := minimum_spacing
+		var best_clearance := 3.0
 		for plot_index in range(plots.size()):
 			var candidate: Vector3 = plots[plot_index]
 			if _is_harbour_reserved_position(candidate):
 				continue
 			if _city_building_overlaps_road_corridor(candidate, building_size):
 				continue
-			var clearance := _city_infill_nearest_existing_distance(candidate)
+			var clearance := _city_infill_nearest_footprint_gap(candidate, building_size)
 			if clearance > best_clearance:
 				best_clearance = clearance
 				best_index = plot_index
@@ -2104,7 +2103,7 @@ func _build_batch_city_infill(target_count: int) -> void:
 		# Farthest-point selection spreads the batch across genuinely vacant plots
 		# instead of filling one corner first. Every insertion is re-evaluated.
 		for candidate_index in range(candidates.size()):
-			var clearance := _city_infill_nearest_existing_distance(candidates[candidate_index])
+			var clearance := _city_infill_nearest_footprint_gap(candidates[candidate_index], Vector3(11.0, 25.0, 9.0))
 			if clearance > best_clearance:
 				best_clearance = clearance
 				best_index = candidate_index
@@ -2121,6 +2120,52 @@ func _build_batch_city_infill(target_count: int) -> void:
 
 func _city_infill_too_close_to_existing(candidate: Vector3, minimum_distance: float) -> bool:
 	return _city_infill_nearest_existing_distance(candidate) < minimum_distance
+
+
+func _city_infill_nearest_footprint_gap(candidate: Vector3, footprint: Vector3) -> float:
+	# Compare the proposed collider envelope with the actual BoxShape3D (or
+	# conservative primitive bounds) of existing static bodies. This avoids
+	# rejecting safe gaps solely because two building centres are less than 21 m apart.
+	var candidate_half_x := footprint.x * 0.625 + 2.0
+	var candidate_half_z := footprint.z * 0.625 + 2.0
+	var nearest_gap := 1000000.0
+	for child in get_children():
+		if not child is StaticBody3D:
+			continue
+		var existing := child as StaticBody3D
+		if existing.name == "Ground" or existing.name.begins_with("WorldBoundary_"):
+			continue
+		for shape_node in existing.get_children():
+			if not shape_node is CollisionShape3D:
+				continue
+			var collision := shape_node as CollisionShape3D
+			if collision.disabled or collision.shape == null:
+				continue
+			var existing_half_x := 8.0
+			var existing_half_z := 8.0
+			if collision.shape is BoxShape3D:
+				var box_shape := collision.shape as BoxShape3D
+				existing_half_x = box_shape.size.x * 0.5
+				existing_half_z = box_shape.size.z * 0.5
+			elif collision.shape is SphereShape3D:
+				var sphere_shape := collision.shape as SphereShape3D
+				existing_half_x = sphere_shape.radius
+				existing_half_z = sphere_shape.radius
+			elif collision.shape is CylinderShape3D:
+				var cylinder_shape := collision.shape as CylinderShape3D
+				existing_half_x = cylinder_shape.radius
+				existing_half_z = cylinder_shape.radius
+			elif collision.shape is CapsuleShape3D:
+				var capsule_shape := collision.shape as CapsuleShape3D
+				existing_half_x = capsule_shape.radius
+				existing_half_z = capsule_shape.radius
+
+			var existing_center := existing.position + collision.position
+			var gap_x := maxf(absf(existing_center.x - candidate.x) - candidate_half_x - existing_half_x, 0.0)
+			var gap_z := maxf(absf(existing_center.z - candidate.z) - candidate_half_z - existing_half_z, 0.0)
+			var edge_gap := Vector2(gap_x, gap_z).length()
+			nearest_gap = minf(nearest_gap, edge_gap)
+	return nearest_gap
 
 
 func _city_infill_nearest_existing_distance(candidate: Vector3) -> float:
@@ -3250,10 +3295,9 @@ func _is_harbour_reserved_position(world_position: Vector3) -> bool:
 func _city_building_overlaps_road_corridor(building_position: Vector3, footprint: Vector3) -> bool:
 	# Use the full collider envelope plus an extra margin. This intentionally
 	# favours clear roads over filling every plot.
-	# The declared footprint is the actual building envelope. Add a 2 m
-	# model/collider tolerance, then reserve the measured road + sidewalk band
-	# (9.5 m from the road centreline). The previous 0.625 factor + 12 m
-	# clearance rejected many valid plots and left whole blocks empty.
+	# _add_tevy_building enlarges each collider to 1.25x its declared footprint.
+	# Reserve half of that real collider plus a 2 m tolerance, then the measured
+	# road + sidewalk band (9.5 m from the road centreline).
 	var half_x := footprint.x * 0.625 + 2.0
 	var half_z := footprint.z * 0.625 + 2.0
 	var road_clearance := 9.5
