@@ -173,9 +173,9 @@ func _load_city_surface_materials() -> void:
 	var asphalt_base := "res://assets/tevy/materials/asphalt/"
 	var paving_base := "res://assets/tevy/materials/paving-slabs/"
 	if ResourceLoader.exists(asphalt_base + "color.png"):
-		road_pbr_material = _make_tevy_pbr_material(asphalt_base, 0.16, Color(0.42, 0.44, 0.46))
+		road_pbr_material = _make_tevy_pbr_material(asphalt_base, 0.18, Color(0.60, 0.62, 0.63))
 	if ResourceLoader.exists(paving_base + "color.png"):
-		sidewalk_pbr_material = _make_tevy_pbr_material(paving_base, 0.24, Color(0.72, 0.70, 0.65))
+		sidewalk_pbr_material = _make_tevy_pbr_material(paving_base, 0.24, Color(0.75, 0.73, 0.68))
 
 
 func _make_tevy_pbr_material(folder: String, uv_scale: float, tint: Color) -> StandardMaterial3D:
@@ -365,6 +365,20 @@ func _build_playable_boundaries() -> void:
 		add_child(z_wall)
 
 
+func _add_zebra_crosswalk(center: Vector3, road_runs_along_x: bool, road_width: float, marking_color: Color) -> void:
+	# Seven broad transverse bars read as a real zebra crossing from street level and aerial views.
+	var stripe_count := 7
+	var stripe_spacing := 0.92
+	var stripe_thickness := 0.62
+	var cross_road_span := maxf(4.0, road_width - 1.8)
+	for stripe_index in range(stripe_count):
+		var along_offset := (float(stripe_index) - float(stripe_count - 1) * 0.5) * stripe_spacing
+		if road_runs_along_x:
+			_add_city_box(Vector3(stripe_thickness, 0.045, cross_road_span), Vector3(center.x + along_offset, 0.135, center.z), marking_color)
+		else:
+			_add_city_box(Vector3(cross_road_span, 0.045, stripe_thickness), Vector3(center.x, 0.135, center.z + along_offset), marking_color)
+
+
 func _build_road() -> void:
 	# Unified 3 x 3 street grid. Every street shares the same road, curb and sidewalk dimensions.
 	var asphalt := Color(0.075, 0.085, 0.10)
@@ -439,7 +453,7 @@ func _build_road() -> void:
 		for x_mark in range(-102, 103, 10):
 			var near_junction := false
 			for junction_x in road_centers:
-				var gap := 18.0 if roundabout_nodes.has(Vector2(junction_x, z_pos)) else 11.0
+				var gap := 24.0 if roundabout_nodes.has(Vector2(junction_x, z_pos)) else 11.0
 				if absf(float(x_mark) - junction_x) < gap:
 					near_junction = true
 			if not near_junction:
@@ -448,29 +462,41 @@ func _build_road() -> void:
 		for z_mark in range(-102, 103, 10):
 			var near_junction := false
 			for junction_z in road_centers:
-				var gap := 18.0 if roundabout_nodes.has(Vector2(x_pos, junction_z)) else 11.0
+				var gap := 24.0 if roundabout_nodes.has(Vector2(x_pos, junction_z)) else 11.0
 				if absf(float(z_mark) - junction_z) < gap:
 					near_junction = true
 			if not near_junction:
 				_add_city_box(Vector3(0.24, 0.035, 6.0), Vector3(x_pos, 0.105, float(z_mark)), marking)
+	# Signalised intersections: crossings sit on the asphalt approaches, not inside the blocks.
 	for z_pos in road_centers:
 		for x_pos in road_centers:
-			# Roundabouts have circulating traffic; do not paint zebra crossings across their ring.
 			if roundabout_nodes.has(Vector2(x_pos, z_pos)):
 				continue
-			for stripe in range(5):
-				var cross_offset := -4.5 + float(stripe) * 2.25
-				for side in [-1.0, 1.0]:
-					_add_city_box(Vector3(1.1, 0.035, 2.2), Vector3(x_pos + cross_offset, 0.105, z_pos + side * 8.2), Color(0.82, 0.85, 0.84))
-					_add_city_box(Vector3(2.2, 0.035, 1.1), Vector3(x_pos + side * 8.2, 0.105, z_pos + cross_offset), Color(0.82, 0.85, 0.84))
+			for side in [-1.0, 1.0]:
+				_add_zebra_crosswalk(Vector3(x_pos + side * 8.2, 0.0, z_pos), true, road_width, Color(0.88, 0.90, 0.88))
+				_add_zebra_crosswalk(Vector3(x_pos, 0.0, z_pos + side * 8.2), false, road_width, Color(0.88, 0.90, 0.88))
+
+	# Roundabouts also receive pedestrian crossings on each approach, before the circulating lane.
+	for roundabout in roundabout_nodes:
+		var roundabout_center := Vector3(roundabout.x, 0.0, roundabout.y)
+		for side in [-1.0, 1.0]:
+			_add_zebra_crosswalk(Vector3(roundabout_center.x + side * 18.5, 0.0, roundabout_center.z), true, road_width, Color(0.88, 0.90, 0.88))
+			_add_zebra_crosswalk(Vector3(roundabout_center.x, 0.0, roundabout_center.z + side * 18.5), false, road_width, Color(0.88, 0.90, 0.88))
 
 	# One final southern coastal boulevard receives every city avenue and outer loop leg.
 	# Its span is wide enough to connect both side collectors without continuing roads into the port basin.
 	var south_asphalt := Color(0.075, 0.085, 0.10)
 	_add_city_box(Vector3(664.0, 0.08, 14.0), Vector3(0.0, 0.04, 120.0), south_asphalt)
 	_add_road_collision_box(Vector3(664.0, 0.08, 14.0), Vector3(0.0, 0.04, 120.0), "SouthCoastalBoulevardCollision")
+	var south_boulevard_crossings: Array[float] = [-320.0, -220.0, -76.0, -60.0, 0.0, 60.0, 220.0, 320.0]
 	for mark_x in range(-310, 311, 12):
-		_add_city_box(Vector3(6.0, 0.035, 0.22), Vector3(float(mark_x), 0.105, 120.0), Color(0.98, 0.94, 0.76))
+		var near_south_crossing := false
+		for crossing_x in south_boulevard_crossings:
+			if absf(float(mark_x) - crossing_x) < 8.0:
+				near_south_crossing = true
+				break
+		if not near_south_crossing:
+			_add_city_box(Vector3(6.0, 0.035, 0.22), Vector3(float(mark_x), 0.105, 120.0), Color(0.98, 0.94, 0.76))
 	# The airport access road branches from the northern perimeter loop, not a city avenue.
 	_add_curved_road(Vector3(290.0, 0.10, -320.0), Vector3(320.0, 0.10, -365.0), Vector3(350.0, 0.10, -400.0), 12.0)
 	# The customs spur is the only road leaving the city to enter the harbour terminal.
@@ -1634,7 +1660,9 @@ func _add_curved_strip(start_point: Vector3, control_point: Vector3, end_point: 
 	material.roughness = 0.98
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	if color.is_equal_approx(Color(0.075, 0.085, 0.10)) and road_pbr_material != null:
-		material = road_pbr_material
+		material = road_pbr_material.duplicate() as StandardMaterial3D
+	elif color.is_equal_approx(Color(0.31, 0.33, 0.32)) and sidewalk_pbr_material != null:
+		material = sidewalk_pbr_material.duplicate() as StandardMaterial3D
 	strip.material_override = material
 	strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(strip)
@@ -2899,32 +2927,84 @@ func _build_street_landscaping() -> void:
 
 
 func _build_outer_road_markings() -> void:
-	# Match the downtown asphalt material and add visible centre dashes to every new avenue.
 	var marking := Color(0.96, 0.92, 0.76)
+
+	# Northern avenues between the inner U-loop and the outer U-loop.
 	for axis in [-60.0, 0.0, 60.0]:
 		for offset in range(12, 101, 12):
-			var north_p: float = -220.0 - float(offset)
+			var north_p := -220.0 - float(offset)
 			_add_city_box(Vector3(0.22, 0.035, 4.8), Vector3(axis, 0.125, north_p), marking)
-			for side in [-1.0, 1.0]:
-				var side_p: float = side * (220.0 + float(offset))
-				_add_city_box(Vector3(4.8, 0.035, 0.22), Vector3(side_p, 0.125, axis), marking)
-	# Zebra crossings make the twelve avenue-to-ring junctions readable to drivers.
-	# Each crossing is seven slim meshes; this stays inexpensive on mid-range phones.
+
+	# East/west collector lanes at Z=0: mark only the two actual road spans.
+	# The old loop also placed these dashes at Z=-60 and Z=+60, where no X=232..320 road exists.
+	for side in [-1.0, 1.0]:
+		for offset in range(12, 101, 12):
+			var inner_collector_x := side * (108.0 + float(offset))
+			var outer_collector_x := side * (220.0 + float(offset))
+			_add_city_box(Vector3(4.8, 0.035, 0.22), Vector3(inner_collector_x, 0.125, 0.0), marking)
+			_add_city_box(Vector3(4.8, 0.035, 0.22), Vector3(outer_collector_x, 0.125, 0.0), marking)
+
+	# Inner north perimeter road at Z=-220.
+	for p in range(-192, 193, 12):
+		var near_inner_north_crossing := false
+		for avenue in [-60.0, 0.0, 60.0]:
+			if absf(float(p) - avenue) < 14.0:
+				near_inner_north_crossing = true
+				break
+		if not near_inner_north_crossing:
+			_add_city_box(Vector3(4.8, 0.035, 0.22), Vector3(float(p), 0.125, -220.0), marking)
+
+	# Inner side collectors at X=+/-220. Keep a clean gap at their three side-street junctions.
+	for side in [-1.0, 1.0]:
+		for p in range(-180, 121, 12):
+			var near_side_junction := false
+			for street_axis in [-60.0, 0.0, 60.0]:
+				if absf(float(p) - street_axis) < 14.0:
+					near_side_junction = true
+					break
+			if not near_side_junction:
+				_add_city_box(Vector3(0.22, 0.035, 4.8), Vector3(side * 220.0, 0.125, float(p)), marking)
+
+	# Pedestrian crossings at the north inner loop and side-collector junctions.
 	for avenue in [-60.0, 0.0, 60.0]:
 		for side in [-1.0, 1.0]:
-			for stripe in range(-3, 4):
-				var cross_x: float = avenue + float(stripe) * 1.05
-				if side < 0.0:
-					_add_city_box(Vector3(0.58, 0.045, 7.6), Vector3(cross_x, 0.145, -320.0), marking)
-				var cross_z: float = avenue + float(stripe) * 1.05
-				_add_city_box(Vector3(7.6, 0.045, 0.58), Vector3(side * 320.0, 0.145, cross_z), marking)
+			_add_zebra_crosswalk(Vector3(avenue + side * 8.5, 0.0, -220.0), true, 14.0, Color(0.88, 0.90, 0.88))
+		_add_zebra_crosswalk(Vector3(avenue, 0.0, -210.0), false, 14.0, Color(0.88, 0.90, 0.88))
+		for side in [-1.0, 1.0]:
+			_add_zebra_crosswalk(Vector3(side * 220.0, 0.0, avenue + side * 8.5), false, 14.0, Color(0.88, 0.90, 0.88))
+			_add_zebra_crosswalk(Vector3(side * 210.0, 0.0, avenue), true, 14.0, Color(0.88, 0.90, 0.88))
 
-	# Dashed centre lines on the four sides of the outer ring.
+	# Outer north ring and side ring: all transverse markings remain on asphalt.
+	for avenue in [-60.0, 0.0, 60.0]:
+		_add_zebra_crosswalk(Vector3(avenue, 0.0, -320.0), true, 14.0, marking)
+	for side in [-1.0, 1.0]:
+		for avenue in [-60.0, 0.0, 60.0]:
+			_add_zebra_crosswalk(Vector3(side * 320.0, 0.0, avenue), false, 14.0, marking)
+
+	# Dashed centreline on the outer north collector; omit the crossing footprints.
 	for p in range(-300, 301, 12):
-		_add_city_box(Vector3(4.8, 0.035, 0.22), Vector3(float(p), 0.125, -320.0), marking)
-	for p in range(-300, 133, 12):
-		_add_city_box(Vector3(0.22, 0.035, 4.8), Vector3(-320.0, 0.125, float(p)), marking)
-		_add_city_box(Vector3(0.22, 0.035, 4.8), Vector3(320.0, 0.125, float(p)), marking)
+		var near_outer_north_crossing := false
+		for avenue in [-60.0, 0.0, 60.0]:
+			if absf(float(p) - avenue) < 8.0:
+				near_outer_north_crossing = true
+				break
+		if not near_outer_north_crossing:
+			_add_city_box(Vector3(4.8, 0.035, 0.22), Vector3(float(p), 0.125, -320.0), marking)
+
+	# Dashed centrelines on both outer side collectors; do not paint through zebra crossings.
+	for side in [-1.0, 1.0]:
+		for p in range(-300, 121, 12):
+			var near_outer_side_crossing := false
+			for avenue in [-60.0, 0.0, 60.0]:
+				if absf(float(p) - avenue) < 8.0:
+					near_outer_side_crossing = true
+					break
+			if not near_outer_side_crossing:
+				_add_city_box(Vector3(0.22, 0.035, 4.8), Vector3(side * 320.0, 0.125, float(p)), marking)
+
+	# Crossings at the eight access points of the southern coastal boulevard.
+	for crossing_x in [-320.0, -220.0, -76.0, -60.0, 0.0, 60.0, 220.0, 320.0]:
+		_add_zebra_crosswalk(Vector3(crossing_x, 0.0, 120.0), true, 14.0, Color(0.88, 0.90, 0.88))
 
 
 func _build_mountain_route() -> void:
