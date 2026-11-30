@@ -112,6 +112,35 @@ func _capture_city() -> void:
 
 	print("Verified selected player car GLB and all six Tevy city buildings.")
 
+	# The nine user-marked parcels are a release gate: fail the preview if any parcel remains sparse.
+	var marked_block_checks: Array[Dictionary] = [
+		{"name":"north-west-wide","bounds":Rect2(Vector2(-220.0,-60.0),Vector2(160.0,60.0)),"minimum":14},
+		{"name":"north-inner-west","bounds":Rect2(Vector2(-60.0,-60.0),Vector2(60.0,60.0)),"minimum":8},
+		{"name":"north-inner-east","bounds":Rect2(Vector2(0.0,-60.0),Vector2(60.0,60.0)),"minimum":8},
+		{"name":"north-east-wide","bounds":Rect2(Vector2(60.0,-60.0),Vector2(160.0,60.0)),"minimum":14},
+		{"name":"middle-west-wide","bounds":Rect2(Vector2(-220.0,0.0),Vector2(160.0,60.0)),"minimum":14},
+		{"name":"middle-inner-west","bounds":Rect2(Vector2(-60.0,0.0),Vector2(60.0,60.0)),"minimum":8},
+		{"name":"middle-east-wide","bounds":Rect2(Vector2(60.0,0.0),Vector2(160.0,60.0)),"minimum":14},
+		{"name":"south-inner-west","bounds":Rect2(Vector2(-60.0,60.0),Vector2(60.0,60.0)),"minimum":8},
+		{"name":"south-inner-east","bounds":Rect2(Vector2(0.0,60.0),Vector2(60.0,60.0)),"minimum":8}
+	]
+	for block_check in marked_block_checks:
+		var parcel_bounds: Rect2 = block_check["bounds"]
+		var parcel_count := 0
+		for candidate in gameplay.find_children("*", "StaticBody3D", true, false):
+			var building := candidate as StaticBody3D
+			if not String(building.name).to_lower().contains("_lod"):
+				continue
+			if parcel_bounds.has_point(Vector2(building.global_position.x, building.global_position.z)):
+				parcel_count += 1
+		print("MARKED_PARCEL_DIAGNOSTIC name=%s buildings=%d minimum=%d" % [str(block_check["name"]), parcel_count, int(block_check["minimum"])])
+		if parcel_count < int(block_check["minimum"]):
+			push_error("Red-marked parcel is still underfilled: %s (%d/%d buildings)." % [str(block_check["name"]), parcel_count, int(block_check["minimum"])])
+			quit(1)
+			return
+	print("Verified all nine red-marked city parcels meet their minimum building counts.")
+
+
 	# Landmark wayfinding must exist in the actual gameplay scene, with readable text.
 	var landmark_sign_count := 0
 	for candidate in gameplay.find_children("*", "Node3D", true, false):
