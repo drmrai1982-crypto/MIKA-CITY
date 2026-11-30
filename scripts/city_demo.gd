@@ -2024,7 +2024,72 @@ func _build_test_buildings() -> void:
 	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(-190.0, 0.0, -250.0), Vector3(14.0, 24.0, 12.0), Color(0.39, 0.47, 0.53), Vector3(0.58, 0.58, 0.58))
 
 	_build_grid_park()
+	# Add a single validated batch after the landmark buildings. Every candidate
+	# is checked against road/sidewalk corridors, reserved waterfront/parks and
+	# existing building bodies before an instance is created.
+	_build_batch_city_infill(30)
 
+
+func _build_batch_city_infill(target_count: int) -> void:
+	var specs: Array[Dictionary] = [
+		{"path": "res://assets/tevy/city/korean-villa-block_lod2.glb", "size": Vector3(9.0, 12.0, 8.0), "color": Color(0.58, 0.43, 0.34), "scale": Vector3(0.52, 0.52, 0.52)},
+		{"path": "res://assets/tevy/city/corner-shop-block_lod2.glb", "size": Vector3(10.0, 10.0, 8.0), "color": Color(0.43, 0.49, 0.45), "scale": Vector3(0.52, 0.52, 0.52)},
+		{"path": "res://assets/tevy/city/public-housing-slab_lod2.glb", "size": Vector3(11.0, 22.0, 9.0), "color": Color(0.49, 0.52, 0.53), "scale": Vector3(0.48, 0.48, 0.48)},
+		{"path": "res://assets/tevy/city/office-tower_lod2.glb", "size": Vector3(10.0, 25.0, 9.0), "color": Color(0.36, 0.43, 0.49), "scale": Vector3(0.46, 0.46, 0.46)}
+	]
+	var candidates: Array[Vector3] = []
+	# A 24 m lattice provides enough frontage while leaving a conservative gap
+	# between footprints. The road test below is still authoritative.
+	for x_index in range(-8, 9):
+		for z_index in range(-8, 9):
+			var candidate := Vector3(float(x_index) * 24.0 + 2.0, 0.0, float(z_index) * 24.0 + 2.0)
+			if absf(candidate.x) > 205.0 or absf(candidate.z) > 205.0:
+				continue
+			if _city_building_overlaps_road_corridor(candidate, Vector3(10.0, 25.0, 9.0)):
+				continue
+			if _is_harbour_reserved_position(candidate):
+				continue
+			if _city_infill_too_close_to_existing(candidate, 21.0):
+				continue
+			candidates.append(candidate)
+
+	var placed := 0
+	var stride := maxi(1, int(floor(float(candidates.size()) / float(maxi(1, target_count)))))
+	var candidate_index := 0
+	while placed < target_count and candidate_index < candidates.size():
+		var position := candidates[candidate_index]
+		# Recheck after each insertion so this batch cannot overlap itself.
+		if not _city_building_overlaps_road_corridor(position, Vector3(10.0, 25.0, 9.0)) \
+		and not _is_harbour_reserved_position(position) \
+		and not _city_infill_too_close_to_existing(position, 21.0):
+			var spec: Dictionary = specs[placed % specs.size()]
+			_add_tevy_building(str(spec["path"]), position, spec["size"], spec["color"], spec["scale"])
+			placed += 1
+		candidate_index += stride
+
+	# If evenly spaced sampling left unused safe plots, make one final sequential
+	# pass. The same three safety checks apply; no unsafe fallback placement exists.
+	if placed < target_count:
+		for position in candidates:
+			if placed >= target_count:
+				break
+			if _city_infill_too_close_to_existing(position, 21.0):
+				continue
+			var spec: Dictionary = specs[placed % specs.size()]
+			_add_tevy_building(str(spec["path"]), position, spec["size"], spec["color"], spec["scale"])
+			placed += 1
+
+	print("MIKA CITY: safe batch infill placed %d/%d buildings from %d candidate plots." % [placed, target_count, candidates.size()])
+
+
+func _city_infill_too_close_to_existing(candidate: Vector3, minimum_distance: float) -> bool:
+	for child in get_children():
+		if child is StaticBody3D:
+			var existing := child as StaticBody3D
+			var delta := Vector2(existing.position.x - candidate.x, existing.position.z - candidate.z)
+			if delta.length() < minimum_distance:
+				return true
+	return false
 
 
 func _build_northwest_block_park() -> void:
