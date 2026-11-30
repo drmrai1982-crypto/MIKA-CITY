@@ -2128,6 +2128,9 @@ func _build_batch_city_infill(target_count: int) -> void:
 		{"path": "res://assets/tevy/city/office-tower_lod2.glb", "size": Vector3(5.8, 15.0, 5.2), "color": Color(0.36, 0.43, 0.49), "scale": Vector3(0.37, 0.37, 0.37)}
 	]
 	var candidates: Array[Vector3] = []
+	var selection_footprint := Vector3(6.0, 16.0, 5.5)
+	var selection_half_x := selection_footprint.x * 0.625
+	var selection_half_z := selection_footprint.z * 0.625
 	# Ten-metre lattice reaches smaller interior gaps while leaving all road,
 	# sidewalk, harbour and park corridors under the same authoritative checks.
 	for x_index in range(-30, 31):
@@ -2137,27 +2140,46 @@ func _build_batch_city_infill(target_count: int) -> void:
 				continue
 			if _is_harbour_reserved_position(candidate):
 				continue
-			if _city_building_overlaps_road_corridor(candidate, Vector3(6.0, 16.0, 5.5)):
+			if _city_building_overlaps_road_corridor(candidate, selection_footprint):
 				continue
 			candidates.append(candidate)
+
+	# Compute each candidate's nearest existing collider envelope once.
+	# Thereafter each new building updates the nearest gap incrementally, avoiding
+	# a full scene-tree scan for every candidate after every placement.
+	var candidate_clearances: Array[float] = []
+	for candidate in candidates:
+		candidate_clearances.append(_city_infill_nearest_footprint_gap(candidate, selection_footprint))
 
 	var placed := 0
 	while placed < target_count and not candidates.is_empty():
 		var best_index := -1
 		var best_clearance := 2.0
-		# Gap is measured between real collider envelopes, not inflated plot guesses.
 		for candidate_index in range(candidates.size()):
-			var clearance := _city_infill_nearest_footprint_gap(candidates[candidate_index], Vector3(6.0, 16.0, 5.5))
-			if clearance > best_clearance:
-				best_clearance = clearance
+			if candidate_clearances[candidate_index] > best_clearance:
+				best_clearance = candidate_clearances[candidate_index]
 				best_index = candidate_index
 		if best_index < 0:
 			break
+
 		var plot_position: Vector3 = candidates[best_index]
 		candidates.remove_at(best_index)
+		candidate_clearances.remove_at(best_index)
 		var spec: Dictionary = specs[placed % specs.size()]
-		_add_tevy_building(str(spec["path"]), plot_position, spec["size"], spec["color"], spec["scale"])
+		var building_size: Vector3 = spec["size"]
+		_add_tevy_building(str(spec["path"]), plot_position, building_size, spec["color"], spec["scale"])
 		placed += 1
+
+		# The new box has the same 1.25x collider multiplier used by _add_tevy_building.
+		# Update cached clearances against this one insertion only.
+		var new_half_x := building_size.x * 0.625
+		var new_half_z := building_size.z * 0.625
+		for candidate_index in range(candidates.size()):
+			var candidate: Vector3 = candidates[candidate_index]
+			var gap_x := maxf(absf(candidate.x - plot_position.x) - selection_half_x - new_half_x, 0.0)
+			var gap_z := maxf(absf(candidate.z - plot_position.z) - selection_half_z - new_half_z, 0.0)
+			var new_gap := Vector2(gap_x, gap_z).length()
+			candidate_clearances[candidate_index] = minf(candidate_clearances[candidate_index], new_gap)
 
 	print("MIKA CITY: 10m-grid safe infill placed %d/%d compact buildings across %d candidate plots." % [placed, target_count, candidates.size() + placed])
 
