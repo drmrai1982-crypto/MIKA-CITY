@@ -2028,23 +2028,22 @@ func _build_test_buildings() -> void:
 
 
 func _build_northwest_block_buildings() -> void:
-	# Dense 5 x 5 residential / mixed-use infill in the north-west parcel.
-	# Every plot is still checked against road corridors and existing collider envelopes.
+	# A compact 7 x 7 grid fills the north-west block around its retained landmark tower.
+	# Each small LOD2 plot is checked against the real collider envelopes and road setbacks.
 	var specs: Array[Dictionary] = [
-		{"path":"res://assets/tevy/city/korean-villa-block_lod2.glb","size":Vector3(9.0,12.0,8.0),"color":Color(0.58,0.43,0.34),"scale":Vector3(0.52,0.52,0.52)},
-		{"path":"res://assets/tevy/city/corner-shop-block_lod2.glb","size":Vector3(10.0,10.0,8.0),"color":Color(0.43,0.49,0.45),"scale":Vector3(0.52,0.52,0.52)},
-		{"path":"res://assets/tevy/city/public-housing-slab_lod2.glb","size":Vector3(11.0,22.0,9.0),"color":Color(0.49,0.52,0.53),"scale":Vector3(0.48,0.48,0.48)},
-		{"path":"res://assets/tevy/city/office-tower_lod2.glb","size":Vector3(10.0,25.0,9.0),"color":Color(0.36,0.43,0.49),"scale":Vector3(0.46,0.46,0.46)}
+		{"path":"res://assets/tevy/city/korean-villa-block_lod2.glb","size":Vector3(6.0,10.0,5.2),"color":Color(0.58,0.43,0.34),"scale":Vector3(0.42,0.42,0.42)},
+		{"path":"res://assets/tevy/city/corner-shop-block_lod2.glb","size":Vector3(6.5,9.0,5.5),"color":Color(0.43,0.49,0.45),"scale":Vector3(0.42,0.42,0.42)},
+		{"path":"res://assets/tevy/city/public-housing-slab_lod2.glb","size":Vector3(7.0,15.0,6.0),"color":Color(0.49,0.52,0.53),"scale":Vector3(0.40,0.40,0.40)},
+		{"path":"res://assets/tevy/city/office-tower_lod2.glb","size":Vector3(7.0,16.0,6.0),"color":Color(0.36,0.43,0.49),"scale":Vector3(0.39,0.39,0.39)}
 	]
 	var placed := 0
 	var rejected_by_road := 0
 	var rejected_by_spacing := 0
 	var plots: Array[Vector3] = []
-	# Coordinates from -145 m to -80 m stay inside the 104 m block and away
-	# from both collector streets. The compact pitch creates a filled city texture.
-	for x_index in range(5):
-		for z_index in range(5):
-			plots.append(Vector3(-145.0 + float(x_index) * 16.25, 0.0, -145.0 + float(z_index) * 16.25))
+	# Centre points remain 16 m from the collector-road centre lines.
+	for x_index in range(7):
+		for z_index in range(7):
+			plots.append(Vector3(-148.0 + float(x_index) * 12.0, 0.0, -148.0 + float(z_index) * 12.0))
 
 	for plot_index in range(plots.size()):
 		var plot_position: Vector3 = plots[plot_index]
@@ -2055,14 +2054,13 @@ func _build_northwest_block_buildings() -> void:
 		if _city_building_overlaps_road_corridor(plot_position, building_size):
 			rejected_by_road += 1
 			continue
-		# A 0.75 m gap is measured between padded collider envelopes; the
-		# colliders themselves already include an additional 2 m margin per side.
-		if _city_infill_nearest_footprint_gap(plot_position, building_size) < 0.75:
+		# 0.5 m measured envelope gap leaves about 2.5 m between physical colliders.
+		if _city_infill_nearest_footprint_gap(plot_position, building_size) < 0.5:
 			rejected_by_spacing += 1
 			continue
 		_add_tevy_building(str(spec["path"]), plot_position, building_size, spec["color"], spec["scale"])
 		placed += 1
-	print("MIKA CITY: north-west residential block filled with %d new safe buildings plus its landmark tower (road rejections=%d, spacing rejections=%d of %d plots)." % [placed, rejected_by_road, rejected_by_spacing, plots.size()])
+	print("MIKA CITY: north-west residential block filled with %d new safe compact buildings plus its landmark tower (road rejections=%d, spacing rejections=%d of %d plots)." % [placed, rejected_by_road, rejected_by_spacing, plots.size()])
 
 func _build_relocated_ne_block_buildings() -> void:
 	# These are the former NE-block assets (motel cluster, homes, shops, fuel station and towers).
@@ -2116,36 +2114,34 @@ func _build_relocated_ne_block_buildings() -> void:
 
 
 func _build_batch_city_infill(target_count: int) -> void:
-	# Fine-grained 18 m candidate grid fills secondary gaps between the larger
-	# landmark buildings. Compact LOD2 homes/shops keep the infill mobile-friendly.
+	# A fine 14 m grid places compact LOD2 homes in the remaining secondary city plots.
 	var specs: Array[Dictionary] = [
-		{"path": "res://assets/tevy/city/korean-villa-block_lod2.glb", "size": Vector3(7.0, 11.0, 6.0), "color": Color(0.58, 0.43, 0.34), "scale": Vector3(0.46, 0.46, 0.46)},
-		{"path": "res://assets/tevy/city/corner-shop-block_lod2.glb", "size": Vector3(8.0, 10.0, 6.5), "color": Color(0.43, 0.49, 0.45), "scale": Vector3(0.46, 0.46, 0.46)},
-		{"path": "res://assets/tevy/city/public-housing-slab_lod2.glb", "size": Vector3(8.0, 18.0, 7.0), "color": Color(0.49, 0.52, 0.53), "scale": Vector3(0.42, 0.42, 0.42)},
-		{"path": "res://assets/tevy/city/office-tower_lod2.glb", "size": Vector3(8.0, 19.0, 7.0), "color": Color(0.36, 0.43, 0.49), "scale": Vector3(0.40, 0.40, 0.40)}
+		{"path": "res://assets/tevy/city/korean-villa-block_lod2.glb", "size": Vector3(6.0, 10.0, 5.2), "color": Color(0.58, 0.43, 0.34), "scale": Vector3(0.40, 0.40, 0.40)},
+		{"path": "res://assets/tevy/city/corner-shop-block_lod2.glb", "size": Vector3(6.5, 9.0, 5.5), "color": Color(0.43, 0.49, 0.45), "scale": Vector3(0.40, 0.40, 0.40)},
+		{"path": "res://assets/tevy/city/public-housing-slab_lod2.glb", "size": Vector3(7.0, 15.0, 6.0), "color": Color(0.49, 0.52, 0.53), "scale": Vector3(0.38, 0.38, 0.38)},
+		{"path": "res://assets/tevy/city/office-tower_lod2.glb", "size": Vector3(7.0, 16.0, 6.0), "color": Color(0.36, 0.43, 0.49), "scale": Vector3(0.37, 0.37, 0.37)}
 	]
 	var candidates: Array[Vector3] = []
-	# A denser 18 m grid reaches vacant interior pockets missed by the old
-	# 24 m lattice. Road, sidewalk, harbour and park envelopes remain reserved.
-	for x_index in range(-16, 17):
-		for z_index in range(-16, 17):
-			var candidate := Vector3(float(x_index) * 18.0 + 5.0, 0.0, float(z_index) * 18.0 + 5.0)
+	# The 14 m lattice reaches small interior pockets missed by both the original
+	# 24 m grid and the intermediate 18 m grid. Roads, sidewalks, harbour and parks stay reserved.
+	for x_index in range(-20, 21):
+		for z_index in range(-20, 21):
+			var candidate := Vector3(float(x_index) * 14.0 + 4.0, 0.0, float(z_index) * 14.0 + 4.0)
 			if absf(candidate.x) > 295.0 or absf(candidate.z) > 295.0:
 				continue
 			if _is_harbour_reserved_position(candidate):
 				continue
-			if _city_building_overlaps_road_corridor(candidate, Vector3(9.0, 20.0, 7.0)):
+			if _city_building_overlaps_road_corridor(candidate, Vector3(7.5, 18.0, 6.5)):
 				continue
 			candidates.append(candidate)
 
 	var placed := 0
 	while placed < target_count and not candidates.is_empty():
 		var best_index := -1
-		var best_clearance := 2.0
-		# Select the freest remaining plot; after every insertion all candidate
-		# gaps are measured against the complete set of uniquely named colliders.
+		var best_clearance := 1.5
+		# Select the freest remaining plot; every insertion is compared to all uniquely named collider footprints.
 		for candidate_index in range(candidates.size()):
-			var clearance := _city_infill_nearest_footprint_gap(candidates[candidate_index], Vector3(9.0, 20.0, 7.0))
+			var clearance := _city_infill_nearest_footprint_gap(candidates[candidate_index], Vector3(7.5, 18.0, 6.5))
 			if clearance > best_clearance:
 				best_clearance = clearance
 				best_index = candidate_index
@@ -2157,7 +2153,7 @@ func _build_batch_city_infill(target_count: int) -> void:
 		_add_tevy_building(str(spec["path"]), plot_position, spec["size"], spec["color"], spec["scale"])
 		placed += 1
 
-	print("MIKA CITY: fine-grid safe infill placed %d/%d compact buildings across %d candidate plots." % [placed, target_count, candidates.size() + placed])
+	print("MIKA CITY: 14m-grid safe infill placed %d/%d compact buildings across %d candidate plots." % [placed, target_count, candidates.size() + placed])
 
 func _city_infill_too_close_to_existing(candidate: Vector3, minimum_distance: float) -> bool:
 	return _city_infill_nearest_existing_distance(candidate) < minimum_distance
