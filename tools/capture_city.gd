@@ -737,6 +737,31 @@ func _capture_city() -> void:
 		quit(1)
 		return
 
+	# Dedicated top-down review of the developed north-west residential block.
+	# The full 104 m parcel is framed so road setbacks and building spacing are visible.
+	overview_camera.global_position = Vector3(-112.0, 112.0, -112.0)
+	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	overview_camera.fov = 50.0
+	await create_timer(0.6).timeout
+	var northwest_block_image := root.get_texture().get_image()
+	var northwest_block_error := northwest_block_image.save_png(output_dir.path_join("northwest-residential-block.png"))
+	if northwest_block_error != OK:
+		push_error("Could not save north-west residential block preview: %s" % northwest_block_error)
+		quit(1)
+		return
+
+	# Dedicated top-down review of the retained north-east landmark park.
+	overview_camera.global_position = Vector3(112.0, 92.0, -112.0)
+	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	overview_camera.fov = 50.0
+	await create_timer(0.6).timeout
+	var northeast_park_image := root.get_texture().get_image()
+	var northeast_park_error := northeast_park_image.save_png(output_dir.path_join("northeast-landmark-park.png"))
+	if northeast_park_error != OK:
+		push_error("Could not save north-east landmark park preview: %s" % northeast_park_error)
+		quit(1)
+		return
+
 	# Close top-down inspection of the central roundabout and four open entries.
 	overview_camera.global_position = Vector3(0.0, 58.0, 0.0)
 	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
