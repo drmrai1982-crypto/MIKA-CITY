@@ -2057,24 +2057,24 @@ func _build_batch_city_infill(target_count: int) -> void:
 	var stride := maxi(1, int(floor(float(candidates.size()) / float(maxi(1, target_count)))))
 	var candidate_index := 0
 	while placed < target_count and candidate_index < candidates.size():
-		var position := candidates[candidate_index]
+		var plot_position: Vector3 = candidates[candidate_index]
 		# Recheck after each insertion so this batch cannot overlap itself.
-		if not _city_building_overlaps_road_corridor(position, Vector3(10.0, 25.0, 9.0)) and not _is_harbour_reserved_position(position) and not _city_infill_too_close_to_existing(position, 21.0):
+		if not _city_building_overlaps_road_corridor(plot_position, Vector3(10.0, 25.0, 9.0)) and not _is_harbour_reserved_position(plot_position) and not _city_infill_too_close_to_existing(plot_position, 21.0):
 			var spec: Dictionary = specs[placed % specs.size()]
-			_add_tevy_building(str(spec["path"]), position, spec["size"], spec["color"], spec["scale"])
+			_add_tevy_building(str(spec["path"]), plot_position, spec["size"], spec["color"], spec["scale"])
 			placed += 1
 		candidate_index += stride
 
 	# If evenly spaced sampling left unused safe plots, make one final sequential
 	# pass. The same three safety checks apply; no unsafe fallback placement exists.
 	if placed < target_count:
-		for position in candidates:
+		for fallback_position in candidates:
 			if placed >= target_count:
 				break
-			if _city_infill_too_close_to_existing(position, 21.0):
+			if _city_infill_too_close_to_existing(fallback_position, 21.0):
 				continue
 			var fallback_spec: Dictionary = specs[placed % specs.size()]
-			_add_tevy_building(str(fallback_spec["path"]), position, fallback_spec["size"], fallback_spec["color"], fallback_spec["scale"])
+			_add_tevy_building(str(fallback_spec["path"]), fallback_position, fallback_spec["size"], fallback_spec["color"], fallback_spec["scale"])
 			placed += 1
 
 	print("MIKA CITY: safe batch infill placed %d/%d buildings from %d candidate plots." % [placed, target_count, candidates.size()])
