@@ -2380,6 +2380,8 @@ func _build_northeast_block_park() -> void:
 		_add_park_asset("res://assets/tevy/park/lawn-tufts_lod2.glb", center + Vector3(grass_offset.x, 0.0, grass_offset.y), Vector3(0.72, 0.72, 0.72))
 	for bench_offset in [Vector2(-8.0,-8.0),Vector2(8.0,-8.0),Vector2(-8.0,8.0),Vector2(8.0,8.0)]:
 		_add_park_bench(center + Vector3(bench_offset.x, 0.0, bench_offset.y))
+	var park_scatter_count := _scatter_northeast_park_woodland(center, 18)
+	print("MIKA CITY: northeast landmark park woodland scatter placed %d additional trees." % park_scatter_count)
 
 
 func _build_outer_district() -> void:
@@ -4173,6 +4175,66 @@ func _scatter_mountain_meadow_woodland(target_count: int) -> int:
 				tree_scale *= 0.90
 			_add_park_asset(asset_path, Vector3(candidate.x, 0.0, candidate.y), Vector3.ONE * tree_scale)
 			existing_tree_positions.append(candidate)
+			placed += 1
+	return placed
+
+
+func _scatter_northeast_park_woodland(park_center: Vector3, target_count: int) -> int:
+	var tree_assets: Array[String] = [
+		"res://assets/tevy/park/aspen_lod1.glb",
+		"res://assets/tevy/park/plane-tree_lod2.glb",
+		"res://assets/tevy/park/horse-chestnut_lod2.glb",
+		"res://assets/tevy/park/young-spruce_lod2.glb",
+		"res://assets/tevy/park/bald-cypress_lod2.glb"
+	]
+	var existing_tree_positions: Array[Vector2] = []
+	for child in get_children():
+		if not child is StaticBody3D:
+			continue
+		var child_name := String(child.name).to_lower()
+		if not child_name.contains("_collision"):
+			continue
+		if not child_name.contains("_lod") and not child_name.contains("autumnmapletree"):
+			continue
+		var tree_node := child as Node3D
+		existing_tree_positions.append(Vector2(tree_node.position.x, tree_node.position.z))
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 19821131
+	var placed := 0
+	for x_index in range(-4, 5):
+		for z_index in range(-4, 5):
+			if placed >= target_count:
+				break
+			var offset := Vector2(float(x_index) * 9.0 + 1.5, float(z_index) * 9.0 + 1.5)
+			if absf(offset.x) > 36.0 or absf(offset.y) > 36.0 or offset.length() < 10.0:
+				continue
+			# Preserve the central fountain plaza and all eight radial pedestrian paths.
+			var too_close_to_path := false
+			for path_index in range(8):
+				var angle := TAU * float(path_index) / 8.0
+				var direction := Vector2(cos(angle), sin(angle))
+				var projection := clampf(offset.dot(direction), 0.0, 40.0)
+				var closest_point := direction * projection
+				if offset.distance_to(closest_point) < 5.2:
+					too_close_to_path = true
+					break
+			if too_close_to_path:
+				continue
+			var too_close_to_tree := false
+			var world_position := Vector2(park_center.x + offset.x, park_center.z + offset.y)
+			for existing_tree in existing_tree_positions:
+				if world_position.distance_to(existing_tree) < 10.5:
+					too_close_to_tree = true
+					break
+			if too_close_to_tree or rng.randf() > 0.62:
+				continue
+			var asset_path := tree_assets[rng.randi_range(0, tree_assets.size() - 1)]
+			var tree_scale := rng.randf_range(0.52, 0.64)
+			if asset_path.contains("aspen_lod1"):
+				tree_scale *= 0.90
+			_add_park_asset(asset_path, Vector3(world_position.x, park_center.y, world_position.y), Vector3.ONE * tree_scale)
+			existing_tree_positions.append(world_position)
 			placed += 1
 	return placed
 
