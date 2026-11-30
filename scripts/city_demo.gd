@@ -2298,12 +2298,12 @@ func _build_marked_nine_block_infill() -> void:
 		{"name": "south-inner-east", "bounds": Rect2(Vector2(0.0, 60.0), Vector2(60.0, 60.0)), "target": 8}
 	]
 	var specs: Array[Dictionary] = [
-		{"path": "res://assets/tevy/city/korean-villa-block_lod2.glb", "size": Vector3(5.4, 10.0, 5.0), "color": Color(0.58, 0.43, 0.34), "scale": Vector3(0.40, 0.40, 0.40)},
-		{"path": "res://assets/tevy/city/corner-shop-block_lod2.glb", "size": Vector3(5.6, 9.0, 5.0), "color": Color(0.43, 0.49, 0.45), "scale": Vector3(0.40, 0.40, 0.40)},
-		{"path": "res://assets/tevy/city/public-housing-slab_lod2.glb", "size": Vector3(5.8, 14.0, 5.2), "color": Color(0.49, 0.52, 0.53), "scale": Vector3(0.38, 0.38, 0.38)},
-		{"path": "res://assets/tevy/city/office-tower_lod2.glb", "size": Vector3(5.8, 15.0, 5.2), "color": Color(0.36, 0.43, 0.49), "scale": Vector3(0.37, 0.37, 0.37)}
+		{"path": "res://assets/tevy/city/korean-villa-block_lod2.glb", "size": Vector3(5.0, 10.0, 5.0), "color": Color(0.58, 0.43, 0.34), "scale": Vector3(0.40, 0.40, 0.40)},
+		{"path": "res://assets/tevy/city/corner-shop-block_lod2.glb", "size": Vector3(4.8, 9.0, 4.8), "color": Color(0.43, 0.49, 0.45), "scale": Vector3(0.40, 0.40, 0.40)},
+		{"path": "res://assets/tevy/city/public-housing-slab_lod2.glb", "size": Vector3(5.0, 14.0, 5.0), "color": Color(0.49, 0.52, 0.53), "scale": Vector3(0.38, 0.38, 0.38)},
+		{"path": "res://assets/tevy/city/office-tower_lod2.glb", "size": Vector3(5.0, 15.0, 4.8), "color": Color(0.36, 0.43, 0.49), "scale": Vector3(0.37, 0.37, 0.37)}
 	]
-	var selection_footprint := Vector3(6.0, 16.0, 5.5)
+	var selection_footprint := Vector3(5.0, 14.0, 5.0)
 	var selection_half_x := selection_footprint.x * 0.625
 	var selection_half_z := selection_footprint.z * 0.625
 	var total_added := 0
@@ -2319,10 +2319,10 @@ func _build_marked_nine_block_infill() -> void:
 			var z := bounds.position.y + selection_half_z
 			while z <= bounds.end.y - selection_half_z:
 				var candidate := Vector3(x, 0.0, z)
-				if not _is_harbour_reserved_position(candidate) and not _city_building_overlaps_road_corridor(candidate, selection_footprint):
+				if not _is_harbour_reserved_position(candidate) and not _city_building_overlaps_road_corridor(candidate, selection_footprint, 8.8):
 					candidates.append(candidate)
-				z += 8.5
-			x += 8.5
+				z += 7.0
+			x += 7.0
 
 		var candidate_clearances: Array[float] = []
 		for candidate in candidates:
@@ -2344,7 +2344,7 @@ func _build_marked_nine_block_infill() -> void:
 			candidate_clearances.remove_at(best_index)
 			var spec: Dictionary = specs[placed % specs.size()]
 			var building_size: Vector3 = spec["size"]
-			_add_tevy_building(str(spec["path"]), plot_position, building_size, spec["color"], spec["scale"])
+			_add_tevy_building(str(spec["path"]), plot_position, building_size, spec["color"], spec["scale"], 8.8)
 			placed += 1
 
 			var new_half_x := building_size.x * 0.625
@@ -3735,7 +3735,7 @@ func _is_harbour_reserved_position(world_position: Vector3) -> bool:
 	return world_position.x > -360.0 and world_position.x < 360.0 and world_position.z > 128.0 and world_position.z < 470.0
 
 
-func _city_building_overlaps_road_corridor(building_position: Vector3, footprint: Vector3) -> bool:
+func _city_building_overlaps_road_corridor(building_position: Vector3, footprint: Vector3, road_clearance: float = 9.5) -> bool:
 	# Use the full collider envelope plus an extra margin. This intentionally
 	# favours clear roads over filling every plot.
 	# _add_tevy_building enlarges each collider to 1.25x its declared footprint.
@@ -3743,7 +3743,6 @@ func _city_building_overlaps_road_corridor(building_position: Vector3, footprint
 	# road + sidewalk band (9.5 m from the road centreline).
 	var half_x := footprint.x * 0.625 + 2.0
 	var half_z := footprint.z * 0.625 + 2.0
-	var road_clearance := 9.5
 
 	# Reserve actual north/south avenues and perimeter collectors. The east/west
 	# connectors are centered along Z=0; their midpoints are not vertical roads.
@@ -3789,10 +3788,10 @@ func _city_building_overlaps_road_corridor(building_position: Vector3, footprint
 
 	return false
 
-func _add_tevy_building(asset_path: String, building_position: Vector3, collision_size: Vector3, fallback_color: Color, visual_scale: Vector3 = Vector3.ONE) -> void:
+func _add_tevy_building(asset_path: String, building_position: Vector3, collision_size: Vector3, fallback_color: Color, visual_scale: Vector3 = Vector3.ONE, road_clearance: float = 9.5) -> void:
 	if _is_harbour_reserved_position(building_position):
 		return
-	if _city_building_overlaps_road_corridor(building_position, collision_size):
+	if _city_building_overlaps_road_corridor(building_position, collision_size, road_clearance):
 		push_warning("MIKA CITY: skipped building footprint overlapping a road/sidewalk: %s at %s" % [asset_path, building_position])
 		return
 	var packed_scene := load(asset_path) as PackedScene
