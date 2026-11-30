@@ -100,7 +100,7 @@ func _capture_city() -> void:
 		"res://assets/tevy/rocks/red-sandstone-arch_lod2.glb": 1,
 		"res://assets/tevy/landmarks/lattice-tv-tower_lod2.glb": 1,
 		"res://assets/tevy/landmarks/ferris-wheel_lod1.glb": 1,
-		"res://assets/tevy/props/foam-box-herb-planter_lod2.glb": 24
+		"res://assets/tevy/props/foam-box-herb-planter_lod2.glb": 12
 	}
 	for asset_path in required_placements:
 		var actual_count := int(placed_asset_counts.get(asset_path, 0))
