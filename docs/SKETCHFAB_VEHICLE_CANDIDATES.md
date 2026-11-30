@@ -17,7 +17,7 @@ Research snapshot: 2026-11-30. These are candidate sources for the player garage
 | Ferrari Luce (game-ready, Italian-inspired supercar) | PrestigeModels | 4.6k | CC BY | Best mobile-first candidate; page states optimized topology, interior, centered pivot, and separate wheel objects. Creator says game-ready for real-time projects. |
 | Kimera EVO37 | PrestigeModels | 6.5k | CC BY | Very light; PBR 2K/4K maps, real-world scale, named objects and separate wheel pivots are stated. |
 | De Tomaso P72 | ROH3D | 21.5k | CC BY | Low-poly sports/hypercar candidate; inspect wheel pivots and texture set. |
-| Bugatti Bolide | Sloftm_Carz | 87.9k | CC BY | Page labels it low-poly and lists 87.9k triangles; verify it is still downloadable before import, then inspect ownership/origin and node layout. |
+| Nordener Supercar concept | Nordener | 299.3k | CC BY | Creator states commercial and non-commercial suitability and GLB/GLTF availability; high-poly, so reduce for Android and inspect wheel hierarchy. |
 | Bugatti Chiron | ALIEEEN | 97.5k | CC BY | Creator explicitly permits personal and commercial project use; page says the model itself may not be sold alone or in a pack. |
 | Lamborghini Revuelto | ALIEEEN | 91.7k | CC BY | Creator explicitly permits personal and commercial project use; page says the model itself may not be sold alone or in a pack. |
 | Ferrari P4/5 | Kevin Love SketchFab | 137.3k | CC BY | Mid/high-poly source; optimize for mobile after verifying mesh and wheel setup. |
@@ -30,7 +30,7 @@ Research snapshot: 2026-11-30. These are candidate sources for the player garage
 1. Ferrari Luce — https://sketchfab.com/3d-models/ferrari-luce-game-ready-768dd381ab2944429f1a260c0880909a — UID: `768dd381ab2944429f1a260c0880909a`
 2. Kimera EVO37 — https://sketchfab.com/3d-models/kimera-evo37-game-ready-for-roblox-studio-18ddb1c1fb3143b59cbb01b7e9c26e29 — UID: `18ddb1c1fb3143b59cbb01b7e9c26e29`
 3. De Tomaso P72 — https://sketchfab.com/3d-models/low-poly-car-de-tomaso-p72-2020-ab85c302e652492196b600ee1eb7106a — UID: `ab85c302e652492196b600ee1eb7106a`
-4. Bugatti Bolide — https://sketchfab.com/3d-models/bugatti-bolide-free-3d-low-poly-low-details-5269c8cbb5b1467a971c30ad0f562df2 — UID: `5269c8cbb5b1467a971c30ad0f562df2`
+4. Nordener Supercar concept — https://sketchfab.com/3d-models/supercar-3d-model-e0d1c15886c443e3afce1347979d36fe — UID: `e0d1c15886c443e3afce1347979d36fe`
 5. Bugatti Chiron — https://sketchfab.com/3d-models/free-bugatti-chiron-374890e62c5a44e9a739ca638b6e0a18 — UID: `374890e62c5a44e9a739ca638b6e0a18`
 6. Lamborghini Revuelto — https://sketchfab.com/3d-models/free-lamborghini-revuelto-cf52245eb68f48daa909c7ad2a8deaa3 — UID: `cf52245eb68f48daa909c7ad2a8deaa3`
 7. Ferrari P4/5 — https://sketchfab.com/3d-models/ferrari-p45-849094bd15a745419ad3d95b373668d3 — UID: `849094bd15a745419ad3d95b373668d3`
