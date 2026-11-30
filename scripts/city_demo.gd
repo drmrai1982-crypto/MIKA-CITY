@@ -2069,7 +2069,7 @@ func _build_northwest_block_buildings() -> void:
 			rejected_by_road += 1
 			continue
 		# A 2 m gap between actual collider envelopes keeps compact frontages distinct.
-		if _city_infill_nearest_footprint_gap(plot_position, building_size) < 2.0:
+		if _city_infill_nearest_footprint_gap(plot_position, building_size) < 0.75:
 			rejected_by_spacing += 1
 			continue
 		_add_tevy_building(str(spec["path"]), plot_position, building_size, spec["color"], spec["scale"])
@@ -2162,7 +2162,7 @@ func _build_batch_city_infill(target_count: int, max_extent: float = 295.0) -> v
 	var placed := 0
 	while placed < target_count and not candidates.is_empty():
 		var best_index := -1
-		var best_clearance := 2.0
+		var best_clearance := 0.75
 		for candidate_index in range(candidates.size()):
 			if candidate_clearances[candidate_index] > best_clearance:
 				best_clearance = candidate_clearances[candidate_index]
@@ -2412,7 +2412,7 @@ func _build_northeast_block_park() -> void:
 		_add_park_asset("res://assets/tevy/park/lawn-tufts_lod2.glb", center + Vector3(grass_offset.x, 0.0, grass_offset.y), Vector3(0.72, 0.72, 0.72))
 	for bench_offset in [Vector2(-8.0,-8.0),Vector2(8.0,-8.0),Vector2(-8.0,8.0),Vector2(8.0,8.0)]:
 		_add_park_bench(center + Vector3(bench_offset.x, 0.0, bench_offset.y))
-	var park_scatter_count := _scatter_northeast_park_woodland(center, 26)
+	var park_scatter_count := _scatter_northeast_park_woodland(center, 36)
 	print("MIKA CITY: northeast landmark park woodland scatter placed %d additional trees." % park_scatter_count)
 
 
@@ -3303,7 +3303,7 @@ func _build_mountain_meadow() -> void:
 	# Fill the interior meadow with irregular mixed-species tree clusters.
 	# The scatter respects all four curved pedestrian routes, picnic clearings,
 	# the guesthouse and the lookout; minimum tree spacing prevents crown overlap.
-	var scattered_forest_count := _scatter_mountain_meadow_woodland(130)
+	var scattered_forest_count := _scatter_mountain_meadow_woodland(190)
 	print("MIKA CITY: mountain meadow irregular forest scatter placed %d additional trees." % scattered_forest_count)
 
 	# Golden and copper autumn trees create a visible seasonal transition
@@ -4208,13 +4208,13 @@ func _scatter_mountain_meadow_woodland(target_count: int) -> int:
 			break
 		var too_close_to_tree := false
 		for existing_tree in existing_tree_positions:
-			if candidate.distance_to(existing_tree) < 8.5:
+			if candidate.distance_to(existing_tree) < 7.5:
 				too_close_to_tree = true
 				break
-		if too_close_to_tree or rng.randf() > 0.68:
+		if too_close_to_tree or rng.randf() > 0.78:
 			continue
 		var asset_path := tree_assets[rng.randi_range(0, tree_assets.size() - 1)]
-		var tree_scale := rng.randf_range(0.54, 0.68)
+		var tree_scale := rng.randf_range(0.60, 0.78)
 		if asset_path.contains("aspen_lod1"):
 			tree_scale *= 0.90
 		_add_park_asset(asset_path, Vector3(candidate.x, 0.0, candidate.y), Vector3.ONE * tree_scale)
@@ -4277,13 +4277,13 @@ func _scatter_northeast_park_woodland(park_center: Vector3, target_count: int) -
 		var world_position := Vector2(park_center.x + offset.x, park_center.z + offset.y)
 		var too_close_to_tree := false
 		for existing_tree in existing_tree_positions:
-			if world_position.distance_to(existing_tree) < 7.5:
+			if world_position.distance_to(existing_tree) < 6.0:
 				too_close_to_tree = true
 				break
-		if too_close_to_tree or rng.randf() > 0.55:
+		if too_close_to_tree or rng.randf() > 0.68:
 			continue
 		var asset_path := tree_assets[rng.randi_range(0, tree_assets.size() - 1)]
-		var tree_scale := rng.randf_range(0.52, 0.64)
+		var tree_scale := rng.randf_range(0.58, 0.72)
 		if asset_path.contains("aspen_lod1"):
 			tree_scale *= 0.90
 		_add_park_asset(asset_path, Vector3(world_position.x, park_center.y, world_position.y), Vector3.ONE * tree_scale)
