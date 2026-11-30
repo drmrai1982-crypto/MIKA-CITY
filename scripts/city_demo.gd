@@ -274,7 +274,7 @@ func _build_world() -> void:
 	_build_mountain_meadow()
 	_build_playable_boundaries()
 	# Keep the NE landmark park, densely develop the NW block, then transfer
-	# the former NE-block buildings to safe plots before the two city-wide batches.
+	# the former NE-block buildings to safe plots before twelve 30-building infill batches.
 	_build_northwest_block_buildings()
 	_build_relocated_ne_block_buildings()
 	_build_batch_city_infill(30)
@@ -4117,13 +4117,12 @@ func _scatter_mountain_meadow_woodland(target_count: int) -> int:
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 19821130
-	var placed := 0
+	var candidates: Array[Vector2] = []
+	# A finer 12 x 11 m lattice gives the broad meadow enough candidate sites.
+	# Paths, five picnic clearings, the lodge and lookout are removed before shuffling.
 	for x_index in range(43):
 		for z_index in range(10):
-			if placed >= target_count:
-				break
 			var candidate := Vector2(-252.0 + float(x_index) * 12.0, -474.0 + float(z_index) * 11.0)
-			# Preserve a broad mountain-meadow margin and keep the airport / harbour out of this scatter.
 			if absf(candidate.x) > 250.0 or candidate.y < -482.0 or candidate.y > -365.0:
 				continue
 			if _is_harbour_reserved_position(Vector3(candidate.x, 0.0, candidate.y)):
@@ -4159,25 +4158,38 @@ func _scatter_mountain_meadow_woodland(target_count: int) -> int:
 					break
 			if too_close_to_clearing:
 				continue
-			# Keep the guesthouse and lookout deck readable and accessible.
 			if candidate.distance_to(Vector2(230.0, -452.0)) < 34.0:
 				continue
 			if candidate.distance_to(Vector2(70.0, -458.0)) < 20.0:
 				continue
-			var too_close_to_tree := false
-			for existing_tree in existing_tree_positions:
-				if candidate.distance_to(existing_tree) < 8.5:
-					too_close_to_tree = true
-					break
-			if too_close_to_tree or rng.randf() > 0.68:
-				continue
-			var asset_path := tree_assets[rng.randi_range(0, tree_assets.size() - 1)]
-			var tree_scale := rng.randf_range(0.54, 0.66)
-			if asset_path.contains("aspen_lod1"):
-				tree_scale *= 0.90
-			_add_park_asset(asset_path, Vector3(candidate.x, 0.0, candidate.y), Vector3.ONE * tree_scale)
-			existing_tree_positions.append(candidate)
-			placed += 1
+			candidates.append(candidate)
+
+	# Shuffle deterministically so the 130-tree target is distributed across the
+	# full meadow rather than forming an accidental west-to-east planting strip.
+	for shuffle_index in range(candidates.size()):
+		var swap_index := rng.randi_range(shuffle_index, candidates.size() - 1)
+		var swap_value: Vector2 = candidates[shuffle_index]
+		candidates[shuffle_index] = candidates[swap_index]
+		candidates[swap_index] = swap_value
+
+	var placed := 0
+	for candidate in candidates:
+		if placed >= target_count:
+			break
+		var too_close_to_tree := false
+		for existing_tree in existing_tree_positions:
+			if candidate.distance_to(existing_tree) < 8.5:
+				too_close_to_tree = true
+				break
+		if too_close_to_tree or rng.randf() > 0.68:
+			continue
+		var asset_path := tree_assets[rng.randi_range(0, tree_assets.size() - 1)]
+		var tree_scale := rng.randf_range(0.54, 0.68)
+		if asset_path.contains("aspen_lod1"):
+			tree_scale *= 0.90
+		_add_park_asset(asset_path, Vector3(candidate.x, 0.0, candidate.y), Vector3.ONE * tree_scale)
+		existing_tree_positions.append(candidate)
+		placed += 1
 	return placed
 
 
@@ -4203,15 +4215,12 @@ func _scatter_northeast_park_woodland(park_center: Vector3, target_count: int) -
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 19821131
-	var placed := 0
+	var candidates: Array[Vector2] = []
 	for x_index in range(-4, 5):
 		for z_index in range(-4, 5):
-			if placed >= target_count:
-				break
 			var offset := Vector2(float(x_index) * 9.0 + 1.5, float(z_index) * 9.0 + 1.5)
 			if absf(offset.x) > 36.0 or absf(offset.y) > 36.0 or offset.length() < 10.0:
 				continue
-			# Preserve the central fountain plaza and all eight radial pedestrian paths.
 			var too_close_to_path := false
 			for path_index in range(8):
 				var angle := TAU * float(path_index) / 8.0
@@ -4223,21 +4232,33 @@ func _scatter_northeast_park_woodland(park_center: Vector3, target_count: int) -
 					break
 			if too_close_to_path:
 				continue
-			var too_close_to_tree := false
-			var world_position := Vector2(park_center.x + offset.x, park_center.z + offset.y)
-			for existing_tree in existing_tree_positions:
-				if world_position.distance_to(existing_tree) < 7.5:
-					too_close_to_tree = true
-					break
-			if too_close_to_tree or rng.randf() > 0.55:
-				continue
-			var asset_path := tree_assets[rng.randi_range(0, tree_assets.size() - 1)]
-			var tree_scale := rng.randf_range(0.52, 0.64)
-			if asset_path.contains("aspen_lod1"):
-				tree_scale *= 0.90
-			_add_park_asset(asset_path, Vector3(world_position.x, park_center.y, world_position.y), Vector3.ONE * tree_scale)
-			existing_tree_positions.append(world_position)
-			placed += 1
+			candidates.append(offset)
+
+	for shuffle_index in range(candidates.size()):
+		var swap_index := rng.randi_range(shuffle_index, candidates.size() - 1)
+		var swap_value: Vector2 = candidates[shuffle_index]
+		candidates[shuffle_index] = candidates[swap_index]
+		candidates[swap_index] = swap_value
+
+	var placed := 0
+	for offset in candidates:
+		if placed >= target_count:
+			break
+		var world_position := Vector2(park_center.x + offset.x, park_center.z + offset.y)
+		var too_close_to_tree := false
+		for existing_tree in existing_tree_positions:
+			if world_position.distance_to(existing_tree) < 7.5:
+				too_close_to_tree = true
+				break
+		if too_close_to_tree or rng.randf() > 0.55:
+			continue
+		var asset_path := tree_assets[rng.randi_range(0, tree_assets.size() - 1)]
+		var tree_scale := rng.randf_range(0.52, 0.64)
+		if asset_path.contains("aspen_lod1"):
+			tree_scale *= 0.90
+		_add_park_asset(asset_path, Vector3(world_position.x, park_center.y, world_position.y), Vector3.ONE * tree_scale)
+		existing_tree_positions.append(world_position)
+		placed += 1
 	return placed
 
 
