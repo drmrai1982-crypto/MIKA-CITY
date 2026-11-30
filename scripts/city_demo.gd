@@ -2116,23 +2116,25 @@ func _build_relocated_ne_block_buildings() -> void:
 
 
 func _build_batch_city_infill(target_count: int) -> void:
+	# Fine-grained 18 m candidate grid fills secondary gaps between the larger
+	# landmark buildings. Compact LOD2 homes/shops keep the infill mobile-friendly.
 	var specs: Array[Dictionary] = [
-		{"path": "res://assets/tevy/city/korean-villa-block_lod2.glb", "size": Vector3(9.0, 12.0, 8.0), "color": Color(0.58, 0.43, 0.34), "scale": Vector3(0.52, 0.52, 0.52)},
-		{"path": "res://assets/tevy/city/corner-shop-block_lod2.glb", "size": Vector3(10.0, 10.0, 8.0), "color": Color(0.43, 0.49, 0.45), "scale": Vector3(0.52, 0.52, 0.52)},
-		{"path": "res://assets/tevy/city/public-housing-slab_lod2.glb", "size": Vector3(11.0, 22.0, 9.0), "color": Color(0.49, 0.52, 0.53), "scale": Vector3(0.48, 0.48, 0.48)},
-		{"path": "res://assets/tevy/city/office-tower_lod2.glb", "size": Vector3(10.0, 25.0, 9.0), "color": Color(0.36, 0.43, 0.49), "scale": Vector3(0.46, 0.46, 0.46)}
+		{"path": "res://assets/tevy/city/korean-villa-block_lod2.glb", "size": Vector3(7.0, 11.0, 6.0), "color": Color(0.58, 0.43, 0.34), "scale": Vector3(0.46, 0.46, 0.46)},
+		{"path": "res://assets/tevy/city/corner-shop-block_lod2.glb", "size": Vector3(8.0, 10.0, 6.5), "color": Color(0.43, 0.49, 0.45), "scale": Vector3(0.46, 0.46, 0.46)},
+		{"path": "res://assets/tevy/city/public-housing-slab_lod2.glb", "size": Vector3(8.0, 18.0, 7.0), "color": Color(0.49, 0.52, 0.53), "scale": Vector3(0.42, 0.42, 0.42)},
+		{"path": "res://assets/tevy/city/office-tower_lod2.glb", "size": Vector3(8.0, 19.0, 7.0), "color": Color(0.36, 0.43, 0.49), "scale": Vector3(0.40, 0.40, 0.40)}
 	]
 	var candidates: Array[Vector3] = []
-	# Cover the inner and outer urban districts while preserving full road,
-	# sidewalk, harbour and the retained north-east full-block park.
-	for x_index in range(-12, 13):
-		for z_index in range(-12, 13):
-			var candidate := Vector3(float(x_index) * 24.0 + 2.0, 0.0, float(z_index) * 24.0 + 2.0)
+	# A denser 18 m grid reaches vacant interior pockets missed by the old
+	# 24 m lattice. Road, sidewalk, harbour and park envelopes remain reserved.
+	for x_index in range(-16, 17):
+		for z_index in range(-16, 17):
+			var candidate := Vector3(float(x_index) * 18.0 + 5.0, 0.0, float(z_index) * 18.0 + 5.0)
 			if absf(candidate.x) > 295.0 or absf(candidate.z) > 295.0:
 				continue
 			if _is_harbour_reserved_position(candidate):
 				continue
-			if _city_building_overlaps_road_corridor(candidate, Vector3(11.0, 25.0, 9.0)):
+			if _city_building_overlaps_road_corridor(candidate, Vector3(9.0, 20.0, 7.0)):
 				continue
 			candidates.append(candidate)
 
@@ -2140,10 +2142,10 @@ func _build_batch_city_infill(target_count: int) -> void:
 	while placed < target_count and not candidates.is_empty():
 		var best_index := -1
 		var best_clearance := 2.0
-		# Farthest-point selection spreads the batch across genuinely vacant plots
-		# instead of filling one corner first. Every insertion is re-evaluated.
+		# Select the freest remaining plot; after every insertion all candidate
+		# gaps are measured against the complete set of uniquely named colliders.
 		for candidate_index in range(candidates.size()):
-			var clearance := _city_infill_nearest_footprint_gap(candidates[candidate_index], Vector3(11.0, 25.0, 9.0))
+			var clearance := _city_infill_nearest_footprint_gap(candidates[candidate_index], Vector3(9.0, 20.0, 7.0))
 			if clearance > best_clearance:
 				best_clearance = clearance
 				best_index = candidate_index
@@ -2155,8 +2157,7 @@ func _build_batch_city_infill(target_count: int) -> void:
 		_add_tevy_building(str(spec["path"]), plot_position, spec["size"], spec["color"], spec["scale"])
 		placed += 1
 
-	print("MIKA CITY: safe batch infill placed %d/%d buildings across %d candidate plots." % [placed, target_count, candidates.size() + placed])
-
+	print("MIKA CITY: fine-grid safe infill placed %d/%d compact buildings across %d candidate plots." % [placed, target_count, candidates.size() + placed])
 
 func _city_infill_too_close_to_existing(candidate: Vector3, minimum_distance: float) -> bool:
 	return _city_infill_nearest_existing_distance(candidate) < minimum_distance
