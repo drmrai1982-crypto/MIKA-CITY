@@ -4605,6 +4605,10 @@ func _scatter_northeast_park_woodland(park_center: Vector3, target_count: int) -
 func _add_park_asset(asset_path: String, asset_position: Vector3, visual_scale: Vector3 = Vector3.ONE) -> void:
 	if _is_harbour_reserved_position(asset_position):
 		return
+	# The Ferris wheel occupies the southeast park pocket; keep all decorative
+	# trees/shrubs clear of its rim, gondolas and boarding apron.
+	if Vector2(asset_position.x - 112.0, asset_position.z + 112.0).distance_to(Vector2(28.0, -28.0)) < 18.0:
+		return
 	var packed_scene := load(asset_path) as PackedScene
 	if packed_scene == null:
 		push_warning("MIKA CITY: Park vegetation could not be loaded: " + asset_path)
