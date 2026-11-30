@@ -3234,12 +3234,32 @@ func _build_mountain_meadow() -> void:
 		var side_scale := 0.45 if side_forest_index % 3 == 0 else 0.40
 		_add_park_asset(side_asset, side_forest_positions[side_forest_index], Vector3.ONE * side_scale)
 
+	# Two true side groves sit beyond the picnic paths, one on each meadow flank.
+	# Staggered rows create overlapping crowns without blocking the open clearings.
+	var side_grove_positions: Array[Vector3] = [
+		Vector3(-245.0,0.0,-442.0),Vector3(-230.0,0.0,-424.0),Vector3(-215.0,0.0,-406.0),
+		Vector3(-245.0,0.0,-424.0),Vector3(-230.0,0.0,-406.0),Vector3(-215.0,0.0,-388.0),
+		Vector3(-245.0,0.0,-406.0),Vector3(-230.0,0.0,-388.0),Vector3(-215.0,0.0,-370.0),
+		Vector3(215.0,0.0,-424.0),Vector3(230.0,0.0,-406.0),Vector3(245.0,0.0,-388.0),
+		Vector3(215.0,0.0,-406.0),Vector3(230.0,0.0,-388.0),Vector3(245.0,0.0,-388.0),
+		Vector3(215.0,0.0,-388.0),Vector3(230.0,0.0,-370.0),Vector3(245.0,0.0,-406.0)
+	]
+	for grove_index in range(side_grove_positions.size()):
+		var grove_asset := ridge_tree_assets[(grove_index + 3) % ridge_tree_assets.size()]
+		var grove_scale := 0.48 if grove_index % 4 == 0 else 0.44
+		_add_park_asset(grove_asset, side_grove_positions[grove_index], Vector3.ONE * grove_scale)
+
 	# Native shrubs form a low forest floor. Instances are sparse near clearings
 	# and denser along the outer rear tree belt.
 	for forest_floor_index in range(16):
 		var floor_x := -210.0 + float(forest_floor_index) * 28.0
 		var floor_asset := "res://assets/tevy/park/juniper-shrub_lod2.glb" if forest_floor_index % 2 == 0 else "res://assets/tevy/park/hazel-shrub_lod2.glb"
 		_add_park_asset(floor_asset, Vector3(floor_x, 0.0, -458.0), Vector3(0.46, 0.46, 0.46))
+	for grove_floor_index in range(12):
+		var grove_x := -238.0 + float(grove_floor_index) * 43.2
+		var grove_asset := "res://assets/tevy/park/hazel-shrub_lod2.glb" if grove_floor_index % 2 == 0 else "res://assets/tevy/park/juniper-shrub_lod2.glb"
+		var grove_z := -414.0 if grove_floor_index % 3 == 0 else -390.0
+		_add_park_asset(grove_asset, Vector3(grove_x, 0.0, grove_z), Vector3(0.50, 0.50, 0.50))
 	for fern_position in [
 		Vector3(-245.0,0.0,-448.0),Vector3(-245.0,0.0,-408.0),Vector3(-245.0,0.0,-388.0),
 		Vector3(245.0,0.0,-408.0),Vector3(245.0,0.0,-388.0),Vector3(245.0,0.0,-368.0)
