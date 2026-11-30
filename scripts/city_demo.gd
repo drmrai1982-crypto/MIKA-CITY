@@ -1581,7 +1581,7 @@ func _build_rounded_perimeter_road(edge: float, road_width: float, sidewalk_widt
 		# those avenues continue beyond Z=-220, so one continuous sidewalk would cover asphalt.
 		if not open_south or side < 0.0:
 			var horizontal_cursor := -straight_length * 0.5
-			var horizontal_junctions = [-60.0, 0.0, 60.0] if edge < 250.0 else []
+			var horizontal_junctions := PackedFloat32Array([-60.0, 0.0, 60.0]) if edge < 250.0 else PackedFloat32Array()
 			var horizontal_gap := road_width * 0.5 + sidewalk_width * 0.5 + 1.0
 			for junction_x in horizontal_junctions:
 				var segment_end := junction_x - horizontal_gap
@@ -1592,7 +1592,7 @@ func _build_rounded_perimeter_road(edge: float, road_width: float, sidewalk_widt
 		# Side-collector sidewalks must stop before the Z=0 connector and Z=120 boulevard.
 		# The gaps expose the full carriageways and let the intersecting crosswalks meet cleanly.
 		var vertical_cursor := side_start
-		var vertical_junctions = [0.0, 120.0] if open_south else [0.0]
+		var vertical_junctions := PackedFloat32Array([0.0, 120.0]) if open_south else PackedFloat32Array([0.0])
 		var vertical_gap := road_width * 0.5 + sidewalk_width * 0.5 + 1.0
 		for junction_z in vertical_junctions:
 			var vertical_end := junction_z - vertical_gap
