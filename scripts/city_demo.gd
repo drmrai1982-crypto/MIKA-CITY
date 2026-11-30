@@ -2024,21 +2024,25 @@ func _build_test_buildings() -> void:
 
 
 func _build_northwest_block_buildings() -> void:
-	# The north-west 92 x 92 m block is a compact residential/commercial quarter.
-	# Its landmark tower is created by the main grid; these eight safe plots fill
-	# the remaining interior without entering the collector-road/sidewalk envelope.
+	# The north-west parcel is reserved for a compact residential / mixed-use quarter.
+	# Four-by-four candidate spacing fills the block while retaining a generous
+	# road/sidewalk setback; every placement still checks real building collider gaps.
 	var specs: Array[Dictionary] = [
 		{"path":"res://assets/tevy/city/korean-villa-block_lod2.glb","size":Vector3(9.0,12.0,8.0),"color":Color(0.58,0.43,0.34),"scale":Vector3(0.52,0.52,0.52)},
 		{"path":"res://assets/tevy/city/corner-shop-block_lod2.glb","size":Vector3(10.0,10.0,8.0),"color":Color(0.43,0.49,0.45),"scale":Vector3(0.52,0.52,0.52)},
 		{"path":"res://assets/tevy/city/public-housing-slab_lod2.glb","size":Vector3(11.0,22.0,9.0),"color":Color(0.49,0.52,0.53),"scale":Vector3(0.48,0.48,0.48)},
 		{"path":"res://assets/tevy/city/office-tower_lod2.glb","size":Vector3(10.0,25.0,9.0),"color":Color(0.36,0.43,0.49),"scale":Vector3(0.46,0.46,0.46)}
 	]
-	var plots: Array[Vector3] = [
-		Vector3(-142.0,0.0,-142.0),Vector3(-112.0,0.0,-142.0),Vector3(-82.0,0.0,-142.0),
-		Vector3(-142.0,0.0,-112.0),Vector3(-112.0,0.0,-112.0),Vector3(-82.0,0.0,-112.0),
-		Vector3(-142.0,0.0,-82.0),Vector3(-112.0,0.0,-82.0),Vector3(-82.0,0.0,-82.0)
-	]
 	var placed := 0
+	var rejected_by_road := 0
+	var rejected_by_spacing := 0
+	var plots: Array[Vector3] = []
+	# Coordinates sit 19 m inside the two collector-road edges. A 22 m pitch
+	# leaves room for compact 8-11 m footprints plus a 3 m building-to-building gap.
+	for x_index in range(4):
+		for z_index in range(4):
+			plots.append(Vector3(-145.0 + float(x_index) * 22.0, 0.0, -145.0 + float(z_index) * 22.0))
+
 	for plot_index in range(plots.size()):
 		var plot_position: Vector3 = plots[plot_index]
 		var spec: Dictionary = specs[plot_index % specs.size()]
@@ -2046,13 +2050,14 @@ func _build_northwest_block_buildings() -> void:
 		if _is_harbour_reserved_position(plot_position):
 			continue
 		if _city_building_overlaps_road_corridor(plot_position, building_size):
+			rejected_by_road += 1
 			continue
 		if _city_infill_nearest_footprint_gap(plot_position, building_size) < 3.0:
+			rejected_by_spacing += 1
 			continue
 		_add_tevy_building(str(spec["path"]), plot_position, building_size, spec["color"], spec["scale"])
 		placed += 1
-	print("MIKA CITY: north-west residential block filled with %d safe buildings plus its landmark tower." % placed)
-
+	print("MIKA CITY: north-west residential block filled with %d new safe buildings plus its landmark tower (road rejections=%d, spacing rejections=%d of %d plots)." % [placed, rejected_by_road, rejected_by_spacing, plots.size()])
 
 func _build_relocated_ne_block_buildings() -> void:
 	# These are the former NE-block assets (motel cluster, homes, shops, fuel station and towers).
