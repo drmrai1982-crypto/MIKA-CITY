@@ -116,6 +116,45 @@ func _capture_city() -> void:
 			return
 		print("Verified %d placed instances of %s." % [actual_count, asset_path])
 
+	# Persian wayfinding is a release gate: font, shaping direction and named service boards.
+	var persian_font := load("res://assets/fonts/Vazirmatn.ttf") as Font
+	if persian_font == null:
+		push_error("Vazirmatn Persian sign font failed to load.")
+		quit(1)
+		return
+	var facility_sign_ids := {}
+	var rtl_sign_label_count := 0
+	var traffic_sign_count := 0
+	for sign_root in gameplay.find_children("*", "Node3D", true, false):
+		if sign_root.has_meta("mika_facility_sign_id"):
+			facility_sign_ids[str(sign_root.get_meta("mika_facility_sign_id"))] = true
+		if sign_root.has_meta("mika_traffic_sign_kind"):
+			traffic_sign_count += 1
+	for sign_label_node in gameplay.find_children("*", "Label3D", true, false):
+		var sign_label := sign_label_node as Label3D
+		if not sign_label.has_meta("mika_persian_sign"):
+			continue
+		if sign_label.text_direction != TextServer.DIRECTION_RTL:
+			push_error("Persian sign is not configured for RTL text: " + sign_label.name)
+			quit(1)
+			return
+		if sign_label.font == null:
+			push_error("Persian sign is missing Vazirmatn font: " + sign_label.name)
+			quit(1)
+			return
+		rtl_sign_label_count += 1
+	var required_facility_signs := ["hospital", "fire", "police", "fuel", "resort", "town_hall", "school"]
+	for facility_id in required_facility_signs:
+		if not facility_sign_ids.has(facility_id):
+			push_error("Missing Persian city-service sign: " + facility_id)
+			quit(1)
+			return
+	if traffic_sign_count < 8 or rtl_sign_label_count < 25:
+		push_error("Persian signage coverage is incomplete: traffic=%d RTL labels=%d." % [traffic_sign_count, rtl_sign_label_count])
+		quit(1)
+		return
+	print("Verified Vazirmatn font, %d RTL sign labels, %d traffic signs and all seven city-service destinations." % [rtl_sign_label_count, traffic_sign_count])
+
 	# The tower must be full height and visible as a real imported mesh, not a file-only check.
 	if tower_instance == null:
 		push_error("The full-scale lattice TV tower is not instantiated in the city.")
@@ -139,8 +178,19 @@ func _capture_city() -> void:
 		return
 	print("Verified full-scale lattice broadcast tower height: %.2f m." % tower_bounds.size.y)
 
-	if planter_instances.size() < 18:
-		push_error("Too few enlarged street planters were placed: %d/18." % planter_instances.size())
+	var legacy_planter_count := 0
+	for green_node in gameplay.find_children("*", "MeshInstance3D", true, false):
+		if green_node.has_meta("mika_city_green_planter"):
+			legacy_planter_count += 1
+	if legacy_planter_count < 60:
+		push_error("Expected at least 60 legacy street garden beds, found %d." % legacy_planter_count)
+		quit(1)
+		return
+	if planter_instances.size() < 60:
+		push_error("Too few new enlarged street planters were placed: %d/60." % planter_instances.size())
+		quit(1)
+		return
+	print("Verified at least %d legacy beds plus %d enlarged Tevy planters (120+ green fixtures)." % [legacy_planter_count, planter_instances.size()])
 		quit(1)
 		return
 	var planter_scale := planter_instances[0].global_transform.basis.get_scale().x
@@ -902,6 +952,30 @@ func _capture_city() -> void:
 	var coastal_rocks_error := coastal_rocks_image.save_png(output_dir.path_join("harbour-new-sandstone-rocks.png"))
 	if coastal_rocks_error != OK:
 		push_error("Could not save harbour sandstone rock preview: %s" % coastal_rocks_error)
+		quit(1)
+		return
+
+	# Municipal and service wayfinding boards: inspect Persian line shaping and legibility.
+	overview_camera.global_position = Vector3(95.0, 20.0, -138.0)
+	overview_camera.look_at(Vector3(76.0, 3.0, -184.0), Vector3.UP)
+	overview_camera.fov = 48.0
+	await create_timer(0.6).timeout
+	var service_signs_image := root.get_texture().get_image()
+	var service_signs_error := service_signs_image.save_png(output_dir.path_join("mika-city-service-signs-persian.png"))
+	if service_signs_error != OK:
+		push_error("Could not save Persian city-service sign preview: %s" % service_signs_error)
+		quit(1)
+		return
+
+	# Main-intersection traffic signs: speed, stop, no-entry and pedestrian warnings.
+	overview_camera.global_position = Vector3(-18.0, 15.0, -18.0)
+	overview_camera.look_at(Vector3(-8.8, 2.6, -36.0), Vector3.UP)
+	overview_camera.fov = 54.0
+	await create_timer(0.6).timeout
+	var traffic_signs_image := root.get_texture().get_image()
+	var traffic_signs_error := traffic_signs_image.save_png(output_dir.path_join("mika-city-persian-traffic-signs.png"))
+	if traffic_signs_error != OK:
+		push_error("Could not save Persian traffic-sign preview: %s" % traffic_signs_error)
 		quit(1)
 		return
 

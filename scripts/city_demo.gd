@@ -301,8 +301,10 @@ func _build_world() -> void:
 	_build_marked_nine_block_infill()
 	# Add the skyline landmark after every building pass so no later infill can hide it.
 	_build_city_landmark_tower()
-	# Place visible micro-planters only after all building infill, so clearances are checked.
+	# Add visible micro-planters only after all building infill, so clearances are checked.
 	_build_city_planters()
+	# Facility and wayfinding signs are placed last so no later building pass can hide them.
+	_build_city_service_signs()
 
 
 func _build_dense_city_infill() -> void:
@@ -516,8 +518,8 @@ func _build_road() -> void:
 		_add_city_box(Vector3(0.22, 0.035, 6.0), Vector3(-76.0, 0.105, mark_z), Color(0.98, 0.94, 0.76))
 	# The airport is beyond the north-east perimeter loop, clear of downtown roads,
 	# the mountain recreation meadow and the coastal harbour district.
-	_build_terminal_marker(Vector3(350.0, 0.0, -450.0), "فرودگاه")
-	_build_terminal_marker(Vector3(-128.0, 0.0, 320.0), "بندر")
+	_build_terminal_marker(Vector3(350.0, 0.0, -450.0), "فرودگاه شهر میکا")
+	_build_terminal_marker(Vector3(-128.0, 0.0, 320.0), "بندر شهر میکا")
 	_build_street_lights()
 	_build_traffic_signals()
 	_build_street_furniture()
@@ -550,8 +552,9 @@ func _build_middle_street_connectors() -> void:
 func _build_terminal_marker(position: Vector3, caption: String) -> void:
 	var label := Label3D.new()
 	label.text = caption
+	_configure_persian_sign_label(label, 66, 0.008)
 	var label_position := position
-	if caption == "بندر":
+	if caption.begins_with("بندر"):
 		label_position = Vector3(-76.0, 0.0, 188.0)
 	label.position = label_position + Vector3(0.0, 8.0, 0.0)
 	label.font_size = 72
@@ -559,7 +562,7 @@ func _build_terminal_marker(position: Vector3, caption: String) -> void:
 	label.modulate = Color(0.95, 0.88, 0.62)
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(label)
-	if caption == "فرودگاه":
+	if caption.begins_with("فرودگاه"):
 		_build_airport_terminal(position)
 	else:
 		_build_harbour_terminal(position)
@@ -694,9 +697,9 @@ func _build_airport_passenger_terminal(position: Vector3) -> void:
 
 	var terminal_sign := Label3D.new()
 	terminal_sign.name = "AirportTerminalSign"
-	terminal_sign.text = "MIKA  •  AIRPORT"
-	terminal_sign.font_size = 64
-	terminal_sign.pixel_size = 0.012
+	terminal_sign.text = "فرودگاه شهر میکا"
+	_configure_persian_sign_label(terminal_sign, 58, 0.007)
+	terminal_sign.width = 900.0
 	terminal_sign.modulate = Color(0.95, 0.88, 0.66)
 	terminal_sign.position = Vector3(0.0, 9.0, 10.35)
 	terminal_sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -861,8 +864,8 @@ func _build_city_landmark_tower() -> void:
 	var tower_label := Label3D.new()
 	tower_label.text = "برج مخابراتی میکا"
 	tower_label.position = tower_position + Vector3(0.0, 7.0, 38.0)
-	tower_label.font_size = 48
-	tower_label.pixel_size = 0.014
+	_configure_persian_sign_label(tower_label, 56, 0.009)
+	tower_label.width = 700.0
 	tower_label.modulate = Color(0.96, 0.82, 0.54)
 	tower_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(tower_label)
@@ -913,7 +916,7 @@ func _build_city_planters() -> void:
 			continue
 		var too_close_to_planter := false
 		for previous_position in placed_positions:
-			if planter_position.distance_to(previous_position) < 11.0:
+			if planter_position.distance_to(previous_position) < 8.5:
 				too_close_to_planter = true
 				break
 		if too_close_to_planter:
@@ -945,7 +948,7 @@ func _build_city_planters() -> void:
 		_add_terminal_asset(planter_path, planter_position, Vector3.ONE * 2.2, float(placed_planters % 5) * 0.23)
 		placed_positions.append(planter_position)
 		placed_planters += 1
-		if placed_planters >= 24:
+		if placed_planters >= 72:
 			break
 
 	print("MIKA CITY: placed %d enlarged herb planters (2.2x) in collision-checked gaps between urban buildings." % placed_planters)
@@ -1922,26 +1925,39 @@ func _build_traffic_signals() -> void:
 
 
 func _build_landmark_signs() -> void:
-	# Bilingual-ready Persian landmark signs: lightweight static meshes and labels.
-	# Each sign is placed beside an approach road, not in the driving lane.
+	# City-wide wayfinding signs; each is beside an approach road, never in the lane.
 	_add_landmark_sign(Vector3(184.0, 0.0, -116.0), "فرودگاه شهر میکا", "←", -0.48)
 	_add_landmark_sign(Vector3(-76.0, 0.0, 116.0), "بندر شهر میکا", "←", 2.66)
 	_add_landmark_sign(Vector3(48.0, 0.0, -25.0), "پارک شهر میکا", "↑", 0.0)
-	_add_landmark_sign(Vector3(-90.0, 0.0, -39.0), "شهرداری شهر میکا", "↑", 0.0)
-	_add_landmark_sign(Vector3(90.0, 0.0, 77.0), "پلیس شهر میکا", "↑", 0.0)
 	_add_landmark_sign(Vector3(-77.0, 0.0, 30.0), "پیتزا میکا", "←", 1.5708)
-	_add_landmark_sign(Vector3(20.0, 0.0, 78.0), "بیمارستان مرکزی شهر میکا", "↑", 0.0)
-	# Move the downtown sign to the east-side sidewalk; its former x=0 position
-	# put both support posts directly in the central north-south carriageway.
 	_add_landmark_sign(Vector3(11.5, 0.0, -48.0), "مرکز شهر میکا", "↑", 0.0)
 	_add_landmark_sign(Vector3(-30.0, 0.0, 8.8), "پارکینگ عمومی", "P", 1.5708)
+
+
+func _configure_persian_sign_label(label: Label3D, size: int, pixel_size: float = 0.0065) -> void:
+	# Vazirmatn supplies Persian glyph coverage; Godot's Advanced TextServer
+	# performs contextual shaping and the Unicode BiDi algorithm (RTL).
+	var persian_font := load("res://assets/fonts/Vazirmatn.ttf") as Font
+	if persian_font != null:
+		label.font = persian_font
+	label.text_direction = TextServer.DIRECTION_RTL
+	label.language = "fa"
+	label.font_size = size
+	label.pixel_size = pixel_size
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.outline_size = 5
+	label.outline_modulate = Color(0.025, 0.055, 0.065)
+	label.set_meta("mika_persian_sign", true)
 
 
 func _add_landmark_sign(sign_position: Vector3, caption: String, direction: String, facing_y: float) -> void:
 	var sign_root := Node3D.new()
 	sign_root.name = "LandmarkSign_" + caption.replace(" ", "_")
+	sign_root.set_meta("mika_landmark_sign", true)
 	sign_root.position = sign_position
 	sign_root.rotation.y = facing_y
+	sign_root.set_meta("mika_landmark_sign", true)
 
 	var post_material := StandardMaterial3D.new()
 	post_material.albedo_color = Color(0.20, 0.23, 0.24)
@@ -1950,7 +1966,8 @@ func _add_landmark_sign(sign_position: Vector3, caption: String, direction: Stri
 	board_material.albedo_color = Color(0.055, 0.20, 0.24)
 	board_material.roughness = 0.72
 
-	for post_x in [-1.85, 1.85]:
+	var board_width := clampf(float(caption.length()) * 0.24 + 2.4, 4.5, 8.4)
+	for post_x in [-board_width * 0.42, board_width * 0.42]:
 		var post := MeshInstance3D.new()
 		var post_mesh := BoxMesh.new()
 		post_mesh.size = Vector3(0.13, 3.0, 0.13)
@@ -1962,7 +1979,7 @@ func _add_landmark_sign(sign_position: Vector3, caption: String, direction: Stri
 
 	var board := MeshInstance3D.new()
 	var board_mesh := BoxMesh.new()
-	board_mesh.size = Vector3(4.5, 1.22, 0.16)
+	board_mesh.size = Vector3(board_width, 1.5, 0.16)
 	board.mesh = board_mesh
 	board.position = Vector3(0.0, 3.0, 0.0)
 	board.material_override = board_material
@@ -1970,34 +1987,234 @@ func _add_landmark_sign(sign_position: Vector3, caption: String, direction: Stri
 
 	for side in [0, 1]:
 		var label := Label3D.new()
-		# Let Godot's BiDi shaper handle the Persian run directly. Explicit
-		# directional marks here were being double-applied by Label3D and
-		# caused the arrow/text order to render incorrectly in the game view.
 		label.text = caption + "   " + direction
-		label.text_direction = TextServer.DIRECTION_RTL
-		label.language = "fa"
 		label.position = Vector3(0.0, 3.0, -0.091 if side == 0 else 0.091)
 		label.rotation.y = PI if side == 1 else 0.0
-		label.font_size = 34 if caption.length() > 18 else 48
-		label.pixel_size = 0.008
+		_configure_persian_sign_label(label, 38 if caption.length() > 18 else 48, 0.006)
+		label.width = 1300.0
 		label.modulate = Color(0.96, 0.93, 0.78)
-		label.outline_size = 7
-		label.outline_modulate = Color(0.025, 0.055, 0.065)
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		sign_root.add_child(label)
+
+	add_child(sign_root)
+
+
+func _build_city_service_signs() -> void:
+	# Seven named municipal destinations. Sign roots carry IDs for the release
+	# test, and every board shows Persian text plus the MIKA CITY identity.
+	_add_city_facility_sign("hospital", Vector3(76.0, 0.0, -184.0), "بیمارستان بزرگ", 0.0, Color(0.20, 0.50, 0.58))
+	_add_city_facility_sign("fire", Vector3(-76.0, 0.0, -180.0), "آتش‌نشانی", PI, Color(0.72, 0.22, 0.16))
+	_add_city_facility_sign("police", Vector3(246.0, 0.0, 252.0), "اداره پلیس", 0.0, Color(0.12, 0.28, 0.52))
+	_add_city_facility_sign("fuel", Vector3(246.0, 0.0, -180.0), "پمپ بنزین", PI, Color(0.80, 0.58, 0.14))
+	_add_city_facility_sign("resort", Vector3(194.0, 0.0, -112.0), "تفرجگاه", PI * 0.5, Color(0.20, 0.48, 0.30))
+	_add_city_facility_sign("town_hall", Vector3(-210.0, 0.0, -30.0), "شهرداری", PI * 0.5, Color(0.42, 0.43, 0.38))
+	_add_city_facility_sign("school", Vector3(246.0, 0.0, -252.0), "مدرسه", 0.0, Color(0.78, 0.62, 0.16))
+
+
+func _add_city_facility_sign(sign_id: String, sign_position: Vector3, title: String, facing_y: float, accent: Color) -> void:
+	var sign_root := Node3D.new()
+	sign_root.name = "CityFacilitySign_" + sign_id
+	sign_root.position = sign_position
+	sign_root.rotation.y = facing_y
+	sign_root.set_meta("mika_facility_sign_id", sign_id)
+
+	var post_material := StandardMaterial3D.new()
+	post_material.albedo_color = Color(0.16, 0.20, 0.21)
+	post_material.roughness = 0.85
+	for post_x in [-3.15, 3.15]:
+		var post := MeshInstance3D.new()
+		var post_mesh := BoxMesh.new()
+		post_mesh.size = Vector3(0.16, 3.1, 0.16)
+		post.mesh = post_mesh
+		post.position = Vector3(post_x, 1.55, 0.0)
+		post.material_override = post_material
+		sign_root.add_child(post)
+
+	var board := MeshInstance3D.new()
+	var board_mesh := BoxMesh.new()
+	board_mesh.size = Vector3(7.2, 1.75, 0.20)
+	board.mesh = board_mesh
+	board.position = Vector3(0.0, 3.15, 0.0)
+	var board_material := StandardMaterial3D.new()
+	board_material.albedo_color = Color(0.035, 0.15, 0.19)
+	board_material.roughness = 0.72
+	board.material_override = board_material
+	sign_root.add_child(board)
+
+	var accent_bar := MeshInstance3D.new()
+	var accent_mesh := BoxMesh.new()
+	accent_mesh.size = Vector3(7.18, 0.12, 0.025)
+	accent_bar.mesh = accent_mesh
+	accent_bar.position = Vector3(0.0, 4.0, -0.115)
+	var accent_material := StandardMaterial3D.new()
+	accent_material.albedo_color = accent
+	accent_material.roughness = 0.8
+	accent_bar.material_override = accent_material
+	sign_root.add_child(accent_bar)
+
+	for side in [0, 1]:
+		var label := Label3D.new()
+		label.text = title + "\nشهر میکا"
+		label.position = Vector3(0.0, 3.15, -0.116 if side == 0 else 0.116)
+		label.rotation.y = PI if side == 1 else 0.0
+		_configure_persian_sign_label(label, 48, 0.0055)
+		label.width = 1200.0
+		label.modulate = Color(0.98, 0.96, 0.86)
 		sign_root.add_child(label)
 
 	add_child(sign_root)
 
 
 func _build_traffic_signs() -> void:
-	# A small set of universal, lightweight road signs placed beside the lanes.
-	_add_road_sign(Vector3(-8.8, 0.0, -36.0), "30", Color(0.88, 0.12, 0.10), Color(0.98, 0.97, 0.91), 0.0)
-	_add_road_sign(Vector3(8.8, 0.0, 36.0), "50", Color(0.88, 0.12, 0.10), Color(0.98, 0.97, 0.91), PI)
-	_add_road_sign(Vector3(-68.0, 0.0, 8.8), "P", Color(0.08, 0.30, 0.68), Color(0.98, 0.97, 0.91), PI * 0.5)
-	_add_road_sign(Vector3(68.0, 0.0, -8.8), "30", Color(0.88, 0.12, 0.10), Color(0.98, 0.97, 0.91), -PI * 0.5)
-	_add_road_sign(Vector3(-8.8, 0.0, 84.0), "P", Color(0.08, 0.30, 0.68), Color(0.98, 0.97, 0.91), 0.0)
-	_add_road_sign(Vector3(8.8, 0.0, -84.0), "50", Color(0.88, 0.12, 0.10), Color(0.98, 0.97, 0.91), PI)
+	# Persian regulatory, warning and information signs for the main intersections.
+	# Every sign sits on the sidewalk verge, outside the 14 m carriageway.
+	_add_persian_traffic_sign(Vector3(-8.8, 0.0, -36.0), "۳۰", "speed", 0.0)
+	_add_persian_traffic_sign(Vector3(8.8, 0.0, 36.0), "۵۰", "speed", PI)
+	_add_persian_traffic_sign(Vector3(-68.0, 0.0, 8.8), "ایست", "stop", PI * 0.5)
+	_add_persian_traffic_sign(Vector3(68.0, 0.0, -8.8), "ورود ممنوع", "no_entry", -PI * 0.5)
+	_add_persian_traffic_sign(Vector3(-8.8, 0.0, 84.0), "عابر", "pedestrian", 0.0)
+	_add_persian_traffic_sign(Vector3(8.8, 0.0, -84.0), "مدرسه", "school", PI)
+	_add_persian_traffic_sign(Vector3(228.0, 0.0, -180.0), "P", "parking", PI * 0.5)
+	_add_persian_traffic_sign(Vector3(228.0, 0.0, 252.0), "۳۰", "speed", PI * 0.5)
+	_add_persian_traffic_sign(Vector3(68.0, 0.0, -184.0), "عابر", "pedestrian", PI * 0.5)
+
+
+func _add_persian_traffic_sign(sign_position: Vector3, caption: String, sign_kind: String, facing_y: float) -> void:
+	var sign_root := Node3D.new()
+	sign_root.name = "PersianTrafficSign_" + sign_kind + "_" + str(roundi(sign_position.x)) + "_" + str(roundi(sign_position.z))
+	sign_root.position = sign_position
+	sign_root.rotation.y = facing_y
+	sign_root.set_meta("mika_traffic_sign_kind", sign_kind)
+
+	var pole := MeshInstance3D.new()
+	var pole_mesh := CylinderMesh.new()
+	pole_mesh.top_radius = 0.045
+	pole_mesh.bottom_radius = 0.065
+	pole_mesh.height = 2.9
+	pole.mesh = pole_mesh
+	pole.position.y = 1.45
+	var pole_material := StandardMaterial3D.new()
+	pole_material.albedo_color = Color(0.22, 0.25, 0.26)
+	pole.material_override = pole_material
+	sign_root.add_child(pole)
+
+	var board_center := Vector3(0.0, 2.72, 0.0)
+	var label_color := Color(0.08, 0.10, 0.12)
+	var label_caption := caption
+
+	if sign_kind == "speed" or sign_kind == "stop" or sign_kind == "no_entry":
+		var outer := MeshInstance3D.new()
+		var outer_mesh := CylinderMesh.new()
+		outer_mesh.top_radius = 0.56
+		outer_mesh.bottom_radius = 0.56
+		outer_mesh.height = 0.12
+		outer_mesh.radial_segments = 8 if sign_kind == "stop" else 48
+		outer.mesh = outer_mesh
+		outer.rotation.x = PI * 0.5
+		outer.position = board_center
+		var outer_material := StandardMaterial3D.new()
+		outer_material.albedo_color = Color(0.88, 0.10, 0.10) if sign_kind != "stop" else Color(0.94, 0.94, 0.90)
+		outer_material.roughness = 0.72
+		outer.material_override = outer_material
+		sign_root.add_child(outer)
+
+		if sign_kind == "speed":
+			var inner := MeshInstance3D.new()
+			var inner_mesh := CylinderMesh.new()
+			inner_mesh.top_radius = 0.46
+			inner_mesh.bottom_radius = 0.46
+			inner_mesh.height = 0.035
+			inner_mesh.radial_segments = 48
+			inner.mesh = inner_mesh
+			inner.rotation.x = PI * 0.5
+			inner.position = board_center + Vector3(0.0, 0.0, -0.08)
+			var inner_material := StandardMaterial3D.new()
+			inner_material.albedo_color = Color(0.98, 0.97, 0.92)
+			inner.material_override = inner_material
+			sign_root.add_child(inner)
+		elif sign_kind == "stop":
+			var red_center := MeshInstance3D.new()
+			var red_mesh := CylinderMesh.new()
+			red_mesh.top_radius = 0.47
+			red_mesh.bottom_radius = 0.47
+			red_mesh.height = 0.035
+			red_mesh.radial_segments = 8
+			red_center.mesh = red_mesh
+			red_center.rotation.x = PI * 0.5
+			red_center.position = board_center + Vector3(0.0, 0.0, -0.08)
+			var red_material := StandardMaterial3D.new()
+			red_material.albedo_color = Color(0.84, 0.08, 0.08)
+			red_center.material_override = red_material
+			sign_root.add_child(red_center)
+			label_color = Color(1.0, 1.0, 1.0)
+		elif sign_kind == "no_entry":
+			var bar := MeshInstance3D.new()
+			var bar_mesh := BoxMesh.new()
+			bar_mesh.size = Vector3(0.76, 0.15, 0.035)
+			bar.mesh = bar_mesh
+			bar.position = board_center + Vector3(0.0, 0.0, -0.10)
+			var bar_material := StandardMaterial3D.new()
+			bar_material.albedo_color = Color(0.98, 0.97, 0.92)
+			bar.material_override = bar_material
+			sign_root.add_child(bar)
+			label_caption = ""
+			# A small bilingual-free Persian plaque explains the symbol to local players.
+			var plaque := MeshInstance3D.new()
+			var plaque_mesh := BoxMesh.new()
+			plaque_mesh.size = Vector3(1.8, 0.34, 0.07)
+			plaque.mesh = plaque_mesh
+			plaque.position = Vector3(0.0, 1.92, 0.0)
+			var plaque_material := StandardMaterial3D.new()
+			plaque_material.albedo_color = Color(0.72, 0.10, 0.10)
+			plaque.material_override = plaque_material
+			sign_root.add_child(plaque)
+			var plaque_label := Label3D.new()
+			plaque_label.text = "ورود ممنوع"
+			plaque_label.position = Vector3(0.0, 1.92, -0.05)
+			_configure_persian_sign_label(plaque_label, 24, 0.004)
+			plaque_label.width = 360.0
+			plaque_label.modulate = Color.WHITE
+			sign_root.add_child(plaque_label)
+	else:
+		var square := MeshInstance3D.new()
+		var square_mesh := BoxMesh.new()
+		square_mesh.size = Vector3(1.12, 1.12, 0.12)
+		square.mesh = square_mesh
+		square.position = board_center
+		var square_material := StandardMaterial3D.new()
+		square_material.albedo_color = Color(0.08, 0.30, 0.66) if sign_kind != "school" else Color(0.92, 0.72, 0.12)
+		square_material.roughness = 0.74
+		square.material_override = square_material
+		sign_root.add_child(square)
+		if sign_kind == "school":
+			var inner_triangle := MeshInstance3D.new()
+			var triangle_mesh := CylinderMesh.new()
+			triangle_mesh.top_radius = 0.48
+			triangle_mesh.bottom_radius = 0.48
+			triangle_mesh.height = 0.025
+			triangle_mesh.radial_segments = 3
+			inner_triangle.mesh = triangle_mesh
+			inner_triangle.rotation.x = PI * 0.5
+			inner_triangle.position = board_center + Vector3(0.0, 0.0, -0.08)
+			var triangle_material := StandardMaterial3D.new()
+			triangle_material.albedo_color = Color(0.98, 0.94, 0.78)
+			inner_triangle.material_override = triangle_material
+			sign_root.add_child(inner_triangle)
+			label_color = Color(0.08, 0.10, 0.12)
+		elif sign_kind == "parking":
+			label_color = Color(0.98, 0.98, 0.95)
+		else:
+			label_color = Color(0.98, 0.98, 0.95)
+
+	if not label_caption.is_empty():
+		var label := Label3D.new()
+		label.text = label_caption
+		label.position = Vector3(0.0, 2.72, -0.135)
+		_configure_persian_sign_label(label, 42 if label_caption.length() > 5 else 58, 0.0048)
+		label.width = 280.0
+		label.modulate = label_color
+		sign_root.add_child(label)
+
+	add_child(sign_root)
 
 
 func _add_road_sign(sign_position: Vector3, caption: String, frame_color: Color, face_color: Color, facing_y: float) -> void:
@@ -2042,10 +2259,9 @@ func _add_road_sign(sign_position: Vector3, caption: String, frame_color: Color,
 
 	var label := Label3D.new()
 	label.text = caption
-	label.text_direction = TextServer.DIRECTION_LTR
 	label.position = Vector3(0.0, 2.65, -0.101)
-	label.font_size = 72
-	label.pixel_size = 0.008
+	_configure_persian_sign_label(label, 54, 0.0055)
+	label.width = 280.0
 	label.modulate = Color(0.08, 0.10, 0.12)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -2869,9 +3085,9 @@ func _build_outer_expansion() -> void:
 	# Extra mid-rise and service buildings fill the long empty blocks between landmarks.
 	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(-270.0, 0.0, -115.0), Vector3(20.0, 30.0, 16.0), Color(0.38, 0.47, 0.53), Vector3(0.72, 0.72, 0.72))
 	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-270.0, 0.0, 115.0), Vector3(24.0, 12.0, 18.0), Color(0.60, 0.53, 0.43), Vector3(0.82, 0.82, 0.82))
-	# Place the fuel station in the wide block between the X=60 and X=164 avenues,
-	# away from the perimeter access road and the civic hospital plot.
-	_add_tevy_building("res://assets/tevy/city/fire-station_lod1.glb", Vector3(270.0, 0.0, -180.0), Vector3(26.0, 10.0, 18.0), Color(0.58, 0.34, 0.29), Vector3(0.86, 0.86, 0.86))
+	# A dedicated Tevy fuel-station model belongs in this service block; the fire station
+	# remains at the separate civic plot near X=-100, Z=-180.
+	_add_tevy_building("res://assets/tevy/city/fuel-station_lod1.glb", Vector3(270.0, 0.0, -180.0), Vector3(26.0, 10.0, 18.0), Color(0.58, 0.34, 0.29), Vector3(0.86, 0.86, 0.86))
 
 	# Infill the broad blocks between the inner avenues and the outer districts.
 	# Keep every footprint away from the 14 m roads and the existing pocket parks.
@@ -3109,6 +3325,7 @@ func _build_street_landscaping() -> void:
 		var trough_mesh := BoxMesh.new()
 		trough_mesh.size = Vector3(1.35, 0.48, 3.8) if along_vertical else Vector3(3.8, 0.48, 1.35)
 		trough.mesh = trough_mesh
+		trough.set_meta("mika_city_green_planter", true)
 		var stone := StandardMaterial3D.new()
 		stone.albedo_color = Color(0.31, 0.34, 0.33)
 		stone.roughness = 0.92

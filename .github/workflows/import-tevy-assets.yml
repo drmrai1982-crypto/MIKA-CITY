@@ -31,6 +31,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p assets/tevy/airport assets/tevy/city assets/tevy/harbour assets/tevy/people assets/tevy/vehicles assets/tevy/park assets/tevy/civic assets/tevy/roadside assets/tevy/landscape assets/tevy/road assets/tevy/rocks assets/tevy/landmarks assets/tevy/props
+          mkdir -p assets/fonts
+          curl --fail --location --retry 3 "https://raw.githubusercontent.com/google/fonts/main/ofl/vazirmatn/Vazirmatn%5Bwght%5D.ttf" --output assets/fonts/Vazirmatn.ttf
+          curl --fail --location --retry 3 "https://raw.githubusercontent.com/google/fonts/main/ofl/vazirmatn/OFL.txt" --output assets/fonts/OFL-Vazirmatn.txt
+          test -s assets/fonts/Vazirmatn.ttf
+          test -s assets/fonts/OFL-Vazirmatn.txt
 
           # Godot 4.4.1 cannot import the Tevy meshopt/quantized GLBs directly.
           # Use the official meshoptimizer gltfpack release to decode and emit
@@ -332,7 +337,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/tevy
+          git add assets/tevy assets/fonts
           if git diff --cached --quiet; then
             echo "No asset changes to commit."
             exit 0

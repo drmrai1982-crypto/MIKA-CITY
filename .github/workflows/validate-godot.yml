@@ -37,6 +37,16 @@ jobs:
           echo "$PWD/godot-bin" >> "$GITHUB_PATH"
           echo "GODOT_BIN=$PWD/godot-bin/Godot_v${GODOT_VERSION}-stable_linux.x86_64" >> "$GITHUB_ENV"
 
+      - name: Ensure Persian signage font
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p assets/fonts
+          curl --fail --location --retry 3 "https://raw.githubusercontent.com/google/fonts/main/ofl/vazirmatn/Vazirmatn%5Bwght%5D.ttf" --output assets/fonts/Vazirmatn.ttf
+          curl --fail --location --retry 3 "https://raw.githubusercontent.com/google/fonts/main/ofl/vazirmatn/OFL.txt" --output assets/fonts/OFL-Vazirmatn.txt
+          test -s assets/fonts/Vazirmatn.ttf
+          test -s assets/fonts/OFL-Vazirmatn.txt
+
       - name: Reject unsupported GLB required extensions
         shell: bash
         run: |
