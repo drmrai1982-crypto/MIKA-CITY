@@ -859,6 +859,11 @@ func _build_city_planters() -> void:
 		planter_positions.append(Vector3(x, 0.0, -42.0))
 	for x in [-290.0, -250.0, -190.0, -150.0, 150.0, 190.0, 250.0, 290.0]:
 		planter_positions.append(Vector3(x, 0.0, 100.0))
+	# Extra staggered pockets give the clearance filter more choices between
+	# infill buildings; at most 24 troughs are retained to keep the streets calm.
+	for x in [-270.0, -170.0, 170.0, 270.0]:
+		for z in [-100.0, -20.0, 80.0, 100.0]:
+			planter_positions.append(Vector3(x, 0.0, z))
 	var placed_planters := 0
 	for index in range(planter_positions.size()):
 		var planter_position: Vector3 = planter_positions[index]
@@ -888,8 +893,10 @@ func _build_city_planters() -> void:
 				break
 		if blocked_by_structure:
 			continue
-		_add_terminal_asset(planter_path, planter_position, Vector3.ONE, float(index % 5) * 0.23)
+		_add_terminal_asset(planter_path, planter_position, Vector3.ONE * 1.12, float(index % 5) * 0.23)
 		placed_planters += 1
+		if placed_planters >= 24:
+			break
 	print("MIKA CITY: placed %d compact herb planters in verified clear gaps between building frontages." % placed_planters)
 
 
