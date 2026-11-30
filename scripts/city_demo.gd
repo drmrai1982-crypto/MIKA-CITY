@@ -2705,7 +2705,7 @@ func _build_outer_expansion() -> void:
 				tree_scale = 0.38
 			_add_park_asset(tree_asset, tree_position, Vector3.ONE * tree_scale)
 		else:
-			_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", tree_position, Vector3(0.46, 0.46, 0.46))
+			_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", tree_position, Vector3(0.54, 0.54, 0.54))
 
 	# Low evergreen shrubs remain between the tree trunks without blocking sight lines.
 	for side in [-1.0, 1.0]:
@@ -3207,17 +3207,20 @@ func _build_mountain_meadow() -> void:
 		"res://assets/tevy/park/plane-tree_lod2.glb",
 		"res://assets/tevy/park/horse-chestnut_lod2.glb",
 		"res://assets/tevy/park/young-spruce_lod2.glb",
-		"res://assets/tevy/park/bald-cypress_lod2.glb"
+		"res://assets/tevy/park/bald-cypress_lod2.glb",
+		"res://assets/tevy/park/plane-tree_lod2.glb"
 	]
-	for ridge_index in range(16):
-		var ridge_x := -225.0 + float(ridge_index) * 30.0
+	# Tighter 20 m spacing and larger canopies turn the former tree fringe
+	# into a layered woodland belt. The staggered rows overlap crowns naturally.
+	for ridge_index in range(23):
+		var ridge_x := -220.0 + float(ridge_index) * 20.0
 		var ridge_asset := ridge_tree_assets[ridge_index % ridge_tree_assets.size()]
-		var ridge_scale := 0.46 if ridge_index % 3 == 0 else 0.42
+		var ridge_scale := 0.64 if ridge_index % 3 == 0 else 0.58
 		_add_park_asset(ridge_asset, Vector3(ridge_x, 0.0, -466.0), Vector3.ONE * ridge_scale)
-	for ridge_index in range(14):
-		var ridge_x := -195.0 + float(ridge_index) * 30.0
+	for ridge_index in range(22):
+		var ridge_x := -210.0 + float(ridge_index) * 20.0
 		var ridge_asset := ridge_tree_assets[(ridge_index + 2) % ridge_tree_assets.size()]
-		var ridge_scale := 0.45 if ridge_index % 2 == 0 else 0.41
+		var ridge_scale := 0.62 if ridge_index % 2 == 0 else 0.56
 		_add_park_asset(ridge_asset, Vector3(ridge_x, 0.0, -448.0), Vector3.ONE * ridge_scale)
 
 	# Side groves wrap the picnic clearings on the west and east margins.
@@ -3231,7 +3234,7 @@ func _build_mountain_meadow() -> void:
 	]
 	for side_forest_index in range(side_forest_positions.size()):
 		var side_asset := ridge_tree_assets[(side_forest_index + 1) % ridge_tree_assets.size()]
-		var side_scale := 0.45 if side_forest_index % 3 == 0 else 0.40
+		var side_scale := 0.58 if side_forest_index % 3 == 0 else 0.52
 		_add_park_asset(side_asset, side_forest_positions[side_forest_index], Vector3.ONE * side_scale)
 
 	# Two true side groves sit beyond the picnic paths, one on each meadow flank.
@@ -3246,7 +3249,7 @@ func _build_mountain_meadow() -> void:
 	]
 	for grove_index in range(side_grove_positions.size()):
 		var grove_asset := ridge_tree_assets[(grove_index + 3) % ridge_tree_assets.size()]
-		var grove_scale := 0.48 if grove_index % 4 == 0 else 0.44
+		var grove_scale := 0.64 if grove_index % 4 == 0 else 0.58
 		_add_park_asset(grove_asset, side_grove_positions[grove_index], Vector3.ONE * grove_scale)
 
 	# Native shrubs form a low forest floor. Instances are sparse near clearings
