@@ -1262,6 +1262,8 @@ func _add_terminal_asset(asset_path: String, asset_position: Vector3, asset_scal
 	if not visual is Node3D:
 		visual.queue_free()
 		return
+	visual.name = asset_path.get_file().get_basename().replace("-", "_")
+	visual.set_meta("mika_asset_source", asset_path)
 	visual.position = asset_position
 	visual.scale = asset_scale
 	visual.rotation.y = rotation_y
