@@ -2024,9 +2024,8 @@ func _build_test_buildings() -> void:
 
 
 func _build_northwest_block_buildings() -> void:
-	# The north-west parcel is reserved for a compact residential / mixed-use quarter.
-	# Four-by-four candidate spacing fills the block while retaining a generous
-	# road/sidewalk setback; every placement still checks real building collider gaps.
+	# Dense 5 x 5 residential / mixed-use infill in the north-west parcel.
+	# Every plot is still checked against road corridors and existing collider envelopes.
 	var specs: Array[Dictionary] = [
 		{"path":"res://assets/tevy/city/korean-villa-block_lod2.glb","size":Vector3(9.0,12.0,8.0),"color":Color(0.58,0.43,0.34),"scale":Vector3(0.52,0.52,0.52)},
 		{"path":"res://assets/tevy/city/corner-shop-block_lod2.glb","size":Vector3(10.0,10.0,8.0),"color":Color(0.43,0.49,0.45),"scale":Vector3(0.52,0.52,0.52)},
@@ -2037,11 +2036,11 @@ func _build_northwest_block_buildings() -> void:
 	var rejected_by_road := 0
 	var rejected_by_spacing := 0
 	var plots: Array[Vector3] = []
-	# Coordinates sit 19 m inside the two collector-road edges. A 22 m pitch
-	# leaves room for compact 8-11 m footprints plus a 3 m building-to-building gap.
-	for x_index in range(4):
-		for z_index in range(4):
-			plots.append(Vector3(-145.0 + float(x_index) * 22.0, 0.0, -145.0 + float(z_index) * 22.0))
+	# Coordinates from -145 m to -80 m stay inside the 104 m block and away
+	# from both collector streets. The compact pitch creates a filled city texture.
+	for x_index in range(5):
+		for z_index in range(5):
+			plots.append(Vector3(-145.0 + float(x_index) * 16.25, 0.0, -145.0 + float(z_index) * 16.25))
 
 	for plot_index in range(plots.size()):
 		var plot_position: Vector3 = plots[plot_index]
@@ -2052,7 +2051,9 @@ func _build_northwest_block_buildings() -> void:
 		if _city_building_overlaps_road_corridor(plot_position, building_size):
 			rejected_by_road += 1
 			continue
-		if _city_infill_nearest_footprint_gap(plot_position, building_size) < 3.0:
+		# A 0.75 m gap is measured between padded collider envelopes; the
+		# colliders themselves already include an additional 2 m margin per side.
+		if _city_infill_nearest_footprint_gap(plot_position, building_size) < 0.75:
 			rejected_by_spacing += 1
 			continue
 		_add_tevy_building(str(spec["path"]), plot_position, building_size, spec["color"], spec["scale"])
