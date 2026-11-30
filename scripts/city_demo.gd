@@ -1577,11 +1577,28 @@ func _build_rounded_perimeter_road(edge: float, road_width: float, sidewalk_widt
 	_add_city_box(Vector3(road_width, 0.10, side_length), Vector3(edge, 0.05, side_center), asphalt)
 
 	for side in [-1.0, 1.0]:
+		# North-side inner-ring paving is split around the three northern avenues:
+		# those avenues continue beyond Z=-220, so one continuous sidewalk would cover asphalt.
 		if not open_south or side < 0.0:
-			_add_city_box(Vector3(straight_length, 0.24, 0.22), Vector3(0.0, 0.12, side * (edge + curb_offset)), curb_color)
-			_add_city_box(Vector3(straight_length, 0.20, sidewalk_width), Vector3(0.0, 0.10, side * (edge + sidewalk_offset)), sidewalk_color)
-		_add_city_box(Vector3(0.22, 0.24, side_length), Vector3(side * (edge + curb_offset), 0.12, side_center), curb_color)
-		_add_city_box(Vector3(sidewalk_width, 0.20, side_length), Vector3(side * (edge + sidewalk_offset), 0.10, side_center), sidewalk_color)
+			var horizontal_cursor := -straight_length * 0.5
+			var horizontal_junctions: Array[float] = [-60.0, 0.0, 60.0] if edge < 250.0 else []
+			var horizontal_gap := road_width * 0.5 + sidewalk_width * 0.5 + 1.0
+			for junction_x in horizontal_junctions:
+				var segment_end := junction_x - horizontal_gap
+				_add_perimeter_pavement_segment(horizontal_cursor, segment_end, true, side * (edge + curb_offset), side * (edge + sidewalk_offset), sidewalk_width, curb_color, sidewalk_color)
+				horizontal_cursor = junction_x + horizontal_gap
+			_add_perimeter_pavement_segment(horizontal_cursor, straight_length * 0.5, true, side * (edge + curb_offset), side * (edge + sidewalk_offset), sidewalk_width, curb_color, sidewalk_color)
+
+		# Side-collector sidewalks must stop before the Z=0 connector and Z=120 boulevard.
+		# The gaps expose the full carriageways and let the intersecting crosswalks meet cleanly.
+		var vertical_cursor := side_start
+		var vertical_junctions: Array[float] = [0.0, 120.0] if open_south else [0.0]
+		var vertical_gap := road_width * 0.5 + sidewalk_width * 0.5 + 1.0
+		for junction_z in vertical_junctions:
+			var vertical_end := junction_z - vertical_gap
+			_add_perimeter_pavement_segment(vertical_cursor, vertical_end, false, side * (edge + curb_offset), side * (edge + sidewalk_offset), sidewalk_width, curb_color, sidewalk_color)
+			vertical_cursor = junction_z + vertical_gap
+		_add_perimeter_pavement_segment(vertical_cursor, side_end, false, side * (edge + curb_offset), side * (edge + sidewalk_offset), sidewalk_width, curb_color, sidewalk_color)
 
 	# Curved north-west and north-east corners; southern turns are omitted for port clearance.
 	for sx in [-1.0, 1.0]:
@@ -1604,6 +1621,22 @@ func _build_rounded_perimeter_road(edge: float, road_width: float, sidewalk_widt
 			for side in [-1.0, 1.0]:
 				_add_curved_strip(start_point, control_point, end_point, 0.22, side * curb_offset, 0.24, curb_color)
 				_add_curved_strip(start_point, control_point, end_point, sidewalk_width, side * sidewalk_offset, 0.20, sidewalk_color)
+
+
+
+func _add_perimeter_pavement_segment(segment_start: float, segment_end: float, horizontal: bool, curb_line: float, sidewalk_line: float, sidewalk_width: float, curb_color: Color, sidewalk_color: Color) -> void:
+	if segment_end <= segment_start:
+		return
+	var segment_length := segment_end - segment_start
+	var midpoint := (segment_start + segment_end) * 0.5
+	if horizontal:
+		_add_city_box(Vector3(segment_length, 0.24, 0.22), Vector3(midpoint, 0.12, curb_line), curb_color)
+		_add_city_box(Vector3(segment_length, 0.20, sidewalk_width), Vector3(midpoint, 0.10, sidewalk_line), sidewalk_color)
+	else:
+		_add_city_box(Vector3(0.22, 0.24, segment_length), Vector3(curb_line, 0.12, midpoint), curb_color)
+		_add_city_box(Vector3(sidewalk_width, 0.20, segment_length), Vector3(sidewalk_line, 0.10, midpoint), sidewalk_color)
+
+
 
 func _add_curved_road(start_point: Vector3, control_point: Vector3, end_point: Vector3, road_width: float) -> void:
 	# The same Bézier centerline drives asphalt, raised curbs, sidewalks and low-cost segmented collision.
@@ -2987,8 +3020,8 @@ func _build_outer_road_markings() -> void:
 		for offset in range(12, 101, 12):
 			var inner_collector_x: float = side * (108.0 + float(offset))
 			var outer_collector_x: float = side * (220.0 + float(offset))
-			var near_inner_crossing := absf(inner_collector_x - side * (220.0 - 9.2)) < 8.0
-			var near_outer_crossing := absf(outer_collector_x - side * (320.0 - 9.2)) < 8.0
+			var near_inner_crossing := absf(inner_collector_x - side * (220.0 - 11.0)) < 8.0
+			var near_outer_crossing := absf(outer_collector_x - side * (320.0 - 11.0)) < 8.0
 			if not near_inner_crossing:
 				_add_city_box(Vector3(4.8, 0.035, 0.22), Vector3(inner_collector_x, 0.125, 0.0), marking)
 			if not near_outer_crossing:
@@ -3005,7 +3038,7 @@ func _build_outer_road_markings() -> void:
 			var near_crossing := false
 			for avenue_x in junction_axes:
 				for side in [-1.0, 1.0]:
-					var crossing_x: float = avenue_x + side * 9.2
+					var crossing_x: float = avenue_x + side * 11.0
 					if absf(float(p) - crossing_x) < 8.0:
 						near_crossing = true
 						break
@@ -3027,24 +3060,24 @@ func _build_outer_road_markings() -> void:
 	for ring_z in [-220.0, -320.0]:
 		for avenue_x in junction_axes:
 			for side in [-1.0, 1.0]:
-				_add_zebra_crosswalk(Vector3(avenue_x + side * 9.2, 0.0, ring_z), true, 14.0, Color(0.88, 0.90, 0.88))
+				_add_zebra_crosswalk(Vector3(avenue_x + side * 11.0, 0.0, ring_z), true, 14.0, Color(0.88, 0.90, 0.88))
 
 	for side in [-1.0, 1.0]:
 		for road_x in [220.0, 320.0]:
 			for junction_z in [0.0, 120.0]:
 				for approach_side in [-1.0, 1.0]:
-					var crossing_z: float = junction_z + approach_side * 9.2
+					var crossing_z: float = junction_z + approach_side * 11.0
 					_add_zebra_crosswalk(Vector3(side * road_x, 0.0, crossing_z), false, 14.0, Color(0.88, 0.90, 0.88))
 
 	# Crossings on the east/west connectors just before they meet the side collectors.
 	for side in [-1.0, 1.0]:
 		for boundary_x in [220.0, 320.0]:
-			var crossing_x: float = side * (boundary_x - 9.2)
+			var crossing_x: float = side * (boundary_x - 11.0)
 			_add_zebra_crosswalk(Vector3(crossing_x, 0.0, 0.0), true, 14.0, Color(0.88, 0.90, 0.88))
 
 	# A pedestrian crossing on each northern avenue shortly before the inner ring.
 	for avenue_x in junction_axes:
-		_add_zebra_crosswalk(Vector3(avenue_x, 0.0, -210.0), false, 14.0, Color(0.88, 0.90, 0.88))
+		_add_zebra_crosswalk(Vector3(avenue_x, 0.0, -208.0), false, 14.0, Color(0.88, 0.90, 0.88))
 
 
 func _build_mountain_route() -> void:
