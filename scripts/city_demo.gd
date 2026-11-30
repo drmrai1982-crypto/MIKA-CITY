@@ -3033,13 +3033,13 @@ func _build_outer_road_markings() -> void:
 		for road_x in [220.0, 320.0]:
 			for junction_z in [0.0, 120.0]:
 				for approach_side in [-1.0, 1.0]:
-					var crossing_z := junction_z + approach_side * 9.2
+					var crossing_z: float = junction_z + approach_side * 9.2
 					_add_zebra_crosswalk(Vector3(side * road_x, 0.0, crossing_z), false, 14.0, Color(0.88, 0.90, 0.88))
 
 	# Crossings on the east/west connectors just before they meet the side collectors.
 	for side in [-1.0, 1.0]:
 		for boundary_x in [220.0, 320.0]:
-			var crossing_x := side * (boundary_x - 9.2)
+			var crossing_x: float = side * (boundary_x - 9.2)
 			_add_zebra_crosswalk(Vector3(crossing_x, 0.0, 0.0), true, 14.0, Color(0.88, 0.90, 0.88))
 
 	# A pedestrian crossing on each northern avenue shortly before the inner ring.
