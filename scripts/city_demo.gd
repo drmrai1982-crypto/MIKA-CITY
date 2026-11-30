@@ -274,7 +274,7 @@ func _build_world() -> void:
 	_build_mountain_meadow()
 	_build_playable_boundaries()
 	# Keep the NE landmark park, densely develop the NW block, then transfer
-	# the former NE-block buildings to safe plots before twelve 30-building infill batches.
+	# the former NE-block buildings to safe plots before eighteen 30-building infill batches.
 	_build_northwest_block_buildings()
 	_build_relocated_ne_block_buildings()
 	_build_batch_city_infill(30)
@@ -289,6 +289,14 @@ func _build_world() -> void:
 	_build_batch_city_infill(30)
 	_build_batch_city_infill(30)
 	_build_batch_city_infill(30)
+	# Six additional 30-building batches prioritize the inner city blocks so the
+	# central neighbourhood reads as a continuous built-up district, not scattered dots.
+	_build_batch_city_infill(30, 190.0)
+	_build_batch_city_infill(30, 190.0)
+	_build_batch_city_infill(30, 190.0)
+	_build_batch_city_infill(30, 190.0)
+	_build_batch_city_infill(30, 190.0)
+	_build_batch_city_infill(30, 190.0)
 
 
 func _build_dense_city_infill() -> void:
@@ -2119,7 +2127,7 @@ func _build_relocated_ne_block_buildings() -> void:
 	print("MIKA CITY: relocated %d/%d former NE-block buildings to safe plots." % [relocated, specs.size()])
 
 
-func _build_batch_city_infill(target_count: int) -> void:
+func _build_batch_city_infill(target_count: int, max_extent: float = 295.0) -> void:
 	# Compact 10 m candidate grid fills the last buildable pockets between existing city blocks.
 	var specs: Array[Dictionary] = [
 		{"path": "res://assets/tevy/city/korean-villa-block_lod2.glb", "size": Vector3(5.4, 10.0, 5.0), "color": Color(0.58, 0.43, 0.34), "scale": Vector3(0.40, 0.40, 0.40)},
@@ -2136,7 +2144,7 @@ func _build_batch_city_infill(target_count: int) -> void:
 	for x_index in range(-30, 31):
 		for z_index in range(-30, 31):
 			var candidate := Vector3(float(x_index) * 10.0 + 5.0, 0.0, float(z_index) * 10.0 + 5.0)
-			if absf(candidate.x) > 295.0 or absf(candidate.z) > 295.0:
+			if absf(candidate.x) > max_extent or absf(candidate.z) > max_extent:
 				continue
 			if _is_harbour_reserved_position(candidate):
 				continue
@@ -2181,7 +2189,7 @@ func _build_batch_city_infill(target_count: int) -> void:
 			var new_gap := Vector2(gap_x, gap_z).length()
 			candidate_clearances[candidate_index] = minf(candidate_clearances[candidate_index], new_gap)
 
-	print("MIKA CITY: 10m-grid safe infill placed %d/%d compact buildings across %d candidate plots." % [placed, target_count, candidates.size() + placed])
+	print("MIKA CITY: 10m-grid safe infill placed %d/%d compact buildings across %d candidate plots (extent +/-%.0f m)." % [placed, target_count, candidates.size() + placed, max_extent])
 
 func _city_infill_too_close_to_existing(candidate: Vector3, minimum_distance: float) -> bool:
 	return _city_infill_nearest_existing_distance(candidate) < minimum_distance
