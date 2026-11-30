@@ -89,10 +89,16 @@ func _capture_city() -> void:
 			quit(1)
 			return
 	var placed_asset_counts := {}
+	var tower_instance: Node3D = null
+	var planter_instances: Array[Node3D] = []
 	for placed_node in gameplay.find_children("*", "Node3D", true, false):
 		if placed_node.has_meta("mika_asset_source"):
 			var source_path := str(placed_node.get_meta("mika_asset_source"))
 			placed_asset_counts[source_path] = int(placed_asset_counts.get(source_path, 0)) + 1
+			if source_path == "res://assets/tevy/landmarks/lattice-tv-tower_lod2.glb":
+				tower_instance = placed_node
+			elif source_path == "res://assets/tevy/props/foam-box-herb-planter_lod2.glb":
+				planter_instances.append(placed_node)
 	var required_placements := {
 		"res://assets/tevy/rocks/rock-outcrop_lod2.glb": 4,
 		"res://assets/tevy/rocks/red-sandstone-mesa_lod2.glb": 2,
@@ -100,7 +106,7 @@ func _capture_city() -> void:
 		"res://assets/tevy/rocks/red-sandstone-arch_lod2.glb": 1,
 		"res://assets/tevy/landmarks/lattice-tv-tower_lod2.glb": 1,
 		"res://assets/tevy/landmarks/ferris-wheel_lod1.glb": 1,
-		"res://assets/tevy/props/foam-box-herb-planter_lod2.glb": 12
+		"res://assets/tevy/props/foam-box-herb-planter_lod2.glb": 18
 	}
 	for asset_path in required_placements:
 		var actual_count := int(placed_asset_counts.get(asset_path, 0))
@@ -109,6 +115,40 @@ func _capture_city() -> void:
 			quit(1)
 			return
 		print("Verified %d placed instances of %s." % [actual_count, asset_path])
+
+	# The tower must be full height and visible as a real imported mesh, not a file-only check.
+	if tower_instance == null:
+		push_error("The full-scale lattice TV tower is not instantiated in the city.")
+		quit(1)
+		return
+	var tower_bounds := AABB()
+	var tower_has_bounds := false
+	for tower_mesh_node in tower_instance.find_children("*", "MeshInstance3D", true, false):
+		var tower_mesh := tower_mesh_node as MeshInstance3D
+		if tower_mesh.mesh == null:
+			continue
+		var mesh_bounds: AABB = tower_mesh.get_aabb() * tower_mesh.global_transform
+		if tower_has_bounds:
+			tower_bounds = tower_bounds.merge(mesh_bounds)
+		else:
+			tower_bounds = mesh_bounds
+			tower_has_bounds = true
+	if not tower_has_bounds or tower_bounds.size.y < 220.0:
+		push_error("Lattice TV tower did not retain its expected full-scale height: %s" % str(tower_bounds.size.y))
+		quit(1)
+		return
+	print("Verified full-scale lattice broadcast tower height: %.2f m." % tower_bounds.size.y)
+
+	if planter_instances.size() < 18:
+		push_error("Too few enlarged street planters were placed: %d/18." % planter_instances.size())
+		quit(1)
+		return
+	var planter_scale := planter_instances[0].global_transform.basis.get_scale().x
+	if planter_scale < 2.0:
+		push_error("Street planters are still too small: scale %.2f." % planter_scale)
+		quit(1)
+		return
+	print("Verified %d visible planters at scale %.2f." % [planter_instances.size(), planter_scale])
 
 	# Report imported model bounds relative to the vehicle origin. This exposes
 	# pivot/scale mismatches before making any visual-height adjustment.
@@ -853,15 +893,41 @@ func _capture_city() -> void:
 		quit(1)
 		return
 
-	# New CC0 sandstone formations on the harbour's dry shore ring.
-	overview_camera.global_position = Vector3(-315.0, 145.0, 245.0)
-	overview_camera.look_at(Vector3(-150.0, 0.0, 92.0), Vector3.UP)
-	overview_camera.fov = 58.0
+	# New sandstone formations are deliberately partly submerged along the harbour's shallow-water edge.
+	overview_camera.global_position = Vector3(-430.0, 160.0, 205.0)
+	overview_camera.look_at(Vector3(-128.0, 0.0, 320.0), Vector3.UP)
+	overview_camera.fov = 56.0
 	await create_timer(0.6).timeout
 	var coastal_rocks_image := root.get_texture().get_image()
 	var coastal_rocks_error := coastal_rocks_image.save_png(output_dir.path_join("harbour-new-sandstone-rocks.png"))
 	if coastal_rocks_error != OK:
 		push_error("Could not save harbour sandstone rock preview: %s" % coastal_rocks_error)
+		quit(1)
+		return
+
+	# The new full-height 250 m broadcast tower, framed separately from the city skyline.
+	overview_camera.global_position = Vector3(610.0, 245.0, 30.0)
+	overview_camera.look_at(Vector3(372.0, 125.0, -160.0), Vector3.UP)
+	overview_camera.fov = 50.0
+	await create_timer(0.6).timeout
+	var tower_image := root.get_texture().get_image()
+	var tower_error := tower_image.save_png(output_dir.path_join("lattice-tv-tower-full-height.png"))
+	if tower_error != OK:
+		push_error("Could not save full-height tower preview: %s" % tower_error)
+		quit(1)
+		return
+
+	# Follow an actually placed planter down to street level, rather than a city-wide zoom.
+	var first_planter := planter_instances[0]
+	var planter_target := first_planter.global_position
+	overview_camera.global_position = planter_target + Vector3(5.5, 5.2, 8.0)
+	overview_camera.look_at(planter_target + Vector3(0.0, 0.45, 0.0), Vector3.UP)
+	overview_camera.fov = 38.0
+	await create_timer(0.6).timeout
+	var planter_close_image := root.get_texture().get_image()
+	var planter_close_error := planter_close_image.save_png(output_dir.path_join("street-planter-closeup.png"))
+	if planter_close_error != OK:
+		push_error("Could not save street planter close-up: %s" % planter_close_error)
 		quit(1)
 		return
 
@@ -877,10 +943,10 @@ func _capture_city() -> void:
 		quit(1)
 		return
 
-	# Street-level oblique inspection of the compact planters between block frontages.
-	overview_camera.global_position = Vector3(-220.0, 58.0, 10.0)
-	overview_camera.look_at(Vector3(-220.0, 0.0, -60.0), Vector3.UP)
-	overview_camera.fov = 56.0
+	# Mid-height city view checks whether enlarged planters remain readable between buildings.
+	overview_camera.global_position = Vector3(-220.0, 24.0, 34.0)
+	overview_camera.look_at(Vector3(-220.0, 0.0, -80.0), Vector3.UP)
+	overview_camera.fov = 48.0
 	await create_timer(0.6).timeout
 	var planter_street_image := root.get_texture().get_image()
 	var planter_street_error := planter_street_image.save_png(output_dir.path_join("street-planter-detail.png"))
