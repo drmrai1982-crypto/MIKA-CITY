@@ -1408,20 +1408,13 @@ func _build_roundabout(center: Vector3, island_radius: float, outer_radius: floa
 	var ring := MeshInstance3D.new()
 	ring.mesh = ring_mesh
 	var road_material := StandardMaterial3D.new()
-	if road_pbr_material != null:
-		# Keep the asphalt colour map, but remove the AO/metallic darkening that
-		# made the circular lane much darker than the adjoining straight roads.
-		road_material.albedo_texture = road_pbr_material.albedo_texture
-		road_material.albedo_color = Color(0.96, 0.97, 0.97)
-		road_material.uv1_triplanar = true
-		road_material.uv1_scale = Vector3(0.18, 0.18, 0.18)
-		road_material.normal_enabled = false
-		road_material.ao_enabled = false
-		road_material.metallic = 0.0
-		road_material.roughness = 0.98
-	else:
-		road_material.albedo_color = Color(0.38, 0.40, 0.41)
-		road_material.roughness = 0.98
+	# The roundabout uses a neutral, matte asphalt tone. The old triplanar colour map
+	# sampled darker texels on this annular mesh and made it visibly darker than the streets.
+	road_material.albedo_color = Color(0.43, 0.45, 0.44)
+	road_material.normal_enabled = false
+	road_material.ao_enabled = false
+	road_material.metallic = 0.0
+	road_material.roughness = 0.98
 	road_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	ring.material_override = road_material
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1433,8 +1426,9 @@ func _build_roundabout(center: Vector3, island_radius: float, outer_radius: floa
 	var curb_indices := PackedInt32Array()
 	for i in range(segments + 1):
 		var angle := TAU * float(i) / float(segments)
-		curb_vertices.append(center + Vector3(cos(angle) * (island_radius - 0.02), 0.16, sin(angle) * (island_radius - 0.02)))
-		curb_vertices.append(center + Vector3(cos(angle) * (island_radius + 0.30), 0.16, sin(angle) * (island_radius + 0.30)))
+		# Keep the decorative curb ring on top of the planted island, not in the circulating lane.
+		curb_vertices.append(center + Vector3(cos(angle) * (island_radius - 0.20), 0.37, sin(angle) * (island_radius - 0.20)))
+		curb_vertices.append(center + Vector3(cos(angle) * (island_radius - 0.02), 0.37, sin(angle) * (island_radius - 0.02)))
 		curb_normals.append(Vector3.UP)
 		curb_normals.append(Vector3.UP)
 	for i in range(segments):
