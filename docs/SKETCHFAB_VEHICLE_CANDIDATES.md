@@ -17,13 +17,13 @@ Research snapshot: 2026-11-30. These are candidate sources for the player garage
 | Ferrari Luce (game-ready, Italian-inspired supercar) | PrestigeModels | 4.6k | CC BY | Best mobile-first candidate; page states optimized topology, interior, centered pivot, and separate wheel objects. Creator says game-ready for real-time projects. |
 | Kimera EVO37 | PrestigeModels | 6.5k | CC BY | Very light; PBR 2K/4K maps, real-world scale, named objects and separate wheel pivots are stated. |
 | De Tomaso P72 | ROH3D | 21.5k | CC BY | Low-poly sports/hypercar candidate; inspect wheel pivots and texture set. |
-| Bugatti Bolide | Sloftm_Carz | 35.0k | CC BY | Low-poly page description states realistic textures, interior, exterior and engine. Inspect ownership/origin and node layout before use. |
+| Bugatti Bolide | Sloftm_Carz | 87.9k | CC BY | Page labels it low-poly and lists 87.9k triangles; verify it is still downloadable before import, then inspect ownership/origin and node layout. |
 | Bugatti Chiron | ALIEEEN | 97.5k | CC BY | Creator explicitly permits personal and commercial project use; page says the model itself may not be sold alone or in a pack. |
 | Lamborghini Revuelto | ALIEEEN | 91.7k | CC BY | Creator explicitly permits personal and commercial project use; page says the model itself may not be sold alone or in a pack. |
 | Ferrari P4/5 | Kevin Love SketchFab | 137.3k | CC BY | Mid/high-poly source; optimize for mobile after verifying mesh and wheel setup. |
 | McLaren MP4-12C Ultimate | COOL601 | 141.1k | CC BY | Creator says it is rigged; inspect the actual rig and wheel pivots before use. |
 | Porsche 911 RAUH-Welt | autoNgraphic | 221.0k | CC BY | Detailed tuner-style alternative; reduce geometry for Android. |
-| Generic Supercar 3D Model | Nordener | 299.3k | CC BY | Creator describes clean topology, tidy UVs, PBR materials, GLB/GLTF availability, and commercial/non-commercial suitability; reduce geometry for mobile. |
+| Porsche Carrera GT (low-poly) | Ajay Gawde | 21.4k | CC BY | Low-poly sports-car model; page tags it as game-ready. Inspect wheel nodes and materials before use. |
 
 ### Car source pages and model UIDs
 
@@ -36,7 +36,7 @@ Research snapshot: 2026-11-30. These are candidate sources for the player garage
 7. Ferrari P4/5 — https://sketchfab.com/3d-models/ferrari-p45-849094bd15a745419ad3d95b373668d3 — UID: `849094bd15a745419ad3d95b373668d3`
 8. McLaren MP4-12C Ultimate — https://sketchfab.com/3d-models/mclaren-mp4-12c-ultimate-80f19f7f5aac428985356987769538fe — UID: `80f19f7f5aac428985356987769538fe`
 9. Porsche 911 RAUH-Welt — https://sketchfab.com/3d-models/porsche-911-rauh-welt-free-0e1f5e1c0ddc4c3f88b8484461146a79 — UID: `0e1f5e1c0ddc4c3f88b8484461146a79`
-10. Generic Supercar — https://sketchfab.com/3d-models/supercar-3d-model-e0d1c15886c443e3afce1347979d36fe — UID: `e0d1c15886c443e3afce1347979d36fe`
+10. Porsche Carrera GT — https://sketchfab.com/3d-models/porsche-carrera-gt-low-poly-68570726d7364f81a00d4bf0e448e642 — UID: `68570726d7364f81a00d4bf0e448e642`
 
 ## Candidate superbikes — 5
 
@@ -67,4 +67,4 @@ Research snapshot: 2026-11-30. These are candidate sources for the player garage
 
 Sketchfab's Download API requires authentication. The model pages' Download buttons do not provide a permanent public file URL: the client must call `GET https://api.sketchfab.com/v3/models/{UID}/download` with an authenticated API token/OAuth bearer token, then fetch the short-lived glTF archive URL and unzip the archive. The API archive URL expires quickly and must not be stored in the repository.
 
-For automated import, add a GitHub Actions repository secret named `SKETCHFAB_API_TOKEN` (never paste the token into chat or commit it). The import workflow can then fetch the selected 15 UIDs, validate their CC BY metadata, unpack glTF + textures, convert/optimize for Godot, and commit the reviewed assets. The game credits must include each creator, model name, Sketchfab link, and CC BY license.
+For automated import, add a GitHub Actions repository secret named `SKETCHFAB_OAUTH_ACCESS_TOKEN` (never paste the token into chat or commit it). The import workflow can then fetch the selected 15 UIDs, validate their CC BY metadata, unpack glTF + textures, convert/optimize for Godot, and commit the reviewed assets. The game credits must include each creator, model name, Sketchfab link, and CC BY license.
