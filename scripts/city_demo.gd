@@ -2114,7 +2114,7 @@ func _build_relocated_ne_block_buildings() -> void:
 
 
 func _build_batch_city_infill(target_count: int) -> void:
-	# A fine 14 m grid places compact LOD2 homes in the remaining secondary city plots.
+	# A compact 12 m lattice fills the narrow residual pockets between existing city buildings.
 	var specs: Array[Dictionary] = [
 		{"path": "res://assets/tevy/city/korean-villa-block_lod2.glb", "size": Vector3(6.0, 10.0, 5.2), "color": Color(0.58, 0.43, 0.34), "scale": Vector3(0.40, 0.40, 0.40)},
 		{"path": "res://assets/tevy/city/corner-shop-block_lod2.glb", "size": Vector3(6.5, 9.0, 5.5), "color": Color(0.43, 0.49, 0.45), "scale": Vector3(0.40, 0.40, 0.40)},
@@ -2122,11 +2122,11 @@ func _build_batch_city_infill(target_count: int) -> void:
 		{"path": "res://assets/tevy/city/office-tower_lod2.glb", "size": Vector3(7.0, 16.0, 6.0), "color": Color(0.36, 0.43, 0.49), "scale": Vector3(0.37, 0.37, 0.37)}
 	]
 	var candidates: Array[Vector3] = []
-	# The 14 m lattice reaches small interior pockets missed by both the original
-	# 24 m grid and the intermediate 18 m grid. Roads, sidewalks, harbour and parks stay reserved.
-	for x_index in range(-20, 21):
-		for z_index in range(-20, 21):
-			var candidate := Vector3(float(x_index) * 14.0 + 4.0, 0.0, float(z_index) * 14.0 + 4.0)
+	# Offset 12 m lattice reaches between the previous 14 m plots. Every
+	# candidate still passes the road/sidewalk and harbour/park validators.
+	for x_index in range(-24, 25):
+		for z_index in range(-24, 25):
+			var candidate := Vector3(float(x_index) * 12.0 + 8.0, 0.0, float(z_index) * 12.0 + 8.0)
 			if absf(candidate.x) > 295.0 or absf(candidate.z) > 295.0:
 				continue
 			if _is_harbour_reserved_position(candidate):
@@ -2138,8 +2138,9 @@ func _build_batch_city_infill(target_count: int) -> void:
 	var placed := 0
 	while placed < target_count and not candidates.is_empty():
 		var best_index := -1
-		var best_clearance := 1.5
-		# Select the freest remaining plot; every insertion is compared to all uniquely named collider footprints.
+		var best_clearance := 1.0
+		# A 1 m padded-envelope gap preserves about 3 m between physical colliders.
+		# Farthest-point selection spreads buildings into the widest remaining gaps.
 		for candidate_index in range(candidates.size()):
 			var clearance := _city_infill_nearest_footprint_gap(candidates[candidate_index], Vector3(7.5, 18.0, 6.5))
 			if clearance > best_clearance:
@@ -2153,7 +2154,7 @@ func _build_batch_city_infill(target_count: int) -> void:
 		_add_tevy_building(str(spec["path"]), plot_position, spec["size"], spec["color"], spec["scale"])
 		placed += 1
 
-	print("MIKA CITY: 14m-grid safe infill placed %d/%d compact buildings across %d candidate plots." % [placed, target_count, candidates.size() + placed])
+	print("MIKA CITY: 12m-grid safe infill placed %d/%d compact buildings across %d candidate plots." % [placed, target_count, candidates.size() + placed])
 
 func _city_infill_too_close_to_existing(candidate: Vector3, minimum_distance: float) -> bool:
 	return _city_infill_nearest_existing_distance(candidate) < minimum_distance
