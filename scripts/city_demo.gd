@@ -3270,6 +3270,12 @@ func _build_mountain_meadow() -> void:
 	]:
 		_add_park_asset("res://assets/tevy/park/bracken-fern_lod1.glb", fern_position, Vector3(0.38, 0.38, 0.38))
 
+	# Fill the interior meadow with irregular mixed-species tree clusters.
+	# The scatter respects all four curved pedestrian routes, picnic clearings,
+	# the guesthouse and the lookout; minimum tree spacing prevents crown overlap.
+	var scattered_forest_count := _scatter_mountain_meadow_woodland(42)
+	print("MIKA CITY: mountain meadow irregular forest scatter placed %d additional trees." % scattered_forest_count)
+
 	# Golden and copper autumn trees create a visible seasonal transition
 	# along the mountain picnic meadow, without relying on optional GLB packs.
 	for autumn_position in [Vector3(-170.0, 0.0, -414.0), Vector3(-75.0, 0.0, -414.0), Vector3(75.0, 0.0, -414.0), Vector3(170.0, 0.0, -414.0)]:
@@ -4077,6 +4083,103 @@ func _build_park() -> void:
 	]:
 		_add_city_box(Vector3(0.18, 1.1, 0.18), light_position + Vector3(0.0, 0.55, 0.0), Color(0.22, 0.27, 0.24))
 		_add_city_box(Vector3(0.28, 0.10, 0.28), light_position + Vector3(0.0, 1.12, 0.0), Color(0.85, 0.76, 0.48))
+
+func _scatter_mountain_meadow_woodland(target_count: int) -> int:
+	var tree_assets: Array[String] = [
+		"res://assets/tevy/park/aspen_lod1.glb",
+		"res://assets/tevy/park/plane-tree_lod2.glb",
+		"res://assets/tevy/park/horse-chestnut_lod2.glb",
+		"res://assets/tevy/park/young-spruce_lod2.glb",
+		"res://assets/tevy/park/bald-cypress_lod2.glb",
+		"res://assets/tevy/park/bamboo-clump_lod2.glb"
+	]
+	var path_curves: Array = [
+		[Vector2(-205.0,-430.0),Vector2(-160.0,-402.0),Vector2(-105.0,-430.0)],
+		[Vector2(-60.0,-430.0),Vector2(-10.0,-402.0),Vector2(45.0,-430.0)],
+		[Vector2(90.0,-430.0),Vector2(140.0,-402.0),Vector2(205.0,-430.0)],
+		[Vector2(0.0,-378.0),Vector2(4.0,-394.0),Vector2(0.0,-410.0)]
+	]
+	var picnic_clearings: Array[Vector2] = [
+		Vector2(-190.0,-420.0),Vector2(-95.0,-420.0),Vector2(0.0,-420.0),
+		Vector2(95.0,-420.0),Vector2(190.0,-420.0)
+	]
+	var existing_tree_positions: Array[Vector2] = []
+	for child in get_children():
+		if not child is StaticBody3D:
+			continue
+		var child_name := String(child.name).to_lower()
+		if not child_name.contains("_collision"):
+			continue
+		if not child_name.contains("_lod") and not child_name.contains("autumnmapletree"):
+			continue
+		var tree_node := child as Node3D
+		existing_tree_positions.append(Vector2(tree_node.position.x, tree_node.position.z))
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 19821130
+	var placed := 0
+	for x_index in range(34):
+		for z_index in range(8):
+			if placed >= target_count:
+				break
+			var candidate := Vector2(-247.5 + float(x_index) * 15.0, -477.0 + float(z_index) * 15.0)
+			# Preserve a broad mountain-meadow margin and keep the airport / harbour out of this scatter.
+			if absf(candidate.x) > 250.0 or candidate.y < -482.0 or candidate.y > -365.0:
+				continue
+			if _is_harbour_reserved_position(Vector3(candidate.x, 0.0, candidate.y)):
+				continue
+			var too_close_to_path := false
+			for curve_spec in path_curves:
+				var curve_start: Vector2 = curve_spec[0]
+				var curve_control: Vector2 = curve_spec[1]
+				var curve_end: Vector2 = curve_spec[2]
+				var previous_point := curve_start
+				for segment_index in range(1, 13):
+					var t := float(segment_index) / 12.0
+					var inverse_t := 1.0 - t
+					var current_point := curve_start * inverse_t * inverse_t + curve_control * 2.0 * inverse_t * t + curve_end * t * t
+					var segment := current_point - previous_point
+					var segment_length_squared := segment.length_squared()
+					var closest_t := 0.0
+					if segment_length_squared > 0.001:
+						closest_t = clampf((candidate - previous_point).dot(segment) / segment_length_squared, 0.0, 1.0)
+					var closest_point := previous_point + segment * closest_t
+					if candidate.distance_to(closest_point) < 11.0:
+						too_close_to_path = true
+						break
+					previous_point = current_point
+				if too_close_to_path:
+					break
+			if too_close_to_path:
+				continue
+			var too_close_to_clearing := false
+			for clearing in picnic_clearings:
+				if candidate.distance_to(clearing) < 17.0:
+					too_close_to_clearing = true
+					break
+			if too_close_to_clearing:
+				continue
+			# Keep the guesthouse and lookout deck readable and accessible.
+			if candidate.distance_to(Vector2(230.0, -452.0)) < 34.0:
+				continue
+			if candidate.distance_to(Vector2(70.0, -458.0)) < 20.0:
+				continue
+			var too_close_to_tree := false
+			for existing_tree in existing_tree_positions:
+				if candidate.distance_to(existing_tree) < 12.0:
+					too_close_to_tree = true
+					break
+			if too_close_to_tree or rng.randf() > 0.48:
+				continue
+			var asset_path := tree_assets[rng.randi_range(0, tree_assets.size() - 1)]
+			var tree_scale := rng.randf_range(0.54, 0.66)
+			if asset_path.contains("aspen_lod1"):
+				tree_scale *= 0.90
+			_add_park_asset(asset_path, Vector3(candidate.x, 0.0, candidate.y), Vector3.ONE * tree_scale)
+			existing_tree_positions.append(candidate)
+			placed += 1
+	return placed
+
 
 func _add_park_asset(asset_path: String, asset_position: Vector3, visual_scale: Vector3 = Vector3.ONE) -> void:
 	if _is_harbour_reserved_position(asset_position):
