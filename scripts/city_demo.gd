@@ -266,6 +266,8 @@ func _build_world() -> void:
 	_build_road()
 	_build_test_buildings()
 	_build_northeast_block_park()
+	_build_city_landmark_tower()
+	_build_city_planters()
 	_build_outer_district()
 	_build_outer_expansion()
 	_build_dense_city_infill()
@@ -797,6 +799,7 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	add_child(customs_label)
 
 	_build_harbour_coastal_vegetation(center)
+	_build_coastal_rock_landmarks(center)
 	_build_southern_coast_extension()
 
 
@@ -819,6 +822,45 @@ func _build_southern_coast_extension() -> void:
 				_add_terminal_asset("res://assets/tevy/park/bald-cypress_lod2.glb", Vector3(x, 0.0, 369.0), Vector3.ONE * 0.58, float(index) * 0.31)
 			_add_terminal_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", Vector3(x + 5.0, 0.0, 385.0), Vector3.ONE * 0.68, float(index) * 0.27)
 			_add_terminal_asset("res://assets/tevy/park/bracken-fern_lod1.glb", Vector3(x - 4.0, 0.0, 390.0), Vector3.ONE * 0.62, float(index) * 0.19)
+
+
+func _build_coastal_rock_landmarks(center: Vector3) -> void:
+	# Four distinct CC0 sandstone/granite silhouettes make the beach read as a
+	# natural rocky coastline. All placements stay on the dry outer shore ring.
+	_add_terminal_asset("res://assets/tevy/rocks/red-sandstone-mesa_lod2.glb", center + Vector3(-165.0, 0.0, -108.0), Vector3(0.74, 0.74, 0.74), -0.18)
+	_add_terminal_asset("res://assets/tevy/rocks/red-sandstone-mesa_lod2.glb", center + Vector3(154.0, 0.0, -101.0), Vector3(0.68, 0.68, 0.68), 0.32)
+	_add_terminal_asset("res://assets/tevy/rocks/red-sandstone-arch_lod2.glb", center + Vector3(-22.0, 0.0, -126.0), Vector3(0.88, 0.88, 0.88), PI * 0.5)
+	_add_terminal_asset("res://assets/tevy/rocks/red-sandstone-hoodoo_lod2.glb", center + Vector3(-184.0, 0.0, -60.0), Vector3(0.92, 0.92, 0.92), 0.12)
+	_add_terminal_asset("res://assets/tevy/rocks/red-sandstone-hoodoo_lod2.glb", center + Vector3(178.0, 0.0, -54.0), Vector3(0.84, 0.84, 0.84), -0.24)
+	for rock_spec in [
+		{"offset": Vector3(-195.0, 0.0, -24.0), "scale": 1.12, "rotation": 0.2},
+		{"offset": Vector3(-174.0, 0.0, 52.0), "scale": 0.92, "rotation": 1.1},
+		{"offset": Vector3(190.0, 0.0, -12.0), "scale": 1.05, "rotation": -0.7},
+		{"offset": Vector3(184.0, 0.0, 48.0), "scale": 0.88, "rotation": 0.5}
+	]:
+		_add_terminal_asset("res://assets/tevy/rocks/rock-outcrop_lod2.glb", center + rock_spec["offset"], Vector3.ONE * float(rock_spec["scale"]), float(rock_spec["rotation"]))
+
+
+func _build_city_landmark_tower() -> void:
+	# A scaled broadcast tower gives the eastern skyline a recognisable landmark
+	# without occupying a road, park, or central residential block.
+	_add_terminal_asset("res://assets/tevy/landmarks/lattice-tv-tower_lod2.glb", Vector3(372.0, 0.0, -160.0), Vector3(0.50, 0.50, 0.50), 0.0)
+	print("MIKA CITY: installed the 125 m lattice broadcast tower at the eastern skyline.")
+
+
+func _build_city_planters() -> void:
+	# Tiny LOD2 herb planters add greenery at building frontages and street edges
+	# without narrowing the carriageways or blocking the main pedestrian routes.
+	var planter_path := "res://assets/tevy/props/foam-box-herb-planter_lod2.glb"
+	var planter_positions: Array[Vector3] = []
+	for x in [-290.0, -250.0, -190.0, -150.0, 150.0, 190.0, 250.0, 290.0]:
+		planter_positions.append(Vector3(x, 0.0, -78.0))
+		planter_positions.append(Vector3(x, 0.0, -42.0))
+	for x in [-290.0, -250.0, -190.0, -150.0, 150.0, 190.0, 250.0, 290.0]:
+		planter_positions.append(Vector3(x, 0.0, 100.0))
+	for index in range(planter_positions.size()):
+		_add_terminal_asset(planter_path, planter_positions[index], Vector3.ONE, float(index % 5) * 0.23)
+	print("MIKA CITY: placed %d compact herb planters along street-facing building edges." % planter_positions.size())
 
 
 func _build_harbour_gantry_cranes(center: Vector3) -> void:
@@ -2532,6 +2574,8 @@ func _build_northeast_block_park() -> void:
 	]
 	for spec in tree_specs:
 		var tree_offset: Vector2 = spec["offset"]
+		if tree_offset.distance_to(Vector2(28.0, -28.0)) < 17.0:
+			continue # Reserve the southeast pocket for the Ferris wheel.
 		_add_park_asset(str(spec["asset"]), center + Vector3(tree_offset.x, 0.0, tree_offset.y), Vector3.ONE * float(spec["scale"]))
 
 	# Mixed woodland groves fill the four lawn quadrants while leaving the
@@ -2551,6 +2595,8 @@ func _build_northeast_block_park() -> void:
 	]
 	for woodland_index in range(woodland_offsets.size()):
 		var woodland_offset: Vector2 = woodland_offsets[woodland_index]
+		if woodland_offset.distance_to(Vector2(28.0, -28.0)) < 17.0:
+			continue
 		var woodland_scale := 0.38 if woodland_index % 5 == 0 else (0.40 if woodland_index % 2 == 0 else 0.42)
 		_add_park_asset(woodland_assets[woodland_index % woodland_assets.size()], center + Vector3(woodland_offset.x, 0.0, woodland_offset.y), Vector3.ONE * woodland_scale)
 
@@ -2564,6 +2610,8 @@ func _build_northeast_block_park() -> void:
 	]
 	for outer_index in range(outer_woodland_offsets.size()):
 		var outer_offset: Vector2 = outer_woodland_offsets[outer_index]
+		if outer_offset.distance_to(Vector2(28.0, -28.0)) < 17.0:
+			continue
 		var outer_scale := 0.46 if outer_index % 3 == 0 else 0.44
 		_add_park_asset(woodland_assets[(outer_index + 2) % woodland_assets.size()], center + Vector3(outer_offset.x, 0.0, outer_offset.y), Vector3.ONE * outer_scale)
 
@@ -2595,6 +2643,8 @@ func _build_northeast_block_park() -> void:
 		_add_park_bench(center + Vector3(bench_offset.x, 0.0, bench_offset.y))
 	var park_scatter_count := _scatter_northeast_park_woodland(center, 36)
 	print("MIKA CITY: northeast landmark park woodland scatter placed %d additional trees." % park_scatter_count)
+	_add_terminal_asset("res://assets/tevy/landmarks/ferris-wheel_lod1.glb", center + Vector3(28.0, 0.0, -28.0), Vector3(0.62, 0.62, 0.62), -0.18)
+	print("MIKA CITY: installed Ferris wheel in the cleared southeast park pocket.")
 
 
 func _build_outer_district() -> void:
@@ -4509,6 +4559,8 @@ func _scatter_northeast_park_woodland(park_center: Vector3, target_count: int) -
 			var offset := Vector2(float(x_index) * 9.0 + 1.5, float(z_index) * 9.0 + 1.5)
 			if absf(offset.x) > 36.0 or absf(offset.y) > 36.0 or offset.length() < 10.0:
 				continue
+			if offset.distance_to(Vector2(28.0, -28.0)) < 19.0:
+				continue # Keep the Ferris wheel footprint and access apron clear.
 			var too_close_to_path := false
 			for path_index in range(8):
 				var angle := TAU * float(path_index) / 8.0
