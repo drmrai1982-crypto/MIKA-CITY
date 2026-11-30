@@ -3502,7 +3502,7 @@ func _add_tevy_building(asset_path: String, building_position: Vector3, collisio
 	collision.shape = shape
 	collision.position.y = shape.size.y * 0.5
 	building.add_child(collision)
-	add_child(building)
+	add_child(building, true)
 
 
 func _add_city_box(box_size: Vector3, box_position: Vector3, color: Color) -> MeshInstance3D:
@@ -4085,7 +4085,7 @@ func _add_park_asset(asset_path: String, asset_position: Vector3, visual_scale: 
 		trunk_collision.shape = trunk_shape
 		trunk_collision.position.y = trunk_shape.height * 0.5
 		tree_body.add_child(trunk_collision)
-		add_child(tree_body)
+		add_child(tree_body, true)
 	else:
 		visual.position = asset_position
 		add_child(visual)
@@ -4172,7 +4172,7 @@ func _add_autumn_park_tree(tree_position: Vector3, visual_scale: float = 1.0) ->
 	trunk_collision.shape = trunk_shape
 	trunk_collision.position.y = 2.0 * visual_scale
 	tree_body.add_child(trunk_collision)
-	add_child(tree_body)
+	add_child(tree_body, true)
 
 
 func _add_park_bench(bench_position: Vector3) -> void:
