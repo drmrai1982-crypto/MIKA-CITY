@@ -969,11 +969,16 @@ func _build_landmark_signs() -> void:
 	# Each sign is placed beside an approach road, not in the driving lane.
 	_add_landmark_sign(Vector3(76.0, 0.0, -116.0), "فرودگاه شهر میکا", "←", -0.48)
 	_add_landmark_sign(Vector3(-76.0, 0.0, 116.0), "بندر شهر میکا", "←", 2.66)
-	_add_landmark_sign(Vector3(48.0, 0.0, -25.0), "پارک شهر میکا", "↑", 0.0)
+	_add_landmark_sign(Vector3(48.0, 0.0, -25.0), "تفرجگاه شهر میکا", "↑", 0.0)
 	_add_landmark_sign(Vector3(-90.0, 0.0, -39.0), "شهرداری شهر میکا", "↑", 0.0)
-	_add_landmark_sign(Vector3(90.0, 0.0, 77.0), "پلیس شهر میکا", "↑", 0.0)
+	_add_landmark_sign(Vector3(90.0, 0.0, 77.0), "اداره پلیس شهر میکا", "↑", 0.0)
 	_add_landmark_sign(Vector3(-77.0, 0.0, 30.0), "پیتزا میکا", "←", 1.5708)
-	_add_landmark_sign(Vector3(20.0, 0.0, 78.0), "بیمارستان مرکزی شهر میکا", "↑", 0.0)
+	_add_landmark_sign(Vector3(20.0, 0.0, 78.0), "بیمارستان بزرگ شهر میکا", "↑", 0.0)
+	# Outer civic district signs are placed on the sidewalk approaches to their
+	# matching service buildings, clear of the road lanes and building footprints.
+	_add_landmark_sign(Vector3(311.8, 0.0, 270.0), "اداره پلیس شهر میکا", "↑", 0.0)
+	_add_landmark_sign(Vector3(311.8, 0.0, 115.0), "آتش‌نشانی شهر میکا", "↑", 0.0)
+	_add_landmark_sign(Vector3(311.8, 0.0, -115.0), "پمپ بنزین شهر میکا", "↑", 0.0)
 	# Move the downtown sign to the east-side sidewalk; its former x=0 position
 	# put both support posts directly in the central north-south carriageway.
 	_add_landmark_sign(Vector3(11.5, 0.0, -48.0), "مرکز شهر میکا", "↑", 0.0)
@@ -993,7 +998,10 @@ func _add_landmark_sign(sign_position: Vector3, caption: String, direction: Stri
 	board_material.albedo_color = Color(0.055, 0.20, 0.24)
 	board_material.roughness = 0.72
 
-	for post_x in [-1.85, 1.85]:
+	# Long Persian service names need a wider board; size the supports with it
+	# so the text remains readable without overflowing the sign face.
+	var board_width := clampf(3.8 + float(caption.length()) * 0.19, 4.5, 8.2)
+	for post_x in [-board_width * 0.43, board_width * 0.43]:
 		var post := MeshInstance3D.new()
 		var post_mesh := BoxMesh.new()
 		post_mesh.size = Vector3(0.13, 3.0, 0.13)
@@ -1005,7 +1013,7 @@ func _add_landmark_sign(sign_position: Vector3, caption: String, direction: Stri
 
 	var board := MeshInstance3D.new()
 	var board_mesh := BoxMesh.new()
-	board_mesh.size = Vector3(4.5, 1.22, 0.16)
+	board_mesh.size = Vector3(board_width, 1.22, 0.16)
 	board.mesh = board_mesh
 	board.position = Vector3(0.0, 3.0, 0.0)
 	board.material_override = board_material
@@ -1021,7 +1029,7 @@ func _add_landmark_sign(sign_position: Vector3, caption: String, direction: Stri
 		label.language = "fa"
 		label.position = Vector3(0.0, 3.0, -0.091 if side == 0 else 0.091)
 		label.rotation.y = PI if side == 1 else 0.0
-		label.font_size = 34 if caption.length() > 18 else 48
+		label.font_size = 29 if caption.length() > 24 else (34 if caption.length() > 18 else (40 if caption.length() > 12 else 48))
 		label.pixel_size = 0.008
 		label.modulate = Color(0.96, 0.93, 0.78)
 		label.outline_size = 7
@@ -1041,6 +1049,11 @@ func _build_traffic_signs() -> void:
 	_add_road_sign(Vector3(68.0, 0.0, -8.8), "30", Color(0.88, 0.12, 0.10), Color(0.98, 0.97, 0.91), -PI * 0.5)
 	_add_road_sign(Vector3(-8.8, 0.0, 84.0), "P", Color(0.08, 0.30, 0.68), Color(0.98, 0.97, 0.91), 0.0)
 	_add_road_sign(Vector3(8.8, 0.0, -84.0), "50", Color(0.88, 0.12, 0.10), Color(0.98, 0.97, 0.91), PI)
+	# Outer district speed guidance: signs stand beside the perimeter carriageway.
+	_add_road_sign(Vector3(-328.2, 0.0, -250.0), "۴۰", Color(0.88, 0.12, 0.10), Color(0.98, 0.97, 0.91), PI * 0.5)
+	_add_road_sign(Vector3(328.2, 0.0, 250.0), "۴۰", Color(0.88, 0.12, 0.10), Color(0.98, 0.97, 0.91), -PI * 0.5)
+	_add_road_sign(Vector3(-250.0, 0.0, 328.2), "۵۰", Color(0.88, 0.12, 0.10), Color(0.98, 0.97, 0.91), 0.0)
+	_add_road_sign(Vector3(250.0, 0.0, -328.2), "۵۰", Color(0.88, 0.12, 0.10), Color(0.98, 0.97, 0.91), PI)
 
 
 func _add_road_sign(sign_position: Vector3, caption: String, frame_color: Color, face_color: Color, facing_y: float) -> void:
@@ -1085,7 +1098,7 @@ func _add_road_sign(sign_position: Vector3, caption: String, frame_color: Color,
 
 	var label := Label3D.new()
 	label.text = caption
-	label.text_direction = TextServer.DIRECTION_LTR
+	label.text_direction = TextServer.DIRECTION_RTL if caption.contains("۴") or caption.contains("۵") else TextServer.DIRECTION_LTR
 	label.position = Vector3(0.0, 2.65, -0.101)
 	label.font_size = 72
 	label.pixel_size = 0.008
