@@ -72,6 +72,44 @@ func _capture_city() -> void:
 		quit(1)
 		return
 
+	# Verify every newly requested CC0 model is both importable and instantiated
+	# in the live scene; a successful file download alone is not enough.
+	var new_city_asset_paths: Array[String] = [
+		"res://assets/tevy/rocks/rock-outcrop_lod2.glb",
+		"res://assets/tevy/rocks/red-sandstone-mesa_lod2.glb",
+		"res://assets/tevy/rocks/red-sandstone-hoodoo_lod2.glb",
+		"res://assets/tevy/rocks/red-sandstone-arch_lod2.glb",
+		"res://assets/tevy/landmarks/lattice-tv-tower_lod2.glb",
+		"res://assets/tevy/landmarks/ferris-wheel_lod1.glb",
+		"res://assets/tevy/props/foam-box-herb-planter_lod2.glb"
+	]
+	for asset_path in new_city_asset_paths:
+		if not ResourceLoader.exists(asset_path) or not (load(asset_path) is PackedScene):
+			push_error("New city asset is missing or failed to import: " + asset_path)
+			quit(1)
+			return
+	var placed_asset_counts := {}
+	for placed_node in gameplay.find_children("*", "Node3D", true, false):
+		if placed_node.has_meta("mika_asset_source"):
+			var source_path := str(placed_node.get_meta("mika_asset_source"))
+			placed_asset_counts[source_path] = int(placed_asset_counts.get(source_path, 0)) + 1
+	var required_placements := {
+		"res://assets/tevy/rocks/rock-outcrop_lod2.glb": 4,
+		"res://assets/tevy/rocks/red-sandstone-mesa_lod2.glb": 2,
+		"res://assets/tevy/rocks/red-sandstone-hoodoo_lod2.glb": 2,
+		"res://assets/tevy/rocks/red-sandstone-arch_lod2.glb": 1,
+		"res://assets/tevy/landmarks/lattice-tv-tower_lod2.glb": 1,
+		"res://assets/tevy/landmarks/ferris-wheel_lod1.glb": 1,
+		"res://assets/tevy/props/foam-box-herb-planter_lod2.glb": 24
+	}
+	for asset_path in required_placements:
+		var actual_count := int(placed_asset_counts.get(asset_path, 0))
+		if actual_count < int(required_placements[asset_path]):
+			push_error("Expected at least %d placed instances of %s; found %d." % [int(required_placements[asset_path]), asset_path, actual_count])
+			quit(1)
+			return
+		print("Verified %d placed instances of %s." % [actual_count, asset_path])
+
 	# Report imported model bounds relative to the vehicle origin. This exposes
 	# pivot/scale mismatches before making any visual-height adjustment.
 	var car_mesh_bounds := AABB()
@@ -812,6 +850,42 @@ func _capture_city() -> void:
 	var roundabout_error := roundabout_image.save_png(output_dir.path_join("central-roundabout-zoom.png"))
 	if roundabout_error != OK:
 		push_error("Could not save roundabout zoom: %s" % roundabout_error)
+		quit(1)
+		return
+
+	# New CC0 sandstone formations on the harbour's dry shore ring.
+	overview_camera.global_position = Vector3(-315.0, 145.0, 245.0)
+	overview_camera.look_at(Vector3(-150.0, 0.0, 92.0), Vector3.UP)
+	overview_camera.fov = 58.0
+	await create_timer(0.6).timeout
+	var coastal_rocks_image := root.get_texture().get_image()
+	var coastal_rocks_error := coastal_rocks_image.save_png(output_dir.path_join("harbour-new-sandstone-rocks.png"))
+	if coastal_rocks_error != OK:
+		push_error("Could not save harbour sandstone rock preview: %s" % coastal_rocks_error)
+		quit(1)
+		return
+
+	# Low oblique view of the Ferris wheel, central fountain and park canopy.
+	overview_camera.global_position = Vector3(205.0, 86.0, -68.0)
+	overview_camera.look_at(Vector3(140.0, 8.0, -140.0), Vector3.UP)
+	overview_camera.fov = 52.0
+	await create_timer(0.6).timeout
+	var ferris_wheel_image := root.get_texture().get_image()
+	var ferris_wheel_error := ferris_wheel_image.save_png(output_dir.path_join("northeast-park-ferris-wheel-perspective.png"))
+	if ferris_wheel_error != OK:
+		push_error("Could not save Ferris wheel park preview: %s" % ferris_wheel_error)
+		quit(1)
+		return
+
+	# Street-level oblique inspection of the compact planters between block frontages.
+	overview_camera.global_position = Vector3(-220.0, 58.0, 10.0)
+	overview_camera.look_at(Vector3(-220.0, 0.0, -60.0), Vector3.UP)
+	overview_camera.fov = 56.0
+	await create_timer(0.6).timeout
+	var planter_street_image := root.get_texture().get_image()
+	var planter_street_error := planter_street_image.save_png(output_dir.path_join("street-planter-detail.png"))
+	if planter_street_error != OK:
+		push_error("Could not save street planter preview: %s" % planter_street_error)
 		quit(1)
 		return
 
