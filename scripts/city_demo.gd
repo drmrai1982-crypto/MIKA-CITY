@@ -297,6 +297,8 @@ func _build_world() -> void:
 	_build_batch_city_infill(30, 190.0)
 	_build_batch_city_infill(30, 190.0)
 	_build_batch_city_infill(30, 190.0)
+	# Final targeted pass: only the nine red-marked vacant blocks in the user's map.
+	_build_marked_nine_block_infill()
 
 
 func _build_dense_city_infill() -> void:
@@ -2190,6 +2192,84 @@ func _build_batch_city_infill(target_count: int, max_extent: float = 295.0) -> v
 			candidate_clearances[candidate_index] = minf(candidate_clearances[candidate_index], new_gap)
 
 	print("MIKA CITY: 9m-grid safe infill placed %d/%d compact buildings across %d candidate plots (extent +/-%.0f m)." % [placed, target_count, candidates.size() + placed, max_extent])
+
+
+
+func _build_marked_nine_block_infill() -> void:
+	# User-marked nine-block district only. Bounds are derived from the supplied
+	# top-down city map; the existing green central pocket is intentionally excluded.
+	# Each Rect2 is X/Z world-space parcel bounds, not a city-wide search window.
+	var marked_blocks: Array[Dictionary] = [
+		{"name": "north-west-wide", "bounds": Rect2(Vector2(-165.0, 35.0), Vector2(120.0, 45.0)), "target": 14},
+		{"name": "north-inner-west", "bounds": Rect2(Vector2(-45.0, 35.0), Vector2(45.0, 45.0)), "target": 8},
+		{"name": "north-inner-east", "bounds": Rect2(Vector2(0.0, 35.0), Vector2(45.0, 45.0)), "target": 8},
+		{"name": "north-east-wide", "bounds": Rect2(Vector2(45.0, 35.0), Vector2(120.0, 45.0)), "target": 14},
+		{"name": "middle-west-wide", "bounds": Rect2(Vector2(-165.0, 80.0), Vector2(120.0, 45.0)), "target": 14},
+		{"name": "middle-inner-west", "bounds": Rect2(Vector2(-45.0, 80.0), Vector2(45.0, 45.0)), "target": 8},
+		{"name": "middle-east-wide", "bounds": Rect2(Vector2(45.0, 80.0), Vector2(120.0, 45.0)), "target": 14},
+		{"name": "south-inner-west", "bounds": Rect2(Vector2(-45.0, 125.0), Vector2(45.0, 45.0)), "target": 8},
+		{"name": "south-inner-east", "bounds": Rect2(Vector2(0.0, 125.0), Vector2(45.0, 45.0)), "target": 8}
+	]
+	var specs: Array[Dictionary] = [
+		{"path": "res://assets/tevy/city/korean-villa-block_lod2.glb", "size": Vector3(5.4, 10.0, 5.0), "color": Color(0.58, 0.43, 0.34), "scale": Vector3(0.40, 0.40, 0.40)},
+		{"path": "res://assets/tevy/city/corner-shop-block_lod2.glb", "size": Vector3(5.6, 9.0, 5.0), "color": Color(0.43, 0.49, 0.45), "scale": Vector3(0.40, 0.40, 0.40)},
+		{"path": "res://assets/tevy/city/public-housing-slab_lod2.glb", "size": Vector3(5.8, 14.0, 5.2), "color": Color(0.49, 0.52, 0.53), "scale": Vector3(0.38, 0.38, 0.38)},
+		{"path": "res://assets/tevy/city/office-tower_lod2.glb", "size": Vector3(5.8, 15.0, 5.2), "color": Color(0.36, 0.43, 0.49), "scale": Vector3(0.37, 0.37, 0.37)}
+	]
+	var selection_footprint := Vector3(6.0, 16.0, 5.5)
+	var selection_half_x := selection_footprint.x * 0.625
+	var selection_half_z := selection_footprint.z * 0.625
+	var total_placed := 0
+
+	for block in marked_blocks:
+		var bounds: Rect2 = block["bounds"]
+		var target_count: int = int(block["target"])
+		var candidates: Array[Vector3] = []
+		var x := bounds.position.x + selection_half_x
+		while x <= bounds.end.x - selection_half_x:
+			var z := bounds.position.y + selection_half_z
+			while z <= bounds.end.y - selection_half_z:
+				var candidate := Vector3(x, 0.0, z)
+				if not _is_harbour_reserved_position(candidate) and not _city_building_overlaps_road_corridor(candidate, selection_footprint):
+					candidates.append(candidate)
+				z += 9.0
+			x += 9.0
+
+		var candidate_clearances: Array[float] = []
+		for candidate in candidates:
+			candidate_clearances.append(_city_infill_nearest_footprint_gap(candidate, selection_footprint))
+
+		var placed := 0
+		while placed < target_count and not candidates.is_empty():
+			var best_index := -1
+			var best_clearance := 0.75
+			for candidate_index in range(candidates.size()):
+				if candidate_clearances[candidate_index] > best_clearance:
+					best_clearance = candidate_clearances[candidate_index]
+					best_index = candidate_index
+			if best_index < 0:
+				break
+
+			var plot_position: Vector3 = candidates[best_index]
+			candidates.remove_at(best_index)
+			candidate_clearances.remove_at(best_index)
+			var spec: Dictionary = specs[placed % specs.size()]
+			var building_size: Vector3 = spec["size"]
+			_add_tevy_building(str(spec["path"]), plot_position, building_size, spec["color"], spec["scale"])
+			placed += 1
+
+			var new_half_x := building_size.x * 0.625
+			var new_half_z := building_size.z * 0.625
+			for candidate_index in range(candidates.size()):
+				var candidate: Vector3 = candidates[candidate_index]
+				var gap_x := maxf(absf(candidate.x - plot_position.x) - selection_half_x - new_half_x, 0.0)
+				var gap_z := maxf(absf(candidate.z - plot_position.z) - selection_half_z - new_half_z, 0.0)
+				candidate_clearances[candidate_index] = minf(candidate_clearances[candidate_index], Vector2(gap_x, gap_z).length())
+
+		total_placed += placed
+		print("MIKA CITY: targeted block %s filled with %d/%d additional buildings; no candidates outside its red parcel were considered." % [str(block["name"]), placed, target_count])
+
+	print("MIKA CITY: nine-block targeted pass complete; %d additional buildings placed. Existing roads, park and all other blocks were excluded." % total_placed)
 
 func _city_infill_too_close_to_existing(candidate: Vector3, minimum_distance: float) -> bool:
 	return _city_infill_nearest_existing_distance(candidate) < minimum_distance
