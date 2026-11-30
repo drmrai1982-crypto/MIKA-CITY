@@ -1,0 +1,862 @@
+extends SceneTree
+## Captures genuine rendered frames from the current MIKA CITY gameplay scene.
+
+func _initialize() -> void:
+	call_deferred("_capture_city")
+
+func _capture_city() -> void:
+	var packed_scene := load("res://scenes/gameplay.tscn") as PackedScene
+	if packed_scene == null:
+		push_error("Could not load gameplay scene for preview capture.")
+		quit(1)
+		return
+
+	var gameplay := packed_scene.instantiate()
+	root.add_child(gameplay)
+	await process_frame
+	await process_frame
+
+	# The five-second branded splash is part of the player experience, but
+	# automated screenshots must show the actual city rather than the overlay.
+	var startup_splash := gameplay.get_node_or_null("StartupSplash")
+	if startup_splash != null:
+		startup_splash.queue_free()
+		await process_frame
+	if gameplay.get_node_or_null("StartupSplash") != null:
+		push_error("Startup splash still covers the gameplay preview.")
+		quit(1)
+		return
+
+	# Preserve diagnostic screenshots even when a later physics assertion fails.
+	var early_output_dir := OS.get_environment("GITHUB_WORKSPACE").path_join("city-preview")
+	var early_mkdir_error := DirAccess.make_dir_recursive_absolute(early_output_dir)
+	if early_mkdir_error != OK and early_mkdir_error != ERR_ALREADY_EXISTS:
+		push_error("Could not create early preview output directory: %s" % early_mkdir_error)
+		quit(1)
+		return
+	var early_street_camera := gameplay.get_node_or_null("PlayerVehicle/ThirdPersonCamera") as Camera3D
+	var early_player_vehicle := gameplay.get_node_or_null("PlayerVehicle") as Node3D
+	var early_overview_camera := gameplay.get_node_or_null("CityOverviewCamera") as Camera3D
+	if early_street_camera != null and early_player_vehicle != null:
+		early_street_camera.current = true
+		early_street_camera.global_position = early_player_vehicle.global_position + Vector3(0.8, 4.6, 10.5)
+		early_street_camera.look_at(early_player_vehicle.global_position + Vector3(0.0, 1.0, -12.0), Vector3.UP)
+		early_street_camera.fov = 62.0
+		await create_timer(0.6).timeout
+		var early_street_image := root.get_texture().get_image()
+		var early_street_error := early_street_image.save_png(early_output_dir.path_join("diagnostic-car-grounding.png"))
+		if early_street_error != OK:
+			push_warning("Could not save early car diagnostic view: %s" % early_street_error)
+	if early_overview_camera != null:
+		early_overview_camera.current = true
+		early_overview_camera.global_position = Vector3(0.0, 660.0, 0.0)
+		early_overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+		early_overview_camera.fov = 72.0
+		await create_timer(0.6).timeout
+		var early_aerial_image := root.get_texture().get_image()
+		var early_aerial_error := early_aerial_image.save_png(early_output_dir.path_join("diagnostic-city-aerial.png"))
+		if early_aerial_error != OK:
+			push_warning("Could not save early city aerial view: %s" % early_aerial_error)
+	await process_frame
+
+	# Asset integration is part of validation: fail instead of silently
+	# accepting primitive fallbacks when imported GLB models are missing.
+	var car_visual := gameplay.get_node_or_null("PlayerVehicle/CarVisual") as Node3D
+	if car_visual == null or car_visual.get_child_count() == 0:
+		push_error("Selected player car GLB did not load; refusing to capture fallback vehicle.")
+		quit(1)
+		return
+	var hero_car := car_visual.get_child(0)
+	if hero_car.name == "FallbackPlayerCar":
+		push_error("Player car fell back to primitive geometry; refusing to capture.")
+		quit(1)
+		return
+
+	# Report imported model bounds relative to the vehicle origin. This exposes
+	# pivot/scale mismatches before making any visual-height adjustment.
+	var car_mesh_bounds := AABB()
+	var has_car_mesh_bounds := false
+	for mesh_node in hero_car.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := mesh_node as MeshInstance3D
+		if mesh_instance.mesh == null:
+			continue
+		var mesh_to_car: Transform3D = hero_car.global_transform.affine_inverse() * mesh_instance.global_transform
+		var mesh_bounds: AABB = mesh_instance.mesh.get_aabb() * mesh_to_car
+		if has_car_mesh_bounds:
+			car_mesh_bounds = car_mesh_bounds.merge(mesh_bounds)
+		else:
+			car_mesh_bounds = mesh_bounds
+			has_car_mesh_bounds = true
+	if has_car_mesh_bounds:
+		print("PLAYER_CAR_MODEL_BOUNDS local_min=", car_mesh_bounds.position, " local_max=", car_mesh_bounds.position + car_mesh_bounds.size, " size=", car_mesh_bounds.size)
+	else:
+		push_error("Selected player car has no measurable MeshInstance3D bounds.")
+		quit(1)
+		return
+	var vehicle_body := gameplay.get_node("PlayerVehicle") as CharacterBody3D
+	print("PLAYER_VEHICLE_INITIAL_Y=", vehicle_body.global_position.y, " COLLIDER_SIZE=(2.0, 1.3, 4.0); ROAD_TOP_Y=0.08; GROUND_COLLISION_TOP_Y=0.08")
+
+	var expected_buildings := [
+		"apartment_block_lod1",
+		"office_tower_lod1",
+		"corner_shop_block_lod1",
+		"hospital_building_lod1",
+		"fire_station_lod1",
+		"fuel_station_lod1"
+	]
+	for building_name in expected_buildings:
+		if gameplay.get_node_or_null(building_name) == null:
+			push_error("Imported city building is missing: " + building_name)
+			quit(1)
+			return
+
+	print("Verified selected player car GLB and all six Tevy city buildings.")
+
+	# Landmark wayfinding must exist in the actual gameplay scene, with readable text.
+	var landmark_sign_count := 0
+	for candidate in gameplay.find_children("*", "Node3D", true, false):
+		if not candidate.name.begins_with("LandmarkSign_"):
+			continue
+		var sign_labels := candidate.find_children("*", "Label3D", true, false)
+		var has_caption := false
+		for sign_label in sign_labels:
+			var label_3d := sign_label as Label3D
+			if not label_3d.text.strip_edges().is_empty():
+				has_caption = true
+				break
+		if not has_caption:
+			push_error("Landmark sign has no visible text: " + str(candidate.name))
+			quit(1)
+			return
+		landmark_sign_count += 1
+	if landmark_sign_count < 9:
+		push_error("Expected at least nine Persian city landmark/directional signs; found %d." % landmark_sign_count)
+		quit(1)
+		return
+	print("Verified %d Persian landmark and directional signs." % landmark_sign_count)
+
+	# Check every landmark sign support against the six main carriageways.
+	# Sidewalk placement is valid; a support inside a 12 m road corridor is not.
+	var sign_post_conflicts := 0
+	for candidate in gameplay.find_children("*", "Node3D", true, false):
+		if not candidate.name.begins_with("LandmarkSign_"):
+			continue
+		for support in candidate.find_children("SupportPost", "MeshInstance3D", true, false):
+			var post_position := (support as Node3D).global_position
+			for road_center in [-60.0, 0.0, 60.0]:
+				if (absf(post_position.x - road_center) < 6.15 and absf(post_position.z) <= 108.0) or (absf(post_position.z - road_center) < 6.15 and absf(post_position.x) <= 108.0):
+					sign_post_conflicts += 1
+					push_error("Landmark sign support is inside a main road: %s at %s" % [candidate.name, post_position])
+	if sign_post_conflicts > 0:
+		quit(1)
+		return
+	print("Verified all landmark sign supports clear of the six main road corridors.")
+
+	var road_sign_count := 0
+	for candidate in gameplay.find_children("*", "Node3D", true, false):
+		if not candidate.name.begins_with("RoadSign_"):
+			continue
+		var road_labels := candidate.find_children("*", "Label3D", true, false)
+		if road_labels.is_empty() or (road_labels[0] as Label3D).text.strip_edges().is_empty():
+			push_error("Road sign has no visible symbol: " + str(candidate.name))
+			quit(1)
+			return
+		road_sign_count += 1
+	if road_sign_count < 6:
+		push_error("Expected six speed-limit/parking road signs; found %d." % road_sign_count)
+		quit(1)
+		return
+	print("Verified %d universal speed-limit and parking signs." % road_sign_count)
+
+	# Structural gameplay checks: traffic must have physics bodies, park trees
+	# must have trunk colliders, and ambient pedestrians must actually move.
+	# The gameplay script keeps the authoritative list of traffic bodies.
+	# Do not infer the count from root child names: Godot may normalize or
+	# suffix duplicate names, and scene wrappers can change tree depth.
+	var player_physics_body := gameplay.get_node_or_null("PlayerVehicle") as CharacterBody3D
+	if player_physics_body == null:
+		push_error("Player vehicle physics body is missing.")
+		quit(1)
+		return
+	if (player_physics_body.collision_mask & 3) != 3:
+		push_error("Player vehicle collision mask must include world geometry and traffic (layers 1 and 2).")
+		quit(1)
+		return
+	var traffic_nodes := gameplay.get("ambient_traffic") as Array
+	var traffic_count := traffic_nodes.size()
+	if traffic_count < 4:
+		var traffic_debug := PackedStringArray()
+		for candidate in gameplay.find_children("*", "AnimatableBody3D", true, false):
+			traffic_debug.append("%s (%s)" % [candidate.get_path(), candidate.get_class()])
+		push_error("Expected four physical ambient traffic vehicles; gameplay list contains %d. Scene-tree bodies: %s" % [traffic_count, ", ".join(traffic_debug)])
+		quit(1)
+		return
+	var traffic_speeds := gameplay.get("ambient_traffic_speeds") as Array
+	var traffic_roundabout := gameplay.get("ambient_traffic_roundabout") as Array
+	if traffic_speeds.size() != traffic_count or traffic_roundabout.size() != traffic_count:
+		push_error("Ambient traffic metadata does not match the physical traffic list.")
+		quit(1)
+		return
+	for traffic_index in range(traffic_count):
+		var traffic_candidate: Variant = traffic_nodes[traffic_index]
+		if not is_instance_valid(traffic_candidate) or not traffic_candidate is AnimatableBody3D:
+			push_error("Ambient traffic list contains an invalid or non-physical node.")
+			quit(1)
+			return
+		var traffic_node := traffic_candidate as AnimatableBody3D
+		if (traffic_node.collision_layer & 2) == 0 or (traffic_node.collision_mask & 1) == 0:
+			push_error("Traffic collision layers do not interact with the player vehicle: %s" % traffic_node.name)
+			quit(1)
+			return
+		# Every straight-lane traffic model must face along its actual X velocity.
+		if not bool(traffic_roundabout[traffic_index]):
+			var expected_forward := Vector3(signf(float(traffic_speeds[traffic_index])), 0.0, 0.0)
+			var actual_forward := -traffic_node.global_transform.basis.z.normalized()
+			if actual_forward.dot(expected_forward) < 0.98:
+				push_error("Linear traffic vehicle is facing against its travel direction: %s" % traffic_node.name)
+				quit(1)
+				return
+		var has_valid_traffic_collider := false
+		for traffic_child in traffic_node.get_children():
+			if traffic_child is CollisionShape3D:
+				var traffic_shape_node := traffic_child as CollisionShape3D
+				if traffic_shape_node.shape != null and not traffic_shape_node.disabled:
+					has_valid_traffic_collider = true
+					break
+		if not has_valid_traffic_collider:
+			var child_types := PackedStringArray()
+			for traffic_child in traffic_node.get_children():
+				child_types.append("%s (%s)" % [traffic_child.name, traffic_child.get_class()])
+			push_error("Ambient traffic car has no enabled CollisionShape3D with a Shape3D resource. Children: %s" % ", ".join(child_types))
+			quit(1)
+			return
+
+	# Verify each traffic car's visible tyres touch the same road height as the player car.
+	for traffic_index in range(traffic_count):
+		var traffic_node := traffic_nodes[traffic_index] as AnimatableBody3D
+		var traffic_visual: Node3D = null
+		for traffic_child in traffic_node.get_children():
+			if traffic_child is Node3D and not traffic_child is CollisionShape3D:
+				traffic_visual = traffic_child as Node3D
+				break
+		if traffic_visual == null:
+			push_error("Traffic car has no visible imported model: %s" % traffic_node.name)
+			quit(1)
+			return
+		traffic_visual.force_update_transform()
+		var traffic_wheel_bottom := INF
+		var traffic_wheel_count := 0
+		var traffic_mesh_bottom := INF
+		for traffic_mesh_node in traffic_visual.find_children("*", "MeshInstance3D", true, false):
+			var traffic_mesh := traffic_mesh_node as MeshInstance3D
+			if traffic_mesh.mesh == null:
+				continue
+			var mesh_bounds: AABB = traffic_mesh.mesh.get_aabb()
+			var world_bounds: AABB = mesh_bounds * traffic_mesh.global_transform
+			traffic_mesh_bottom = minf(traffic_mesh_bottom, world_bounds.position.y)
+			var mesh_name := String(traffic_mesh.name).to_lower()
+			if mesh_name.contains("wheel") or mesh_name.contains("tire") or mesh_name.contains("tyre"):
+				var mesh_center := traffic_mesh.global_transform * (mesh_bounds.position + mesh_bounds.size * 0.5)
+				var basis := traffic_mesh.global_transform.basis
+				var scale_lengths := Vector3(basis.x.length(), basis.y.length(), basis.z.length())
+				var scaled_size := Vector3(mesh_bounds.size.x * scale_lengths.x, mesh_bounds.size.y * scale_lengths.y, mesh_bounds.size.z * scale_lengths.z)
+				var tyre_radius := maxf(scaled_size.x, maxf(scaled_size.y, scaled_size.z)) * 0.5
+				traffic_wheel_bottom = minf(traffic_wheel_bottom, mesh_center.y - tyre_radius)
+				traffic_wheel_count += 1
+		var measured_bottom := traffic_wheel_bottom if traffic_wheel_count >= 4 else traffic_mesh_bottom
+		var grounding_error := measured_bottom - 0.08
+		print("TRAFFIC_GROUNDING_DIAGNOSTIC index=", traffic_index, " wheel_meshes=", traffic_wheel_count, " tyre_bottom_y=", measured_bottom, " road_top_y=0.080 error=", grounding_error)
+		if not is_finite(grounding_error) or absf(grounding_error) > 0.08:
+			push_error("Traffic vehicle tyres do not meet the road surface: %s (error %.3f m)." % [traffic_node.name, grounding_error])
+			quit(1)
+			return
+
+	# Confirm no imported city building collider intrudes into a road or sidewalk.
+	var road_overlap_count := 0
+	for candidate in gameplay.find_children("*", "StaticBody3D", true, false):
+		var candidate_name := String(candidate.name).to_lower()
+		if not candidate_name.contains("_lod") or candidate_name.ends_with("_collision"):
+			continue
+		var building_box: BoxShape3D = null
+		for candidate_child in candidate.get_children():
+			if candidate_child is CollisionShape3D and (candidate_child as CollisionShape3D).shape is BoxShape3D:
+				building_box = (candidate_child as CollisionShape3D).shape as BoxShape3D
+				break
+		if building_box == null:
+			continue
+		var p := (candidate as Node3D).global_position
+		var half_x := building_box.size.x * 0.5 + 0.6
+		var half_z := building_box.size.z * 0.5 + 0.6
+		var overlaps_road := false
+		for axis in [-60.0, 0.0, 60.0]:
+			if absf(p.x - axis) < 8.8 + half_x and p.z + half_z > -320.0 and p.z - half_z < 126.0:
+				overlaps_road = true
+			if absf(p.z - axis) < 8.8 + half_z and p.x + half_x > -108.0 and p.x - half_x < 108.0:
+				overlaps_road = true
+		if absf(p.z) < 8.8 + half_z and p.x + half_x > -320.0 and p.x - half_x < 320.0:
+			overlaps_road = true
+		if absf(p.z - 120.0) < 8.8 + half_z and p.x + half_x > -332.0 and p.x - half_x < 332.0:
+			overlaps_road = true
+		for road_z in [-220.0, -320.0]:
+			var road_half_span := 220.0 if is_equal_approx(road_z, -220.0) else 320.0
+			if absf(p.z - road_z) < 8.8 + half_z and p.x + half_x > -road_half_span and p.x - half_x < road_half_span:
+				overlaps_road = true
+		for road_x in [-220.0, 220.0, -320.0, 320.0]:
+			var road_z_min := -320.0 if absf(road_x) > 300.0 else -220.0
+			if absf(p.x - road_x) < 8.8 + half_x and p.z + half_z > road_z_min and p.z - half_z < 126.0:
+				overlaps_road = true
+		if overlaps_road:
+			road_overlap_count += 1
+			push_error("City building overlaps a street/sidewalk: %s at %s" % [candidate.name, p])
+	if road_overlap_count > 0:
+		quit(1)
+		return
+	print("Verified all city building footprints remain clear of the main roads and sidewalks.")
+
+	var tree_collision_count := 0
+	for child in gameplay.get_children():
+		if child is StaticBody3D and child.name.contains("_Collision"):
+			if ((child as StaticBody3D).collision_layer & player_physics_body.collision_mask) == 0:
+				push_error("Tree collision layer is not visible to the player vehicle: %s" % child.name)
+				quit(1)
+				return
+			for tree_child in child.get_children():
+				if tree_child is CollisionShape3D:
+					var tree_shape := tree_child as CollisionShape3D
+					if tree_shape.shape != null and not tree_shape.disabled:
+						tree_collision_count += 1
+						break
+	if tree_collision_count < 1:
+		push_error("No park tree trunk collision bodies were created.")
+		quit(1)
+		return
+
+	# Confirm the imported player-car mesh really reaches the road surface;
+	# this catches a visual pivot error that a correctly placed physics box cannot.
+	var player_car_model := gameplay.get_node_or_null("PlayerVehicle/CarVisual/سوپرکار") as Node3D
+	if player_car_model == null:
+		push_error("Selected player-car visual node was not found for grounding validation.")
+		quit(1)
+		return
+	var wheel_bottom_y := INF
+	var wheel_mesh_count := 0
+	var all_mesh_bottom_y := INF
+	for car_mesh_node in player_car_model.find_children("*", "MeshInstance3D", true, false):
+		var car_mesh := car_mesh_node as MeshInstance3D
+		if car_mesh.mesh == null:
+			continue
+		var mesh_bounds: AABB = car_mesh.mesh.get_aabb()
+		var mesh_center: Vector3 = car_mesh.global_transform * (mesh_bounds.position + mesh_bounds.size * 0.5)
+		var basis := car_mesh.global_transform.basis
+		var scales := Vector3(basis.x.length(), basis.y.length(), basis.z.length())
+		var scaled_size := Vector3(mesh_bounds.size.x * scales.x, mesh_bounds.size.y * scales.y, mesh_bounds.size.z * scales.z)
+		var lower_name := String(car_mesh.name).to_lower()
+		if lower_name.begins_with("wheel_fl") or lower_name.begins_with("wheel_fr") or lower_name.begins_with("wheel_rl") or lower_name.begins_with("wheel_rr") or lower_name.begins_with("tire_") or lower_name.begins_with("tyre_"):
+			var tyre_radius := maxf(scaled_size.x, maxf(scaled_size.y, scaled_size.z)) * 0.5
+			var tyre_bottom := mesh_center.y - tyre_radius
+			wheel_bottom_y = minf(wheel_bottom_y, tyre_bottom)
+			wheel_mesh_count += 1
+			print("PLAYER_WHEEL_DIAGNOSTIC name=%s center_y=%.3f radius=%.3f tyre_bottom_y=%.3f" % [car_mesh.get_path(), mesh_center.y, tyre_radius, tyre_bottom])
+		else:
+			all_mesh_bottom_y = minf(all_mesh_bottom_y, mesh_center.y - maxf(scaled_size.x, maxf(scaled_size.y, scaled_size.z)) * 0.5)
+	if wheel_mesh_count < 4 or not is_finite(wheel_bottom_y):
+		push_error("At least four measurable wheel meshes are required for grounding validation; found %d." % wheel_mesh_count)
+		quit(1)
+		return
+	var ground_error := wheel_bottom_y - 0.08
+	print("PLAYER_GROUNDING_DIAGNOSTIC tyre_bottom_y=%.3f all_mesh_bottom_y=%.3f road_top_y=0.080 error=%.3f vehicle_y=%.3f wheel_meshes=%d" % [wheel_bottom_y, all_mesh_bottom_y, ground_error, player_physics_body.global_position.y, wheel_mesh_count])
+	if absf(ground_error) > 0.16:
+		push_error("Player tyres do not visually meet the road surface (grounding error %.3f m)." % ground_error)
+		quit(1)
+		return
+
+	# Real shape sweeps verify that a car-sized collider is blocked by both
+	# moving traffic and a tree trunk, not just that CollisionShape nodes exist.
+	var traffic_probe := player_physics_body.global_transform
+	var traffic_target := traffic_nodes[0] as AnimatableBody3D
+	traffic_probe.origin = traffic_target.global_position + Vector3(6.0, 0.0, 0.0)
+	if not player_physics_body.test_move(traffic_probe, Vector3(-8.0, 0.0, 0.0)):
+		push_error("A car-sized sweep passed through the first traffic vehicle; collision response is not working.")
+		quit(1)
+		return
+	print("Verified player-car shape sweep is blocked by live traffic.")
+
+	var tree_target: StaticBody3D = null
+	for candidate in gameplay.get_children():
+		if candidate is StaticBody3D and String(candidate.name).to_lower().contains("plane_tree"):
+			tree_target = candidate as StaticBody3D
+			break
+	if tree_target == null:
+		push_error("A named park tree collision body was not found for the physical sweep test.")
+		quit(1)
+		return
+	var original_collision_mask := player_physics_body.collision_mask
+	player_physics_body.collision_mask = 1
+	var tree_probe := player_physics_body.global_transform
+	tree_probe.origin = tree_target.global_position + Vector3(4.0, 2.1, 0.0)
+	var tree_blocked := player_physics_body.test_move(tree_probe, Vector3(-5.0, 0.0, 0.0))
+	player_physics_body.collision_mask = original_collision_mask
+	if not tree_blocked:
+		push_error("A car-sized sweep passed through a park tree trunk; tree collision is not working.")
+		quit(1)
+		return
+	print("Verified player-car shape sweep is blocked by park tree trunks.")
+
+	# The harbour is surrounded by a physics-only seawall. Verify every segment
+	# exists, then sweep the player collider from the beach toward open water.
+	var harbour_boundaries: Array[StaticBody3D] = []
+	for candidate in gameplay.get_children():
+		if candidate is StaticBody3D and String(candidate.name).begins_with("HarbourWaterBoundary_"):
+			harbour_boundaries.append(candidate as StaticBody3D)
+	if harbour_boundaries.size() < 8:
+		push_error("Harbour landward shoreline is incomplete; expected at least 8 collision segments, found %d." % harbour_boundaries.size())
+		quit(1)
+		return
+	var harbour_wall := harbour_boundaries[0]
+	var harbour_outward := Vector3(harbour_wall.global_position.x + 128.0, 0.0, harbour_wall.global_position.z - 320.0).normalized()
+	var harbour_probe := player_physics_body.global_transform
+	harbour_probe.origin = Vector3(harbour_wall.global_position.x, 0.73, harbour_wall.global_position.z) + harbour_outward * 5.0
+	var harbour_wall_blocked := player_physics_body.test_move(harbour_probe, -harbour_outward * 10.0)
+	if not harbour_wall_blocked:
+		push_error("Player car can drive through the harbour shoreline barrier into the water.")
+		quit(1)
+		return
+	print("Verified %d landward harbour boundary segments." % harbour_boundaries.size())
+
+	# The harbour mouth is visually open, but cars must stop at the coast.
+	var open_sea_wall := gameplay.get_node_or_null("OpenSeaShoreBoundary") as StaticBody3D
+	if open_sea_wall == null:
+		push_error("Open southern coastline is missing its invisible vehicle boundary.")
+		quit(1)
+		return
+	var sea_probe := player_physics_body.global_transform
+	sea_probe.origin = Vector3(-128.0, 0.73, 402.0)
+	var sea_original_mask := player_physics_body.collision_mask
+	player_physics_body.collision_mask = 1
+	var sea_blocked := player_physics_body.test_move(sea_probe, Vector3(0.0, 0.0, 14.0))
+	player_physics_body.collision_mask = sea_original_mask
+	if not sea_blocked:
+		push_error("Player car can drive straight from the southern beach into the open sea.")
+		quit(1)
+		return
+	print("Verified open southern sea is visually open and physically bounded for vehicles.")
+
+	# The expanded airport must include a collision-backed passenger terminal,
+	# separated from both the runway and apron so the airport has a usable layout.
+	var airport_terminal := gameplay.get_node_or_null("AirportPassengerTerminal") as StaticBody3D
+	var airport_runway := gameplay.get_node_or_null("AirportRunwayCollision") as StaticBody3D
+	var airport_apron := gameplay.get_node_or_null("AirportApronCollision") as StaticBody3D
+	if airport_terminal == null or airport_runway == null or airport_apron == null:
+		push_error("Airport terminal, runway or apron collision is missing.")
+		quit(1)
+		return
+	var airport_terminal_collision := airport_terminal.get_node_or_null("AirportPassengerTerminalCollision") as CollisionShape3D
+	if airport_terminal_collision == null or airport_terminal_collision.shape == null:
+		push_error("Airport passenger terminal is missing its building collision.")
+		quit(1)
+		return
+	var terminal_runway_gap := Vector2(
+		airport_terminal.global_position.x - airport_runway.global_position.x,
+		airport_terminal.global_position.z - airport_runway.global_position.z
+	).length()
+	var terminal_apron_gap := Vector2(
+		airport_terminal.global_position.x - airport_apron.global_position.x,
+		airport_terminal.global_position.z - airport_apron.global_position.z
+	).length()
+	if terminal_runway_gap < 90.0 or terminal_apron_gap < 55.0:
+		push_error("Airport terminal is too close to the runway/apron; check aircraft and vehicle clearance.")
+		quit(1)
+		return
+	print("Verified airport passenger terminal collision and clear separation from runway/apron.")
+
+	# Leaving the playable boundary must restore the last grounded vehicle transform.
+	var last_safe_before: Transform3D = player_physics_body.global_transform
+	var recovery_count_before := int(gameplay.get("vehicle_recovery_count"))
+	player_physics_body.global_position = Vector3(500.0, 0.73, 0.0)
+	gameplay.call("_update_vehicle_safety")
+	var recovered_transform: Transform3D = player_physics_body.global_transform
+	var recovery_count_after := int(gameplay.get("vehicle_recovery_count"))
+	if recovery_count_after != recovery_count_before + 1 or recovered_transform.origin.distance_to(last_safe_before.origin) > 3.0:
+		push_error("Player vehicle did not recover to its last safe position after leaving the playable world.")
+		quit(1)
+		return
+	print("Verified vehicle recovery from outside the playable city boundary.")
+
+	var pedestrians := gameplay.get("city_pedestrians") as Array
+	var pedestrian_axes := gameplay.get("city_pedestrian_axes") as Array
+	if pedestrians.is_empty():
+		push_error("No ambient pedestrians were created.")
+		quit(1)
+		return
+	if pedestrians.size() != pedestrian_axes.size():
+		push_error("Pedestrian patrol axes do not match the ambient pedestrian list.")
+		quit(1)
+		return
+	for axis_value in pedestrian_axes:
+		var pedestrian_axis: Vector3 = axis_value
+		if pedestrian_axis.length_squared() < 0.99:
+			push_error("An ambient pedestrian has an invalid or zero-length patrol axis.")
+			quit(1)
+			return
+
+	# Log the actual imported animation clips so a stopped/sliding walker can
+	# be diagnosed from CI rather than assuming that a GLB contains a walk loop.
+	for walker in pedestrians:
+		for animation_node in walker.find_children("*", "AnimationPlayer", true, false):
+			var animation_player := animation_node as AnimationPlayer
+			var clip_report := PackedStringArray()
+			for clip_name in animation_player.get_animation_list():
+				var animation_clip := animation_player.get_animation(clip_name)
+				clip_report.append("%s(loop=%s,duration=%.2f)" % [clip_name, str(animation_clip.loop_mode) if animation_clip != null else "missing", animation_clip.length if animation_clip != null else 0.0])
+			print("PEDESTRIAN_ANIMATION_DIAGNOSTIC node=%s playing=%s current=%s clips=%s" % [animation_player.get_path(), str(animation_player.is_playing()), animation_player.current_animation, ", ".join(clip_report)])
+	var player_character := gameplay.get_node_or_null("PlayerCharacter")
+	if player_character != null:
+		for animation_node in player_character.find_children("*", "AnimationPlayer", true, false):
+			var animation_player := animation_node as AnimationPlayer
+			var clip_report := PackedStringArray()
+			for clip_name in animation_player.get_animation_list():
+				var animation_clip := animation_player.get_animation(clip_name)
+				clip_report.append("%s(loop=%s,duration=%.2f)" % [clip_name, str(animation_clip.loop_mode) if animation_clip != null else "missing", animation_clip.length if animation_clip != null else 0.0])
+			print("PLAYER_ANIMATION_DIAGNOSTIC node=%s playing=%s current=%s clips=%s" % [animation_player.get_path(), str(animation_player.is_playing()), animation_player.current_animation, ", ".join(clip_report)])
+	var first_walker := pedestrians[0] as Node3D
+	var first_axis: Vector3 = pedestrian_axes[0]
+	var first_direction := float((gameplay.get("city_pedestrian_directions") as Array)[0])
+	var walker_start := first_walker.global_position
+	await create_timer(1.0).timeout
+	var walker_displacement := first_walker.global_position - walker_start
+	if walker_displacement.length() < 0.2 or walker_displacement.normalized().dot(first_axis * first_direction) < 0.90:
+		push_error("Ambient pedestrian did not move along its assigned sidewalk axis.")
+		quit(1)
+		return
+	print("Verified %d traffic colliders, %d tree colliders, correctly facing linear traffic and axis-aligned moving pedestrians." % [traffic_count, tree_collision_count])
+
+	# Imported airport/harbour buildings must block the player vehicle as well.
+	var terminal_building_colliders := 0
+	var terminal_names := ["control_tower", "aircraft_hangar", "harbour_office", "container_stack"]
+	for candidate in gameplay.find_children("*", "StaticBody3D", true, false):
+		var candidate_name := String(candidate.name)
+		var is_terminal_building := false
+		for expected_name in terminal_names:
+			if candidate_name.contains(expected_name):
+				is_terminal_building = true
+				break
+		if not is_terminal_building:
+			continue
+		for candidate_child in candidate.get_children():
+			if candidate_child is CollisionShape3D:
+				var terminal_shape := candidate_child as CollisionShape3D
+				if terminal_shape.shape != null and not terminal_shape.disabled:
+					terminal_building_colliders += 1
+					break
+	print("Terminal collision bodies found: %d" % terminal_building_colliders)
+	for candidate in gameplay.find_children("*", "StaticBody3D", true, false):
+		if String(candidate.name).ends_with("_Collision"):
+			print("Terminal collision node: " + String(candidate.name))
+	if terminal_building_colliders < 4:
+		push_error("Expected at least four solid terminal/container collision bodies; found %d." % terminal_building_colliders)
+		quit(1)
+		return
+	print("Verified %d solid airport/harbour building and container bodies." % terminal_building_colliders)
+
+	var output_dir := OS.get_environment("GITHUB_WORKSPACE").path_join("city-preview")
+	var mkdir_error := DirAccess.make_dir_recursive_absolute(output_dir)
+	if mkdir_error != OK and mkdir_error != ERR_ALREADY_EXISTS:
+		push_error("Could not create preview output directory: %s" % mkdir_error)
+		quit(1)
+		return
+
+	# First capture: the normal third-person gameplay camera.
+	var street_camera := gameplay.get_node_or_null("PlayerVehicle/ThirdPersonCamera") as Camera3D
+	if street_camera == null:
+		push_error("Third-person gameplay camera was not found.")
+		quit(1)
+		return
+	street_camera.current = true
+	# Frame the player car and the avenue ahead instead of the nearby facade.
+	var player_vehicle := gameplay.get_node("PlayerVehicle") as Node3D
+	street_camera.global_position = player_vehicle.global_position + Vector3(0.8, 4.6, 10.5)
+	street_camera.look_at(player_vehicle.global_position + Vector3(0.0, 1.0, -12.0), Vector3.UP)
+	street_camera.fov = 62.0
+	await create_timer(1.0).timeout
+	var street_image := root.get_texture().get_image()
+	var street_error := street_image.save_png(output_dir.path_join("mika-city-street-level.png"))
+	if street_error != OK:
+		push_error("Could not save street-level preview: %s" % street_error)
+		quit(1)
+		return
+
+	# Keep the normal game HUD in the driving screenshot, but remove on-screen
+	# controls from planning views so the road layout can be judged edge-to-edge.
+	for layer in gameplay.find_children("*", "CanvasLayer", true, false):
+		if layer.name == "StartupSplash":
+			continue
+		for control in layer.get_children():
+			if control is Control:
+				(control as Control).visible = false
+
+	# Second capture: the real in-game aerial overview camera.
+	var overview_camera := gameplay.get_node_or_null("CityOverviewCamera") as Camera3D
+	if overview_camera == null:
+		push_error("City overview camera was not found.")
+		quit(1)
+		return
+	overview_camera.current = true
+	# A high orthographic-like perspective frame includes the full expanded
+	# city envelope: downtown, outer ring, mountain access and southern coast.
+	overview_camera.global_position = Vector3(0.0, 660.0, 0.0)
+	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	overview_camera.fov = 72.0
+	await create_timer(1.0).timeout
+	var overview_image := root.get_texture().get_image()
+	var overview_error := overview_image.save_png(output_dir.path_join("mika-city-aerial-overview.png"))
+	if overview_error != OK:
+		push_error("Could not save aerial preview: %s" % overview_error)
+		quit(1)
+		return
+
+	# Close top-down inspection of the northern four-way junction.
+	overview_camera.global_position = Vector3(-60.0, 58.0, -60.0)
+	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	overview_camera.fov = 38.0
+	await create_timer(0.6).timeout
+	var north_image := root.get_texture().get_image()
+	var north_error := north_image.save_png(output_dir.path_join("signalized-junction-zoom.png"))
+	if north_error != OK:
+		push_error("Could not save north-junction zoom: %s" % north_error)
+		quit(1)
+		return
+
+	# Downtown close-up: city blocks, main roundabouts, park and south boulevard.
+	overview_camera.global_position = Vector3(0.0, 230.0, 0.0)
+	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	overview_camera.fov = 72.0
+	await create_timer(0.6).timeout
+	var downtown_image := root.get_texture().get_image()
+	var downtown_error := downtown_image.save_png(output_dir.path_join("downtown-district-aerial.png"))
+	if downtown_error != OK:
+		push_error("Could not save downtown aerial preview: %s" % downtown_error)
+		quit(1)
+		return
+
+	# A low oblique view shows actual building heights, façades and street canyons.
+	overview_camera.global_position = Vector3(-185.0, 165.0, 205.0)
+	overview_camera.look_at(Vector3(0.0, 0.0, 0.0), Vector3.UP)
+	overview_camera.fov = 66.0
+	await create_timer(0.6).timeout
+	var downtown_perspective_image := root.get_texture().get_image()
+	var downtown_perspective_error := downtown_perspective_image.save_png(output_dir.path_join("downtown-perspective.png"))
+	if downtown_perspective_error != OK:
+		push_error("Could not save downtown perspective preview: %s" % downtown_perspective_error)
+		quit(1)
+		return
+
+	# Harbour: the expanded basin, cargo apron, customs gate and coast must all
+	# appear in a real gameplay render before the city is considered ready.
+	overview_camera.global_position = Vector3(-128.0, 350.0, 380.0)
+	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	overview_camera.fov = 66.0
+	await create_timer(0.6).timeout
+	var harbour_image := root.get_texture().get_image()
+	var harbour_error := harbour_image.save_png(output_dir.path_join("harbour-aerial-detail.png"))
+	if harbour_error != OK:
+		push_error("Could not save harbour aerial preview: %s" % harbour_error)
+		quit(1)
+		return
+
+	# Oblique harbour view reveals crane height, ship scale and customs-side access.
+	overview_camera.global_position = Vector3(-360.0, 210.0, 420.0)
+	overview_camera.look_at(Vector3(-128.0, 3.0, 320.0), Vector3.UP)
+	overview_camera.fov = 58.0
+	await create_timer(0.6).timeout
+	var harbour_perspective_image := root.get_texture().get_image()
+	var harbour_perspective_error := harbour_perspective_image.save_png(output_dir.path_join("harbour-port-perspective.png"))
+	if harbour_perspective_error != OK:
+		push_error("Could not save harbour perspective preview: %s" % harbour_perspective_error)
+		quit(1)
+		return
+
+	# Mountain access and creek bridge.
+	overview_camera.global_position = Vector3(0.0, 245.0, -320.0)
+	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	overview_camera.fov = 62.0
+	await create_timer(0.6).timeout
+	var mountain_image := root.get_texture().get_image()
+	var mountain_error := mountain_image.save_png(output_dir.path_join("mountain-route-aerial.png"))
+	if mountain_error != OK:
+		push_error("Could not save mountain-route aerial preview: %s" % mountain_error)
+		quit(1)
+		return
+
+	# A separate high view frames the distant ridge as a continuous terrain feature.
+	overview_camera.global_position = Vector3(0.0, 390.0, -520.0)
+	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	overview_camera.fov = 60.0
+	await create_timer(0.6).timeout
+	var ridge_image := root.get_texture().get_image()
+	var ridge_error := ridge_image.save_png(output_dir.path_join("mountain-range-aerial.png"))
+	if ridge_error != OK:
+		push_error("Could not save mountain-range aerial preview: %s" % ridge_error)
+		quit(1)
+		return
+
+	# Airport overview checks the new north-east plateau entrance and keeps the runway
+	# visibly separate from every city avenue and perimeter road.
+	overview_camera.global_position = Vector3(385.0, 250.0, -390.0)
+	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	overview_camera.fov = 60.0
+	await create_timer(0.6).timeout
+	var airport_image := root.get_texture().get_image()
+	var airport_error := airport_image.save_png(output_dir.path_join("airport-aerial-detail.png"))
+	if airport_error != OK:
+		push_error("Could not save airport aerial detail: %s" % airport_error)
+		quit(1)
+		return
+
+	# Oblique passenger-terminal view reveals the glazed facade, canopy, parking
+	# and the dedicated access road instead of showing the terminal only from above.
+	overview_camera.global_position = Vector3(450.0, 72.0, -255.0)
+	overview_camera.look_at(Vector3(416.0, 4.0, -330.0), Vector3.UP)
+	overview_camera.fov = 52.0
+	await create_timer(0.6).timeout
+	var airport_terminal_image := root.get_texture().get_image()
+	var airport_terminal_error := airport_terminal_image.save_png(output_dir.path_join("airport-terminal-perspective.png"))
+	if airport_terminal_error != OK:
+		push_error("Could not save airport terminal perspective preview: %s" % airport_terminal_error)
+		quit(1)
+		return
+
+	# The active compact city park at (30, 30): frame the fountain, paths and autumn trees.
+	overview_camera.global_position = Vector3(30.0, 78.0, 30.0)
+	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	overview_camera.fov = 42.0
+	await create_timer(0.6).timeout
+	var park_image := root.get_texture().get_image()
+	var park_error := park_image.save_png(output_dir.path_join("central-park-aerial.png"))
+	if park_error != OK:
+		push_error("Could not save central-park aerial preview: %s" % park_error)
+		quit(1)
+		return
+
+	# Dedicated top-down review of the developed north-west residential block.
+	# The full 104 m parcel is framed so road setbacks and building spacing are visible.
+	overview_camera.global_position = Vector3(-112.0, 112.0, -112.0)
+	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	overview_camera.fov = 50.0
+	await create_timer(0.6).timeout
+	var northwest_block_image := root.get_texture().get_image()
+	var northwest_block_error := northwest_block_image.save_png(output_dir.path_join("northwest-residential-block.png"))
+	if northwest_block_error != OK:
+		push_error("Could not save north-west residential block preview: %s" % northwest_block_error)
+		quit(1)
+		return
+
+	# Dedicated top-down review of the retained north-east landmark park.
+	overview_camera.global_position = Vector3(112.0, 92.0, -112.0)
+	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	overview_camera.fov = 50.0
+	await create_timer(0.6).timeout
+	var northeast_park_image := root.get_texture().get_image()
+	var northeast_park_error := northeast_park_image.save_png(output_dir.path_join("northeast-landmark-park.png"))
+	if northeast_park_error != OK:
+		push_error("Could not save north-east landmark park preview: %s" % northeast_park_error)
+		quit(1)
+		return
+
+	# Oblique close-up makes tree-canopy variety and the forested park edge visible.
+	overview_camera.global_position = Vector3(166.0, 62.0, -72.0)
+	overview_camera.look_at(Vector3(112.0, 2.0, -112.0), Vector3.UP)
+	overview_camera.fov = 58.0
+	await create_timer(0.6).timeout
+	var northeast_woodland_image := root.get_texture().get_image()
+	var northeast_woodland_error := northeast_woodland_image.save_png(output_dir.path_join("northeast-park-woodland-perspective.png"))
+	if northeast_woodland_error != OK:
+		push_error("Could not save north-east woodland perspective: %s" % northeast_woodland_error)
+		quit(1)
+		return
+
+	# Close top-down inspection of the central roundabout and four open entries.
+	overview_camera.global_position = Vector3(0.0, 58.0, 0.0)
+	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	overview_camera.fov = 38.0
+	await create_timer(0.6).timeout
+	var roundabout_image := root.get_texture().get_image()
+	var roundabout_error := roundabout_image.save_png(output_dir.path_join("central-roundabout-zoom.png"))
+	if roundabout_error != OK:
+		push_error("Could not save roundabout zoom: %s" % roundabout_error)
+		quit(1)
+		return
+
+	# South-facing coastline view: verify the harbour mouth continues into open sea.
+	overview_camera.global_position = Vector3(-80.0, 235.0, 760.0)
+	overview_camera.look_at(Vector3(-80.0, 0.0, 430.0), Vector3.UP)
+	overview_camera.fov = 62.0
+	await create_timer(0.6).timeout
+	var open_sea_image := root.get_texture().get_image()
+	var open_sea_error := open_sea_image.save_png(output_dir.path_join("southern-open-sea-coastline.png"))
+	if open_sea_error != OK:
+		push_error("Could not save open-sea coastline preview: %s" % open_sea_error)
+		quit(1)
+		return
+
+	# Northern recreation meadow and mountain backdrop, viewed obliquely to show relief.
+	overview_camera.global_position = Vector3(0.0, 155.0, -315.0)
+	overview_camera.look_at(Vector3(0.0, 26.0, -535.0), Vector3.UP)
+	overview_camera.fov = 62.0
+	await create_timer(0.6).timeout
+	var mountain_meadow_image := root.get_texture().get_image()
+	var mountain_meadow_error := mountain_meadow_image.save_png(output_dir.path_join("north-mountain-recreation-aerial.png"))
+	if mountain_meadow_error != OK:
+		push_error("Could not save north mountain recreation preview: %s" % mountain_meadow_error)
+		quit(1)
+		return
+
+	# High top-down view confirms the meadow is one connected recreation area.
+	overview_camera.global_position = Vector3(0.0, 250.0, -420.0)
+	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	overview_camera.fov = 62.0
+	await create_timer(0.6).timeout
+	var meadow_topdown_image := root.get_texture().get_image()
+	var meadow_topdown_error := meadow_topdown_image.save_png(output_dir.path_join("north-meadow-topdown.png"))
+	if meadow_topdown_error != OK:
+		push_error("Could not save north meadow top-down preview: %s" % meadow_topdown_error)
+		quit(1)
+		return
+
+	# Ground-level oblique inspection of the mixed woodland belt against the mountain ridge.
+	overview_camera.global_position = Vector3(-142.0, 72.0, -392.0)
+	overview_camera.look_at(Vector3(-142.0, 3.0, -452.0), Vector3.UP)
+	overview_camera.fov = 58.0
+	await create_timer(0.6).timeout
+	var mountain_forest_image := root.get_texture().get_image()
+	var mountain_forest_error := mountain_forest_image.save_png(output_dir.path_join("mountain-forest-oblique.png"))
+	if mountain_forest_error != OK:
+		push_error("Could not save mountain forest oblique preview: %s" % mountain_forest_error)
+		quit(1)
+		return
+
+	# Skyline view shows the new residential and office towers in their street context.
+	overview_camera.global_position = Vector3(-310.0, 190.0, 235.0)
+	overview_camera.look_at(Vector3(0.0, 24.0, -75.0), Vector3.UP)
+	overview_camera.fov = 62.0
+	await create_timer(0.6).timeout
+	var skyline_image := root.get_texture().get_image()
+	var skyline_error := skyline_image.save_png(output_dir.path_join("modern-city-skyline.png"))
+	if skyline_error != OK:
+		push_error("Could not save modern city skyline preview: %s" % skyline_error)
+		quit(1)
+		return
+
+	# Aerial of the northern high-rise belt between the city and the recreation hills.
+	overview_camera.global_position = Vector3(0.0, 205.0, -245.0)
+	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	overview_camera.fov = 62.0
+	await create_timer(0.6).timeout
+	var north_skyline_image := root.get_texture().get_image()
+	var north_skyline_error := north_skyline_image.save_png(output_dir.path_join("northern-highrise-belt.png"))
+	if north_skyline_error != OK:
+		push_error("Could not save northern high-rise belt preview: %s" % north_skyline_error)
+		quit(1)
+		return
+
+	print("MIKA CITY preview captures saved: ", output_dir)
+	quit()

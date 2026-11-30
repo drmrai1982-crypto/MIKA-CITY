@@ -1,0 +1,107 @@
+name: Validate Godot project
+
+'on':
+  push:
+    branches:
+      - main
+      - 'work/**'
+      - 'fix/**'
+      - 'feature/city-expansion-female-pedestrians'
+    paths:
+      - 'assets/tevy/**'
+      - 'scripts/**'
+      - 'scenes/**'
+      - 'tools/capture_city.gd'
+      - 'project.godot'
+      - '.github/workflows/validate-godot.yml'
+  pull_request: {}
+  workflow_dispatch: {}
+
+jobs:
+  validate:
+    name: Import and validate project
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Download Godot
+        shell: bash
+        run: |
+          GODOT_VERSION="4.4.1"
+          GODOT_ARCHIVE="Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          GODOT_URL="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/${GODOT_ARCHIVE}"
+          curl -L --fail --retry 3 "${GODOT_URL}" -o godot.zip
+          unzip -q godot.zip -d godot-bin
+          chmod +x "godot-bin/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+          echo "$PWD/godot-bin" >> "$GITHUB_PATH"
+          echo "GODOT_BIN=$PWD/godot-bin/Godot_v${GODOT_VERSION}-stable_linux.x86_64" >> "$GITHUB_ENV"
+
+      - name: Reject unsupported GLB required extensions
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, struct
+          unsupported = {"EXT_meshopt_compression", "KHR_mesh_quantization"}
+          checked = 0
+          failures = []
+          for path in sorted(pathlib.Path("assets").rglob("*.glb")):
+              data = path.read_bytes()
+              if data[:4] != b"glTF":
+                  failures.append(f"{path}: invalid GLB header")
+                  continue
+              offset = 12
+              document = None
+              while offset + 8 <= len(data):
+                  size, kind = struct.unpack_from("<I4s", data, offset)
+                  offset += 8
+                  chunk = data[offset:offset + size]
+                  offset += size
+                  if kind == b"JSON":
+                      document = json.loads(chunk.rstrip(b" \\t\\r\\n\\0"))
+                      break
+              if document is None:
+                  failures.append(f"{path}: missing JSON chunk")
+                  continue
+              bad = unsupported.intersection(document.get("extensionsRequired", []))
+              if bad:
+                  failures.append(f"{path}: unsupported required extensions {sorted(bad)}")
+              checked += 1
+          print(f"Checked {checked} GLB assets for Godot 4.4.1 compatibility")
+          if failures:
+              raise SystemExit("\\n".join(failures))
+          PY
+
+      - name: Install software-rendering display
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0
+
+      - name: Import project resources
+        shell: bash
+        run: |
+          # Use a real software OpenGL context instead of Godot's dummy headless
+          # renderer; the dummy texture backend emits false null-texture errors
+          # while GLB materials are being imported.
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT_BIN" --editor --import --path . --quit
+
+      - name: Run project startup smoke test
+        shell: bash
+        run: |
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT_BIN" --path . --quit-after 3
+
+      - name: Capture real gameplay views
+        shell: bash
+        run: |
+          mkdir -p city-preview
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT_BIN" --path . --script res://tools/capture_city.gd
+
+      - name: Upload real gameplay screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mika-city-real-game-preview
+          path: city-preview/*.png
+          if-no-files-found: warn
+          retention-days: 7

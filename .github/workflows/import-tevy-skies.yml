@@ -1,0 +1,46 @@
+name: Import CC0 Tevy skies
+
+on:
+  push:
+    branches:
+      - feature/city-expansion-female-pedestrians
+    paths:
+      - .github/workflows/import-tevy-skies.yml
+  pull_request:
+    branches:
+      - feature/expanded-city-supercars
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+          fetch-depth: 0
+      - name: Download pinned CC0 sky panoramas
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p assets/tevy/skies
+          curl --fail --location --retry 3 https://tevy.dev/skies/clear-noon/v1/2k.jpg -o assets/tevy/skies/clear-noon-2k.jpg
+          curl --fail --location --retry 3 https://tevy.dev/skies/golden-hour/v1/2k.jpg -o assets/tevy/skies/golden-hour-2k.jpg
+          file assets/tevy/skies/*.jpg
+          test -s assets/tevy/skies/clear-noon-2k.jpg
+          test -s assets/tevy/skies/golden-hour-2k.jpg
+      - name: Commit skies
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/tevy/skies/*.jpg
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Add pinned CC0 Tevy skies and optimized PBR materials"
+          TARGET_REF="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+          git pull --rebase origin "${TARGET_REF}"
+          git push origin "HEAD:${TARGET_REF}"
