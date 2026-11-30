@@ -296,6 +296,18 @@ func _build_dense_city_infill() -> void:
 		var plot_color := Color(0.59, 0.48, 0.39) if plot_path.contains("villa") else Color(0.45, 0.49, 0.44)
 		_add_tevy_building(plot_path, plot_position, Vector3(14.0, 13.0, 14.0), plot_color, Vector3(0.78, 0.78, 0.78))
 
+	# Close the two remaining outer-side residential blocks. These plots are
+	# centred between X=270/320 collectors and clear of the pocket greens.
+	# Repeated LOD2 homes keep the skyline coherent and mobile-friendly.
+	var outer_side_plots: Array[Vector3] = [
+		Vector3(-295.0, 0.0, -140.0), Vector3(295.0, 0.0, -140.0),
+		Vector3(-295.0, 0.0, 140.0), Vector3(295.0, 0.0, 140.0)
+	]
+	for index in range(outer_side_plots.size()):
+		var outer_path := "res://assets/tevy/city/korean-villa-block_lod2.glb" if index % 2 == 0 else "res://assets/tevy/city/corner-shop-block_lod2.glb"
+		var outer_color := Color(0.59, 0.48, 0.39) if index % 2 == 0 else Color(0.45, 0.49, 0.44)
+		_add_tevy_building(outer_path, outer_side_plots[index], Vector3(12.0, 13.0, 12.0), outer_color, Vector3(0.72, 0.72, 0.72))
+
 
 func _build_playable_boundaries() -> void:
 	# North boundary includes the full mountain ridge and recreation meadows.
@@ -3063,9 +3075,13 @@ func _is_harbour_reserved_position(world_position: Vector3) -> bool:
 func _city_building_overlaps_road_corridor(building_position: Vector3, footprint: Vector3) -> bool:
 	# Use the full collider envelope plus an extra margin. This intentionally
 	# favours clear roads over filling every plot.
-	var half_x := footprint.x * 0.625 + 2.0
-	var half_z := footprint.z * 0.625 + 2.0
-	var road_clearance := 12.0
+	# The declared footprint is the actual building envelope. Add a 2 m
+	# model/collider tolerance, then reserve the measured road + sidewalk band
+	# (9.5 m from the road centreline). The previous 0.625 factor + 12 m
+	# clearance rejected many valid plots and left whole blocks empty.
+	var half_x := footprint.x * 0.5 + 2.0
+	var half_z := footprint.z * 0.5 + 2.0
+	var road_clearance := 9.5
 
 	# Reserve every continuous north/south avenue and collector corridor.
 	# The outer expansion adds the X=+/-270 m side streets between Z=-100 and Z=100.
