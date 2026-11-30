@@ -266,7 +266,6 @@ func _build_world() -> void:
 	_build_road()
 	_build_test_buildings()
 	_build_northeast_block_park()
-	_build_city_landmark_tower()
 	_build_outer_district()
 	_build_outer_expansion()
 	_build_dense_city_infill()
@@ -300,7 +299,9 @@ func _build_world() -> void:
 	_build_batch_city_infill(30, 190.0)
 	# Final targeted pass: only the nine red-marked vacant blocks in the user's map.
 	_build_marked_nine_block_infill()
-	# Place micro-planters only after all building infill, so final clearances are checked.
+	# Add the skyline landmark after every building pass so no later infill can hide it.
+	_build_city_landmark_tower()
+	# Place visible micro-planters only after all building infill, so clearances are checked.
 	_build_city_planters()
 
 
@@ -826,51 +827,98 @@ func _build_southern_coast_extension() -> void:
 
 
 func _build_coastal_rock_landmarks(center: Vector3) -> void:
-	# Four distinct CC0 sandstone/granite silhouettes make the beach read as a
-	# natural rocky coastline. All placements stay on the dry outer shore ring.
-	_add_terminal_asset("res://assets/tevy/rocks/red-sandstone-mesa_lod2.glb", center + Vector3(-165.0, 0.0, -108.0), Vector3(0.74, 0.74, 0.74), -0.18)
-	_add_terminal_asset("res://assets/tevy/rocks/red-sandstone-mesa_lod2.glb", center + Vector3(154.0, 0.0, -101.0), Vector3(0.68, 0.68, 0.68), 0.32)
-	_add_terminal_asset("res://assets/tevy/rocks/red-sandstone-arch_lod2.glb", center + Vector3(-22.0, 0.0, -126.0), Vector3(0.88, 0.88, 0.88), PI * 0.5)
-	_add_terminal_asset("res://assets/tevy/rocks/red-sandstone-hoodoo_lod2.glb", center + Vector3(-184.0, 0.0, -60.0), Vector3(0.92, 0.92, 0.92), 0.12)
-	_add_terminal_asset("res://assets/tevy/rocks/red-sandstone-hoodoo_lod2.glb", center + Vector3(178.0, 0.0, -54.0), Vector3(0.84, 0.84, 0.84), -0.24)
-	for rock_spec in [
-		{"offset": Vector3(-195.0, 0.0, -24.0), "scale": 1.12, "rotation": 0.2},
-		{"offset": Vector3(-174.0, 0.0, 52.0), "scale": 0.92, "rotation": 1.1},
-		{"offset": Vector3(190.0, 0.0, -12.0), "scale": 1.05, "rotation": -0.7},
-		{"offset": Vector3(184.0, 0.0, 48.0), "scale": 0.88, "rotation": 0.5}
-	]:
-		_add_terminal_asset("res://assets/tevy/rocks/rock-outcrop_lod2.glb", center + rock_spec["offset"], Vector3.ONE * float(rock_spec["scale"]), float(rock_spec["rotation"]))
+	# Place the formations just inside the bay waterline. Their lower 0.5–0.7 m
+	# is below the water plane, so they read as natural rocky islets, not beach props.
+	var rock_specs: Array[Dictionary] = [
+		{"asset":"res://assets/tevy/rocks/red-sandstone-mesa_lod2.glb","offset":Vector3(-148.0,-0.62,-16.0),"scale":0.82,"rotation":-0.18},
+		{"asset":"res://assets/tevy/rocks/red-sandstone-mesa_lod2.glb","offset":Vector3(142.0,-0.58,-2.0),"scale":0.72,"rotation":0.32},
+		{"asset":"res://assets/tevy/rocks/red-sandstone-arch_lod2.glb","offset":Vector3(-40.0,-0.46,65.0),"scale":0.96,"rotation":PI * 0.5},
+		{"asset":"res://assets/tevy/rocks/red-sandstone-hoodoo_lod2.glb","offset":Vector3(-156.0,-0.50,18.0),"scale":1.12,"rotation":0.12},
+		{"asset":"res://assets/tevy/rocks/red-sandstone-hoodoo_lod2.glb","offset":Vector3(154.0,-0.48,35.0),"scale":1.06,"rotation":-0.24},
+		{"asset":"res://assets/tevy/rocks/rock-outcrop_lod2.glb","offset":Vector3(-112.0,-0.38,68.0),"scale":1.24,"rotation":0.20},
+		{"asset":"res://assets/tevy/rocks/rock-outcrop_lod2.glb","offset":Vector3(112.0,-0.38,68.0),"scale":1.20,"rotation":-0.35},
+		{"asset":"res://assets/tevy/rocks/rock-outcrop_lod2.glb","offset":Vector3(-178.0,-0.36,-2.0),"scale":1.05,"rotation":0.70},
+		{"asset":"res://assets/tevy/rocks/rock-outcrop_lod2.glb","offset":Vector3(178.0,-0.36,8.0),"scale":1.05,"rotation":-0.70}
+	]
+	for rock_spec in rock_specs:
+		var rock_offset: Vector3 = rock_spec["offset"]
+		_add_terminal_asset(
+			str(rock_spec["asset"]),
+			center + rock_offset,
+			Vector3.ONE * float(rock_spec["scale"]),
+			float(rock_spec["rotation"])
+		)
+	print("MIKA CITY: placed nine partially submerged sandstone/granite islets along the harbour's shallow-water edge.")
+
+
 
 
 func _build_city_landmark_tower() -> void:
-	# A scaled broadcast tower gives the eastern skyline a recognisable landmark
-	# without occupying a road, park, or central residential block.
-	_add_terminal_asset("res://assets/tevy/landmarks/lattice-tv-tower_lod2.glb", Vector3(372.0, 0.0, -160.0), Vector3(0.50, 0.50, 0.50), 0.0)
-	print("MIKA CITY: installed the 125 m lattice broadcast tower at the eastern skyline.")
+	# Tevy's native model is 250.56 m tall with a 66 m square leg base.
+	# Use it at full source scale so it reads above the 80–100 m city towers.
+	var tower_position := Vector3(372.0, 0.0, -160.0)
+	_add_terminal_asset("res://assets/tevy/landmarks/lattice-tv-tower_lod2.glb", tower_position, Vector3.ONE, 0.0)
+	var tower_label := Label3D.new()
+	tower_label.text = "برج مخابراتی میکا"
+	tower_label.position = tower_position + Vector3(0.0, 7.0, 38.0)
+	tower_label.font_size = 48
+	tower_label.pixel_size = 0.014
+	tower_label.modulate = Color(0.96, 0.82, 0.54)
+	tower_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	add_child(tower_label)
+	print("MIKA CITY: installed the full-scale 250.56 m lattice broadcast tower at the eastern skyline.")
 
 
 func _build_city_planters() -> void:
-	# Tiny LOD2 herb planters add greenery at building frontages and street edges
-	# without narrowing the carriageways or blocking the main pedestrian routes.
+	# The source planter is only 0.58 x 0.39 x 0.46 m. At 2.2x it becomes
+	# about 1.28 m long and 0.86 m high, readable from the driving camera.
 	var planter_path := "res://assets/tevy/props/foam-box-herb-planter_lod2.glb"
-	var planter_positions: Array[Vector3] = []
-	for x in [-290.0, -250.0, -190.0, -150.0, 150.0, 190.0, 250.0, 290.0]:
-		planter_positions.append(Vector3(x, 0.0, -78.0))
-		planter_positions.append(Vector3(x, 0.0, -42.0))
-	for x in [-290.0, -250.0, -190.0, -150.0, 150.0, 190.0, 250.0, 290.0]:
-		planter_positions.append(Vector3(x, 0.0, 100.0))
-	# Extra staggered pockets give the clearance filter more choices between
-	# infill buildings; at most 24 troughs are retained to keep the streets calm.
-	for x in [-270.0, -170.0, 170.0, 270.0]:
-		for z in [-100.0, -20.0, 80.0, 100.0]:
-			planter_positions.append(Vector3(x, 0.0, z))
+	var candidates: Array[Vector3] = []
+	var x_values: Array[float] = [
+		-300.0,-280.0,-260.0,-240.0,-200.0,-180.0,-160.0,-140.0,-100.0,-80.0,
+		80.0,100.0,140.0,160.0,180.0,200.0,240.0,260.0,280.0,300.0
+	]
+	var z_values: Array[float] = [
+		-190.0,-170.0,-150.0,-130.0,-90.0,-30.0,-10.0,10.0,30.0,70.0,90.0,100.0
+	]
+	for z in z_values:
+		for x in x_values:
+			var candidate := Vector3(x, 0.0, z)
+			# Preserve both full-block parks, the central green and the harbour reserve.
+			if absf(x + 112.0) < 49.0 and absf(z + 112.0) < 49.0:
+				continue
+			if absf(x - 112.0) < 45.0 and absf(z + 112.0) < 45.0:
+				continue
+			if Vector2(x - 30.0, z - 30.0).length() < 36.0:
+				continue
+			if _is_harbour_reserved_position(candidate):
+				continue
+			candidates.append(candidate)
+
+	# Shuffle deterministically so the planters are distributed around the city,
+	# rather than filling only the first row of plots.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 19821201
+	for i in range(candidates.size()):
+		var swap_index := rng.randi_range(i, candidates.size() - 1)
+		var swap_value: Vector3 = candidates[i]
+		candidates[i] = candidates[swap_index]
+		candidates[swap_index] = swap_value
+
+	var placed_positions: Array[Vector3] = []
 	var placed_planters := 0
-	for index in range(planter_positions.size()):
-		var planter_position: Vector3 = planter_positions[index]
-		# Keep every trough outside road/sidewalk envelopes and clear of all
-		# final building, tree and service colliders after city infill is complete.
-		if _city_building_overlaps_road_corridor(planter_position, Vector3(1.0, 0.45, 0.55), 9.5):
+	for planter_position in candidates:
+		# 2.2x visual size is included in road and collider clearances.
+		if _city_building_overlaps_road_corridor(planter_position, Vector3(1.3, 0.9, 1.0), 9.5):
 			continue
+		var too_close_to_planter := false
+		for previous_position in placed_positions:
+			if planter_position.distance_to(previous_position) < 11.0:
+				too_close_to_planter = true
+				break
+		if too_close_to_planter:
+			continue
+
 		var blocked_by_structure := false
 		for child in get_children():
 			if not child is StaticBody3D or child.name == "Ground":
@@ -884,8 +932,8 @@ func _build_city_planters() -> void:
 					continue
 				var box := collision.shape as BoxShape3D
 				var collider_center: Vector3 = body.position + collision.position
-				var dx := absf(planter_position.x - collider_center.x) - (box.size.x * 0.5 + 1.0)
-				var dz := absf(planter_position.z - collider_center.z) - (box.size.z * 0.5 + 1.0)
+				var dx := absf(planter_position.x - collider_center.x) - (box.size.x * 0.5 + 1.6)
+				var dz := absf(planter_position.z - collider_center.z) - (box.size.z * 0.5 + 1.4)
 				if dx < 0.0 and dz < 0.0:
 					blocked_by_structure = true
 					break
@@ -893,11 +941,18 @@ func _build_city_planters() -> void:
 				break
 		if blocked_by_structure:
 			continue
-		_add_terminal_asset(planter_path, planter_position, Vector3.ONE * 1.12, float(index % 5) * 0.23)
+
+		_add_terminal_asset(planter_path, planter_position, Vector3.ONE * 2.2, float(placed_planters % 5) * 0.23)
+		placed_positions.append(planter_position)
 		placed_planters += 1
 		if placed_planters >= 24:
 			break
-	print("MIKA CITY: placed %d compact herb planters in verified clear gaps between building frontages." % placed_planters)
+
+	print("MIKA CITY: placed %d enlarged herb planters (2.2x) in collision-checked gaps between urban buildings." % placed_planters)
+	for placed_position in placed_positions:
+		print("MIKA CITY PLANTER_POSITION=", placed_position)
+
+
 
 
 func _build_harbour_gantry_cranes(center: Vector3) -> void:
