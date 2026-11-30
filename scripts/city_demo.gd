@@ -2139,7 +2139,7 @@ func _build_batch_city_infill(target_count: int) -> void:
 	var placed := 0
 	while placed < target_count and not candidates.is_empty():
 		var best_index := -1
-		var best_clearance := 6.0
+		var best_clearance := 2.0
 		# Farthest-point selection spreads the batch across genuinely vacant plots
 		# instead of filling one corner first. Every insertion is re-evaluated.
 		for candidate_index in range(candidates.size()):
@@ -3241,7 +3241,7 @@ func _build_mountain_meadow() -> void:
 		Vector3(-245.0,0.0,-424.0),Vector3(-230.0,0.0,-406.0),Vector3(-215.0,0.0,-388.0),
 		Vector3(-245.0,0.0,-406.0),Vector3(-230.0,0.0,-388.0),Vector3(-215.0,0.0,-370.0),
 		Vector3(215.0,0.0,-424.0),Vector3(230.0,0.0,-406.0),Vector3(245.0,0.0,-388.0),
-		Vector3(215.0,0.0,-406.0),Vector3(230.0,0.0,-388.0),Vector3(245.0,0.0,-388.0),
+		Vector3(215.0,0.0,-406.0),Vector3(230.0,0.0,-388.0),Vector3(245.0,0.0,-424.0),
 		Vector3(215.0,0.0,-388.0),Vector3(230.0,0.0,-370.0),Vector3(245.0,0.0,-406.0)
 	]
 	for grove_index in range(side_grove_positions.size()):
