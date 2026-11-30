@@ -1593,6 +1593,14 @@ func _build_rounded_perimeter_road(edge: float, road_width: float, sidewalk_widt
 			var end_point := Vector3(sx * edge, 0.0, sz * (edge - corner_radius))
 			_add_curved_strip(start_point, control_point, end_point, road_width, 0.0, 0.10, asphalt)
 			_add_curved_road_collision(start_point, control_point, end_point, road_width)
+			# Continue the lane centreline around each curved perimeter corner.
+			for mark_index in range(1, 8):
+				var t := float(mark_index) / 8.0
+				var one_minus := 1.0 - t
+				var point := one_minus * one_minus * start_point + 2.0 * one_minus * t * control_point + t * t * end_point
+				var tangent := (2.0 * one_minus * (control_point - start_point) + 2.0 * t * (end_point - control_point)).normalized()
+				var dash := _add_city_box(Vector3(2.8, 0.035, 0.22), point + Vector3(0.0, 0.105, 0.0), Color(0.98, 0.94, 0.76))
+				dash.rotation.y = atan2(-tangent.z, tangent.x)
 			for side in [-1.0, 1.0]:
 				_add_curved_strip(start_point, control_point, end_point, 0.22, side * curb_offset, 0.24, curb_color)
 				_add_curved_strip(start_point, control_point, end_point, sidewalk_width, side * sidewalk_offset, 0.20, sidewalk_color)
@@ -2979,8 +2987,12 @@ func _build_outer_road_markings() -> void:
 		for offset in range(12, 101, 12):
 			var inner_collector_x: float = side * (108.0 + float(offset))
 			var outer_collector_x: float = side * (220.0 + float(offset))
-			_add_city_box(Vector3(4.8, 0.035, 0.22), Vector3(inner_collector_x, 0.125, 0.0), marking)
-			_add_city_box(Vector3(4.8, 0.035, 0.22), Vector3(outer_collector_x, 0.125, 0.0), marking)
+			var near_inner_crossing := absf(inner_collector_x - side * (220.0 - 9.2)) < 8.0
+			var near_outer_crossing := absf(outer_collector_x - side * (320.0 - 9.2)) < 8.0
+			if not near_inner_crossing:
+				_add_city_box(Vector3(4.8, 0.035, 0.22), Vector3(inner_collector_x, 0.125, 0.0), marking)
+			if not near_outer_crossing:
+				_add_city_box(Vector3(4.8, 0.035, 0.22), Vector3(outer_collector_x, 0.125, 0.0), marking)
 
 	# Dashed centre lines on the inner and outer northern perimeter roads.
 	for ring_spec in [
