@@ -265,7 +265,6 @@ func _build_world() -> void:
 
 	_build_road()
 	_build_test_buildings()
-	_build_northwest_block_park()
 	_build_northeast_block_park()
 	_build_outer_district()
 	_build_outer_expansion()
@@ -274,7 +273,9 @@ func _build_world() -> void:
 	_build_mountain_route()
 	_build_mountain_meadow()
 	_build_playable_boundaries()
-	# Transfer the former northeast-block buildings before two safe 30-building passes.
+	# Keep the NE landmark park, densely develop the NW block, then transfer
+	# the former NE-block buildings to safe plots before the two city-wide batches.
+	_build_northwest_block_buildings()
 	_build_relocated_ne_block_buildings()
 	_build_batch_city_infill(30)
 	_build_batch_city_infill(30)
@@ -1900,8 +1901,6 @@ func _build_test_buildings() -> void:
 		for z_pos in [-90.0, -30.0, 30.0, 90.0]:
 			if is_equal_approx(x_pos, 30.0) and is_equal_approx(z_pos, 30.0):
 				continue
-			if is_equal_approx(x_pos, -90.0) and is_equal_approx(z_pos, -90.0):
-				continue # The north-west landmark plot becomes a landscaped neighbourhood park.
 			positions.append(Vector3(x_pos, 0.0, z_pos))
 	for i in range(positions.size()):
 		var building_position := positions[i]
@@ -2024,6 +2023,37 @@ func _build_test_buildings() -> void:
 	_build_grid_park()
 
 
+func _build_northwest_block_buildings() -> void:
+	# The north-west 92 x 92 m block is a compact residential/commercial quarter.
+	# Its landmark tower is created by the main grid; these eight safe plots fill
+	# the remaining interior without entering the collector-road/sidewalk envelope.
+	var specs: Array[Dictionary] = [
+		{"path":"res://assets/tevy/city/korean-villa-block_lod2.glb","size":Vector3(9.0,12.0,8.0),"color":Color(0.58,0.43,0.34),"scale":Vector3(0.52,0.52,0.52)},
+		{"path":"res://assets/tevy/city/corner-shop-block_lod2.glb","size":Vector3(10.0,10.0,8.0),"color":Color(0.43,0.49,0.45),"scale":Vector3(0.52,0.52,0.52)},
+		{"path":"res://assets/tevy/city/public-housing-slab_lod2.glb","size":Vector3(11.0,22.0,9.0),"color":Color(0.49,0.52,0.53),"scale":Vector3(0.48,0.48,0.48)},
+		{"path":"res://assets/tevy/city/office-tower_lod2.glb","size":Vector3(10.0,25.0,9.0),"color":Color(0.36,0.43,0.49),"scale":Vector3(0.46,0.46,0.46)}
+	]
+	var plots: Array[Vector3] = [
+		Vector3(-142.0,0.0,-142.0),Vector3(-112.0,0.0,-142.0),Vector3(-82.0,0.0,-142.0),
+		Vector3(-142.0,0.0,-112.0),Vector3(-112.0,0.0,-112.0),Vector3(-82.0,0.0,-112.0),
+		Vector3(-142.0,0.0,-82.0),Vector3(-112.0,0.0,-82.0),Vector3(-82.0,0.0,-82.0)
+	]
+	var placed := 0
+	for plot_index in range(plots.size()):
+		var plot_position: Vector3 = plots[plot_index]
+		var spec: Dictionary = specs[plot_index % specs.size()]
+		var building_size: Vector3 = spec["size"]
+		if _is_harbour_reserved_position(plot_position):
+			continue
+		if _city_building_overlaps_road_corridor(plot_position, building_size):
+			continue
+		if _city_infill_nearest_footprint_gap(plot_position, building_size) < 3.0:
+			continue
+		_add_tevy_building(str(spec["path"]), plot_position, building_size, spec["color"], spec["scale"])
+		placed += 1
+	print("MIKA CITY: north-west residential block filled with %d safe buildings plus its landmark tower." % placed)
+
+
 func _build_relocated_ne_block_buildings() -> void:
 	# These are the former NE-block assets (motel cluster, homes, shops, fuel station and towers).
 	# The park is excluded by the shared footprint validator; each asset is moved to
@@ -2084,7 +2114,7 @@ func _build_batch_city_infill(target_count: int) -> void:
 	]
 	var candidates: Array[Vector3] = []
 	# Cover the inner and outer urban districts while preserving full road,
-	# sidewalk, harbour and both full-block park exclusion zones.
+	# sidewalk, harbour and the retained north-east full-block park.
 	for x_index in range(-12, 13):
 		for z_index in range(-12, 13):
 			var candidate := Vector3(float(x_index) * 24.0 + 2.0, 0.0, float(z_index) * 24.0 + 2.0)
@@ -3324,7 +3354,6 @@ func _city_building_overlaps_road_corridor(building_position: Vector3, footprint
 
 	# Reserve parks as full rectangles, including paths, benches and planting beds.
 	var parks: Array[Dictionary] = [
-		{"center": Vector2(-112.0, -112.0), "half": Vector2(48.0, 48.0)},
 		{"center": Vector2(112.0, -112.0), "half": Vector2(42.0, 42.0)},
 		{"center": Vector2(30.0, 30.0), "half": Vector2(19.0, 19.0)}
 	]
