@@ -2988,7 +2988,7 @@ func _build_mountain_route() -> void:
 	_add_park_asset("res://assets/tevy/landscape/road-cutting_lod2.glb", Vector3(-30.0, 0.0, -300.0), Vector3(0.66, 0.66, 0.66))
 	_add_park_asset("res://assets/tevy/landscape/road-cutting_lod2.glb", Vector3(30.0, 0.0, -300.0), Vector3(0.66, 0.66, 0.66))
 	# The mountain range is a continuous backdrop outside the playable boundary.
-	_build_procedural_mountain_ridge(Vector3(0.0, 0.0, -530.0))
+	_build_mountain_ridge_asset()
 	for tree_position in [Vector3(-28.0, 0.0, -270.0), Vector3(28.0, 0.0, -330.0), Vector3(-34.0, 0.0, -350.0), Vector3(34.0, 0.0, -260.0), Vector3(-46.0, 0.0, -300.0), Vector3(46.0, 0.0, -300.0), Vector3(-58.0, 0.0, -340.0), Vector3(58.0, 0.0, -260.0)]:
 		_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", tree_position, Vector3(0.72, 0.72, 0.72))
 	for shrub_position in [Vector3(-22.0, 0.0, -285.0), Vector3(22.0, 0.0, -315.0), Vector3(-42.0, 0.0, -325.0), Vector3(42.0, 0.0, -275.0), Vector3(-50.0, 0.0, -285.0), Vector3(50.0, 0.0, -315.0)]:
@@ -3142,6 +3142,40 @@ func _add_mountain_terrain_triangle(surface: SurfaceTool, a: Vector3, b: Vector3
 		surface.set_uv(Vector2(point.x / 52.0 + 0.5, point.z / 140.0 + 0.5))
 		surface.add_vertex(point)
 
+
+
+
+func _build_mountain_ridge_asset() -> void:
+	# Use the curated Tevy mountain-ridge LOD2 instead of the old procedural
+	# overlapping-dome silhouette. Its 1,697 vertices / 3,000 triangles and
+	# embedded PBR maps give a more natural, textured skyline at low mobile cost.
+	var asset_path := "res://assets/tevy/landscape/mountain-ridge_lod2.glb"
+	if not ResourceLoader.exists(asset_path):
+		push_warning("MIKA CITY: mountain ridge asset is missing; using procedural fallback.")
+		_build_procedural_mountain_ridge(Vector3(0.0, 0.0, -530.0))
+		return
+
+	var packed_scene := load(asset_path) as PackedScene
+	if packed_scene == null:
+		push_warning("MIKA CITY: mountain ridge asset could not be imported; using procedural fallback.")
+		_build_procedural_mountain_ridge(Vector3(0.0, 0.0, -530.0))
+		return
+
+	var ridge := packed_scene.instantiate() as Node3D
+	if ridge == null:
+		push_warning("MIKA CITY: mountain ridge root is not Node3D; using procedural fallback.")
+		_build_procedural_mountain_ridge(Vector3(0.0, 0.0, -530.0))
+		return
+
+	ridge.name = "MountainRange_RealisticAsset_LOD2"
+	# The source is a long, shallow ridge. Slight vertical exaggeration restores
+	# the mountain skyline while keeping the foot of the ridge behind the meadow
+	# tree line and outside the drivable city blocks.
+	ridge.position = Vector3(0.0, 0.0, -530.0)
+	ridge.scale = Vector3(0.12, 0.22, 0.07)
+	_disable_shadows_recursive(ridge)
+	add_child(ridge)
+	print("MIKA CITY: replaced procedural mountain backdrop with Tevy mountain-ridge LOD2 (1,697 vertices; 3,000 triangles).")
 
 func _build_procedural_mountain_ridge(ridge_position: Vector3) -> void:
 	var noise := FastNoiseLite.new()
