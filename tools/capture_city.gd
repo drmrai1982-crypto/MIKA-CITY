@@ -114,15 +114,15 @@ func _capture_city() -> void:
 
 	# The nine user-marked parcels are a release gate: fail the preview if any parcel remains sparse.
 	var marked_block_checks: Array[Dictionary] = [
-		{"name":"north-west-wide","bounds":Rect2(Vector2(-220.0,-60.0),Vector2(160.0,60.0)),"minimum":14},
-		{"name":"north-inner-west","bounds":Rect2(Vector2(-60.0,-60.0),Vector2(60.0,60.0)),"minimum":8},
-		{"name":"north-inner-east","bounds":Rect2(Vector2(0.0,-60.0),Vector2(60.0,60.0)),"minimum":8},
-		{"name":"north-east-wide","bounds":Rect2(Vector2(60.0,-60.0),Vector2(160.0,60.0)),"minimum":14},
-		{"name":"middle-west-wide","bounds":Rect2(Vector2(-220.0,0.0),Vector2(160.0,60.0)),"minimum":14},
-		{"name":"middle-inner-west","bounds":Rect2(Vector2(-60.0,0.0),Vector2(60.0,60.0)),"minimum":8},
-		{"name":"middle-east-wide","bounds":Rect2(Vector2(60.0,0.0),Vector2(160.0,60.0)),"minimum":14},
-		{"name":"south-inner-west","bounds":Rect2(Vector2(-60.0,60.0),Vector2(60.0,60.0)),"minimum":8},
-		{"name":"south-inner-east","bounds":Rect2(Vector2(0.0,60.0),Vector2(60.0,60.0)),"minimum":8}
+		{"name":"north-west-wide","bounds":Rect2(Vector2(-220.0,-60.0),Vector2(160.0,60.0)),"minimum":36},
+		{"name":"north-inner-west","bounds":Rect2(Vector2(-60.0,-60.0),Vector2(60.0,60.0)),"minimum":16},
+		{"name":"north-inner-east","bounds":Rect2(Vector2(0.0,-60.0),Vector2(60.0,60.0)),"minimum":16},
+		{"name":"north-east-wide","bounds":Rect2(Vector2(60.0,-60.0),Vector2(160.0,60.0)),"minimum":36},
+		{"name":"middle-west-wide","bounds":Rect2(Vector2(-220.0,0.0),Vector2(160.0,60.0)),"minimum":36},
+		{"name":"middle-inner-west","bounds":Rect2(Vector2(-60.0,0.0),Vector2(60.0,60.0)),"minimum":16},
+		{"name":"middle-east-wide","bounds":Rect2(Vector2(60.0,0.0),Vector2(160.0,60.0)),"minimum":36},
+		{"name":"south-inner-west","bounds":Rect2(Vector2(-60.0,60.0),Vector2(60.0,60.0)),"minimum":16},
+		{"name":"south-inner-east","bounds":Rect2(Vector2(0.0,60.0),Vector2(60.0,60.0)),"minimum":16}
 	]
 	for block_check in marked_block_checks:
 		var parcel_bounds: Rect2 = block_check["bounds"]

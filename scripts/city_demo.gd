@@ -2281,15 +2281,15 @@ func _build_marked_nine_block_infill() -> void:
 	# outer side streets X=+/-220, central avenues X=-60/0/60, and cross streets Z=-60/0/60/120.
 	# The central green pocket (X=0..60, Z=0..60) is intentionally left as a park.
 	var marked_blocks: Array[Dictionary] = [
-		{"name": "north-west-wide", "bounds": Rect2(Vector2(-220.0, -60.0), Vector2(160.0, 60.0)), "target": 14},
-		{"name": "north-inner-west", "bounds": Rect2(Vector2(-60.0, -60.0), Vector2(60.0, 60.0)), "target": 8},
-		{"name": "north-inner-east", "bounds": Rect2(Vector2(0.0, -60.0), Vector2(60.0, 60.0)), "target": 8},
-		{"name": "north-east-wide", "bounds": Rect2(Vector2(60.0, -60.0), Vector2(160.0, 60.0)), "target": 14},
-		{"name": "middle-west-wide", "bounds": Rect2(Vector2(-220.0, 0.0), Vector2(160.0, 60.0)), "target": 14},
-		{"name": "middle-inner-west", "bounds": Rect2(Vector2(-60.0, 0.0), Vector2(60.0, 60.0)), "target": 8},
-		{"name": "middle-east-wide", "bounds": Rect2(Vector2(60.0, 0.0), Vector2(160.0, 60.0)), "target": 14},
-		{"name": "south-inner-west", "bounds": Rect2(Vector2(-60.0, 60.0), Vector2(60.0, 60.0)), "target": 8},
-		{"name": "south-inner-east", "bounds": Rect2(Vector2(0.0, 60.0), Vector2(60.0, 60.0)), "target": 8}
+		{"name": "north-west-wide", "bounds": Rect2(Vector2(-220.0, -60.0), Vector2(160.0, 60.0)), "target": 36},
+		{"name": "north-inner-west", "bounds": Rect2(Vector2(-60.0, -60.0), Vector2(60.0, 60.0)), "target": 16},
+		{"name": "north-inner-east", "bounds": Rect2(Vector2(0.0, -60.0), Vector2(60.0, 60.0)), "target": 16},
+		{"name": "north-east-wide", "bounds": Rect2(Vector2(60.0, -60.0), Vector2(160.0, 60.0)), "target": 36},
+		{"name": "middle-west-wide", "bounds": Rect2(Vector2(-220.0, 0.0), Vector2(160.0, 60.0)), "target": 36},
+		{"name": "middle-inner-west", "bounds": Rect2(Vector2(-60.0, 0.0), Vector2(60.0, 60.0)), "target": 16},
+		{"name": "middle-east-wide", "bounds": Rect2(Vector2(60.0, 0.0), Vector2(160.0, 60.0)), "target": 36},
+		{"name": "south-inner-west", "bounds": Rect2(Vector2(-60.0, 60.0), Vector2(60.0, 60.0)), "target": 16},
+		{"name": "south-inner-east", "bounds": Rect2(Vector2(0.0, 60.0), Vector2(60.0, 60.0)), "target": 16}
 	]
 	var specs: Array[Dictionary] = [
 		{"path": "res://assets/tevy/city/korean-villa-block_lod2.glb", "size": Vector3(5.0, 10.0, 5.0), "color": Color(0.58, 0.43, 0.34), "scale": Vector3(0.40, 0.40, 0.40)},
