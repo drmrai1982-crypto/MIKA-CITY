@@ -1940,8 +1940,8 @@ func _build_test_buildings() -> void:
 			var x_sign := 1.0 if building_position.x >= 0.0 else -1.0
 			var z_sign := 1.0 if building_position.z >= 0.0 else -1.0
 			var infill_positions: Array[Vector3] = [
-				building_position + Vector3(x_sign * 15.0, 0.0, z_sign * 15.0),
-				building_position + Vector3(-x_sign * 15.0, 0.0, -z_sign * 15.0)
+				building_position + Vector3(x_sign * 14.5, 0.0, z_sign * 14.5),
+				building_position + Vector3(-x_sign * 14.5, 0.0, -z_sign * 14.5)
 			]
 			var infill_paths: Array[String] = [
 				"res://assets/tevy/city/korean-villa-block_lod2.glb",
@@ -1950,8 +1950,8 @@ func _build_test_buildings() -> void:
 			for infill_index in range(infill_positions.size()):
 				_add_tevy_building(
 					infill_paths[infill_index], infill_positions[infill_index],
-					Vector3(9.0, 10.0, 8.0), Color(0.58, 0.48, 0.39),
-					Vector3(0.54, 0.54, 0.54)
+					Vector3(8.0, 9.0, 7.0), Color(0.58, 0.48, 0.39),
+					Vector3(0.50, 0.50, 0.50)
 				)
 
 	# A truck-stop canopy belongs beside the harbour access road, outside the
