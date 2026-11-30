@@ -266,6 +266,7 @@ func _build_world() -> void:
 	_build_road()
 	_build_test_buildings()
 	_build_northwest_block_park()
+	_build_northeast_block_park()
 	_build_outer_district()
 	_build_outer_expansion()
 	_build_dense_city_infill()
@@ -273,6 +274,10 @@ func _build_world() -> void:
 	_build_mountain_route()
 	_build_mountain_meadow()
 	_build_playable_boundaries()
+	# Transfer the former northeast-block buildings before two safe 30-building passes.
+	_build_relocated_ne_block_buildings()
+	_build_batch_city_infill(30)
+	_build_batch_city_infill(30)
 
 
 func _build_dense_city_infill() -> void:
@@ -1681,7 +1686,7 @@ func _build_traffic_signals() -> void:
 func _build_landmark_signs() -> void:
 	# Bilingual-ready Persian landmark signs: lightweight static meshes and labels.
 	# Each sign is placed beside an approach road, not in the driving lane.
-	_add_landmark_sign(Vector3(76.0, 0.0, -116.0), "فرودگاه شهر میکا", "←", -0.48)
+	_add_landmark_sign(Vector3(184.0, 0.0, -116.0), "فرودگاه شهر میکا", "←", -0.48)
 	_add_landmark_sign(Vector3(-76.0, 0.0, 116.0), "بندر شهر میکا", "←", 2.66)
 	_add_landmark_sign(Vector3(48.0, 0.0, -25.0), "پارک شهر میکا", "↑", 0.0)
 	_add_landmark_sign(Vector3(-90.0, 0.0, -39.0), "شهرداری شهر میکا", "↑", 0.0)
@@ -1902,15 +1907,11 @@ func _build_test_buildings() -> void:
 		var building_position := positions[i]
 		var spec: Dictionary = asset_specs[i % asset_specs.size()]
 		var position_key := "%d,%d" % [int(building_position.x), int(building_position.z)]
+		if position_key == "90,-90":
+			continue # The entire north-east block is now reserved as the city park.
 		if special_specs.has(position_key):
 			spec = special_specs[position_key]
-		# Pull the north-east corner motel deeper into its plot; its imported
-		# facade overhang was visually touching the roundabout sidewalk.
-		if position_key == "90,-90":
-			building_position += Vector3(8.0, 0.0, -8.0)
 		var visual_scale: Vector3 = spec.get("scale", Vector3.ONE)
-		if position_key == "90,-90":
-			visual_scale = Vector3(0.62, 0.62, 0.62)
 		_add_tevy_building(str(spec["path"]), building_position, spec["size"], spec["color"], visual_scale)
 
 		# Reuse small residential/commercial models inside low-rise blocks.
@@ -2004,7 +2005,6 @@ func _build_test_buildings() -> void:
 
 	# Four smaller corner buildings occupy the remaining diagonal plots between
 	# the 60 m and 164 m avenues, leaving the central park and pavements clear.
-	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(112.0, 0.0, -112.0), Vector3(18.0, 12.0, 14.0), Color(0.45, 0.49, 0.44), Vector3(0.86, 0.86, 0.86))
 	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(-112.0, 0.0, 112.0), Vector3(18.0, 24.0, 14.0), Color(0.39, 0.47, 0.53), Vector3(0.68, 0.68, 0.68))
 	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(112.0, 0.0, 112.0), Vector3(16.0, 13.0, 12.0), Color(0.60, 0.47, 0.39), Vector3(0.88, 0.88, 0.88))
 
@@ -2014,8 +2014,6 @@ func _build_test_buildings() -> void:
 	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(140.0, 0.0, 84.0), Vector3(16.0, 13.0, 12.0), Color(0.61, 0.48, 0.39), Vector3(0.84, 0.84, 0.84))
 	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-84.0, 0.0, 140.0), Vector3(16.0, 13.0, 12.0), Color(0.60, 0.47, 0.39), Vector3(0.84, 0.84, 0.84))
 	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(-140.0, 0.0, 84.0), Vector3(18.0, 24.0, 14.0), Color(0.39, 0.47, 0.53), Vector3(0.68, 0.68, 0.68))
-	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(84.0, 0.0, -140.0), Vector3(16.0, 13.0, 12.0), Color(0.62, 0.49, 0.40), Vector3(0.84, 0.84, 0.84))
-	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(140.0, 0.0, -84.0), Vector3(18.0, 12.0, 14.0), Color(0.44, 0.48, 0.43), Vector3(0.82, 0.82, 0.82))
 
 	# Relocate three compact developments into vacant outer plots, clear of avenues.
 	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-190.0, 0.0, -190.0), Vector3(13.0, 12.0, 10.0), Color(0.60, 0.48, 0.39), Vector3(0.76, 0.76, 0.76))
@@ -2024,10 +2022,58 @@ func _build_test_buildings() -> void:
 	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(-190.0, 0.0, -250.0), Vector3(14.0, 24.0, 12.0), Color(0.39, 0.47, 0.53), Vector3(0.58, 0.58, 0.58))
 
 	_build_grid_park()
-	# Add a single validated batch after the landmark buildings. Every candidate
-	# is checked against road/sidewalk corridors, reserved waterfront/parks and
-	# existing building bodies before an instance is created.
-	_build_batch_city_infill(30)
+
+
+func _build_relocated_ne_block_buildings() -> void:
+	# These are the former NE-block assets (motel cluster, homes, shops, fuel station and towers).
+	# The park is excluded by the shared footprint validator; each asset is moved to
+	# the safest available non-park plot, preserving its role and lightweight LOD model.
+	var specs: Array[Dictionary] = [
+		{"path":"res://assets/tevy/roadside/roadside-motel_lod2.glb","size":Vector3(24.0,12.0,16.0),"color":Color(0.63,0.55,0.43),"scale":Vector3(0.62,0.62,0.62)},
+		{"path":"res://assets/tevy/city/korean-villa-block_lod2.glb","size":Vector3(8.5,10.0,7.5),"color":Color(0.57,0.48,0.39),"scale":Vector3(0.50,0.50,0.50)},
+		{"path":"res://assets/tevy/city/corner-shop-block_lod2.glb","size":Vector3(8.5,10.0,7.5),"color":Color(0.45,0.49,0.44),"scale":Vector3(0.50,0.50,0.50)},
+		{"path":"res://assets/tevy/city/korean-villa-block_lod2.glb","size":Vector3(8.5,10.0,7.5),"color":Color(0.57,0.48,0.39),"scale":Vector3(0.50,0.50,0.50)},
+		{"path":"res://assets/tevy/city/corner-shop-block_lod2.glb","size":Vector3(18.0,12.0,14.0),"color":Color(0.45,0.49,0.44),"scale":Vector3(0.86,0.86,0.86)},
+		{"path":"res://assets/tevy/city/korean-villa-block_lod2.glb","size":Vector3(16.0,13.0,12.0),"color":Color(0.62,0.49,0.40),"scale":Vector3(0.84,0.84,0.84)},
+		{"path":"res://assets/tevy/city/corner-shop-block_lod2.glb","size":Vector3(18.0,12.0,14.0),"color":Color(0.44,0.48,0.43),"scale":Vector3(0.82,0.82,0.82)},
+		{"path":"res://assets/tevy/city/fuel-station_lod1.glb","size":Vector3(24.0,8.0,18.0),"color":Color(0.50,0.50,0.46),"scale":Vector3(0.95,0.95,0.95)},
+		{"path":"res://assets/tevy/city/corner-shop-block_lod2.glb","size":Vector3(17.0,12.0,14.0),"color":Color(0.43,0.48,0.44),"scale":Vector3(0.82,0.82,0.82)},
+		{"path":"res://assets/tevy/city/office-tower_lod1.glb","size":Vector3(18.0,58.0,15.0),"color":Color(0.38,0.46,0.53),"scale":Vector3(0.84,1.52,0.84)},
+		{"path":"res://assets/tevy/city/office-tower_lod2.glb","size":Vector3(16.0,30.0,14.0),"color":Color(0.38,0.46,0.53),"scale":Vector3(0.70,0.82,0.70)},
+		{"path":"res://assets/tevy/city/korean-villa-block_lod2.glb","size":Vector3(15.0,13.0,12.0),"color":Color(0.60,0.49,0.40),"scale":Vector3(0.80,0.80,0.80)}
+	]
+	var plots: Array[Vector3] = []
+	for x_index in range(-12, 13):
+		for z_index in range(-12, 13):
+			var plot := Vector3(float(x_index) * 24.0 + 2.0, 0.0, float(z_index) * 24.0 + 2.0)
+			if absf(plot.x) > 295.0 or absf(plot.z) > 295.0:
+				continue
+			plots.append(plot)
+
+	var relocated := 0
+	for spec in specs:
+		var building_size: Vector3 = spec["size"]
+		var minimum_spacing := maxf(34.0, maxf(building_size.x, building_size.z) * 1.65)
+		var best_index := -1
+		var best_clearance := minimum_spacing
+		for plot_index in range(plots.size()):
+			var candidate: Vector3 = plots[plot_index]
+			if _is_harbour_reserved_position(candidate):
+				continue
+			if _city_building_overlaps_road_corridor(candidate, building_size):
+				continue
+			var clearance := _city_infill_nearest_existing_distance(candidate)
+			if clearance > best_clearance:
+				best_clearance = clearance
+				best_index = plot_index
+		if best_index < 0:
+			push_warning("MIKA CITY: no safe relocation plot available for %s" % str(spec["path"]))
+			continue
+		var destination: Vector3 = plots[best_index]
+		_add_tevy_building(str(spec["path"]), destination, building_size, spec["color"], spec["scale"])
+		plots.remove_at(best_index)
+		relocated += 1
+	print("MIKA CITY: relocated %d/%d former NE-block buildings to safe plots." % [relocated, specs.size()])
 
 
 func _build_batch_city_infill(target_count: int) -> void:
@@ -2038,56 +2084,53 @@ func _build_batch_city_infill(target_count: int) -> void:
 		{"path": "res://assets/tevy/city/office-tower_lod2.glb", "size": Vector3(10.0, 25.0, 9.0), "color": Color(0.36, 0.43, 0.49), "scale": Vector3(0.46, 0.46, 0.46)}
 	]
 	var candidates: Array[Vector3] = []
-	# A 24 m lattice provides enough frontage while leaving a conservative gap
-	# between footprints. The road test below is still authoritative.
-	for x_index in range(-8, 9):
-		for z_index in range(-8, 9):
+	# Cover the inner and outer urban districts while preserving full road,
+	# sidewalk, harbour and both full-block park exclusion zones.
+	for x_index in range(-12, 13):
+		for z_index in range(-12, 13):
 			var candidate := Vector3(float(x_index) * 24.0 + 2.0, 0.0, float(z_index) * 24.0 + 2.0)
-			if absf(candidate.x) > 205.0 or absf(candidate.z) > 205.0:
-				continue
-			if _city_building_overlaps_road_corridor(candidate, Vector3(10.0, 25.0, 9.0)):
+			if absf(candidate.x) > 295.0 or absf(candidate.z) > 295.0:
 				continue
 			if _is_harbour_reserved_position(candidate):
 				continue
-			if _city_infill_too_close_to_existing(candidate, 21.0):
+			if _city_building_overlaps_road_corridor(candidate, Vector3(11.0, 25.0, 9.0)):
 				continue
 			candidates.append(candidate)
 
 	var placed := 0
-	var stride := maxi(1, int(floor(float(candidates.size()) / float(maxi(1, target_count)))))
-	var candidate_index := 0
-	while placed < target_count and candidate_index < candidates.size():
-		var plot_position: Vector3 = candidates[candidate_index]
-		# Recheck after each insertion so this batch cannot overlap itself.
-		if not _city_building_overlaps_road_corridor(plot_position, Vector3(10.0, 25.0, 9.0)) and not _is_harbour_reserved_position(plot_position) and not _city_infill_too_close_to_existing(plot_position, 21.0):
-			var spec: Dictionary = specs[placed % specs.size()]
-			_add_tevy_building(str(spec["path"]), plot_position, spec["size"], spec["color"], spec["scale"])
-			placed += 1
-		candidate_index += stride
+	while placed < target_count and not candidates.is_empty():
+		var best_index := -1
+		var best_clearance := 21.0
+		# Farthest-point selection spreads the batch across genuinely vacant plots
+		# instead of filling one corner first. Every insertion is re-evaluated.
+		for candidate_index in range(candidates.size()):
+			var clearance := _city_infill_nearest_existing_distance(candidates[candidate_index])
+			if clearance > best_clearance:
+				best_clearance = clearance
+				best_index = candidate_index
+		if best_index < 0:
+			break
+		var plot_position: Vector3 = candidates[best_index]
+		candidates.remove_at(best_index)
+		var spec: Dictionary = specs[placed % specs.size()]
+		_add_tevy_building(str(spec["path"]), plot_position, spec["size"], spec["color"], spec["scale"])
+		placed += 1
 
-	# If evenly spaced sampling left unused safe plots, make one final sequential
-	# pass. The same three safety checks apply; no unsafe fallback placement exists.
-	if placed < target_count:
-		for fallback_position in candidates:
-			if placed >= target_count:
-				break
-			if _city_infill_too_close_to_existing(fallback_position, 21.0):
-				continue
-			var fallback_spec: Dictionary = specs[placed % specs.size()]
-			_add_tevy_building(str(fallback_spec["path"]), fallback_position, fallback_spec["size"], fallback_spec["color"], fallback_spec["scale"])
-			placed += 1
-
-	print("MIKA CITY: safe batch infill placed %d/%d buildings from %d candidate plots." % [placed, target_count, candidates.size()])
+	print("MIKA CITY: safe batch infill placed %d/%d buildings across %d candidate plots." % [placed, target_count, candidates.size() + placed])
 
 
 func _city_infill_too_close_to_existing(candidate: Vector3, minimum_distance: float) -> bool:
+	return _city_infill_nearest_existing_distance(candidate) < minimum_distance
+
+
+func _city_infill_nearest_existing_distance(candidate: Vector3) -> float:
+	var nearest_distance := 1000000.0
 	for child in get_children():
 		if child is StaticBody3D:
 			var existing := child as StaticBody3D
 			var delta := Vector2(existing.position.x - candidate.x, existing.position.z - candidate.z)
-			if delta.length() < minimum_distance:
-				return true
-	return false
+			nearest_distance = minf(nearest_distance, delta.length())
+	return nearest_distance
 
 
 func _build_northwest_block_park() -> void:
@@ -2152,6 +2195,80 @@ func _build_northwest_block_park() -> void:
 		center + Vector3(-9.0,0.0,9.0),center + Vector3(9.0,0.0,9.0)
 	]:
 		_add_park_bench(bench_position)
+
+func _build_northeast_block_park() -> void:
+	# A complete 84 x 84 m public park sits inside the road/sidewalk envelope.
+	# Its edges stop short of the avenue sidewalks on all four sides.
+	var center := Vector3(112.0, 0.0, -112.0)
+	_add_city_box(Vector3(84.0, 0.14, 84.0), center + Vector3(0.0, 0.07, 0.0), Color(0.12, 0.31, 0.17))
+	var path_color := Color(0.68, 0.63, 0.52)
+	_add_city_box(Vector3(2.8, 0.09, 78.0), center + Vector3(0.0, 0.18, 0.0), path_color)
+	_add_city_box(Vector3(78.0, 0.09, 2.8), center + Vector3(0.0, 0.18, 0.0), path_color)
+	for diagonal in [-1.0, 1.0]:
+		var diagonal_path := _add_city_box(Vector3(2.0, 0.08, 23.0), center + Vector3(diagonal * 16.0, 0.19, diagonal * 16.0), path_color)
+		diagonal_path.rotation.y = diagonal * deg_to_rad(42.0)
+		var crossing_path := _add_city_box(Vector3(2.0, 0.08, 23.0), center + Vector3(-diagonal * 16.0, 0.19, diagonal * 16.0), path_color)
+		crossing_path.rotation.y = -diagonal * deg_to_rad(42.0)
+
+	# Central fountain plaza and four quiet seating pockets.
+	_add_city_box(Vector3(13.0, 0.12, 13.0), center + Vector3(0.0, 0.22, 0.0), Color(0.49, 0.50, 0.44))
+	var fountain := MeshInstance3D.new()
+	var fountain_mesh := CylinderMesh.new()
+	fountain_mesh.top_radius = 2.4
+	fountain_mesh.bottom_radius = 2.8
+	fountain_mesh.height = 0.48
+	fountain.mesh = fountain_mesh
+	fountain.position = center + Vector3(0.0, 0.50, 0.0)
+	var fountain_material := StandardMaterial3D.new()
+	fountain_material.albedo_color = Color(0.56, 0.62, 0.60)
+	fountain_material.roughness = 0.68
+	fountain.material_override = fountain_material
+	add_child(fountain)
+	var fountain_water := MeshInstance3D.new()
+	var water_mesh := CylinderMesh.new()
+	water_mesh.top_radius = 2.15
+	water_mesh.bottom_radius = 2.15
+	water_mesh.height = 0.045
+	fountain_water.mesh = water_mesh
+	fountain_water.position = center + Vector3(0.0, 0.76, 0.0)
+	var water_material := StandardMaterial3D.new()
+	water_material.albedo_color = Color(0.12, 0.43, 0.53)
+	water_material.metallic = 0.18
+	water_material.roughness = 0.22
+	fountain_water.material_override = water_material
+	add_child(fountain_water)
+
+	var tree_specs: Array[Dictionary] = [
+		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(-33.0,-32.0),"scale":0.48},
+		{"asset":"res://assets/tevy/park/horse-chestnut_lod2.glb","offset":Vector2(0.0,-34.0),"scale":0.42},
+		{"asset":"res://assets/tevy/park/bald-cypress_lod2.glb","offset":Vector2(33.0,-32.0),"scale":0.46},
+		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(-34.0,0.0),"scale":0.46},
+		{"asset":"res://assets/tevy/park/young-spruce_lod2.glb","offset":Vector2(34.0,0.0),"scale":0.42},
+		{"asset":"res://assets/tevy/park/horse-chestnut_lod2.glb","offset":Vector2(-33.0,32.0),"scale":0.42},
+		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(0.0,34.0),"scale":0.46},
+		{"asset":"res://assets/tevy/park/bald-cypress_lod2.glb","offset":Vector2(33.0,32.0),"scale":0.44}
+	]
+	for spec in tree_specs:
+		var tree_offset: Vector2 = spec["offset"]
+		_add_park_asset(str(spec["asset"]), center + Vector3(tree_offset.x, 0.0, tree_offset.y), Vector3.ONE * float(spec["scale"]))
+
+	for shrub_offset in [
+		Vector2(-25.0,-33.0),Vector2(-12.0,-33.0),Vector2(12.0,-33.0),Vector2(25.0,-33.0),
+		Vector2(-25.0,33.0),Vector2(-12.0,33.0),Vector2(12.0,33.0),Vector2(25.0,33.0),
+		Vector2(-33.0,-22.0),Vector2(-33.0,22.0),Vector2(33.0,-22.0),Vector2(33.0,22.0)
+	]:
+		_add_park_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", center + Vector3(shrub_offset.x, 0.0, shrub_offset.y), Vector3(0.36, 0.36, 0.36))
+	for fern_offset in [Vector2(-26.0,-24.0),Vector2(26.0,-24.0),Vector2(-26.0,24.0),Vector2(26.0,24.0)]:
+		_add_park_asset("res://assets/tevy/park/bracken-fern_lod1.glb", center + Vector3(fern_offset.x, 0.0, fern_offset.y), Vector3(0.40, 0.40, 0.40))
+	for grass_offset in [
+		Vector2(-25,-15),Vector2(-16,-25),Vector2(0,-26),Vector2(16,-25),Vector2(25,-15),
+		Vector2(-25,15),Vector2(-16,25),Vector2(0,26),Vector2(16,25),Vector2(25,15),
+		Vector2(-27,0),Vector2(27,0),Vector2(-18,-8),Vector2(18,8)
+	]:
+		_add_park_asset("res://assets/tevy/park/lawn-tufts_lod2.glb", center + Vector3(grass_offset.x, 0.0, grass_offset.y), Vector3(0.72, 0.72, 0.72))
+	for bench_offset in [Vector2(-8.0,-8.0),Vector2(8.0,-8.0),Vector2(-8.0,8.0),Vector2(8.0,8.0)]:
+		_add_park_bench(center + Vector3(bench_offset.x, 0.0, bench_offset.y))
+
 
 func _build_outer_district() -> void:
 	# Expand the starter district into a connected, drivable outer city.
@@ -2283,12 +2400,10 @@ func _build_outer_expansion() -> void:
 	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-270.0, 0.0, 115.0), Vector3(24.0, 12.0, 18.0), Color(0.60, 0.53, 0.43), Vector3(0.82, 0.82, 0.82))
 	# Place the fuel station in the wide block between the X=60 and X=164 avenues,
 	# away from the perimeter access road and the civic hospital plot.
-	_add_tevy_building("res://assets/tevy/city/fuel-station_lod1.glb", Vector3(112.0, 0.0, -140.0), Vector3(24.0, 8.0, 18.0), Color(0.50, 0.50, 0.46), Vector3(0.95, 0.95, 0.95))
 	_add_tevy_building("res://assets/tevy/city/fire-station_lod1.glb", Vector3(270.0, 0.0, -180.0), Vector3(26.0, 10.0, 18.0), Color(0.58, 0.34, 0.29), Vector3(0.86, 0.86, 0.86))
 
 	# Infill the broad blocks between the inner avenues and the outer districts.
 	# Keep every footprint away from the 14 m roads and the existing pocket parks.
-	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(145.0, 0.0, -145.0), Vector3(17.0, 12.0, 14.0), Color(0.43, 0.48, 0.44), Vector3(0.82, 0.82, 0.82))
 	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-145.0, 0.0, 145.0), Vector3(15.0, 13.0, 12.0), Color(0.62, 0.49, 0.40), Vector3(0.88, 0.88, 0.88))
 	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(145.0, 0.0, 145.0), Vector3(19.0, 28.0, 15.0), Color(0.38, 0.46, 0.52), Vector3(0.70, 0.70, 0.70))
 	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-270.0, 0.0, -155.0), Vector3(15.0, 13.0, 12.0), Color(0.62, 0.49, 0.40), Vector3(0.86, 0.86, 0.86))
@@ -2318,7 +2433,6 @@ func _build_outer_expansion() -> void:
 	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(190.0, 0.0, 100.0), Vector3(18.0, 27.0, 14.0), Color(0.40, 0.48, 0.54), Vector3(0.66, 0.66, 0.66))
 	# Additional paired high-rises fill the wide northern mixed-use blocks.
 	_add_tevy_building("res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(-145.0, 0.0, -100.0), Vector3(18.0, 54.0, 15.0), Color(0.47, 0.54, 0.59), Vector3(0.84, 1.48, 0.84))
-	_add_tevy_building("res://assets/tevy/city/office-tower_lod1.glb", Vector3(145.0, 0.0, -100.0), Vector3(18.0, 58.0, 15.0), Color(0.38, 0.46, 0.53), Vector3(0.84, 1.52, 0.84))
 
 	# Extra skyline infill closes the two conspicuous gaps beside the northern outer belt.
 	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(-270.0, 0.0, -220.0), Vector3(20.0, 38.0, 16.0), Color(0.39, 0.47, 0.53), Vector3(0.76, 0.76, 0.76))
@@ -2336,11 +2450,9 @@ func _build_outer_expansion() -> void:
 	# Secondary mixed-use blocks close the large open plots between the inner avenues and the outer ring.
 	# Their footprints stay centered in the blocks, away from curbs and crossing approaches.
 	_add_tevy_building("res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(-112.0, 0.0, -150.0), Vector3(16.0, 34.0, 14.0), Color(0.48, 0.55, 0.60), Vector3(0.72, 0.88, 0.72))
-	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(112.0, 0.0, -150.0), Vector3(16.0, 30.0, 14.0), Color(0.38, 0.46, 0.53), Vector3(0.70, 0.82, 0.70))
 	_add_tevy_building("res://assets/tevy/city/office-tower_lod2.glb", Vector3(-112.0, 0.0, 150.0), Vector3(16.0, 30.0, 14.0), Color(0.39, 0.47, 0.53), Vector3(0.70, 0.82, 0.70))
 	_add_tevy_building("res://assets/tevy/city/korean-apartment-tower_lod2.glb", Vector3(112.0, 0.0, 150.0), Vector3(16.0, 34.0, 14.0), Color(0.49, 0.56, 0.60), Vector3(0.72, 0.88, 0.72))
 	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(-112.0, 0.0, -90.0), Vector3(14.0, 12.0, 12.0), Color(0.44, 0.49, 0.45), Vector3(0.78, 0.78, 0.78))
-	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(112.0, 0.0, -90.0), Vector3(15.0, 13.0, 12.0), Color(0.60, 0.49, 0.40), Vector3(0.80, 0.80, 0.80))
 	_add_tevy_building("res://assets/tevy/city/korean-villa-block_lod2.glb", Vector3(-112.0, 0.0, 90.0), Vector3(15.0, 13.0, 12.0), Color(0.61, 0.50, 0.41), Vector3(0.80, 0.80, 0.80))
 	_add_tevy_building("res://assets/tevy/city/corner-shop-block_lod2.glb", Vector3(112.0, 0.0, 90.0), Vector3(14.0, 12.0, 12.0), Color(0.45, 0.49, 0.45), Vector3(0.78, 0.78, 0.78))
 
@@ -3142,8 +3254,8 @@ func _city_building_overlaps_road_corridor(building_position: Vector3, footprint
 	# model/collider tolerance, then reserve the measured road + sidewalk band
 	# (9.5 m from the road centreline). The previous 0.625 factor + 12 m
 	# clearance rejected many valid plots and left whole blocks empty.
-	var half_x := footprint.x * 0.5 + 2.0
-	var half_z := footprint.z * 0.5 + 2.0
+	var half_x := footprint.x * 0.625 + 2.0
+	var half_z := footprint.z * 0.625 + 2.0
 	var road_clearance := 9.5
 
 	# Reserve actual north/south avenues and perimeter collectors. The X=+/-270 m
@@ -3182,6 +3294,7 @@ func _city_building_overlaps_road_corridor(building_position: Vector3, footprint
 	# Reserve parks as full rectangles, including paths, benches and planting beds.
 	var parks: Array[Dictionary] = [
 		{"center": Vector2(-112.0, -112.0), "half": Vector2(48.0, 48.0)},
+		{"center": Vector2(112.0, -112.0), "half": Vector2(42.0, 42.0)},
 		{"center": Vector2(30.0, 30.0), "half": Vector2(19.0, 19.0)}
 	]
 	for park in parks:
@@ -4319,7 +4432,7 @@ func _build_city_people() -> void:
 	_spawn_animated_character("res://assets/tevy/people/hiker_lod2.glb", Vector3(281.0, 0.0, 244.0), 0.0, 1.0, "walk", "Pedestrian_Woman_District_01")
 	# Extra walkers populate the northbound sidewalks; all use low-poly LOD2 rigs.
 	_spawn_animated_character("res://assets/tevy/people/casual-walker_lod2.glb", Vector3(-52.63, 0.0, -140.0), 0.0, 0.92, "walk", "Pedestrian_NorthWest_01")
-	_spawn_animated_character("res://assets/tevy/people/hiker_lod2.glb", Vector3(67.37, 0.0, -140.0), PI, 0.92, "walk", "Pedestrian_NorthEast_01")
+	_spawn_animated_character("res://assets/tevy/people/hiker_lod2.glb", Vector3(112.0, 0.0, -137.0), PI, 0.92, "walk", "Pedestrian_NorthEast_Park_01")
 	_spawn_animated_character("res://assets/tevy/people/casual-walker_lod2.glb", Vector3(-52.63, 0.0, -205.0), 0.0, 0.92, "walk", "Pedestrian_NorthWest_02")
 	_spawn_animated_character("res://assets/tevy/people/hiker_lod2.glb", Vector3(67.37, 0.0, -205.0), PI, 0.92, "walk", "Pedestrian_NorthEast_02")
 
