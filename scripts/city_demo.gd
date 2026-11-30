@@ -279,6 +279,9 @@ func _build_world() -> void:
 	_build_relocated_ne_block_buildings()
 	_build_batch_city_infill(30)
 	_build_batch_city_infill(30)
+	_build_batch_city_infill(30)
+	_build_batch_city_infill(30)
+	_build_batch_city_infill(30)
 
 
 func _build_dense_city_infill() -> void:
@@ -2135,7 +2138,7 @@ func _build_batch_city_infill(target_count: int) -> void:
 	var placed := 0
 	while placed < target_count and not candidates.is_empty():
 		var best_index := -1
-		var best_clearance := 21.0
+		var best_clearance := 6.0
 		# Farthest-point selection spreads the batch across genuinely vacant plots
 		# instead of filling one corner first. Every insertion is re-evaluated.
 		for candidate_index in range(candidates.size()):
@@ -2319,6 +2322,36 @@ func _build_northeast_block_park() -> void:
 	for spec in tree_specs:
 		var tree_offset: Vector2 = spec["offset"]
 		_add_park_asset(str(spec["asset"]), center + Vector3(tree_offset.x, 0.0, tree_offset.y), Vector3.ONE * float(spec["scale"]))
+
+	# Mixed woodland groves fill the four lawn quadrants while leaving the
+	# fountain, cross paths and diagonal walks open and readable.
+	var woodland_offsets: Array[Vector2] = [
+		Vector2(-28.0,-28.0),Vector2(-18.0,-28.0),Vector2(18.0,-28.0),Vector2(28.0,-28.0),
+		Vector2(-28.0,-18.0),Vector2(-18.0,-18.0),Vector2(18.0,-18.0),Vector2(28.0,-18.0),
+		Vector2(-28.0,18.0),Vector2(-18.0,18.0),Vector2(18.0,18.0),Vector2(28.0,18.0),
+		Vector2(-28.0,28.0),Vector2(-18.0,28.0),Vector2(18.0,28.0),Vector2(28.0,28.0)
+	]
+	var woodland_assets: Array[String] = [
+		"res://assets/tevy/park/aspen_lod1.glb",
+		"res://assets/tevy/park/plane-tree_lod2.glb",
+		"res://assets/tevy/park/horse-chestnut_lod2.glb",
+		"res://assets/tevy/park/young-spruce_lod2.glb",
+		"res://assets/tevy/park/bald-cypress_lod2.glb"
+	]
+	for woodland_index in range(woodland_offsets.size()):
+		var woodland_offset: Vector2 = woodland_offsets[woodland_index]
+		var woodland_scale := 0.38 if woodland_index % 5 == 0 else (0.40 if woodland_index % 2 == 0 else 0.42)
+		_add_park_asset(woodland_assets[woodland_index % woodland_assets.size()], center + Vector3(woodland_offset.x, 0.0, woodland_offset.y), Vector3.ONE * woodland_scale)
+
+	# Low mixed understory links the tree groups without hiding the footpaths.
+	for understory_offset in [
+		Vector2(-24.0,-12.0),Vector2(-12.0,-24.0),Vector2(12.0,-24.0),Vector2(24.0,-12.0),
+		Vector2(-24.0,12.0),Vector2(-12.0,24.0),Vector2(12.0,24.0),Vector2(24.0,12.0),
+		Vector2(-34.0,-12.0),Vector2(34.0,-12.0),Vector2(-34.0,12.0),Vector2(34.0,12.0)
+	]:
+		_add_park_asset("res://assets/tevy/park/hazel-shrub_lod2.glb", center + Vector3(understory_offset.x, 0.0, understory_offset.y), Vector3(0.42, 0.42, 0.42))
+	for fern_offset in [Vector2(-24.0,-22.0),Vector2(24.0,-22.0),Vector2(-24.0,22.0),Vector2(24.0,22.0),Vector2(-14.0,-32.0),Vector2(14.0,-32.0),Vector2(-14.0,32.0),Vector2(14.0,32.0)]:
+		_add_park_asset("res://assets/tevy/park/bracken-fern_lod1.glb", center + Vector3(fern_offset.x, 0.0, fern_offset.y), Vector3(0.34, 0.34, 0.34))
 
 	for shrub_offset in [
 		Vector2(-25.0,-33.0),Vector2(-12.0,-33.0),Vector2(12.0,-33.0),Vector2(25.0,-33.0),
@@ -3097,7 +3130,7 @@ func _build_mountain_meadow() -> void:
 	meadow_material.albedo_color = Color(0.25, 0.39, 0.22)
 	meadow_material.roughness = 1.0
 	# One continuous northern picnic meadow replaces the three isolated green islands.
-	_add_irregular_ground_patch(Vector3(0.0, 0.035, -420.0), 258.0, 62.0, meadow_material, 17)
+	_add_irregular_ground_patch(Vector3(0.0, 0.035, -420.0), 282.0, 82.0, meadow_material, 17)
 
 	# Curving dirt footpaths divide the grass into walkable picnic clearings.
 	var path_material := StandardMaterial3D.new()
@@ -3152,6 +3185,52 @@ func _build_mountain_meadow() -> void:
 		var woodland_scale := Vector3(0.50, 0.50, 0.50) if woodland_index % 2 == 0 else Vector3(0.46, 0.46, 0.46)
 		_add_park_asset(woodland_asset, woodland_pos, woodland_scale)
 		_add_park_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", woodland_pos + Vector3(4.0, 0.0, 2.5), Vector3(0.50, 0.50, 0.50))
+
+	# Rear ridge woodland: two staggered mixed-species rows create a continuous
+	# forest backdrop while staying on the broad, gently sloping meadow shoulder.
+	var ridge_tree_assets: Array[String] = [
+		"res://assets/tevy/park/aspen_lod1.glb",
+		"res://assets/tevy/park/plane-tree_lod2.glb",
+		"res://assets/tevy/park/horse-chestnut_lod2.glb",
+		"res://assets/tevy/park/young-spruce_lod2.glb",
+		"res://assets/tevy/park/bald-cypress_lod2.glb"
+	]
+	for ridge_index in range(16):
+		var ridge_x := -225.0 + float(ridge_index) * 30.0
+		var ridge_asset := ridge_tree_assets[ridge_index % ridge_tree_assets.size()]
+		var ridge_scale := 0.46 if ridge_index % 3 == 0 else 0.42
+		_add_park_asset(ridge_asset, Vector3(ridge_x, 0.0, -482.0), Vector3.ONE * ridge_scale)
+	for ridge_index in range(15):
+		var ridge_x := -210.0 + float(ridge_index) * 30.0
+		var ridge_asset := ridge_tree_assets[(ridge_index + 2) % ridge_tree_assets.size()]
+		var ridge_scale := 0.44 if ridge_index % 2 == 0 else 0.40
+		_add_park_asset(ridge_asset, Vector3(ridge_x, 0.0, -496.0), Vector3.ONE * ridge_scale)
+
+	# Side groves wrap the picnic clearings on the west and east margins.
+	# The eastern lodge, bridge approach and all three curved paths remain clear.
+	var side_forest_positions: Array[Vector3] = [
+		Vector3(-255.0,0.0,-455.0),Vector3(-238.0,0.0,-435.0),Vector3(-255.0,0.0,-415.0),
+		Vector3(-238.0,0.0,-395.0),Vector3(-255.0,0.0,-375.0),Vector3(-238.0,0.0,-455.0),
+		Vector3(-255.0,0.0,-435.0),Vector3(-238.0,0.0,-415.0),Vector3(-255.0,0.0,-395.0),
+		Vector3(255.0,0.0,-415.0),Vector3(238.0,0.0,-395.0),Vector3(255.0,0.0,-375.0),
+		Vector3(238.0,0.0,-415.0),Vector3(255.0,0.0,-395.0),Vector3(238.0,0.0,-375.0)
+	]
+	for side_forest_index in range(side_forest_positions.size()):
+		var side_asset := ridge_tree_assets[(side_forest_index + 1) % ridge_tree_assets.size()]
+		var side_scale := 0.45 if side_forest_index % 3 == 0 else 0.40
+		_add_park_asset(side_asset, side_forest_positions[side_forest_index], Vector3.ONE * side_scale)
+
+	# Native shrubs form a low forest floor. Instances are sparse near clearings
+	# and denser along the outer rear tree belt.
+	for forest_floor_index in range(16):
+		var floor_x := -210.0 + float(forest_floor_index) * 28.0
+		var floor_asset := "res://assets/tevy/park/juniper-shrub_lod2.glb" if forest_floor_index % 2 == 0 else "res://assets/tevy/park/hazel-shrub_lod2.glb"
+		_add_park_asset(floor_asset, Vector3(floor_x, 0.0, -488.0), Vector3(0.46, 0.46, 0.46))
+	for fern_position in [
+		Vector3(-245.0,0.0,-448.0),Vector3(-245.0,0.0,-408.0),Vector3(-245.0,0.0,-388.0),
+		Vector3(245.0,0.0,-408.0),Vector3(245.0,0.0,-388.0),Vector3(245.0,0.0,-368.0)
+	]:
+		_add_park_asset("res://assets/tevy/park/bracken-fern_lod1.glb", fern_position, Vector3(0.38, 0.38, 0.38))
 
 	# Golden and copper autumn trees create a visible seasonal transition
 	# along the mountain picnic meadow, without relying on optional GLB packs.
@@ -3976,7 +4055,7 @@ func _add_park_asset(asset_path: String, asset_position: Vector3, visual_scale: 
 	visual.name = asset_path.get_file().get_basename().replace("-", "_")
 	visual.scale = visual_scale
 	_disable_shadows_recursive(visual)
-	var is_tree := asset_path.contains("tree") or asset_path.contains("spruce") or asset_path.contains("cypress") or asset_path.contains("chestnut") or asset_path.contains("bamboo") or asset_path.contains("palm") or asset_path.contains("mangrove") or asset_path.contains("autumn-trees/") or asset_path.contains("screw-pine")
+	var is_tree := asset_path.contains("tree") or asset_path.contains("aspen") or asset_path.contains("spruce") or asset_path.contains("cypress") or asset_path.contains("chestnut") or asset_path.contains("bamboo") or asset_path.contains("palm") or asset_path.contains("mangrove") or asset_path.contains("autumn-trees/") or asset_path.contains("screw-pine")
 	if asset_path.contains("aspen_lod1"):
 		_apply_autumn_foliage_tint(visual)
 	if is_tree:
