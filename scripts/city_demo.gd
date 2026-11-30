@@ -3083,16 +3083,18 @@ func _city_building_overlaps_road_corridor(building_position: Vector3, footprint
 	var half_z := footprint.z * 0.5 + 2.0
 	var road_clearance := 9.5
 
-	# Reserve every continuous north/south avenue and collector corridor.
-	# The outer expansion adds the X=+/-270 m side streets between Z=-100 and Z=100.
-	for road_x in [-320.0, -270.0, -220.0, -164.0, -60.0, 0.0, 60.0, 164.0, 220.0, 270.0, 320.0]:
+	# Reserve actual north/south avenues and perimeter collectors. The X=+/-270 m
+	# segments are east/west side streets, not north/south roads; treating them
+	# as vertical corridors incorrectly discarded entire buildable blocks.
+	for road_x in [-320.0, -220.0, -164.0, -60.0, 0.0, 60.0, 164.0, 220.0, 320.0]:
 		if absf(building_position.x - road_x) < road_clearance + half_x:
 			if building_position.z > -340.0 and building_position.z < 150.0:
 				return true
 
-	# Reserve the east/west collectors. The test spans the complete city width
-	# so a building cannot slip onto a road where two road segments join.
-	for road_z in [-320.0, -270.0, -220.0, -60.0, 0.0, 60.0, 120.0, 220.0, 270.0, 320.0]:
+	# Reserve actual east/west collectors across the city. Z=-270 m is the
+	# middle of the northern north/south avenue segment, not a cross-city road;
+	# Z=+270 m is not a continuous collector either.
+	for road_z in [-320.0, -220.0, -60.0, 0.0, 60.0, 120.0, 220.0, 320.0]:
 		if absf(building_position.z - road_z) < road_clearance + half_z:
 			if building_position.x > -340.0 and building_position.x < 340.0:
 				return true
