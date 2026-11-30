@@ -762,6 +762,18 @@ func _capture_city() -> void:
 		quit(1)
 		return
 
+	# Oblique close-up makes tree-canopy variety and the forested park edge visible.
+	overview_camera.global_position = Vector3(166.0, 62.0, -72.0)
+	overview_camera.look_at(Vector3(112.0, 2.0, -112.0), Vector3.UP)
+	overview_camera.fov = 58.0
+	await create_timer(0.6).timeout
+	var northeast_woodland_image := root.get_texture().get_image()
+	var northeast_woodland_error := northeast_woodland_image.save_png(output_dir.path_join("northeast-park-woodland-perspective.png"))
+	if northeast_woodland_error != OK:
+		push_error("Could not save north-east woodland perspective: %s" % northeast_woodland_error)
+		quit(1)
+		return
+
 	# Close top-down inspection of the central roundabout and four open entries.
 	overview_camera.global_position = Vector3(0.0, 58.0, 0.0)
 	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
@@ -807,6 +819,18 @@ func _capture_city() -> void:
 	var meadow_topdown_error := meadow_topdown_image.save_png(output_dir.path_join("north-meadow-topdown.png"))
 	if meadow_topdown_error != OK:
 		push_error("Could not save north meadow top-down preview: %s" % meadow_topdown_error)
+		quit(1)
+		return
+
+	# Ground-level oblique inspection of the mixed woodland belt against the mountain ridge.
+	overview_camera.global_position = Vector3(-142.0, 72.0, -392.0)
+	overview_camera.look_at(Vector3(-142.0, 3.0, -452.0), Vector3.UP)
+	overview_camera.fov = 58.0
+	await create_timer(0.6).timeout
+	var mountain_forest_image := root.get_texture().get_image()
+	var mountain_forest_error := mountain_forest_image.save_png(output_dir.path_join("mountain-forest-oblique.png"))
+	if mountain_forest_error != OK:
+		push_error("Could not save mountain forest oblique preview: %s" % mountain_forest_error)
 		quit(1)
 		return
 
