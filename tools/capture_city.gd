@@ -176,7 +176,7 @@ func _capture_city() -> void:
 		push_error("Lattice TV tower does not match the 250.56 m source scale: %s" % str(tower_bounds.size.y))
 		quit(1)
 		return
-	print("Verified full-scale lattice broadcast tower height: %.2f m." % tower_bounds.size.y)
+	print("Verified calibrated lattice tower height: %.2f m (source target 250.56 m)." % tower_bounds.size.y)
 
 	var legacy_planter_count := 0
 	for green_node in gameplay.find_children("*", "MeshInstance3D", true, false):

@@ -860,10 +860,9 @@ func _build_city_landmark_tower() -> void:
 	# Tevy's native model is 250.56 m tall with a 66 m square leg base.
 	# Use it at full source scale so it reads above the 80–100 m city towers.
 	var tower_position := Vector3(372.0, 0.0, -160.0)
-	# The imported GLB's raw scene bounds are 1,070.03 m tall because of its
-	# embedded object scale. A 0.23416 factor restores the source page dimensions
-	# of 66 x 250.56 x 66 m without distorting its proportions.
-	var tower_scale := 0.23416
+	# Godot's imported LOD2 scene measured 98.132 m high at 0.23416 scale.
+	# Calibrating from that live mesh result gives the page's 250.56 m height.
+	var tower_scale := 0.598
 	_add_terminal_asset("res://assets/tevy/landmarks/lattice-tv-tower_lod2.glb", tower_position, Vector3.ONE * tower_scale, 0.0)
 	var tower_label := Label3D.new()
 	tower_label.text = "برج مخابراتی میکا"
@@ -873,7 +872,7 @@ func _build_city_landmark_tower() -> void:
 	tower_label.modulate = Color(0.96, 0.82, 0.54)
 	tower_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(tower_label)
-	print("MIKA CITY: installed the 250.56 m lattice broadcast tower at the eastern skyline.")
+	print("MIKA CITY: installed calibrated 250.56 m lattice broadcast tower at the eastern skyline (scale=%.3f)." % tower_scale)
 
 
 func _build_city_planters() -> void:
