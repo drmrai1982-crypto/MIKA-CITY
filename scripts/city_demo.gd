@@ -283,6 +283,12 @@ func _build_world() -> void:
 	_build_batch_city_infill(30)
 	_build_batch_city_infill(30)
 	_build_batch_city_infill(30)
+	_build_batch_city_infill(30)
+	_build_batch_city_infill(30)
+	_build_batch_city_infill(30)
+	_build_batch_city_infill(30)
+	_build_batch_city_infill(30)
+	_build_batch_city_infill(30)
 
 
 func _build_dense_city_infill() -> void:
@@ -2376,7 +2382,7 @@ func _build_northeast_block_park() -> void:
 		_add_park_asset("res://assets/tevy/park/lawn-tufts_lod2.glb", center + Vector3(grass_offset.x, 0.0, grass_offset.y), Vector3(0.72, 0.72, 0.72))
 	for bench_offset in [Vector2(-8.0,-8.0),Vector2(8.0,-8.0),Vector2(-8.0,8.0),Vector2(8.0,8.0)]:
 		_add_park_bench(center + Vector3(bench_offset.x, 0.0, bench_offset.y))
-	var park_scatter_count := _scatter_northeast_park_woodland(center, 18)
+	var park_scatter_count := _scatter_northeast_park_woodland(center, 26)
 	print("MIKA CITY: northeast landmark park woodland scatter placed %d additional trees." % park_scatter_count)
 
 
@@ -3267,7 +3273,7 @@ func _build_mountain_meadow() -> void:
 	# Fill the interior meadow with irregular mixed-species tree clusters.
 	# The scatter respects all four curved pedestrian routes, picnic clearings,
 	# the guesthouse and the lookout; minimum tree spacing prevents crown overlap.
-	var scattered_forest_count := _scatter_mountain_meadow_woodland(42)
+	var scattered_forest_count := _scatter_mountain_meadow_woodland(130)
 	print("MIKA CITY: mountain meadow irregular forest scatter placed %d additional trees." % scattered_forest_count)
 
 	# Golden and copper autumn trees create a visible seasonal transition
@@ -4112,11 +4118,11 @@ func _scatter_mountain_meadow_woodland(target_count: int) -> int:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 19821130
 	var placed := 0
-	for x_index in range(34):
-		for z_index in range(8):
+	for x_index in range(43):
+		for z_index in range(10):
 			if placed >= target_count:
 				break
-			var candidate := Vector2(-247.5 + float(x_index) * 15.0, -477.0 + float(z_index) * 15.0)
+			var candidate := Vector2(-252.0 + float(x_index) * 12.0, -474.0 + float(z_index) * 11.0)
 			# Preserve a broad mountain-meadow margin and keep the airport / harbour out of this scatter.
 			if absf(candidate.x) > 250.0 or candidate.y < -482.0 or candidate.y > -365.0:
 				continue
@@ -4160,10 +4166,10 @@ func _scatter_mountain_meadow_woodland(target_count: int) -> int:
 				continue
 			var too_close_to_tree := false
 			for existing_tree in existing_tree_positions:
-				if candidate.distance_to(existing_tree) < 12.0:
+				if candidate.distance_to(existing_tree) < 8.5:
 					too_close_to_tree = true
 					break
-			if too_close_to_tree or rng.randf() > 0.48:
+			if too_close_to_tree or rng.randf() > 0.68:
 				continue
 			var asset_path := tree_assets[rng.randi_range(0, tree_assets.size() - 1)]
 			var tree_scale := rng.randf_range(0.54, 0.66)
@@ -4220,10 +4226,10 @@ func _scatter_northeast_park_woodland(park_center: Vector3, target_count: int) -
 			var too_close_to_tree := false
 			var world_position := Vector2(park_center.x + offset.x, park_center.z + offset.y)
 			for existing_tree in existing_tree_positions:
-				if world_position.distance_to(existing_tree) < 10.5:
+				if world_position.distance_to(existing_tree) < 7.5:
 					too_close_to_tree = true
 					break
-			if too_close_to_tree or rng.randf() > 0.62:
+			if too_close_to_tree or rng.randf() > 0.55:
 				continue
 			var asset_path := tree_assets[rng.randi_range(0, tree_assets.size() - 1)]
 			var tree_scale := rng.randf_range(0.52, 0.64)
