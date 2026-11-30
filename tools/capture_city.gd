@@ -191,8 +191,6 @@ func _capture_city() -> void:
 		quit(1)
 		return
 	print("Verified at least %d legacy beds plus %d enlarged Tevy planters (120+ green fixtures)." % [legacy_planter_count, planter_instances.size()])
-		quit(1)
-		return
 	var planter_scale := planter_instances[0].global_transform.basis.get_scale().x
 	if planter_scale < 2.0:
 		push_error("Street planters are still too small: scale %.2f." % planter_scale)
