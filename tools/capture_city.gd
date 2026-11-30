@@ -172,8 +172,8 @@ func _capture_city() -> void:
 		else:
 			tower_bounds = mesh_bounds
 			tower_has_bounds = true
-	if not tower_has_bounds or tower_bounds.size.y < 220.0:
-		push_error("Lattice TV tower did not retain its expected full-scale height: %s" % str(tower_bounds.size.y))
+	if not tower_has_bounds or tower_bounds.size.y < 235.0 or tower_bounds.size.y > 265.0:
+		push_error("Lattice TV tower does not match the 250.56 m source scale: %s" % str(tower_bounds.size.y))
 		quit(1)
 		return
 	print("Verified full-scale lattice broadcast tower height: %.2f m." % tower_bounds.size.y)

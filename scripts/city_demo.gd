@@ -860,16 +860,20 @@ func _build_city_landmark_tower() -> void:
 	# Tevy's native model is 250.56 m tall with a 66 m square leg base.
 	# Use it at full source scale so it reads above the 80–100 m city towers.
 	var tower_position := Vector3(372.0, 0.0, -160.0)
-	_add_terminal_asset("res://assets/tevy/landmarks/lattice-tv-tower_lod2.glb", tower_position, Vector3.ONE, 0.0)
+	# The imported GLB's raw scene bounds are 1,070.03 m tall because of its
+	# embedded object scale. A 0.23416 factor restores the source page dimensions
+	# of 66 x 250.56 x 66 m without distorting its proportions.
+	var tower_scale := 0.23416
+	_add_terminal_asset("res://assets/tevy/landmarks/lattice-tv-tower_lod2.glb", tower_position, Vector3.ONE * tower_scale, 0.0)
 	var tower_label := Label3D.new()
 	tower_label.text = "برج مخابراتی میکا"
-	tower_label.position = tower_position + Vector3(0.0, 7.0, 38.0)
+	tower_label.position = tower_position + Vector3(0.0, 1.8, 8.9)
 	_configure_persian_sign_label(tower_label, 56, 0.009)
 	tower_label.width = 700.0
 	tower_label.modulate = Color(0.96, 0.82, 0.54)
 	tower_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(tower_label)
-	print("MIKA CITY: installed the full-scale 250.56 m lattice broadcast tower at the eastern skyline.")
+	print("MIKA CITY: installed the 250.56 m lattice broadcast tower at the eastern skyline.")
 
 
 func _build_city_planters() -> void:
@@ -878,11 +882,12 @@ func _build_city_planters() -> void:
 	var planter_path := "res://assets/tevy/props/foam-box-herb-planter_lod2.glb"
 	var candidates: Array[Vector3] = []
 	var x_values: Array[float] = [
-		-300.0,-280.0,-260.0,-240.0,-200.0,-180.0,-160.0,-140.0,-100.0,-80.0,
-		80.0,100.0,140.0,160.0,180.0,200.0,240.0,260.0,280.0,300.0
+		-300.0,-280.0,-260.0,-240.0,-200.0,-190.0,-180.0,-170.0,-160.0,-140.0,-130.0,-120.0,-100.0,-90.0,-80.0,
+		80.0,90.0,100.0,120.0,130.0,140.0,150.0,160.0,170.0,180.0,190.0,200.0,240.0,260.0,280.0,300.0
 	]
 	var z_values: Array[float] = [
-		-190.0,-170.0,-150.0,-130.0,-90.0,-30.0,-10.0,10.0,30.0,70.0,90.0,100.0
+		-200.0,-190.0,-180.0,-170.0,-160.0,-150.0,-140.0,-130.0,-120.0,-110.0,-100.0,-90.0,-80.0,
+		-40.0,-30.0,-20.0,-10.0,10.0,20.0,30.0,40.0,70.0,80.0,90.0,100.0
 	]
 	for z in z_values:
 		for x in x_values:
@@ -935,8 +940,8 @@ func _build_city_planters() -> void:
 					continue
 				var box := collision.shape as BoxShape3D
 				var collider_center: Vector3 = body.position + collision.position
-				var dx := absf(planter_position.x - collider_center.x) - (box.size.x * 0.5 + 1.6)
-				var dz := absf(planter_position.z - collider_center.z) - (box.size.z * 0.5 + 1.4)
+				var dx := absf(planter_position.x - collider_center.x) - (box.size.x * 0.5 + 0.9)
+				var dz := absf(planter_position.z - collider_center.z) - (box.size.z * 0.5 + 0.9)
 				if dx < 0.0 and dz < 0.0:
 					blocked_by_structure = true
 					break
