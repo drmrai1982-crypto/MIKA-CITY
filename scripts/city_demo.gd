@@ -2939,8 +2939,8 @@ func _build_outer_road_markings() -> void:
 	# The old loop also placed these dashes at Z=-60 and Z=+60, where no X=232..320 road exists.
 	for side in [-1.0, 1.0]:
 		for offset in range(12, 101, 12):
-			var inner_collector_x := side * (108.0 + float(offset))
-			var outer_collector_x := side * (220.0 + float(offset))
+			var inner_collector_x: float = side * (108.0 + float(offset))
+			var outer_collector_x: float = side * (220.0 + float(offset))
 			_add_city_box(Vector3(4.8, 0.035, 0.22), Vector3(inner_collector_x, 0.125, 0.0), marking)
 			_add_city_box(Vector3(4.8, 0.035, 0.22), Vector3(outer_collector_x, 0.125, 0.0), marking)
 
