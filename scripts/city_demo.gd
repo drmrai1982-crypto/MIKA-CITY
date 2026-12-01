@@ -82,6 +82,25 @@ func _ready() -> void:
 	_build_race_course()
 	_build_hud()
 	_build_touch_controls()
+	_force_persian_rtl(self)
+
+
+
+func _force_persian_rtl(root: Node) -> void:
+	# Apply real RTL direction to every Persian UI label, not just panel layout.
+	# Label3D signs are also covered so text in the world and HUD behave alike.
+	for candidate in root.find_children("*", "", true, false):
+		if candidate is Control:
+			var control := candidate as Control
+			control.layout_direction = Control.LAYOUT_DIRECTION_RTL
+		if candidate is Label:
+			var ui_label := candidate as Label
+			ui_label.text_direction = TextServer.DIRECTION_RTL
+			ui_label.language = "fa"
+		elif candidate is Label3D:
+			var world_label := candidate as Label3D
+			world_label.text_direction = TextServer.DIRECTION_RTL
+			world_label.language = "fa"
 
 
 func _show_splash_screen() -> void:
