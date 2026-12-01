@@ -4248,7 +4248,7 @@ func _add_tevy_building(asset_path: String, building_position: Vector3, collisio
 	add_child(building, true)
 
 
-func _add_city_box(box_size: Vector3, box_position: Vector3, color: Color) -> MeshInstance3D:
+func _add_city_box(box_size: Vector3, box_position: Vector3, color: Color, add_collision: bool = false) -> MeshInstance3D:
 	var item := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = box_size
@@ -4263,6 +4263,16 @@ func _add_city_box(box_size: Vector3, box_position: Vector3, color: Color) -> Me
 		material = sidewalk_pbr_material
 	item.material_override = material
 	add_child(item)
+	if add_collision:
+		var collision_body := StaticBody3D.new()
+		collision_body.name = "CitySurfaceCollision"
+		collision_body.position = box_position
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = box_size
+		collision.shape = shape
+		collision_body.add_child(collision)
+		add_child(collision_body)
 	return item
 
 
