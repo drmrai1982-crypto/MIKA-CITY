@@ -81,8 +81,8 @@ func _ready() -> void:
 	_show_splash_screen()
 	_load_city_surface_materials()
 	_build_world()
-	_build_ambient_traffic()
-	_build_harbour_service_truck()
+	# Legacy traffic fleets are intentionally not spawned during the road rebuild.
+	# Their source models and implementation remain in the repository for the later vehicle phase.
 	_build_vehicle()
 	_build_pedestrian()
 	_build_city_people()
@@ -290,47 +290,14 @@ func _build_world() -> void:
 	add_child(ground)
 
 	_build_road()
-	_build_test_buildings()
+	# Road-rebuild phase: keep the central park, mountain route/meadow and playable boundary.
+	# Legacy city-building placement, outer-district infill, traffic and decorative street furniture
+	# are held back for their own reviewed phases; source assets remain untouched.
 	_build_northeast_block_park()
-	_build_outer_district()
-	_build_outer_expansion()
-	_build_dense_city_infill()
 	_build_middle_street_connectors()
 	_build_mountain_route()
 	_build_mountain_meadow()
 	_build_playable_boundaries()
-	# Keep the NE landmark park, densely develop the NW block, then transfer
-	# the former NE-block buildings to safe plots before eighteen 30-building infill batches.
-	_build_northwest_block_buildings()
-	_build_relocated_ne_block_buildings()
-	_build_batch_city_infill(30)
-	_build_batch_city_infill(30)
-	_build_batch_city_infill(30)
-	_build_batch_city_infill(30)
-	_build_batch_city_infill(30)
-	_build_batch_city_infill(30)
-	_build_batch_city_infill(30)
-	_build_batch_city_infill(30)
-	_build_batch_city_infill(30)
-	_build_batch_city_infill(30)
-	_build_batch_city_infill(30)
-	_build_batch_city_infill(30)
-	# Six additional 30-building batches prioritize the inner city blocks so the
-	# central neighbourhood reads as a continuous built-up district, not scattered dots.
-	_build_batch_city_infill(30, 190.0)
-	_build_batch_city_infill(30, 190.0)
-	_build_batch_city_infill(30, 190.0)
-	_build_batch_city_infill(30, 190.0)
-	_build_batch_city_infill(30, 190.0)
-	_build_batch_city_infill(30, 190.0)
-	# Final targeted pass: only the nine red-marked vacant blocks in the user's map.
-	_build_marked_nine_block_infill()
-	# Add the skyline landmark after every building pass so no later infill can hide it.
-	_build_city_landmark_tower()
-	# Add visible micro-planters only after all building infill, so clearances are checked.
-	_build_city_planters()
-	# Facility and wayfinding signs are placed last so no later building pass can hide them.
-	_build_city_service_signs()
 
 
 func _build_dense_city_infill() -> void:
@@ -428,10 +395,12 @@ func _build_road() -> void:
 	# Six straight road corridors; junctions remain open and are finished below.
 	for z_pos in road_centers:
 		_add_city_box(Vector3(road_end - road_start, 0.08, road_width), Vector3((road_start + road_end) * 0.5, 0.04, z_pos), asphalt)
+		_add_road_collision_box(Vector3(road_end - road_start, 0.08, road_width), Vector3((road_start + road_end) * 0.5, 0.04, z_pos), "MainHorizontalRoadCollision")
 	for x_pos in road_centers:
 		# The two western vertical streets stop before the harbour basin; their lower tails used to run into the water.
 		var vertical_road_end: float = 126.0
 		_add_city_box(Vector3(road_width, 0.08, vertical_road_end - road_start), Vector3(x_pos, 0.04, (road_start + vertical_road_end) * 0.5), asphalt)
+		_add_road_collision_box(Vector3(road_width, 0.08, vertical_road_end - road_start), Vector3(x_pos, 0.04, (road_start + vertical_road_end) * 0.5), "MainVerticalRoadCollision")
 
 	# Sidewalk and curb runs are split at every junction to prevent overlapping corners.
 	for z_pos in road_centers:
@@ -521,6 +490,7 @@ func _build_road() -> void:
 	var south_asphalt := Color(0.075, 0.085, 0.10)
 	_add_city_box(Vector3(664.0, 0.08, 14.0), Vector3(0.0, 0.04, 120.0), south_asphalt)
 	_add_road_collision_box(Vector3(664.0, 0.08, 14.0), Vector3(0.0, 0.04, 120.0), "SouthCoastalBoulevardCollision")
+	_add_road_collision_box(Vector3(664.0, 0.08, 14.0), Vector3(0.0, 0.04, 120.0), "SouthCoastalBoulevardCollision")
 	var south_boulevard_crossings: Array[float] = []
 	for junction_x in [-320.0, -220.0, -60.0, 0.0, 60.0, 220.0, 320.0]:
 		for side in [-1.0, 1.0]:
@@ -544,13 +514,8 @@ func _build_road() -> void:
 		_add_city_box(Vector3(0.22, 0.035, 6.0), Vector3(-76.0, 0.105, mark_z), Color(0.98, 0.94, 0.76))
 	# The airport is beyond the north-east perimeter loop, clear of downtown roads,
 	# the mountain recreation meadow and the coastal harbour district.
-	_build_terminal_marker(Vector3(350.0, 0.0, -450.0), "فرودگاه شهر میکا")
-	_build_terminal_marker(Vector3(-128.0, 0.0, 320.0), "بندر شهر میکا")
-	_build_street_lights()
-	_build_traffic_signals()
-	_build_street_furniture()
-	_build_landmark_signs()
-	_build_traffic_signs()
+	# Airport and harbour terminal markers remain deferred with the wider district/signage phase.
+	# Street furniture, lights and signs are intentionally deferred until road geometry is approved.
 
 
 func _build_middle_street_connectors() -> void:
