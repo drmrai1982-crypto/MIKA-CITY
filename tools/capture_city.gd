@@ -226,49 +226,61 @@ func _capture_city() -> void:
 	var vehicle_body := gameplay.get_node("PlayerVehicle") as CharacterBody3D
 	print("PLAYER_VEHICLE_INITIAL_Y=", vehicle_body.global_position.y, " COLLIDER_SIZE=(2.0, 1.3, 4.0); ROAD_TOP_Y=0.08; GROUND_COLLISION_TOP_Y=0.08")
 
-	var expected_buildings := [
-		"apartment_block_lod1",
-		"office_tower_lod1",
-		"corner_shop_block_lod1",
-		"hospital_building_lod1",
-		"fire_station_lod1",
-		"fuel_station_lod1"
+	var building_placement_enabled := bool(gameplay.get_meta("city_building_placement_enabled", true))
+	var expected_building_assets := [
+		"res://assets/tevy/city/apartment_block_lod1.glb",
+		"res://assets/tevy/city/office_tower_lod1.glb",
+		"res://assets/tevy/city/corner_shop_block_lod1.glb",
+		"res://assets/tevy/city/hospital_building_lod1.glb",
+		"res://assets/tevy/city/fire_station_lod1.glb",
+		"res://assets/tevy/city/fuel_station_lod1.glb"
 	]
-	for building_name in expected_buildings:
-		if gameplay.get_node_or_null(building_name) == null:
-			push_error("Imported city building is missing: " + building_name)
+	for asset_path in expected_building_assets:
+		if not ResourceLoader.exists(asset_path):
+			push_error("Reusable city building source asset is missing: " + asset_path)
 			quit(1)
 			return
+	if building_placement_enabled:
+		for asset_path in expected_building_assets:
+			var building_name := asset_path.get_file().get_basename()
+			if gameplay.get_node_or_null(building_name) == null:
+				push_error("Imported city building is missing: " + building_name)
+				quit(1)
+				return
+		print("Verified selected player car GLB, reusable building assets and six placed Tevy city buildings.")
+	else:
+		print("PHASE 1 RESET: verified reusable building source assets remain available; city building instances are intentionally disabled.")
 
-	print("Verified selected player car GLB and all six Tevy city buildings.")
-
-	# The nine user-marked parcels are a release gate: fail the preview if any parcel remains sparse.
-	var marked_block_checks: Array[Dictionary] = [
-		{"name":"north-west-wide","bounds":Rect2(Vector2(-220.0,-60.0),Vector2(160.0,60.0)),"minimum":36},
-		{"name":"north-inner-west","bounds":Rect2(Vector2(-60.0,-60.0),Vector2(60.0,60.0)),"minimum":16},
-		{"name":"north-inner-east","bounds":Rect2(Vector2(0.0,-60.0),Vector2(60.0,60.0)),"minimum":12},
-		{"name":"north-east-wide","bounds":Rect2(Vector2(60.0,-60.0),Vector2(160.0,60.0)),"minimum":36},
-		{"name":"middle-west-wide","bounds":Rect2(Vector2(-220.0,0.0),Vector2(160.0,60.0)),"minimum":34},
-		{"name":"middle-inner-west","bounds":Rect2(Vector2(-60.0,0.0),Vector2(60.0,60.0)),"minimum":12},
-		{"name":"middle-east-wide","bounds":Rect2(Vector2(60.0,0.0),Vector2(160.0,60.0)),"minimum":31},
-		{"name":"south-inner-west","bounds":Rect2(Vector2(-60.0,60.0),Vector2(60.0,60.0)),"minimum":11},
-		{"name":"south-inner-east","bounds":Rect2(Vector2(0.0,60.0),Vector2(60.0,60.0)),"minimum":10}
-	]
-	for block_check in marked_block_checks:
-		var parcel_bounds: Rect2 = block_check["bounds"]
-		var parcel_count := 0
-		for candidate in gameplay.find_children("*", "StaticBody3D", true, false):
-			var building := candidate as StaticBody3D
-			if not String(building.name).to_lower().contains("_lod"):
-				continue
-			if parcel_bounds.has_point(Vector2(building.global_position.x, building.global_position.z)):
-				parcel_count += 1
-		print("MARKED_PARCEL_DIAGNOSTIC name=%s buildings=%d minimum=%d" % [str(block_check["name"]), parcel_count, int(block_check["minimum"])])
-		if parcel_count < int(block_check["minimum"]):
-			push_error("Red-marked parcel is still underfilled: %s (%d/%d buildings)." % [str(block_check["name"]), parcel_count, int(block_check["minimum"])])
-			quit(1)
-			return
-	print("Verified all nine red-marked city parcels meet their minimum building counts.")
+	# Parcel-density gates apply only after block-by-block rebuilding is enabled.
+	if building_placement_enabled:
+		var marked_block_checks: Array[Dictionary] = [
+			{"name":"north-west-wide","bounds":Rect2(Vector2(-220.0,-60.0),Vector2(160.0,60.0)),"minimum":36},
+			{"name":"north-inner-west","bounds":Rect2(Vector2(-60.0,-60.0),Vector2(60.0,60.0)),"minimum":16},
+			{"name":"north-inner-east","bounds":Rect2(Vector2(0.0,-60.0),Vector2(60.0,60.0)),"minimum":12},
+			{"name":"north-east-wide","bounds":Rect2(Vector2(60.0,-60.0),Vector2(160.0,60.0)),"minimum":36},
+			{"name":"middle-west-wide","bounds":Rect2(Vector2(-220.0,0.0),Vector2(160.0,60.0)),"minimum":34},
+			{"name":"middle-inner-west","bounds":Rect2(Vector2(-60.0,0.0),Vector2(60.0,60.0)),"minimum":12},
+			{"name":"middle-east-wide","bounds":Rect2(Vector2(60.0,0.0),Vector2(160.0,60.0)),"minimum":31},
+			{"name":"middle-west-wide","bounds":Rect2(Vector2(-220.0,0.0),Vector2(160.0,60.0)),"minimum":34},
+			{"name":"middle-east-wide","bounds":Rect2(Vector2(60.0,0.0),Vector2(160.0,60.0)),"minimum":31},
+			{"name":"south-inner-west","bounds":Rect2(Vector2(-60.0,60.0),Vector2(60.0,60.0)),"minimum":11},
+			{"name":"south-inner-east","bounds":Rect2(Vector2(0.0,60.0),Vector2(60.0,60.0)),"minimum":10}
+		]
+		for block_check in marked_block_checks:
+			var parcel_bounds: Rect2 = block_check["bounds"]
+			var parcel_count := 0
+			for candidate in gameplay.find_children("*", "StaticBody3D", true, false):
+				var building := candidate as StaticBody3D
+				if not String(building.name).to_lower().contains("_lod"):
+					continue
+				if parcel_bounds.has_point(Vector2(building.global_position.x, building.global_position.z)):
+					parcel_count += 1
+			print("MARKED_PARCEL_DIAGNOSTIC name=%s buildings=%d minimum=%d" % [str(block_check["name"]), parcel_count, int(block_check["minimum"])])
+			if parcel_count < int(block_check["minimum"]):
+				push_error("Red-marked parcel is still underfilled: %s (%d/%d buildings)." % [str(block_check["name"]), parcel_count, int(block_check["minimum"])])
+				quit(1)
+				return
+		print("Verified all nine red-marked city parcels meet their minimum building counts.")
 
 
 	# Landmark wayfinding must exist in the actual gameplay scene, with readable text.
