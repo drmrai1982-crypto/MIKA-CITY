@@ -59,6 +59,46 @@ func _capture_city() -> void:
 			push_warning("Could not save early city aerial view: %s" % early_aerial_error)
 	await process_frame
 
+	# Phase 1 has its own focused validation and preview set. Do not run
+	# later-phase checks for traffic, signage, landmarks, planters or density.
+	var phase1_buildings_enabled := bool(gameplay.get_meta("city_building_placement_enabled", true))
+	if not phase1_buildings_enabled:
+		var reusable_building_paths: Array[String] = [
+			"res://assets/tevy/city/apartment-block_lod1.glb",
+			"res://assets/tevy/city/office-tower_lod1.glb",
+			"res://assets/tevy/city/corner-shop-block_lod1.glb",
+			"res://assets/tevy/city/hospital-building_lod1.glb",
+			"res://assets/tevy/city/fire-station_lod1.glb",
+			"res://assets/tevy/city/fuel-station_lod1.glb"
+		]
+		for reusable_path in reusable_building_paths:
+			if not ResourceLoader.exists(reusable_path):
+				push_error("Reusable building source asset is missing: " + reusable_path)
+				quit(1)
+				return
+		print("PHASE 1: reusable building assets retained; placement disabled.")
+		if early_overview_camera != null:
+			early_overview_camera.global_position = Vector3(0.0, 660.0, 0.0)
+			early_overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+			early_overview_camera.fov = 72.0
+			await create_timer(0.6).timeout
+			var phase1_aerial := root.get_texture().get_image()
+			if phase1_aerial.save_png(early_output_dir.path_join("phase1-city-aerial.png")) != OK:
+				push_error("Could not save phase 1 aerial preview.")
+				quit(1)
+				return
+			early_overview_camera.global_position = Vector3(30.0, 78.0, 30.0)
+			early_overview_camera.fov = 42.0
+			await create_timer(0.6).timeout
+			var phase1_park := root.get_texture().get_image()
+			if phase1_park.save_png(early_output_dir.path_join("phase1-park-area.png")) != OK:
+				push_error("Could not save phase 1 park preview.")
+				quit(1)
+				return
+		print("PHASE 1 preview captures saved.")
+		quit()
+		return
+
 	# Asset integration is part of validation: fail instead of silently
 	# accepting primitive fallbacks when imported GLB models are missing.
 	var car_visual := gameplay.get_node_or_null("PlayerVehicle/CarVisual") as Node3D
@@ -242,7 +282,7 @@ func _capture_city() -> void:
 			return
 	if building_placement_enabled:
 		for asset_path in expected_building_assets:
-			var building_name := asset_path.get_file().get_basename()
+			var building_name: String = asset_path.get_file().get_basename()
 			if gameplay.get_node_or_null(building_name) == null:
 				push_error("Imported city building is missing: " + building_name)
 				quit(1)
