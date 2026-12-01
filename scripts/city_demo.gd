@@ -1,4 +1,8 @@
 extends Node3D
+
+# Phase 1 of the controlled block-by-block rebuild: keep all reusable building assets
+# in the repository, but temporarily prevent city-building instances from spawning.
+const CITY_BUILDING_PLACEMENT_ENABLED := false
 ## MIKA CITY — first technical prototype. Primitive geometry keeps it lightweight.
 
 const CAR_ACCELERATION := 24.0
@@ -4236,6 +4240,8 @@ func _city_building_overlaps_road_corridor(building_position: Vector3, footprint
 	return false
 
 func _add_tevy_building(asset_path: String, building_position: Vector3, collision_size: Vector3, fallback_color: Color, visual_scale: Vector3 = Vector3.ONE, road_clearance: float = 9.5) -> void:
+	if not CITY_BUILDING_PLACEMENT_ENABLED:
+		return
 	if _is_harbour_reserved_position(building_position):
 		return
 	if _city_building_overlaps_road_corridor(building_position, collision_size, road_clearance):
@@ -4295,6 +4301,8 @@ func _add_city_box(box_size: Vector3, box_position: Vector3, color: Color) -> Me
 
 
 func _add_building(building_position: Vector3, building_size: Vector3, color: Color) -> void:
+	if not CITY_BUILDING_PLACEMENT_ENABLED:
+		return
 	var building := StaticBody3D.new()
 	building.position = Vector3(building_position.x, building_size.y * 0.5, building_position.z)
 	var mesh_instance := MeshInstance3D.new()
