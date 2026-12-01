@@ -228,12 +228,12 @@ func _capture_city() -> void:
 
 	var building_placement_enabled := bool(gameplay.get_meta("city_building_placement_enabled", true))
 	var expected_building_assets := [
-		"res://assets/tevy/city/apartment_block_lod1.glb",
-		"res://assets/tevy/city/office_tower_lod1.glb",
-		"res://assets/tevy/city/corner_shop_block_lod1.glb",
-		"res://assets/tevy/city/hospital_building_lod1.glb",
-		"res://assets/tevy/city/fire_station_lod1.glb",
-		"res://assets/tevy/city/fuel_station_lod1.glb"
+		"res://assets/tevy/city/apartment-block_lod1.glb",
+		"res://assets/tevy/city/office-tower_lod1.glb",
+		"res://assets/tevy/city/corner-shop-block_lod1.glb",
+		"res://assets/tevy/city/hospital-building_lod1.glb",
+		"res://assets/tevy/city/fire-station_lod1.glb",
+		"res://assets/tevy/city/fuel-station_lod1.glb"
 	]
 	for asset_path in expected_building_assets:
 		if not ResourceLoader.exists(asset_path):
