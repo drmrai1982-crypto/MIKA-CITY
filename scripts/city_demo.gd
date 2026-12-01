@@ -857,11 +857,9 @@ func _build_coastal_rock_landmarks(center: Vector3) -> void:
 
 
 func _build_city_landmark_tower() -> void:
-	# Calibrate only after the imported GLB is inside the live scene tree.
-	# This uses exactly the global MeshInstance3D AABB calculation used by
-	# tools/capture_city.gd, avoiding differences between preview/local space
-	# and the final world-space transforms.
-	const target_tower_height := 250.56
+	# Import the original model at unit scale, then calibrate on the first frame
+	# after Godot has propagated every imported child transform. Measuring during
+	# _ready() can read pre-propagation AABBs that differ from capture-time bounds.
 	const tower_asset_path := "res://assets/tevy/landmarks/lattice-tv-tower_lod2.glb"
 	var tower_position := Vector3(372.0, 0.0, -160.0)
 	var tower_packed_scene := load(tower_asset_path) as PackedScene
@@ -880,30 +878,7 @@ func _build_city_landmark_tower() -> void:
 	tower_visual.scale = Vector3.ONE
 	_disable_shadows_recursive(tower_visual)
 	add_child(tower_visual)
-	tower_visual.force_update_transform()
-
-	var source_world_bounds := AABB()
-	var has_source_bounds := false
-	for mesh_node in tower_visual.find_children("*", "MeshInstance3D", true, false):
-		var mesh_instance := mesh_node as MeshInstance3D
-		if mesh_instance.mesh == null:
-			continue
-		mesh_instance.force_update_transform()
-		var mesh_bounds: AABB = mesh_instance.get_aabb() * mesh_instance.global_transform
-		if has_source_bounds:
-			source_world_bounds = source_world_bounds.merge(mesh_bounds)
-		else:
-			source_world_bounds = mesh_bounds
-			has_source_bounds = true
-	if not has_source_bounds or source_world_bounds.size.y <= 0.01:
-		push_error("MIKA CITY: could not measure live world-space bounds for the lattice TV tower.")
-		tower_visual.queue_free()
-		return
-
-	var tower_scale := target_tower_height / source_world_bounds.size.y
-	tower_visual.scale = Vector3.ONE * tower_scale
-	tower_visual.force_update_transform()
-	print("MIKA CITY: live tower bounds=%.3f m at unit scale; applied scale=%.6f for %.2f m target." % [source_world_bounds.size.y, tower_scale, target_tower_height])
+	_calibrate_city_landmark_tower.call_deferred(tower_visual)
 
 	var tower_label := Label3D.new()
 	tower_label.text = "برج مخابراتی میکا"
@@ -913,7 +888,61 @@ func _build_city_landmark_tower() -> void:
 	tower_label.modulate = Color(0.96, 0.82, 0.54)
 	tower_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(tower_label)
-	print("MIKA CITY: installed world-space calibrated 250.56 m lattice broadcast tower (scale=%.6f)." % tower_scale)
+
+
+func _measure_live_tower_height(tower: Node3D) -> float:
+	var bounds := AABB()
+	var has_bounds := false
+	for mesh_node in tower.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := mesh_node as MeshInstance3D
+		if mesh_instance.mesh == null:
+			continue
+		mesh_instance.force_update_transform()
+		var mesh_bounds: AABB = mesh_instance.get_aabb() * mesh_instance.global_transform
+		if has_bounds:
+			bounds = bounds.merge(mesh_bounds)
+		else:
+			bounds = mesh_bounds
+			has_bounds = true
+	return bounds.size.y if has_bounds else 0.0
+
+
+func _calibrate_city_landmark_tower(tower: Node3D) -> void:
+	const target_tower_height := 250.56
+	# Wait for imported child transforms to propagate through the active SceneTree.
+	await get_tree().process_frame
+	if not is_instance_valid(tower):
+		return
+	tower.force_update_transform()
+	var source_height := _measure_live_tower_height(tower)
+	if source_height <= 0.01:
+		push_error("MIKA CITY: could not measure propagated live tower bounds.")
+		return
+	var initial_scale := target_tower_height / source_height
+	tower.scale = Vector3.ONE * initial_scale
+	tower.force_update_transform()
+	# Re-read after another frame. This catches any late imported-child transform
+	# propagation before the capture validator runs its identical AABB calculation.
+	await get_tree().process_frame
+	if not is_instance_valid(tower):
+		return
+	var resulting_height := _measure_live_tower_height(tower)
+	if resulting_height <= 0.01:
+		push_error("MIKA CITY: tower bounds disappeared after scale calibration.")
+		return
+	var correction := target_tower_height / resulting_height
+	if absf(resulting_height - target_tower_height) > 0.05:
+		tower.scale *= correction
+		tower.force_update_transform()
+		await get_tree().process_frame
+		if not is_instance_valid(tower):
+			return
+		resulting_height = _measure_live_tower_height(tower)
+	print("MIKA CITY: deferred tower calibration source=%.3f m scale=%.6f final=%.3f m target=%.2f m." % [source_height, tower.scale.y, resulting_height, target_tower_height])
+	if absf(resulting_height - target_tower_height) > 0.5:
+		push_error("MIKA CITY: deferred lattice tower calibration failed: %.3f m (target %.2f m)." % [resulting_height, target_tower_height])
+	else:
+		print("MIKA CITY: verified 250.56 m lattice tower after live transform propagation.")
 
 
 func _build_city_planters() -> void:
