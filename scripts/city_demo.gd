@@ -2736,12 +2736,12 @@ func _build_marked_nine_block_infill() -> void:
 		{"name": "south-inner-east", "bounds": Rect2(Vector2(0.0, 60.0), Vector2(60.0, 60.0)), "target": 10}
 	]
 	var specs: Array[Dictionary] = [
-		{"path": "res://assets/tevy/city/korean-villa-block_lod2.glb", "size": Vector3(6.0, 12.0, 6.0), "color": Color(0.58, 0.43, 0.34), "scale": Vector3(0.68, 0.68, 0.68)},
-		{"path": "res://assets/tevy/city/corner-shop-block_lod2.glb", "size": Vector3(6.0, 11.0, 6.0), "color": Color(0.43, 0.49, 0.45), "scale": Vector3(0.66, 0.66, 0.66)},
-		{"path": "res://assets/tevy/city/public-housing-slab_lod2.glb", "size": Vector3(6.0, 18.0, 6.0), "color": Color(0.49, 0.52, 0.53), "scale": Vector3(0.62, 0.62, 0.62)},
-		{"path": "res://assets/tevy/city/office-tower_lod2.glb", "size": Vector3(6.0, 20.0, 6.0), "color": Color(0.36, 0.43, 0.49), "scale": Vector3(0.60, 0.60, 0.60)}
+		{"path": "res://assets/tevy/city/korean-villa-block_lod2.glb", "size": Vector3(5.2, 12.0, 5.2), "color": Color(0.58, 0.43, 0.34), "scale": Vector3(0.68, 0.68, 0.68)},
+		{"path": "res://assets/tevy/city/corner-shop-block_lod2.glb", "size": Vector3(5.2, 11.0, 5.2), "color": Color(0.43, 0.49, 0.45), "scale": Vector3(0.66, 0.66, 0.66)},
+		{"path": "res://assets/tevy/city/public-housing-slab_lod2.glb", "size": Vector3(5.2, 18.0, 5.2), "color": Color(0.49, 0.52, 0.53), "scale": Vector3(0.62, 0.62, 0.62)},
+		{"path": "res://assets/tevy/city/office-tower_lod2.glb", "size": Vector3(5.2, 20.0, 5.2), "color": Color(0.36, 0.43, 0.49), "scale": Vector3(0.60, 0.60, 0.60)}
 	]
-	var selection_footprint := Vector3(6.0, 14.0, 6.0)
+	var selection_footprint := Vector3(5.2, 14.0, 5.2)
 	var selection_half_x := selection_footprint.x * 0.625
 	var selection_half_z := selection_footprint.z * 0.625
 	var total_added := 0
@@ -2822,8 +2822,8 @@ func _city_infill_too_close_to_existing(candidate: Vector3, minimum_distance: fl
 
 func _city_infill_nearest_footprint_gap(candidate: Vector3, footprint: Vector3) -> float:
 	# Compare the actual axis-aligned BoxShape3D collider envelopes.
-	# The candidate uses the same 1.25x multiplier as _add_tevy_building;
-	# do not add a second arbitrary margin because road clearance is checked separately.
+	# The candidate uses the same 1.25x multiplier as _add_tevy_building.
+	# Keep the parcel grid's selection envelope aligned with the compact 5.2 m infill collider.
 	var candidate_half_x := footprint.x * 0.625
 	var candidate_half_z := footprint.z * 0.625
 	var nearest_gap := 1000000.0
