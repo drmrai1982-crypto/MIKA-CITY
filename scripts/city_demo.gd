@@ -411,12 +411,12 @@ func _build_road() -> void:
 				var junction_gap: float = 18.0 if roundabout_nodes.has(junction_node) else 12.0
 				var segment_end: float = junction_x - junction_gap
 				if segment_end > cursor:
-					_add_city_box(Vector3(segment_end - cursor, 0.22, sidewalk_width), Vector3((cursor + segment_end) * 0.5, 0.11, z_pos + side * sidewalk_offset), sidewalk_color)
-					_add_city_box(Vector3(segment_end - cursor, 0.28, 0.26), Vector3((cursor + segment_end) * 0.5, 0.14, z_pos + side * curb_offset), curb_color)
+					_add_city_box(Vector3(segment_end - cursor, 0.22, sidewalk_width), Vector3((cursor + segment_end) * 0.5, 0.11, z_pos + side * sidewalk_offset), sidewalk_color, true)
+					_add_city_box(Vector3(segment_end - cursor, 0.28, 0.26), Vector3((cursor + segment_end) * 0.5, 0.14, z_pos + side * curb_offset), curb_color, true)
 				cursor = junction_x + junction_gap
 			if road_end > cursor:
-				_add_city_box(Vector3(road_end - cursor, 0.22, sidewalk_width), Vector3((cursor + road_end) * 0.5, 0.11, z_pos + side * sidewalk_offset), sidewalk_color)
-				_add_city_box(Vector3(road_end - cursor, 0.28, 0.26), Vector3((cursor + road_end) * 0.5, 0.14, z_pos + side * curb_offset), curb_color)
+				_add_city_box(Vector3(road_end - cursor, 0.22, sidewalk_width), Vector3((cursor + road_end) * 0.5, 0.11, z_pos + side * sidewalk_offset), sidewalk_color, true)
+				_add_city_box(Vector3(road_end - cursor, 0.28, 0.26), Vector3((cursor + road_end) * 0.5, 0.14, z_pos + side * curb_offset), curb_color, true)
 
 	for x_pos in road_centers:
 		var vertical_sidewalk_end: float = 126.0
@@ -427,12 +427,12 @@ func _build_road() -> void:
 				var junction_gap: float = 18.0 if roundabout_nodes.has(junction_node) else 12.0
 				var segment_end: float = junction_z - junction_gap
 				if segment_end > cursor:
-					_add_city_box(Vector3(sidewalk_width, 0.22, segment_end - cursor), Vector3(x_pos + side * sidewalk_offset, 0.11, (cursor + segment_end) * 0.5), sidewalk_color)
-					_add_city_box(Vector3(0.26, 0.28, segment_end - cursor), Vector3(x_pos + side * curb_offset, 0.14, (cursor + segment_end) * 0.5), curb_color)
+					_add_city_box(Vector3(sidewalk_width, 0.22, segment_end - cursor), Vector3(x_pos + side * sidewalk_offset, 0.11, (cursor + segment_end) * 0.5), sidewalk_color, true)
+					_add_city_box(Vector3(0.26, 0.28, segment_end - cursor), Vector3(x_pos + side * curb_offset, 0.14, (cursor + segment_end) * 0.5), curb_color, true)
 				cursor = junction_z + junction_gap
 			if vertical_sidewalk_end > cursor:
-				_add_city_box(Vector3(sidewalk_width, 0.22, vertical_sidewalk_end - cursor), Vector3(x_pos + side * sidewalk_offset, 0.11, (cursor + vertical_sidewalk_end) * 0.5), sidewalk_color)
-				_add_city_box(Vector3(0.26, 0.28, vertical_sidewalk_end - cursor), Vector3(x_pos + side * curb_offset, 0.14, (cursor + vertical_sidewalk_end) * 0.5), curb_color)
+				_add_city_box(Vector3(sidewalk_width, 0.22, vertical_sidewalk_end - cursor), Vector3(x_pos + side * sidewalk_offset, 0.11, (cursor + vertical_sidewalk_end) * 0.5), sidewalk_color, true)
+				_add_city_box(Vector3(0.26, 0.28, vertical_sidewalk_end - cursor), Vector3(x_pos + side * curb_offset, 0.14, (cursor + vertical_sidewalk_end) * 0.5), curb_color, true)
 
 	# Six ordinary four-way junction corners use four independent, non-overlapping sidewalk pads.
 	for z_pos in road_centers:
@@ -445,9 +445,9 @@ func _build_road() -> void:
 				for sx in [-1.0, 1.0]:
 					for sz in [-1.0, 1.0]:
 						# Compact corner pads and matching short kerbs: all geometry stays beyond the 6 m road edge.
-						_add_city_box(Vector3(4.8, 0.22, 4.8), Vector3(x_pos + sx * 8.9, 0.11, z_pos + sz * 8.9), sidewalk_color)
-						_add_city_box(Vector3(0.24, 0.22, 4.8), Vector3(x_pos + sx * 6.28, 0.13, z_pos + sz * 8.9), curb_color)
-						_add_city_box(Vector3(4.8, 0.22, 0.24), Vector3(x_pos + sx * 8.9, 0.13, z_pos + sz * 6.28), curb_color)
+						_add_city_box(Vector3(4.8, 0.22, 4.8), Vector3(x_pos + sx * 8.9, 0.11, z_pos + sz * 8.9), sidewalk_color, true)
+						_add_city_box(Vector3(0.24, 0.22, 4.8), Vector3(x_pos + sx * 6.28, 0.13, z_pos + sz * 8.9), curb_color, true)
+						_add_city_box(Vector3(4.8, 0.22, 0.24), Vector3(x_pos + sx * 8.9, 0.13, z_pos + sz * 6.28), curb_color, true)
 
 	# High-contrast center dashes on every corridor, including the two central axes.
 	var marking := Color(0.98, 0.94, 0.76)
@@ -1730,7 +1730,7 @@ func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, m
 		for piece in range(16):
 			var angle := float(sector_center) - half_sector + 2.0 * half_sector * (float(piece) + 0.5) / 16.0
 			var arc_length := 14.0 * (2.0 * half_sector / 16.0) * 1.01
-			var edge := _add_city_box(Vector3(0.24, 0.20, arc_length), center + Vector3(cos(angle) * 14.0, 0.14, sin(angle) * 14.0), Color(0.62, 0.65, 0.62))
+			var edge := _add_city_box(Vector3(0.24, 0.20, arc_length), center + Vector3(cos(angle) * 14.0, 0.14, sin(angle) * 14.0), Color(0.62, 0.65, 0.62), true)
 			edge.rotation.y = -angle
 			edge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -1745,10 +1745,10 @@ func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, m
 	var sidewalk_length := approach_end - sidewalk_start
 	for side in [-1.0, 1.0]:
 		for direction in [-1.0, 1.0]:
-			_add_city_box(Vector3(width, 0.22, sidewalk_length), center + Vector3(side * sidewalk_center, 0.11, direction * (sidewalk_start + approach_end) * 0.5), Color(0.31, 0.33, 0.32))
-			_add_city_box(Vector3(0.24, 0.20, curb_length), center + Vector3(side * curb_center, 0.14, direction * (curb_start + approach_end) * 0.5), Color(0.62, 0.65, 0.62))
-			_add_city_box(Vector3(sidewalk_length, 0.22, width), center + Vector3(direction * (sidewalk_start + approach_end) * 0.5, 0.11, side * sidewalk_center), Color(0.31, 0.33, 0.32))
-			_add_city_box(Vector3(curb_length, 0.20, 0.24), center + Vector3(direction * (curb_start + approach_end) * 0.5, 0.14, side * curb_center), Color(0.62, 0.65, 0.62))
+			_add_city_box(Vector3(width, 0.22, sidewalk_length), center + Vector3(side * sidewalk_center, 0.11, direction * (sidewalk_start + approach_end) * 0.5), Color(0.31, 0.33, 0.32), true)
+			_add_city_box(Vector3(0.24, 0.20, curb_length), center + Vector3(side * curb_center, 0.14, direction * (curb_start + approach_end) * 0.5), Color(0.62, 0.65, 0.62), true)
+			_add_city_box(Vector3(sidewalk_length, 0.22, width), center + Vector3(direction * (sidewalk_start + approach_end) * 0.5, 0.11, side * sidewalk_center), Color(0.31, 0.33, 0.32), true)
+			_add_city_box(Vector3(curb_length, 0.20, 0.24), center + Vector3(direction * (curb_start + approach_end) * 0.5, 0.14, side * curb_center), Color(0.62, 0.65, 0.62), true)
 
 
 func _build_rounded_perimeter_road(edge: float, road_width: float, sidewalk_width: float, sidewalk_color: Color, curb_color: Color, open_south: bool = false, south_limit: float = 126.0) -> void:
