@@ -95,7 +95,7 @@ func _force_persian_rtl(root: Node) -> void:
 			control.layout_direction = Control.LAYOUT_DIRECTION_RTL
 		if candidate is Label:
 			var ui_label := candidate as Label
-			ui_label.text_direction = TextServer.DIRECTION_RTL
+			ui_label.text_direction = Control.TEXT_DIRECTION_RTL
 			ui_label.language = "fa"
 		elif candidate is Label3D:
 			var world_label := candidate as Label3D
@@ -5287,8 +5287,10 @@ func _build_vehicle() -> void:
 	camera_first.name = "FirstPersonCamera"
 	# Place the first-person view at driver eye level, behind the bonnet
 	# rather than below the vehicle floor or inside the front bumper.
-	camera_first.position = Vector3(-0.34, 1.18, 0.18)
-	camera_first.rotation_degrees = Vector3(-1.0, 0.0, 0.0)
+	camera_first.position = Vector3(0.0, 1.34, -0.22)
+	camera_first.rotation_degrees = Vector3(-1.5, 0.0, 0.0)
+	camera_first.fov = 82.0
+	camera_first.near = 0.05
 	camera_first.current = false
 	vehicle.add_child(camera_first)
 
@@ -5416,10 +5418,54 @@ func _on_bike_selected(index: int) -> void:
 			model.name = str(spec["name"])
 			model.rotation.y = PI
 			motorcycle_visual.add_child(model)
+			_align_motorcycle_model_to_ground(model)
 			_add_motorcycle_rider()
 			return
 	_build_motorcycle_fallback()
 	_add_motorcycle_rider()
+
+
+
+func _align_motorcycle_model_to_ground(model: Node3D) -> void:
+	# Defer until imported wheel pivots and nested transforms are in the live tree.
+	call_deferred("_finish_motorcycle_grounding", model)
+
+
+func _finish_motorcycle_grounding(model: Node3D) -> void:
+	if not is_instance_valid(model) or not model.is_inside_tree():
+		return
+	model.force_update_transform()
+	for descendant in model.find_children("*", "Node3D", true, false):
+		(descendant as Node3D).force_update_transform()
+	var wheel_bottom_y := INF
+	var wheel_count := 0
+	for mesh_node in model.find_children("*", "MeshInstance3D", true, false):
+		var wheel_mesh := mesh_node as MeshInstance3D
+		if wheel_mesh.mesh == null:
+			continue
+		var mesh_name := String(wheel_mesh.name).to_lower()
+		if not (mesh_name.contains("wheel") or mesh_name.contains("tire") or mesh_name.contains("tyre")):
+			continue
+		var bounds := wheel_mesh.mesh.get_aabb()
+		var center := bounds.position + bounds.size * 0.5
+		var world_center := wheel_mesh.global_transform * center
+		var basis := wheel_mesh.global_transform.basis
+		var scales := Vector3(basis.x.length(), basis.y.length(), basis.z.length())
+		var scaled_size := Vector3(bounds.size.x * scales.x, bounds.size.y * scales.y, bounds.size.z * scales.z)
+		var radius := maxf(scaled_size.x, maxf(scaled_size.y, scaled_size.z)) * 0.5
+		wheel_bottom_y = minf(wheel_bottom_y, world_center.y - radius)
+		wheel_count += 1
+	if wheel_count < 2 or not is_finite(wheel_bottom_y):
+		push_warning("MIKA CITY: motorcycle wheel meshes not found for grounding: " + model.name)
+		return
+	var correction := 0.08 - wheel_bottom_y
+	var parent_3d := model.get_parent_node_3d()
+	if parent_3d != null:
+		model.position += parent_3d.global_transform.basis.inverse() * Vector3(0.0, correction, 0.0)
+	else:
+		model.position.y += correction
+	model.force_update_transform()
+	print("MIKA CITY: motorcycle tyre grounding wheels=", wheel_count, " bottom=", wheel_bottom_y, " correction=", correction)
 
 
 func _add_motorcycle_rider() -> void:
