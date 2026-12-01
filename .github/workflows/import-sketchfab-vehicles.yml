@@ -1,0 +1,289 @@
+name: Import Sketchfab supercars and superbikes
+
+'on':
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sketchfab-vehicle-import
+  cancel-in-progress: false
+
+jobs:
+  import-vehicles:
+    name: Download, validate and pack 15 CC BY vehicles
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Download gltfpack
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            "https://github.com/zeux/meshoptimizer/releases/download/v1.3/gltfpack-ubuntu.zip" \
+            --output /tmp/gltfpack.zip
+          mkdir -p /tmp/gltfpack
+          unzip -q /tmp/gltfpack.zip -d /tmp/gltfpack
+          GLTFPACK="$(find /tmp/gltfpack -type f -name gltfpack -print -quit)"
+          test -n "$GLTFPACK"
+          chmod +x "$GLTFPACK"
+          echo "GLTFPACK=$GLTFPACK" >> "$GITHUB_ENV"
+
+      - name: Import Sketchfab vehicles
+        env:
+          SKETCHFAB_API_TOKEN: ${{ secrets.SKETCHFAB_API_TOKEN }}
+          SKETCHFAB_OAUTH_ACCESS_TOKEN: ${{ secrets.SKETCHFAB_OAUTH_ACCESS_TOKEN }}
+          GLTFPACK: ${{ env.GLTFPACK }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import io
+          import json
+          import os
+          import pathlib
+          import shutil
+          import struct
+          import subprocess
+          import tempfile
+          import urllib.request
+          import zipfile
+
+          ROOT = pathlib.Path(".").resolve()
+          MANIFEST_PATH = ROOT / "assets/sketchfab/vehicle_manifest.json"
+          OUTPUT_ROOT = ROOT / "assets/sketchfab/vehicles"
+          GLTFPACK = os.environ["GLTFPACK"]
+          API_TOKEN = os.environ.get("SKETCHFAB_API_TOKEN", "").strip()
+          OAUTH_TOKEN = os.environ.get("SKETCHFAB_OAUTH_ACCESS_TOKEN", "").strip()
+
+          if API_TOKEN:
+              authorization = f"Token {API_TOKEN}"
+          elif OAUTH_TOKEN:
+              authorization = f"Bearer {OAUTH_TOKEN}"
+          else:
+              raise SystemExit(
+                  "Missing Sketchfab credentials. Add SKETCHFAB_API_TOKEN "
+                  "(preferred) or SKETCHFAB_OAUTH_ACCESS_TOKEN in GitHub Actions Secrets."
+              )
+
+          manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+          candidates = []
+          for category in ("cars", "motorcycles"):
+              for item in manifest.get(category, []):
+                  candidates.append((category, item))
+
+          if len(manifest.get("cars", [])) != 10 or len(manifest.get("motorcycles", [])) != 5:
+              raise SystemExit("The import manifest must contain exactly 10 cars and 5 motorcycles.")
+          if len(candidates) != 15:
+              raise SystemExit("Unexpected vehicle count in Sketchfab manifest.")
+
+          def api_json(url, authenticated=False):
+              headers = {"User-Agent": "MIKA-CITY-Sketchfab-Importer/1.0"}
+              if authenticated:
+                  headers["Authorization"] = authorization
+              request = urllib.request.Request(url, headers=headers)
+              with urllib.request.urlopen(request, timeout=60) as response:
+                  return json.loads(response.read().decode("utf-8"))
+
+          def safe_extract(archive_bytes, target):
+              with zipfile.ZipFile(io.BytesIO(archive_bytes)) as archive:
+                  members = []
+                  for name in archive.namelist():
+                      path = pathlib.PurePosixPath(name)
+                      if path.is_absolute() or ".." in path.parts:
+                          raise RuntimeError(f"Unsafe path inside Sketchfab archive: {name}")
+                      members.append(name)
+                  archive.extractall(target, members=members)
+
+          def validate_glb(path):
+              data = path.read_bytes()
+              if len(data) < 20 or data[:4] != b"glTF":
+                  raise RuntimeError(f"Invalid GLB header: {path}")
+              version, declared_length = struct.unpack_from("<II", data, 4)
+              if version != 2 or declared_length != len(data):
+                  raise RuntimeError(f"Invalid GLB version/length: {path}")
+              offset = 12
+              document = None
+              while offset + 8 <= len(data):
+                  chunk_length, chunk_type = struct.unpack_from("<I4s", data, offset)
+                  offset += 8
+                  chunk = data[offset:offset + chunk_length]
+                  if len(chunk) != chunk_length:
+                      raise RuntimeError(f"Truncated GLB chunk: {path}")
+                  offset += chunk_length
+                  if chunk_type == b"JSON":
+                      document = json.loads(chunk.rstrip(b" \t\r\n\0"))
+                      break
+              if document is None:
+                  raise RuntimeError(f"Missing GLB JSON chunk: {path}")
+              unsupported = {"EXT_meshopt_compression", "KHR_mesh_quantization"}
+              required = set(document.get("extensionsRequired", []))
+              if required.intersection(unsupported):
+                  raise RuntimeError(
+                      f"Godot-incompatible required extensions in {path}: "
+                      f"{sorted(required.intersection(unsupported))}"
+                  )
+              node_names = [
+                  str(node.get("name", ""))
+                  for node in document.get("nodes", [])
+                  if node.get("name")
+              ]
+              wheel_names = [
+                  name for name in node_names
+                  if any(term in name.lower() for term in ("wheel", "tire", "tyre"))
+              ]
+              return {
+                  "bytes": len(data),
+                  "node_count": len(document.get("nodes", [])),
+                  "named_wheel_nodes": wheel_names,
+                  "required_extensions": sorted(required),
+              }
+
+          OUTPUT_ROOT.mkdir(parents=True, exist_ok=True)
+          report = []
+          for index, (category, item) in enumerate(candidates, start=1):
+              uid = item["uid"]
+              slug = item["slug"]
+              print(f"[{index}/15] Checking {category}/{slug} ({uid})")
+
+              # Confirm the live model page still permits downloads and retains CC BY.
+              metadata = api_json(f"https://api.sketchfab.com/v3/models/{uid}")
+              license_info = metadata.get("license") or {}
+              if not isinstance(license_info, dict):
+                  license_info = {}
+              license_slug = str(license_info.get("slug", "")).lower()
+              license_label = str(license_info.get("label", ""))
+              if license_slug not in {"by", "cc-by", "cc-by-4.0"}:
+                  raise RuntimeError(
+                      f"{slug}: expected CC BY, got slug={license_slug!r}, label={license_label!r}"
+                  )
+              if not bool(metadata.get("isDownloadable", False)):
+                  raise RuntimeError(f"{slug}: Sketchfab currently marks this model as not downloadable.")
+              if bool(metadata.get("isAgeRestricted", False)):
+                  raise RuntimeError(f"{slug}: age-restricted assets are not imported.")
+
+              # Sketchfab requires a separate authenticated request; the returned archive URL is temporary.
+              download_info = api_json(
+                  f"https://api.sketchfab.com/v3/models/{uid}/download",
+                  authenticated=True,
+              )
+              gltf_info = download_info.get("gltf") or {}
+              archive_url = gltf_info.get("url")
+              if not archive_url:
+                  raise RuntimeError(f"{slug}: Sketchfab did not return a glTF download URL.")
+              archive_request = urllib.request.Request(
+                  archive_url,
+                  headers={"User-Agent": "MIKA-CITY-Sketchfab-Importer/1.0"},
+              )
+              with urllib.request.urlopen(archive_request, timeout=180) as response:
+                  archive_bytes = response.read()
+
+              with tempfile.TemporaryDirectory(prefix=f"mika-{slug}-") as temporary:
+                  temporary_path = pathlib.Path(temporary)
+                  safe_extract(archive_bytes, temporary_path)
+                  gltf_files = sorted(temporary_path.rglob("*.gltf"))
+                  glb_files = sorted(temporary_path.rglob("*.glb"))
+                  output_dir = OUTPUT_ROOT / category
+                  output_dir.mkdir(parents=True, exist_ok=True)
+                  output_path = output_dir / f"{slug}.glb"
+
+                  if gltf_files:
+                      preferred = [path for path in gltf_files if path.name.lower() == "scene.gltf"]
+                      input_path = preferred[0] if preferred else gltf_files[0]
+                      subprocess.run(
+                          [
+                              GLTFPACK, "-i", str(input_path), "-o", str(output_path),
+                              "-noq", "-kn", "-km"
+                          ],
+                          check=True,
+                          timeout=300,
+                      )
+                  elif glb_files:
+                      shutil.copy2(glb_files[0], output_path)
+                  else:
+                      raise RuntimeError(f"{slug}: archive contains neither .gltf nor .glb.")
+
+              glb_report = validate_glb(output_path)
+              author = (metadata.get("user") or {}).get("displayName") or (metadata.get("user") or {}).get("username") or item["creator"]
+              entry = {
+                  "category": category,
+                  "uid": uid,
+                  "slug": slug,
+                  "model": metadata.get("name") or item["model"],
+                  "creator": author,
+                  "source_url": item["source_url"],
+                  "license": license_label or "CC Attribution",
+                  "license_slug": license_slug,
+                  "license_url": license_info.get("url") or "https://creativecommons.org/licenses/by/4.0/",
+                  "page_reported_triangles": item.get("triangles_page"),
+                  "asset_path": str(output_path.relative_to(ROOT)).replace("\\", "/"),
+                  "technical_conversion": "Packed to GLB with gltfpack -noq -kn -km; source node names and materials requested to be retained.",
+                  **glb_report,
+              }
+              report.append(entry)
+              print(
+                  f"Imported {slug}: {glb_report['bytes']:,} bytes; "
+                  f"{glb_report['node_count']} nodes; "
+                  f"{len(glb_report['named_wheel_nodes'])} named wheel-like nodes."
+              )
+
+          if len(report) != 15:
+              raise SystemExit(f"Only {len(report)} of 15 vehicles were imported; refusing to commit a partial garage.")
+
+          report_path = OUTPUT_ROOT / "import_report.json"
+          report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+          readme_lines = [
+              "# MIKA CITY — Sketchfab vehicle assets",
+              "",
+              "This folder contains 10 cars and 5 motorcycles downloaded through the official Sketchfab Download API.",
+              "All models were checked at import time for CC Attribution (CC BY) and downloadable status.",
+              "",
+              "## Attribution",
+              "",
+              "The table below identifies the source creator and Sketchfab model page for every included asset.",
+              "The models are licensed by their respective creators under CC BY; the game must retain attribution and link to the license.",
+              "The GLB files were technically repacked for Godot; wheel pivots, dimensions, collision, material quality and mobile LOD still require in-game review.",
+              "",
+              "| Type | Model | Creator | Source | License |",
+              "|---|---|---|---|---|",
+          ]
+          for entry in report:
+              readme_lines.append(
+                  f"| {entry['category']} | {entry['model']} | {entry['creator']} | "
+                  f"[Sketchfab]({entry['source_url']}) | [CC BY]({entry['license_url']}) |"
+              )
+          readme_lines += [
+              "",
+              "## Mobile performance and rights notes",
+              "",
+              "- The page-reported triangle count is the original model page value; it is not the measured output GLB triangle count.",
+              "- High-poly cars and bikes must receive mobile LODs/decimation and texture-memory review before shipping on Android.",
+              "- The report records whether the imported hierarchy contains names resembling wheels/tires. This is diagnostic only; it does not prove that the pivots are correctly placed or animated.",
+              "- CC BY covers the licensed model material and requires attribution plus indication of modifications. It does not grant trademark, patent, publicity or endorsement rights.",
+              "- Vehicle names are used to identify the uploaded model. MIKA CITY is not endorsed by, sponsored by or affiliated with any vehicle manufacturer.",
+              "",
+          ]
+          (OUTPUT_ROOT / "README.md").write_text("\n".join(readme_lines), encoding="utf-8")
+          print(f"Validated and imported all {len(report)} Sketchfab vehicles.")
+          PY
+
+      - name: Commit imported vehicle assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/sketchfab/vehicles
+          if git diff --cached --quiet; then
+            echo "No Sketchfab vehicle changes to commit."
+            exit 0
+          fi
+          git commit -m "Import 10 Sketchfab supercars and 5 superbikes"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "research_date": "2026-11-30",
+  "license_required": "by",
+  "cars": [
+    {
+      "uid": "768dd381ab2944429f1a260c0880909a",
+      "slug": "ferrari-luce-concept",
+      "model": "Ferrari Luce (Italian-inspired concept)",
+      "creator": "PrestigeModels",
+      "triangles_page": 4600,
+      "license": "CC BY",
+      "source_url": "https://sketchfab.com/3d-models/ferrari-luce-game-ready-768dd381ab2944429f1a260c0880909a"
+    },
+    {
+      "uid": "18ddb1c1fb3143b59cbb01b7e9c26e29",
+      "slug": "kimera-evo37",
+      "model": "Kimera EVO37",
+      "creator": "PrestigeModels",
+      "triangles_page": 6500,
+      "license": "CC BY",
+      "source_url": "https://sketchfab.com/3d-models/kimera-evo37-game-ready-for-roblox-studio-18ddb1c1fb3143b59cbb01b7e9c26e29"
+    },
+    {
+      "uid": "ab85c302e652492196b600ee1eb7106a",
+      "slug": "de-tomaso-p72",
+      "model": "De Tomaso P72",
+      "creator": "ROH3D",
+      "triangles_page": 21500,
+      "license": "CC BY",
+      "source_url": "https://sketchfab.com/3d-models/low-poly-car-de-tomaso-p72-2020-ab85c302e652492196b600ee1eb7106a"
+    },
+    {
+      "uid": "e0d1c15886c443e3afce1347979d36fe",
+      "slug": "nordener-supercar-concept",
+      "model": "Nordener Supercar concept",
+      "creator": "Nordener",
+      "triangles_page": 299300,
+      "license": "CC BY",
+      "source_url": "https://sketchfab.com/3d-models/supercar-3d-model-e0d1c15886c443e3afce1347979d36fe",
+      "optimization_note": "High-poly source (about 299k triangles); build a mobile LOD and verify wheel hierarchy."
+    },
+    {
+      "uid": "374890e62c5a44e9a739ca638b6e0a18",
+      "slug": "bugatti-chiron",
+      "model": "Bugatti Chiron",
+      "creator": "ALIEEEN",
+      "triangles_page": 97500,
+      "license": "CC BY",
+      "source_url": "https://sketchfab.com/3d-models/free-bugatti-chiron-374890e62c5a44e9a739ca638b6e0a18"
+    },
+    {
+      "uid": "cf52245eb68f48daa909c7ad2a8deaa3",
+      "slug": "lamborghini-revuelto",
+      "model": "Lamborghini Revuelto",
+      "creator": "ALIEEEN",
+      "triangles_page": 91700,
+      "license": "CC BY",
+      "source_url": "https://sketchfab.com/3d-models/free-lamborghini-revuelto-cf52245eb68f48daa909c7ad2a8deaa3"
+    },
+    {
+      "uid": "849094bd15a745419ad3d95b373668d3",
+      "slug": "ferrari-p45",
+      "model": "Ferrari P4/5",
+      "creator": "Kevin Love SketchFab",
+      "triangles_page": 137300,
+      "license": "CC BY",
+      "source_url": "https://sketchfab.com/3d-models/ferrari-p45-849094bd15a745419ad3d95b373668d3"
+    },
+    {
+      "uid": "80f19f7f5aac428985356987769538fe",
+      "slug": "mclaren-mp4-12c-ultimate",
+      "model": "McLaren MP4-12C Ultimate",
+      "creator": "COOL601",
+      "triangles_page": 141100,
+      "license": "CC BY",
+      "source_url": "https://sketchfab.com/3d-models/mclaren-mp4-12c-ultimate-80f19f7f5aac428985356987769538fe"
+    },
+    {
+      "uid": "0e1f5e1c0ddc4c3f88b8484461146a79",
+      "slug": "porsche-911-rauh-welt",
+      "model": "Porsche 911 RAUH-Welt",
+      "creator": "autoNgraphic",
+      "triangles_page": 221000,
+      "license": "CC BY",
+      "source_url": "https://sketchfab.com/3d-models/porsche-911-rauh-welt-free-0e1f5e1c0ddc4c3f88b8484461146a79"
+    },
+    {
+      "uid": "68570726d7364f81a00d4bf0e448e642",
+      "slug": "porsche-carrera-gt",
+      "model": "Porsche Carrera GT (low-poly)",
+      "creator": "Ajay Gawde",
+      "triangles_page": 21400,
+      "license": "CC BY",
+      "source_url": "https://sketchfab.com/3d-models/porsche-carrera-gt-low-poly-68570726d7364f81a00d4bf0e448e642"
+    }
+  ],
+  "motorcycles": [
+    {
+      "uid": "7b3343ad0c0f4cbe94238c734e1b731a",
+      "slug": "yamaha-r1-2020",
+      "model": "Yamaha R1 (2020)",
+      "creator": "ejsnowy",
+      "triangles_page": 92800,
+      "license": "CC BY",
+      "source_url": "https://sketchfab.com/3d-models/yamaha-r1-7b3343ad0c0f4cbe94238c734e1b731a"
+    },
+    {
+      "uid": "239e4ccb2bd440c995359db7adcbd184",
+      "slug": "honda-cbr1000rr-2011-sbk",
+      "model": "Honda CBR1000RR (2011 SBK)",
+      "creator": "Tahseen",
+      "triangles_page": 58100,
+      "license": "CC BY",
+      "source_url": "https://sketchfab.com/3d-models/motorcycle-239e4ccb2bd440c995359db7adcbd184"
+    },
+    {
+      "uid": "f1d8d0ba41be4fa7884e7b02c978668a",
+      "slug": "sports-bike-camouflage",
+      "model": "Sports Bike (camouflaged, original reference-based design)",
+      "creator": "Ezequiel Oliveira",
+      "triangles_page": 70700,
+      "license": "CC BY",
+      "source_url": "https://sketchfab.com/3d-models/sports-bike-f1d8d0ba41be4fa7884e7b02c978668a",
+      "optimization_note": "Creator says not animation-ready; consolidate 37 2K textures (about 24 MB total) and add wheel pivots only after inspection."
+    },
+    {
+      "uid": "47f87e3d70f644289e34cbff91255d0c",
+      "slug": "ducati-panigale-v4",
+      "model": "Ducati Panigale V4",
+      "creator": "ROY",
+      "triangles_page": 373600,
+      "license": "CC BY",
+      "source_url": "https://sketchfab.com/3d-models/ducati-panigale-v4-47f87e3d70f644289e34cbff91255d0c"
+    },
+    {
+      "uid": "3f1067a86c4c4c3bbfddf61ec0232446",
+      "slug": "ducati-panigale-v4r",
+      "model": "Ducati Panigale V4 R",
+      "creator": "IrfanMuaz",
+      "triangles_page": 291500,
+      "license": "CC BY",
+      "source_url": "https://sketchfab.com/3d-models/ducativ4r-3f1067a86c4c4c3bbfddf61ec0232446"
+    }
+  ]
+}
