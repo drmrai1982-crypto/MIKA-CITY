@@ -5571,6 +5571,13 @@ func _spawn_animated_character(asset_path: String, character_position: Vector3, 
 	character.position = character_position
 	character.rotation.y = rotation_y
 	character.scale = Vector3.ONE * character_scale
+	# Imported character roots are not consistently located at shoe level.
+	# Measure mesh bounds and lift the model until its lowest visible geometry
+	# meets the sidewalk surface, with a small anti-clipping clearance.
+	var character_bounds := _get_model_local_mesh_bounds(character)
+	if bool(character_bounds["valid"]):
+		var bounds: AABB = character_bounds["bounds"]
+		character.position.y += maxf(0.0, -bounds.position.y * character_scale) + 0.035
 	_disable_shadows_recursive(character)
 	add_child(character)
 	_play_character_animation(character, animation_name)
