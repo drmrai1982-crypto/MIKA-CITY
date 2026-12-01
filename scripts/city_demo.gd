@@ -866,8 +866,9 @@ func _build_city_landmark_tower() -> void:
 	var tower_position := Vector3(372.0, 0.0, -160.0)
 	var tower_scale := 0.394 # Conservative fallback if source bounds cannot be read.
 	var tower_packed_scene := load(tower_asset_path) as PackedScene
+	var tower_preview: Node = null
 	if tower_packed_scene != null:
-		var tower_preview := tower_packed_scene.instantiate()
+		tower_preview = tower_packed_scene.instantiate()
 		if tower_preview is Node3D:
 			var source_bounds_result := _get_model_local_mesh_bounds(tower_preview as Node3D)
 			if bool(source_bounds_result.get("valid", false)):
@@ -879,6 +880,7 @@ func _build_city_landmark_tower() -> void:
 					push_warning("MIKA CITY: tower source bounds have no usable height; using conservative fallback scale.")
 			else:
 				push_warning("MIKA CITY: tower source mesh bounds could not be measured; using conservative fallback scale.")
+	if tower_preview != null:
 		tower_preview.free()
 	_add_terminal_asset(tower_asset_path, tower_position, Vector3.ONE * tower_scale, 0.0)
 	var tower_label := Label3D.new()
