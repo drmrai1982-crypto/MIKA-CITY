@@ -77,6 +77,7 @@ const PLAYER_BIKES := [
 
 
 func _ready() -> void:
+	set_meta("city_building_placement_enabled", CITY_BUILDING_PLACEMENT_ENABLED)
 	_show_splash_screen()
 	_load_city_surface_materials()
 	_build_world()
