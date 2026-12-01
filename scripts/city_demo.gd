@@ -2736,10 +2736,10 @@ func _build_marked_nine_block_infill() -> void:
 		{"name": "south-inner-east", "bounds": Rect2(Vector2(0.0, 60.0), Vector2(60.0, 60.0)), "target": 10}
 	]
 	var specs: Array[Dictionary] = [
-		{"path": "res://assets/tevy/city/korean-villa-block_lod2.glb", "size": Vector3(7.0, 12.0, 7.0), "color": Color(0.58, 0.43, 0.34), "scale": Vector3(0.68, 0.68, 0.68)},
-		{"path": "res://assets/tevy/city/corner-shop-block_lod2.glb", "size": Vector3(7.0, 11.0, 7.0), "color": Color(0.43, 0.49, 0.45), "scale": Vector3(0.66, 0.66, 0.66)},
-		{"path": "res://assets/tevy/city/public-housing-slab_lod2.glb", "size": Vector3(7.0, 18.0, 7.0), "color": Color(0.49, 0.52, 0.53), "scale": Vector3(0.62, 0.62, 0.62)},
-		{"path": "res://assets/tevy/city/office-tower_lod2.glb", "size": Vector3(7.0, 20.0, 7.0), "color": Color(0.36, 0.43, 0.49), "scale": Vector3(0.60, 0.60, 0.60)}
+		{"path": "res://assets/tevy/city/korean-villa-block_lod2.glb", "size": Vector3(6.0, 12.0, 6.0), "color": Color(0.58, 0.43, 0.34), "scale": Vector3(0.68, 0.68, 0.68)},
+		{"path": "res://assets/tevy/city/corner-shop-block_lod2.glb", "size": Vector3(6.0, 11.0, 6.0), "color": Color(0.43, 0.49, 0.45), "scale": Vector3(0.66, 0.66, 0.66)},
+		{"path": "res://assets/tevy/city/public-housing-slab_lod2.glb", "size": Vector3(6.0, 18.0, 6.0), "color": Color(0.49, 0.52, 0.53), "scale": Vector3(0.62, 0.62, 0.62)},
+		{"path": "res://assets/tevy/city/office-tower_lod2.glb", "size": Vector3(6.0, 20.0, 6.0), "color": Color(0.36, 0.43, 0.49), "scale": Vector3(0.60, 0.60, 0.60)}
 	]
 	var selection_footprint := Vector3(6.0, 14.0, 6.0)
 	var selection_half_x := selection_footprint.x * 0.625
@@ -5391,7 +5391,6 @@ func _build_first_person_cockpit() -> void:
 	hub_mesh.height = 0.07
 	hub_mesh.radial_segments = 12
 	steering_hub.mesh = hub_mesh
-	steering_hub.rotation_degrees.x = 90.0
 	steering_hub.material_override = dashboard_material
 	steering_root.add_child(steering_hub)
 
@@ -5404,9 +5403,9 @@ func _build_first_person_cockpit() -> void:
 
 	var lower_spoke := MeshInstance3D.new()
 	var lower_spoke_mesh := BoxMesh.new()
-	lower_spoke_mesh.size = Vector3(0.045, 0.27, 0.045)
+	lower_spoke_mesh.size = Vector3(0.045, 0.045, 0.27)
 	lower_spoke.mesh = lower_spoke_mesh
-	lower_spoke.position.y = -0.12
+	lower_spoke.position.z = 0.12
 	lower_spoke.material_override = wheel_material
 	steering_root.add_child(lower_spoke)
 
