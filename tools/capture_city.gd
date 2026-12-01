@@ -160,23 +160,27 @@ func _capture_city() -> void:
 		push_error("The full-scale lattice TV tower is not instantiated in the city.")
 		quit(1)
 		return
+	tower_instance.force_update_transform()
 	var tower_bounds := AABB()
 	var tower_has_bounds := false
 	for tower_mesh_node in tower_instance.find_children("*", "MeshInstance3D", true, false):
 		var tower_mesh := tower_mesh_node as MeshInstance3D
 		if tower_mesh.mesh == null:
 			continue
-		var mesh_bounds: AABB = tower_mesh.get_aabb() * tower_mesh.global_transform
+		tower_mesh.force_update_transform()
+		var mesh_to_tower: Transform3D = tower_instance.global_transform.affine_inverse() * tower_mesh.global_transform
+		var mesh_bounds: AABB = tower_mesh.get_aabb() * mesh_to_tower
 		if tower_has_bounds:
 			tower_bounds = tower_bounds.merge(mesh_bounds)
 		else:
 			tower_bounds = mesh_bounds
 			tower_has_bounds = true
-	if not tower_has_bounds or tower_bounds.size.y < 235.0 or tower_bounds.size.y > 265.0:
-		push_error("Lattice TV tower does not match the 250.56 m source scale: %s" % str(tower_bounds.size.y))
+	var tower_world_height := tower_bounds.size.y * tower_instance.global_transform.basis.y.length() if tower_has_bounds else 0.0
+	if not tower_has_bounds or tower_world_height < 235.0 or tower_world_height > 265.0:
+		push_error("Lattice TV tower does not match the 250.56 m source scale: %s" % str(tower_world_height))
 		quit(1)
 		return
-	print("Verified calibrated lattice tower height: %.2f m (source target 250.56 m)." % tower_bounds.size.y)
+	print("Verified calibrated lattice tower height: %.2f m (source target 250.56 m)." % tower_world_height)
 
 	var legacy_planter_count := 0
 	for green_node in gameplay.find_children("*", "MeshInstance3D", true, false):
