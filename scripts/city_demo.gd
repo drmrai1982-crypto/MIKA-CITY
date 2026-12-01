@@ -20,8 +20,10 @@ var wheel_roll_nodes: Array[Node3D] = []
 var front_wheel_pivots: Array[Node3D] = []
 var vehicle_visual: Node3D
 var motorcycle_visual: Node3D
+var motorcycle_rider_root: Node3D
 var motorcycle_mode := false
 var motorcycle_wheel_nodes: Array[Node3D] = []
+var cockpit_visual: Node3D
 var race_active := false
 var race_elapsed := 0.0
 var race_next_checkpoint := 0
@@ -2739,7 +2741,7 @@ func _build_marked_nine_block_infill() -> void:
 		{"path": "res://assets/tevy/city/public-housing-slab_lod2.glb", "size": Vector3(7.0, 18.0, 7.0), "color": Color(0.49, 0.52, 0.53), "scale": Vector3(0.62, 0.62, 0.62)},
 		{"path": "res://assets/tevy/city/office-tower_lod2.glb", "size": Vector3(7.0, 20.0, 7.0), "color": Color(0.36, 0.43, 0.49), "scale": Vector3(0.60, 0.60, 0.60)}
 	]
-	var selection_footprint := Vector3(7.0, 14.0, 7.0)
+	var selection_footprint := Vector3(6.0, 14.0, 6.0)
 	var selection_half_x := selection_footprint.x * 0.625
 	var selection_half_z := selection_footprint.z * 0.625
 	var total_added := 0
@@ -2757,8 +2759,8 @@ func _build_marked_nine_block_infill() -> void:
 				var candidate := Vector3(x, 0.0, z)
 				if not _is_harbour_reserved_position(candidate) and not _city_building_overlaps_road_corridor(candidate, selection_footprint, 8.8):
 					candidates.append(candidate)
-				z += 8.5
-			x += 8.5
+				z += 8.0
+			x += 8.0
 
 		var candidate_clearances: Array[float] = []
 		for candidate in candidates:
@@ -5285,11 +5287,11 @@ func _build_vehicle() -> void:
 
 	camera_first = Camera3D.new()
 	camera_first.name = "FirstPersonCamera"
-	# Place the first-person view at driver eye level, behind the bonnet
-	# rather than below the vehicle floor or inside the front bumper.
-	camera_first.position = Vector3(0.0, 1.34, -0.22)
-	camera_first.rotation_degrees = Vector3(-1.5, 0.0, 0.0)
-	camera_first.fov = 82.0
+	# Move the eye point back from the windshield and slightly lower so the
+	# dashboard and steering wheel sit naturally in the lower part of the view.
+	camera_first.position = Vector3(-0.30, 1.08, 0.38)
+	camera_first.rotation_degrees = Vector3(-5.0, 0.0, 0.0)
+	camera_first.fov = 76.0
 	camera_first.near = 0.05
 	camera_first.current = false
 	vehicle.add_child(camera_first)
@@ -5322,9 +5324,91 @@ func _load_player_car(index: int) -> void:
 			model.rotation.y = PI
 			vehicle_visual.add_child(model)
 			_align_player_car_model_to_collision_floor(model)
+			_build_first_person_cockpit()
 			return
 	_build_fallback_player_car()
+	_build_first_person_cockpit()
 	push_warning("MIKA CITY: selected car model unavailable; using fallback geometry.")
+
+
+func _build_first_person_cockpit() -> void:
+	if is_instance_valid(cockpit_visual):
+		cockpit_visual.queue_free()
+	cockpit_visual = Node3D.new()
+	cockpit_visual.name = "FirstPersonCockpit"
+	cockpit_visual.visible = first_person and not motorcycle_mode
+	vehicle_visual.add_child(cockpit_visual)
+
+	var dashboard_material := StandardMaterial3D.new()
+	dashboard_material.albedo_color = Color(0.035, 0.045, 0.052)
+	dashboard_material.roughness = 0.82
+	var dashboard := MeshInstance3D.new()
+	var dashboard_mesh := BoxMesh.new()
+	dashboard_mesh.size = Vector3(1.92, 0.22, 0.48)
+	dashboard.mesh = dashboard_mesh
+	dashboard.position = Vector3(0.0, 0.88, -0.92)
+	dashboard.rotation.x = deg_to_rad(-7.0)
+	dashboard.material_override = dashboard_material
+	cockpit_visual.add_child(dashboard)
+
+	var instrument_material := StandardMaterial3D.new()
+	instrument_material.albedo_color = Color(0.012, 0.07, 0.085)
+	instrument_material.emission_enabled = true
+	instrument_material.emission = Color(0.02, 0.20, 0.24)
+	instrument_material.emission_energy_multiplier = 0.65
+	var instrument_panel := MeshInstance3D.new()
+	var instrument_mesh := BoxMesh.new()
+	instrument_mesh.size = Vector3(0.52, 0.17, 0.045)
+	instrument_panel.mesh = instrument_mesh
+	instrument_panel.position = Vector3(-0.52, 0.99, -0.70)
+	instrument_panel.material_override = instrument_material
+	cockpit_visual.add_child(instrument_panel)
+
+	# A compact, low-poly steering wheel and hub make the driver position readable
+	# even when the selected exterior GLB has no authored interior meshes.
+	var steering_root := Node3D.new()
+	steering_root.name = "SteeringWheel"
+	steering_root.position = Vector3(-0.56, 0.94, -0.40)
+	steering_root.rotation_degrees.x = 90.0
+	cockpit_visual.add_child(steering_root)
+	var wheel_material := StandardMaterial3D.new()
+	wheel_material.albedo_color = Color(0.018, 0.022, 0.026)
+	wheel_material.roughness = 0.62
+	var steering_ring := MeshInstance3D.new()
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = 0.255
+	ring_mesh.outer_radius = 0.315
+	ring_mesh.rings = 24
+	ring_mesh.ring_segments = 12
+	steering_ring.mesh = ring_mesh
+	steering_ring.material_override = wheel_material
+	steering_root.add_child(steering_ring)
+
+	var steering_hub := MeshInstance3D.new()
+	var hub_mesh := CylinderMesh.new()
+	hub_mesh.top_radius = 0.075
+	hub_mesh.bottom_radius = 0.075
+	hub_mesh.height = 0.07
+	hub_mesh.radial_segments = 12
+	steering_hub.mesh = hub_mesh
+	steering_hub.rotation_degrees.x = 90.0
+	steering_hub.material_override = dashboard_material
+	steering_root.add_child(steering_hub)
+
+	var horizontal_spoke := MeshInstance3D.new()
+	var horizontal_spoke_mesh := BoxMesh.new()
+	horizontal_spoke_mesh.size = Vector3(0.47, 0.045, 0.045)
+	horizontal_spoke.mesh = horizontal_spoke_mesh
+	horizontal_spoke.material_override = wheel_material
+	steering_root.add_child(horizontal_spoke)
+
+	var lower_spoke := MeshInstance3D.new()
+	var lower_spoke_mesh := BoxMesh.new()
+	lower_spoke_mesh.size = Vector3(0.045, 0.27, 0.045)
+	lower_spoke.mesh = lower_spoke_mesh
+	lower_spoke.position.y = -0.12
+	lower_spoke.material_override = wheel_material
+	steering_root.add_child(lower_spoke)
 
 
 func _align_player_car_model_to_collision_floor(model: Node3D) -> void:
@@ -5410,6 +5494,7 @@ func _on_bike_selected(index: int) -> void:
 		return
 	for child in motorcycle_visual.get_children():
 		child.queue_free()
+	motorcycle_rider_root = null
 	var spec: Dictionary = PLAYER_BIKES[selected_bike_index]
 	var packed := load(str(spec["path"])) as PackedScene
 	if packed != null:
@@ -5479,6 +5564,8 @@ func _add_motorcycle_rider() -> void:
 	rider_root.position = Vector3(0.0, 0.52, 0.02)
 	rider_root.rotation.y = PI
 	rider_root.scale = Vector3(0.82, 0.82, 0.82)
+	rider_root.visible = not on_foot
+	motorcycle_rider_root = rider_root
 	motorcycle_visual.add_child(rider_root)
 	var rider_model := character_scene.instantiate()
 	rider_model.name = "RiderCharacter"
@@ -5730,8 +5817,11 @@ func _toggle_on_foot() -> void:
 		pedestrian.global_position = vehicle.global_position + side * 2.8
 		pedestrian.global_position.y = 0.95
 		pedestrian.rotation.y = vehicle.rotation.y
-		# Keep the parked vehicle visible while the player is on foot.
+		# Keep the parked motorcycle visible, but remove its seated rider model.
+		# The walking character is the only player avatar while dismounted.
 		vehicle.visible = true
+		if is_instance_valid(motorcycle_rider_root):
+			motorcycle_rider_root.visible = false
 		pedestrian.visible = true
 		pedestrian_camera.current = true
 		on_foot = true
@@ -5743,6 +5833,8 @@ func _enter_vehicle() -> void:
 	pedestrian.velocity = Vector3.ZERO
 	vehicle.rotation.y = pedestrian.rotation.y
 	vehicle.visible = true
+	if is_instance_valid(motorcycle_rider_root):
+		motorcycle_rider_root.visible = motorcycle_mode
 	vehicle.global_position = pedestrian.global_position - vehicle.global_transform.basis.x.normalized() * 2.8
 	vehicle.global_position.y = 0.73
 	pedestrian_camera.current = false
@@ -5901,6 +5993,10 @@ func _toggle_vehicle_mode() -> void:
 	motorcycle_mode = not motorcycle_mode
 	vehicle_visual.visible = not motorcycle_mode
 	motorcycle_visual.visible = motorcycle_mode
+	if is_instance_valid(cockpit_visual):
+		cockpit_visual.visible = first_person and not motorcycle_mode
+	if is_instance_valid(motorcycle_rider_root):
+		motorcycle_rider_root.visible = motorcycle_mode and not on_foot
 	forward_speed = 0.0
 	mode_label.text = "وسیله: موتور" if motorcycle_mode else "وسیله: ماشین"
 
@@ -6127,6 +6223,8 @@ func _set_camera_mode(mode: String) -> void:
 	camera_first.current = first_person
 	camera_third.current = mode == "third"
 	overview_camera.current = overview_mode
+	if is_instance_valid(cockpit_visual):
+		cockpit_visual.visible = first_person and not motorcycle_mode
 	if mode == "overview":
 		mode_label.text = "دوربین: نمای شهر"
 	elif first_person:
