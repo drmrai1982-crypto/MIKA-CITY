@@ -312,20 +312,35 @@ func _capture_city() -> void:
 	print("Verified all landmark sign supports clear of the six main road corridors.")
 
 	var road_sign_count := 0
+	var traffic_sign_kinds := {}
 	for candidate in gameplay.find_children("*", "Node3D", true, false):
-		if not candidate.name.begins_with("RoadSign_"):
+		if not candidate.has_meta("mika_traffic_sign_kind"):
 			continue
+		var sign_kind := str(candidate.get_meta("mika_traffic_sign_kind"))
 		var road_labels := candidate.find_children("*", "Label3D", true, false)
-		if road_labels.is_empty() or (road_labels[0] as Label3D).text.strip_edges().is_empty():
-			push_error("Road sign has no visible symbol: " + str(candidate.name))
+		var has_caption := false
+		for road_label_node in road_labels:
+			var road_label := road_label_node as Label3D
+			if not road_label.text.strip_edges().is_empty():
+				has_caption = true
+				break
+		if not has_caption:
+			push_error("Persian traffic sign has no visible symbol: " + str(candidate.name))
 			quit(1)
 			return
+		traffic_sign_kinds[sign_kind] = true
 		road_sign_count += 1
-	if road_sign_count < 6:
-		push_error("Expected six speed-limit/parking road signs; found %d." % road_sign_count)
+	var required_traffic_sign_kinds := ["speed", "stop", "no_entry", "pedestrian", "school", "parking"]
+	for sign_kind in required_traffic_sign_kinds:
+		if not traffic_sign_kinds.has(sign_kind):
+			push_error("Missing Persian traffic sign category: " + str(sign_kind))
+			quit(1)
+			return
+	if road_sign_count < 8:
+		push_error("Expected at least eight Persian traffic signs; found %d." % road_sign_count)
 		quit(1)
 		return
-	print("Verified %d universal speed-limit and parking signs." % road_sign_count)
+	print("Verified %d visible Persian speed, stop, no-entry, pedestrian, school and parking signs." % road_sign_count)
 
 	# Structural gameplay checks: traffic must have physics bodies, park trees
 	# must have trunk colliders, and ambient pedestrians must actually move.
