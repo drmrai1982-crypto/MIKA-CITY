@@ -2715,12 +2715,12 @@ func _build_marked_nine_block_infill() -> void:
 		{"name": "south-inner-east", "bounds": Rect2(Vector2(0.0, 60.0), Vector2(60.0, 60.0)), "target": 10}
 	]
 	var specs: Array[Dictionary] = [
-		{"path": "res://assets/tevy/city/korean-villa-block_lod2.glb", "size": Vector3(5.0, 10.0, 5.0), "color": Color(0.58, 0.43, 0.34), "scale": Vector3(0.40, 0.40, 0.40)},
-		{"path": "res://assets/tevy/city/corner-shop-block_lod2.glb", "size": Vector3(4.8, 9.0, 4.8), "color": Color(0.43, 0.49, 0.45), "scale": Vector3(0.40, 0.40, 0.40)},
-		{"path": "res://assets/tevy/city/public-housing-slab_lod2.glb", "size": Vector3(5.0, 14.0, 5.0), "color": Color(0.49, 0.52, 0.53), "scale": Vector3(0.38, 0.38, 0.38)},
-		{"path": "res://assets/tevy/city/office-tower_lod2.glb", "size": Vector3(5.0, 15.0, 4.8), "color": Color(0.36, 0.43, 0.49), "scale": Vector3(0.37, 0.37, 0.37)}
+		{"path": "res://assets/tevy/city/korean-villa-block_lod2.glb", "size": Vector3(7.0, 12.0, 7.0), "color": Color(0.58, 0.43, 0.34), "scale": Vector3(0.68, 0.68, 0.68)},
+		{"path": "res://assets/tevy/city/corner-shop-block_lod2.glb", "size": Vector3(7.0, 11.0, 7.0), "color": Color(0.43, 0.49, 0.45), "scale": Vector3(0.66, 0.66, 0.66)},
+		{"path": "res://assets/tevy/city/public-housing-slab_lod2.glb", "size": Vector3(7.0, 18.0, 7.0), "color": Color(0.49, 0.52, 0.53), "scale": Vector3(0.62, 0.62, 0.62)},
+		{"path": "res://assets/tevy/city/office-tower_lod2.glb", "size": Vector3(7.0, 20.0, 7.0), "color": Color(0.36, 0.43, 0.49), "scale": Vector3(0.60, 0.60, 0.60)}
 	]
-	var selection_footprint := Vector3(5.0, 14.0, 5.0)
+	var selection_footprint := Vector3(7.0, 14.0, 7.0)
 	var selection_half_x := selection_footprint.x * 0.625
 	var selection_half_z := selection_footprint.z * 0.625
 	var total_added := 0
@@ -2738,8 +2738,8 @@ func _build_marked_nine_block_infill() -> void:
 				var candidate := Vector3(x, 0.0, z)
 				if not _is_harbour_reserved_position(candidate) and not _city_building_overlaps_road_corridor(candidate, selection_footprint, 8.8):
 					candidates.append(candidate)
-				z += 7.0
-			x += 7.0
+				z += 8.5
+			x += 8.5
 
 		var candidate_clearances: Array[float] = []
 		for candidate in candidates:
@@ -4369,13 +4369,13 @@ func _build_street_lights() -> void:
 	for road_pos in [-96.0, -78.0, -42.0, -18.0, 18.0, 42.0, 78.0, 96.0]:
 		for street_center in [-60.0, 0.0, 60.0]:
 			for side in [-1.0, 1.0]:
-				var position := Vector3(street_center + side * 8.8, 0.0, road_pos)
+				var position := Vector3(street_center + side * 10.0, 0.0, road_pos)
 				_add_city_box(Vector3(0.18, 4.2, 0.18), position + Vector3(0.0, 2.1, 0.0), Color(0.20, 0.24, 0.27))
 				_add_city_box(Vector3(1.0, 0.14, 0.35), position + Vector3(side * 0.38, 4.15, 0.0), Color(0.72, 0.76, 0.72))
 	for road_pos in [-96.0, -78.0, -42.0, -18.0, 18.0, 42.0, 78.0, 96.0]:
 		for street_center in [-60.0, 0.0, 60.0]:
 			for side in [-1.0, 1.0]:
-				var position := Vector3(road_pos, 0.0, street_center + side * 8.8)
+				var position := Vector3(road_pos, 0.0, street_center + side * 10.0)
 				_add_city_box(Vector3(0.18, 4.2, 0.18), position + Vector3(0.0, 2.1, 0.0), Color(0.20, 0.24, 0.27))
 				_add_city_box(Vector3(0.35, 0.14, 1.0), position + Vector3(0.0, 4.15, side * 0.38), Color(0.72, 0.76, 0.72))
 
@@ -4386,10 +4386,10 @@ func _build_ambient_traffic() -> void:
 		{"x": -48.0, "z": -62.0, "direction": 1.0, "speed": 7.0, "asset": "res://assets/tevy/city/city-taxi_lod2.glb", "color": Color(0.72, 0.20, 0.16)},
 		{"x": 22.0, "z": -58.0, "direction": -1.0, "speed": 8.0, "asset": "res://assets/tevy/city/family-minivan_lod2.glb", "color": Color(0.78, 0.78, 0.72)},
 		{"x": -10.5, "z": 0.0, "direction": 1.0, "speed": 6.5, "roundabout": true, "asset": "res://assets/tevy/city/city-taxi_lod2.glb", "color": Color(0.16, 0.38, 0.58)},
-		{"x": 55.0, "z": -2.0, "direction": -1.0, "speed": 7.5, "asset": "res://assets/tevy/city/family-minivan_lod2.glb", "color": Color(0.68, 0.55, 0.20)},
+		{"x": 55.0, "z": -2.0, "direction": -1.0, "speed": 7.5, "roundabout": true, "asset": "res://assets/tevy/city/family-minivan_lod2.glb", "color": Color(0.68, 0.55, 0.20)},
 		{"x": 84.0, "z": 62.0, "direction": -1.0, "speed": 6.8, "asset": "res://assets/tevy/city/city-taxi_lod2.glb", "color": Color(0.20, 0.42, 0.62)},
 		{"x": -82.0, "z": 58.0, "direction": 1.0, "speed": 7.2, "asset": "res://assets/tevy/city/family-minivan_lod2.glb", "color": Color(0.72, 0.72, 0.66)},
-		{"x": -55.0, "z": 2.0, "direction": 1.0, "speed": 7.0, "asset": "res://assets/tevy/city/city-taxi_lod2.glb", "color": Color(0.64, 0.22, 0.17)}
+		{"x": -55.0, "z": 2.0, "direction": 1.0, "speed": 7.0, "roundabout": true, "asset": "res://assets/tevy/city/city-taxi_lod2.glb", "color": Color(0.64, 0.22, 0.17)}
 	]
 	for spec in traffic_specs:
 		var traffic_car := AnimatableBody3D.new()
@@ -4587,7 +4587,7 @@ func _update_ambient_traffic(delta: float) -> void:
 		if ambient_traffic_roundabout[index]:
 			# Keep this vehicle on the marked circulating lane instead of cutting
 			# across the planted island at the central junction.
-			const ROUNDABOUT_LANE_RADIUS := 11.8
+			const ROUNDABOUT_LANE_RADIUS := 12.4
 			var angular_speed := ambient_traffic_speeds[index] / ROUNDABOUT_LANE_RADIUS
 			ambient_traffic_angles[index] = fposmod(ambient_traffic_angles[index] + angular_speed * delta, TAU)
 			var angle := ambient_traffic_angles[index]
