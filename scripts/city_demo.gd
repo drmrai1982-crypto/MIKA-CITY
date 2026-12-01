@@ -860,9 +860,10 @@ func _build_city_landmark_tower() -> void:
 	# Tevy's native model is 250.56 m tall with a 66 m square leg base.
 	# Use it at full source scale so it reads above the 80–100 m city towers.
 	var tower_position := Vector3(372.0, 0.0, -160.0)
-	# The last rendered capture measured 435.546 m at scale 0.598.
-	# Scale from that live Godot bound to the 250.56 m source-page height.
-	var tower_scale := 0.344
+	# The capture validator measured 176.2803 m at scale 0.344.
+	# Calibrate from the validator's actual world-space mesh bounds, not the
+	# imported file's catalogue dimensions or a differently transformed preview.
+	var tower_scale := 0.489
 	_add_terminal_asset("res://assets/tevy/landmarks/lattice-tv-tower_lod2.glb", tower_position, Vector3.ONE * tower_scale, 0.0)
 	var tower_label := Label3D.new()
 	tower_label.text = "برج مخابراتی میکا"
