@@ -857,14 +857,30 @@ func _build_coastal_rock_landmarks(center: Vector3) -> void:
 
 
 func _build_city_landmark_tower() -> void:
-	# Tevy's native model is 250.56 m tall with a 66 m square leg base.
-	# Use it at full source scale so it reads above the 80–100 m city towers.
+	# The source GLB has nested node transforms, so its effective imported height
+	# is not reliably represented by the catalogue dimensions or a hard-coded scale.
+	# Measure the same MeshInstance3D AABBs used by the capture validator, then
+	# normalize the imported scene to an exact 250.56 m world-space target.
+	const target_tower_height := 250.56
+	const tower_asset_path := "res://assets/tevy/landmarks/lattice-tv-tower_lod2.glb"
 	var tower_position := Vector3(372.0, 0.0, -160.0)
-	# The capture validator measured 176.2803 m at scale 0.344.
-	# Calibrate from the validator's actual world-space mesh bounds, not the
-	# imported file's catalogue dimensions or a differently transformed preview.
-	var tower_scale := 0.489
-	_add_terminal_asset("res://assets/tevy/landmarks/lattice-tv-tower_lod2.glb", tower_position, Vector3.ONE * tower_scale, 0.0)
+	var tower_scale := 0.394 # Conservative fallback if source bounds cannot be read.
+	var tower_packed_scene := load(tower_asset_path) as PackedScene
+	if tower_packed_scene != null:
+		var tower_preview := tower_packed_scene.instantiate()
+		if tower_preview is Node3D:
+			var source_bounds_result := _get_model_local_mesh_bounds(tower_preview as Node3D)
+			if bool(source_bounds_result.get("valid", false)):
+				var source_bounds: AABB = source_bounds_result["bounds"]
+				if source_bounds.size.y > 0.01:
+					tower_scale = target_tower_height / source_bounds.size.y
+					print("MIKA CITY: tower source mesh bounds=%.3f m; normalized scale=%.6f for %.2f m target." % [source_bounds.size.y, tower_scale, target_tower_height])
+				else:
+					push_warning("MIKA CITY: tower source bounds have no usable height; using conservative fallback scale.")
+			else:
+				push_warning("MIKA CITY: tower source mesh bounds could not be measured; using conservative fallback scale.")
+		tower_preview.free()
+	_add_terminal_asset(tower_asset_path, tower_position, Vector3.ONE * tower_scale, 0.0)
 	var tower_label := Label3D.new()
 	tower_label.text = "برج مخابراتی میکا"
 	tower_label.position = tower_position + Vector3(0.0, 1.8, 8.9)
@@ -873,7 +889,7 @@ func _build_city_landmark_tower() -> void:
 	tower_label.modulate = Color(0.96, 0.82, 0.54)
 	tower_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(tower_label)
-	print("MIKA CITY: installed calibrated 250.56 m lattice broadcast tower at the eastern skyline (scale=%.3f)." % tower_scale)
+	print("MIKA CITY: installed normalized 250.56 m lattice broadcast tower at the eastern skyline (scale=%.6f)." % tower_scale)
 
 
 func _build_city_planters() -> void:
