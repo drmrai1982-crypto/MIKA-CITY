@@ -3380,21 +3380,22 @@ func _add_night_lamp_bulb(bulb_position: Vector3, bulb_size: Vector3) -> void:
 
 
 func _build_street_lights() -> void:
-	# Evenly spaced lights on each corridor; no realtime point lights are used.
+	# Evenly spaced lights on each corridor; lamp arms and bulbs face inward
+	# from the pavement edge toward the road, never outward toward the block.
 	for road_pos in [-96.0, -78.0, -42.0, -18.0, 18.0, 42.0, 78.0, 96.0]:
 		for street_center in [-60.0, 0.0, 60.0]:
 			for side in [-1.0, 1.0]:
 				var position := Vector3(street_center + side * 10.0, 0.0, road_pos)
 				_add_city_box(Vector3(0.18, 4.2, 0.18), position + Vector3(0.0, 2.1, 0.0), Color(0.20, 0.24, 0.27))
-				_add_city_box(Vector3(1.0, 0.14, 0.35), position + Vector3(side * 0.38, 4.15, 0.0), Color(0.72, 0.76, 0.72))
-				_add_night_lamp_bulb(position + Vector3(side * 0.72, 4.05, 0.0), Vector3(0.24, 0.10, 0.24))
+				_add_city_box(Vector3(1.0, 0.14, 0.35), position + Vector3(-side * 0.38, 4.15, 0.0), Color(0.72, 0.76, 0.72))
+				_add_night_lamp_bulb(position + Vector3(-side * 0.72, 4.05, 0.0), Vector3(0.24, 0.10, 0.24))
 	for road_pos in [-96.0, -78.0, -42.0, -18.0, 18.0, 42.0, 78.0, 96.0]:
 		for street_center in [-60.0, 0.0, 60.0]:
 			for side in [-1.0, 1.0]:
 				var position := Vector3(road_pos, 0.0, street_center + side * 10.0)
 				_add_city_box(Vector3(0.18, 4.2, 0.18), position + Vector3(0.0, 2.1, 0.0), Color(0.20, 0.24, 0.27))
-				_add_city_box(Vector3(0.35, 0.14, 1.0), position + Vector3(0.0, 4.15, side * 0.38), Color(0.72, 0.76, 0.72))
-				_add_night_lamp_bulb(position + Vector3(0.0, 4.05, side * 0.72), Vector3(0.24, 0.10, 0.24))
+				_add_city_box(Vector3(0.35, 0.14, 1.0), position + Vector3(0.0, 4.15, -side * 0.38), Color(0.72, 0.76, 0.72))
+				_add_night_lamp_bulb(position + Vector3(0.0, 4.05, -side * 0.72), Vector3(0.24, 0.10, 0.24))
 
 
 func _build_ambient_traffic() -> void:
