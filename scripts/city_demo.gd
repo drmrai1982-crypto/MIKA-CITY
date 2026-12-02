@@ -1826,6 +1826,7 @@ func _build_roundabout_sidewalks(center: Vector3, road_outer_radius: float, widt
 func _add_cubic_curved_road(start_point: Vector3, control_a: Vector3, control_b: Vector3, end_point: Vector3, road_width: float) -> void:
 	# Smooth cubic centreline provides horizontal entry/exit tangents and a wider,
 	# predictable turning radius for player cars on the four perimeter bends.
+	# tools/capture_city.gd sweeps the actual player-car collider along all four arcs.
 	var points := PackedVector3Array()
 	for sample_index in range(65):
 		var t := float(sample_index) / 64.0
