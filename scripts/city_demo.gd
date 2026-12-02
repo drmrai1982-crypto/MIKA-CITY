@@ -1500,8 +1500,8 @@ func _build_roundabout(center: Vector3, island_radius: float, outer_radius: floa
 	var segments := 64
 	for i in range(segments + 1):
 		var angle := TAU * float(i) / float(segments)
-		vertices.append(center + Vector3(cos(angle) * island_radius, 0.105, sin(angle) * island_radius))
-		vertices.append(center + Vector3(cos(angle) * outer_radius, 0.105, sin(angle) * outer_radius))
+		vertices.append(Vector3(cos(angle) * island_radius, 0.105, sin(angle) * island_radius))
+		vertices.append(Vector3(cos(angle) * outer_radius, 0.105, sin(angle) * outer_radius))
 		normals.append(Vector3.UP)
 		normals.append(Vector3.UP)
 	for i in range(segments):
@@ -1516,6 +1516,7 @@ func _build_roundabout(center: Vector3, island_radius: float, outer_radius: floa
 	ring_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var ring := MeshInstance3D.new()
 	ring.mesh = ring_mesh
+	ring.position = center
 	# Reuse the exact asphalt material used by the straight roads so the ring
 	# no longer reads as a separate pale/flat patch at each roundabout.
 	var road_material: StandardMaterial3D
@@ -1606,8 +1607,8 @@ func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, m
 		var steps := 16
 		for step in range(steps + 1):
 			var angle := float(sector_center) - half_sector + 2.0 * half_sector * float(step) / float(steps)
-			vertices.append(center + Vector3(cos(angle) * inner_radius, 0.16, sin(angle) * inner_radius))
-			vertices.append(center + Vector3(cos(angle) * outer_radius, 0.16, sin(angle) * outer_radius))
+			vertices.append(Vector3(cos(angle) * inner_radius, 0.16, sin(angle) * inner_radius))
+			vertices.append(Vector3(cos(angle) * outer_radius, 0.16, sin(angle) * outer_radius))
 			normals.append(Vector3.UP)
 			normals.append(Vector3.UP)
 		for step in range(steps):
@@ -1622,14 +1623,13 @@ func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, m
 		sector_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		var sector := MeshInstance3D.new()
 		sector.mesh = sector_mesh
+		sector.position = center
 		var material := sidewalk_pbr_material.duplicate() as StandardMaterial3D if sidewalk_pbr_material != null else StandardMaterial3D.new()
 		if sidewalk_pbr_material == null:
 			material.albedo_color = Color(0.68, 0.67, 0.62)
 			material.roughness = 1.0
-		else:
-			material.albedo_color = Color(0.88, 0.88, 0.84)
-			material.uv1_triplanar = true
-			material.uv1_scale = Vector3(0.24, 0.24, 0.24)
+		# When the repository paving material exists, keep its original tint and
+		# triplanar scale so this curved sector matches the straight sidewalks.
 		material.cull_mode = BaseMaterial3D.CULL_DISABLED
 		sector.material_override = material
 		sector.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
