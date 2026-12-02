@@ -482,8 +482,9 @@ func _build_road() -> void:
 				break
 		if not near_south_crossing:
 			_add_city_box(Vector3(6.5, 0.035, 0.30), Vector3(float(mark_x), 0.098, 120.0), ROAD_MARKING_COLOR)
-	# The airport access road branches from the northern perimeter loop, not a city avenue.
-	_add_cubic_curved_road(Vector3(320.0, 0.10, -286.0), Vector3(320.0, 0.10, -322.0), Vector3(350.0, 0.10, -364.0), Vector3(350.0, 0.10, -400.0), CITY_ROAD_WIDTH)
+	# Airport exit approaches the outer-east collector at a wide mid-block T-junction,
+	# well clear of the northeast perimeter bend and its turning envelope.
+	_add_cubic_curved_road(Vector3(320.0, 0.10, -220.0), Vector3(390.0, 0.10, -220.0), Vector3(370.0, 0.10, -330.0), Vector3(370.0, 0.10, -400.0), CITY_ROAD_WIDTH, 24.0, 0.0)
 	# The customs spur is the only road leaving the city to enter the harbour terminal.
 	_add_city_box(Vector3(12.0, 0.08, 70.0), Vector3(-76.0, 0.04, 155.0), south_asphalt)
 	_add_road_collision_box(Vector3(12.0, 0.08, 70.0), Vector3(-76.0, 0.04, 155.0), "HarbourCustomsAccessCollision")
@@ -563,7 +564,7 @@ func _add_collector_edge_segment(segment_start: float, segment_end: float, horiz
 		)
 
 
-func _add_collector_street(start_position: float, end_position: float, horizontal: bool, fixed_position: float, intersections: Array[float], street_name: String, edge_start_trim: float = 0.0, edge_end_trim: float = 0.0) -> void:
+func _add_collector_street(start_position: float, end_position: float, horizontal: bool, fixed_position: float, intersections: Array[float], street_name: String, edge_start_trim: float = 0.0, edge_end_trim: float = 0.0, wide_intersections: Array[float] = []) -> void:
 	if end_position <= start_position:
 		return
 	var segment_length := end_position - start_position
@@ -585,10 +586,11 @@ func _add_collector_street(start_position: float, end_position: float, horizonta
 	for side in [-1.0, 1.0]:
 		var cursor := edge_start
 		for junction in sorted_intersections:
-			var segment_end := minf(edge_end, junction - gap)
+			var junction_gap: float = 18.0 if wide_intersections.has(junction) else gap
+			var segment_end := minf(edge_end, junction - junction_gap)
 			if segment_end > cursor:
 				_add_collector_edge_segment(cursor, segment_end, horizontal, fixed_position, side)
-			cursor = maxf(cursor, junction + gap)
+			cursor = maxf(cursor, junction + junction_gap)
 		if edge_end > cursor:
 			_add_collector_edge_segment(cursor, edge_end, horizontal, fixed_position, side)
 
@@ -598,7 +600,8 @@ func _add_collector_street(start_position: float, end_position: float, horizonta
 	while mark_position < end_position - 4.0:
 		var near_intersection := false
 		for junction in sorted_intersections:
-			if absf(mark_position - junction) < gap + 4.0:
+			var marking_gap: float = 18.0 if wide_intersections.has(junction) else gap
+			if absf(mark_position - junction) < marking_gap + 4.0:
 				near_intersection = true
 				break
 		if not near_intersection:
@@ -631,7 +634,9 @@ func _build_outer_road_network() -> void:
 	# Outer U-shaped collector links the mountain approach to the airport spur.
 	_add_collector_street(-outer_corner_start, outer_corner_start, true, -outer_edge, [-60.0, 0.0, 60.0], "OuterNorthCollector")
 	_add_collector_street(-outer_corner_start, 126.0, false, -outer_edge, [0.0, 120.0], "OuterWestCollector")
-	_add_collector_street(-outer_corner_start, 126.0, false, outer_edge, [0.0, 120.0], "OuterEastCollector")
+	_add_collector_street(-outer_corner_start, 126.0, false, outer_edge, [-220.0, 0.0, 120.0], "OuterEastCollector", 0.0, 0.0, [-220.0])
+	# Wide asphalt apron and wide-open pedestrian edges make the airport T-junction easy to turn through.
+	_add_city_box(Vector3(36.0, 0.08, 36.0), Vector3(320.0, 0.04, -220.0), ROAD_ASPHALT_COLOR)
 
 	# East and west cross-links tie the two collector belts together at Z=0.
 	_add_collector_street(inner_edge, outer_edge, true, 0.0, [inner_edge, outer_edge], "EastOuterCollectorLink")
@@ -1823,7 +1828,7 @@ func _build_roundabout_sidewalks(center: Vector3, road_outer_radius: float, widt
 			_add_city_box(Vector3(curb_length, CITY_CURB_HEIGHT, CITY_CURB_WIDTH), center + Vector3(direction * (curb_start + approach_end) * 0.5, CITY_CURB_CENTER_Y, side * curb_center), CITY_CURB_COLOR, true)
 
 
-func _add_cubic_curved_road(start_point: Vector3, control_a: Vector3, control_b: Vector3, end_point: Vector3, road_width: float) -> void:
+func _add_cubic_curved_road(start_point: Vector3, control_a: Vector3, control_b: Vector3, end_point: Vector3, road_width: float, pedestrian_start_trim: float = 0.0, pedestrian_end_trim: float = 0.0) -> void:
 	# Smooth cubic centreline provides horizontal entry/exit tangents and a wider,
 	# predictable turning radius for player cars on the four perimeter bends.
 	var points := PackedVector3Array()
@@ -1837,9 +1842,29 @@ func _add_cubic_curved_road(start_point: Vector3, control_a: Vector3, control_b:
 			+ t * t * t * end_point
 		)
 	_add_curved_strip_points(points, road_width, 0.0, -0.02, ROAD_ASPHALT_COLOR)
-	for side in [-1.0, 1.0]:
-		_add_curved_strip_points(points, CITY_CURB_WIDTH, side * (road_width * 0.5 + CITY_CURB_WIDTH * 0.5), 0.18, CITY_CURB_COLOR)
-		_add_curved_strip_points(points, CITY_SIDEWALK_WIDTH, side * (road_width * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH * 0.5), 0.12, CITY_SIDEWALK_COLOR)
+	# Curbs/pavements can be kept out of a junction turn envelope without cutting the road.
+	var pedestrian_points := PackedVector3Array()
+	var cumulative_distance := 0.0
+	for point_index in range(points.size()):
+		if point_index > 0:
+			cumulative_distance += points[point_index - 1].distance_to(points[point_index])
+		if cumulative_distance >= pedestrian_start_trim and cumulative_distance <= (cumulative_distance + 0.0):
+			pedestrian_points.append(points[point_index])
+	# Rebuild the end trim using the full path length, preserving the original sample spacing.
+	var total_curve_length := 0.0
+	for point_index in range(1, points.size()):
+		total_curve_length += points[point_index - 1].distance_to(points[point_index])
+	pedestrian_points.clear()
+	cumulative_distance = 0.0
+	for point_index in range(points.size()):
+		if point_index > 0:
+			cumulative_distance += points[point_index - 1].distance_to(points[point_index])
+		if cumulative_distance >= pedestrian_start_trim and cumulative_distance <= total_curve_length - pedestrian_end_trim:
+			pedestrian_points.append(points[point_index])
+	if pedestrian_points.size() >= 2:
+		for side in [-1.0, 1.0]:
+			_add_curved_strip_points(pedestrian_points, CITY_CURB_WIDTH, side * (road_width * 0.5 + CITY_CURB_WIDTH * 0.5), 0.18, CITY_CURB_COLOR)
+			_add_curved_strip_points(pedestrian_points, CITY_SIDEWALK_WIDTH, side * (road_width * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH * 0.5), 0.12, CITY_SIDEWALK_COLOR)
 	# Curved centre dashes follow the cubic tangent and stay clear of both kerbs.
 	for mark_index in range(2, 20):
 		var sample_index := int(round(float(mark_index) * 64.0 / 20.0))
