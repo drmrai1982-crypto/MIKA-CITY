@@ -1699,11 +1699,12 @@ func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, m
 
 func _add_curved_road(start_point: Vector3, control_point: Vector3, end_point: Vector3, road_width: float) -> void:
 	# The same Bézier centerline drives asphalt, raised curbs, sidewalks and low-cost segmented collision.
-	_add_curved_strip(start_point, control_point, end_point, road_width, 0.0, 0.10, ROAD_ASPHALT_COLOR)
-	_add_curved_road_collision(start_point, control_point, end_point, road_width)
+	# Centerline points are at Y=0.10. Offsets place each visible top exactly
+	# level with the straight-road surfaces: asphalt 0.08, kerb 0.28, paving 0.22.
+	_add_curved_strip(start_point, control_point, end_point, road_width, 0.0, -0.02, ROAD_ASPHALT_COLOR)
 	for side in [-1.0, 1.0]:
-		_add_curved_strip(start_point, control_point, end_point, 0.26, side * (road_width * 0.5 + 0.13), 0.14, Color(0.62, 0.65, 0.62))
-		_add_curved_strip(start_point, control_point, end_point, 2.2, side * (road_width * 0.5 + 1.23), 0.11, Color(0.31, 0.33, 0.32))
+		_add_curved_strip(start_point, control_point, end_point, CITY_CURB_WIDTH, side * (road_width * 0.5 + CITY_CURB_WIDTH * 0.5), 0.18, CITY_CURB_COLOR)
+		_add_curved_strip(start_point, control_point, end_point, CITY_SIDEWALK_WIDTH, side * (road_width * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH * 0.5), 0.12, CITY_SIDEWALK_COLOR)
 	# Dashed centre markings follow the Bézier tangent, so curved exits remain legible.
 	for mark_index in range(1, 16):
 		var t := float(mark_index) / 16.0
@@ -1712,29 +1713,6 @@ func _add_curved_road(start_point: Vector3, control_point: Vector3, end_point: V
 		var tangent := (2.0 * one_minus * (control_point - start_point) + 2.0 * t * (end_point - control_point)).normalized()
 		var dash := _add_city_box(Vector3(3.2, 0.035, 0.22), point + Vector3(0.0, 0.105, 0.0), Color(0.98, 0.94, 0.76))
 		dash.rotation.y = atan2(-tangent.z, tangent.x)
-
-
-func _add_curved_road_collision(start_point: Vector3, control_point: Vector3, end_point: Vector3, road_width: float) -> void:
-	# Approximate the Bézier lane with short oriented boxes; this avoids a costly concave trimesh.
-	var previous := start_point
-	for segment in range(1, 25):
-		var t := float(segment) / 24.0
-		var one_minus := 1.0 - t
-		var current := one_minus * one_minus * start_point + 2.0 * one_minus * t * control_point + t * t * end_point
-		var delta := current - previous
-		var length := Vector2(delta.x, delta.z).length()
-		if length > 0.05:
-			var collision := StaticBody3D.new()
-			collision.name = "CurvedRoadCollision_%02d" % segment
-			collision.position = (previous + current) * 0.5 + Vector3(0.0, 0.015, 0.0)
-			collision.rotation.y = atan2(-delta.z, delta.x)
-			var shape_node := CollisionShape3D.new()
-			var shape := BoxShape3D.new()
-			shape.size = Vector3(length + 0.45, 0.20, road_width)
-			shape_node.shape = shape
-			collision.add_child(shape_node)
-			add_child(collision)
-		previous = current
 
 
 func _add_curved_strip(start_point: Vector3, control_point: Vector3, end_point: Vector3, strip_width: float, lateral_offset: float, height: float, color: Color) -> void:
@@ -1777,29 +1755,30 @@ func _add_curved_strip(start_point: Vector3, control_point: Vector3, end_point: 
 	material.albedo_color = color
 	material.roughness = 0.98
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	if color.is_equal_approx(ROAD_ASPHALT_COLOR) and road_pbr_material != null:
-		material = road_pbr_material.duplicate() as StandardMaterial3D
-	elif color.is_equal_approx(Color(0.31, 0.33, 0.32)) and sidewalk_pbr_material != null:
-		material = sidewalk_pbr_material.duplicate() as StandardMaterial3D
+	if color.is_equal_approx(ROAD_ASPHALT_COLOR):
+		material = road_pbr_material
+	elif color.is_equal_approx(CITY_SIDEWALK_COLOR):
+		material = sidewalk_pbr_material
+	elif color.is_equal_approx(CITY_CURB_COLOR):
+		material = curb_surface_material
 	strip.material_override = material
 	strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(strip)
 
-	# Curved asphalt must have its own static collision surface. The flat world
-	# ground remains below it, but without this mesh collision a raised/graded
-	# curve can let the vehicle sink through or lose contact at the seam.
-	if color.is_equal_approx(ROAD_ASPHALT_COLOR) and is_zero_approx(lateral_offset):
-		var road_body := StaticBody3D.new()
-		road_body.name = "CurvedRoadCollision"
-		var road_collision := CollisionShape3D.new()
-		var road_shape := ConcavePolygonShape3D.new()
+	# The asphalt, raised kerbs and pedestrian paving all receive matching
+	# static collision surfaces; this keeps the curved entrance walkable.
+	if color.is_equal_approx(ROAD_ASPHALT_COLOR) or color.is_equal_approx(CITY_CURB_COLOR) or color.is_equal_approx(CITY_SIDEWALK_COLOR):
+		var surface_body := StaticBody3D.new()
+		surface_body.name = "CurvedRoadSurfaceCollision"
+		var surface_collision := CollisionShape3D.new()
+		var surface_shape := ConcavePolygonShape3D.new()
 		var faces := PackedVector3Array()
 		for index in indices:
 			faces.append(vertices[index])
-		road_shape.set_faces(faces)
-		road_collision.shape = road_shape
-		road_body.add_child(road_collision)
-		add_child(road_body)
+		surface_shape.set_faces(faces)
+		surface_collision.shape = surface_shape
+		surface_body.add_child(surface_collision)
+		add_child(surface_body)
 
 
 func _build_traffic_signals() -> void:
