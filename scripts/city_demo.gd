@@ -3457,17 +3457,19 @@ func _build_street_lights() -> void:
 	# Inner and outer collector belts: illuminate the full northern loop and both
 	# long side approaches, not only the central 3 x 3 street grid.
 	for collector_z in [-220.0, -320.0]:
+		var collector_half_span := 284.0 if collector_z < -250.0 else 184.0
 		for side in [-1.0, 1.0]:
 			_add_street_lamp_line(
-				Vector3(-184.0, 0.0, collector_z + side * 7.36),
-				Vector3(184.0, 0.0, collector_z + side * 7.36),
+				Vector3(-collector_half_span, 0.0, collector_z + side * 7.36),
+				Vector3(collector_half_span, 0.0, collector_z + side * 7.36),
 				Vector3(0.0, 0.0, -side),
 				side > 0.0
 			)
 	for collector_x in [-320.0, -220.0, 220.0, 320.0]:
+		var collector_north_start := -282.0 if absf(collector_x) > 250.0 else -184.0
 		for side in [-1.0, 1.0]:
 			_add_street_lamp_line(
-				Vector3(collector_x + side * 7.36, 0.0, -184.0),
+				Vector3(collector_x + side * 7.36, 0.0, collector_north_start),
 				Vector3(collector_x + side * 7.36, 0.0, 112.0),
 				Vector3(-side, 0.0, 0.0),
 				side > 0.0
