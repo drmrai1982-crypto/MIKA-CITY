@@ -289,9 +289,11 @@ func _build_world() -> void:
 	add_child(ground)
 
 	_build_road()
+	# Restore the missing road-only perimeter collectors. This rebuild contains no
+	# building placement calls, so the cleaned city-block system stays isolated.
+	_build_outer_road_network()
 	# Road-rebuild phase: keep the central park, mountain route/meadow and playable boundary.
-	# Legacy city-building placement, outer-district infill, traffic and decorative street furniture
-	# are held back for their own reviewed phases; source assets remain untouched.
+	# City-building placement, traffic and decorative street furniture remain deferred.
 	_build_northeast_block_park()
 	_build_middle_street_connectors()
 	_build_mountain_route()
@@ -509,28 +511,137 @@ func _build_south_boulevard_pavements() -> void:
 
 
 func _build_middle_street_connectors() -> void:
-	# Finish the two incomplete east-west middle avenues (Z=-60 and Z=60).
-	# Extend both middle avenues to the planned outer collector alignment at X=±220.
-	# The collector loop will be rebuilt separately; keep these links straight and collision-safe.
-	var asphalt := ROAD_ASPHALT_COLOR
-	var sidewalk := CITY_SIDEWALK_COLOR
-	var curb := CITY_CURB_COLOR
-	var marking := Color(0.98, 0.94, 0.76)
-	var road_width := CITY_ROAD_WIDTH
-	var sidewalk_width := CITY_SIDEWALK_WIDTH
-	var curb_offset := road_width * 0.5 + CITY_CURB_WIDTH * 0.5
-	var sidewalk_offset := road_width * 0.5 + CITY_CURB_WIDTH + sidewalk_width * 0.5
-	for z_axis in [-60.0, 60.0]:
+	# Complete all three east-west avenues through to the inner perimeter roads.
+	# The shared helper splits curbs and pavements at each T-junction.
+	for z_axis in [-60.0, 0.0, 60.0]:
+		_add_collector_street(-220.0, -108.0, true, z_axis, [-220.0], "WestMiddleAvenueLink")
+		_add_collector_street(108.0, 220.0, true, z_axis, [220.0], "EastMiddleAvenueLink")
+
+
+func _add_collector_edge_segment(segment_start: float, segment_end: float, horizontal: bool, fixed_position: float, side: float) -> void:
+	if segment_end <= segment_start:
+		return
+	var segment_length := segment_end - segment_start
+	var midpoint := (segment_start + segment_end) * 0.5
+	var curb_offset := CITY_ROAD_WIDTH * 0.5 + CITY_CURB_WIDTH * 0.5
+	var sidewalk_offset := CITY_ROAD_WIDTH * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH * 0.5
+	if horizontal:
+		_add_city_box(
+			Vector3(segment_length, CITY_CURB_HEIGHT, CITY_CURB_WIDTH),
+			Vector3(midpoint, CITY_CURB_CENTER_Y, fixed_position + side * curb_offset),
+			CITY_CURB_COLOR, true
+		)
+		_add_city_box(
+			Vector3(segment_length, CITY_SIDEWALK_HEIGHT, CITY_SIDEWALK_WIDTH),
+			Vector3(midpoint, CITY_SIDEWALK_CENTER_Y, fixed_position + side * sidewalk_offset),
+			CITY_SIDEWALK_COLOR, true
+		)
+	else:
+		_add_city_box(
+			Vector3(CITY_CURB_WIDTH, CITY_CURB_HEIGHT, segment_length),
+			Vector3(fixed_position + side * curb_offset, CITY_CURB_CENTER_Y, midpoint),
+			CITY_CURB_COLOR, true
+		)
+		_add_city_box(
+			Vector3(CITY_SIDEWALK_WIDTH, CITY_SIDEWALK_HEIGHT, segment_length),
+			Vector3(fixed_position + side * sidewalk_offset, CITY_SIDEWALK_CENTER_Y, midpoint),
+			CITY_SIDEWALK_COLOR, true
+		)
+
+
+func _add_collector_street(start_position: float, end_position: float, horizontal: bool, fixed_position: float, intersections: Array[float], street_name: String) -> void:
+	if end_position <= start_position:
+		return
+	var segment_length := end_position - start_position
+	var midpoint := (start_position + end_position) * 0.5
+	var road_size := Vector3(segment_length, 0.08, CITY_ROAD_WIDTH) if horizontal else Vector3(CITY_ROAD_WIDTH, 0.08, segment_length)
+	var road_position := Vector3(midpoint, 0.04, fixed_position) if horizontal else Vector3(fixed_position, 0.04, midpoint)
+	_add_city_box(road_size, road_position, ROAD_ASPHALT_COLOR)
+	_add_road_collision_box(road_size, road_position, street_name + "Collision")
+
+	# Stop the kerb and sidewalk before every crossing; the carriageway itself
+	# remains continuous through the junction.
+	var sorted_intersections: Array[float] = intersections.duplicate()
+	sorted_intersections.sort()
+	var gap := CITY_ROAD_WIDTH * 0.5 + 2.0
+	for side in [-1.0, 1.0]:
+		var cursor := start_position
+		for junction in sorted_intersections:
+			var segment_end := minf(end_position, junction - gap)
+			if segment_end > cursor:
+				_add_collector_edge_segment(cursor, segment_end, horizontal, fixed_position, side)
+			cursor = maxf(cursor, junction + gap)
+		if end_position > cursor:
+			_add_collector_edge_segment(cursor, end_position, horizontal, fixed_position, side)
+
+	# Short dashed centre markings give the restored outer streets the same
+	# visual language as the central grid, while leaving junction boxes clear.
+	var mark_position := start_position + 8.0
+	while mark_position < end_position - 4.0:
+		var near_intersection := false
+		for junction in sorted_intersections:
+			if absf(mark_position - junction) < gap + 4.0:
+				near_intersection = true
+				break
+		if not near_intersection:
+			var dash_size := Vector3(5.5, 0.035, 0.22) if horizontal else Vector3(0.22, 0.035, 5.5)
+			var dash_position := Vector3(mark_position, 0.105, fixed_position) if horizontal else Vector3(fixed_position, 0.105, mark_position)
+			_add_city_box(dash_size, dash_position, Color(0.98, 0.94, 0.76))
+		mark_position += 12.0
+
+
+func _build_outer_road_network() -> void:
+	# Rebuild only the two north-open perimeter collectors and their approaches.
+	# This restores the former 440 m and 640 m road belts without restoring any
+	# of the old building infill, landmark or decorative placement routines.
+	var inner_edge := 220.0
+	var outer_edge := 320.0
+	var corner_radius := 26.0
+	var inner_corner_start := inner_edge - corner_radius
+	var outer_corner_start := outer_edge - corner_radius
+
+	# Northern avenues connect the central grid to the inner and outer collectors.
+	for axis in [-60.0, 60.0]:
+		_add_collector_street(-outer_edge, -108.0, false, axis, [-outer_edge, -inner_edge], "NorthAvenueExtension")
+	_add_collector_street(-inner_edge, -108.0, false, 0.0, [-inner_edge], "CentralMountainAvenueExtension")
+
+	# Inner U-shaped collector: two side streets open directly into the south boulevard.
+	_add_collector_street(-inner_corner_start, inner_corner_start, true, -inner_edge, [-60.0, 0.0, 60.0], "InnerNorthCollector")
+	_add_collector_street(-inner_edge, 126.0, false, -inner_edge, [-60.0, 0.0, 60.0, 120.0], "InnerWestCollector")
+	_add_collector_street(-inner_edge, 126.0, false, inner_edge, [-60.0, 0.0, 60.0, 120.0], "InnerEastCollector")
+
+	# Outer U-shaped collector links the mountain approach to the airport spur.
+	_add_collector_street(-outer_corner_start, outer_corner_start, true, -outer_edge, [-60.0, 0.0, 60.0], "OuterNorthCollector")
+	_add_collector_street(-outer_edge, 126.0, false, -outer_edge, [0.0, 120.0], "OuterWestCollector")
+	_add_collector_street(-outer_edge, 126.0, false, outer_edge, [0.0, 120.0], "OuterEastCollector")
+
+	# East and west cross-links tie the two collector belts together at Z=0.
+	_add_collector_street(inner_edge, outer_edge, true, 0.0, [inner_edge, outer_edge], "EastOuterCollectorLink")
+	_add_collector_street(-outer_edge, -inner_edge, true, 0.0, [-outer_edge, -inner_edge], "WestOuterCollectorLink")
+
+	# Rounded northern corners close each U-loop without blocking the harbour.
+	for edge in [inner_edge, outer_edge]:
+		var start_x := edge - corner_radius
+		var corner_y := 0.10
+		_add_curved_road(
+			Vector3(-start_x, corner_y, -edge),
+			Vector3(-edge, corner_y, -edge),
+			Vector3(-edge, corner_y, -start_x),
+			CITY_ROAD_WIDTH
+		)
+		_add_curved_road(
+			Vector3(start_x, corner_y, -edge),
+			Vector3(edge, corner_y, -edge),
+			Vector3(edge, corner_y, -start_x),
+			CITY_ROAD_WIDTH
+		)
+
+	# Pedestrian crossings mark the restored side-collector intersections.
+	for z_axis in [-60.0, 0.0, 60.0]:
 		for side in [-1.0, 1.0]:
-			var segment_center_x: float = float(side) * 164.0
-			_add_city_box(Vector3(112.0, 0.08, road_width), Vector3(segment_center_x, 0.04, z_axis), asphalt)
-			_add_road_collision_box(Vector3(112.0, 0.08, road_width), Vector3(segment_center_x, 0.04, z_axis), "MiddleAvenueLinkCollision")
-			for edge in [-1.0, 1.0]:
-				_add_city_box(Vector3(112.0, CITY_SIDEWALK_HEIGHT, sidewalk_width), Vector3(segment_center_x, CITY_SIDEWALK_CENTER_Y, z_axis + edge * sidewalk_offset), sidewalk, true)
-				_add_city_box(Vector3(112.0, CITY_CURB_HEIGHT, CITY_CURB_WIDTH), Vector3(segment_center_x, CITY_CURB_CENTER_Y, z_axis + edge * curb_offset), curb, true)
-			for dash_index in range(8):
-				var dash_x: float = float(side) * (116.0 + float(dash_index) * 12.0)
-				_add_city_box(Vector3(6.0, 0.035, 0.22), Vector3(dash_x, 0.105, z_axis), marking)
+			_add_zebra_crosswalk(Vector3(side * inner_edge, 0.0, z_axis), false, CITY_ROAD_WIDTH, Color(0.88, 0.90, 0.88))
+	for side in [-1.0, 1.0]:
+		_add_zebra_crosswalk(Vector3(side * outer_edge, 0.0, 0.0), false, CITY_ROAD_WIDTH, Color(0.88, 0.90, 0.88))
 
 
 func _build_terminal_marker(position: Vector3, caption: String) -> void:
