@@ -699,8 +699,8 @@ func _capture_city() -> void:
 	# Sweep the same full-size player-car collider along this complete access bend.
 	var airport_points := PackedVector3Array()
 	var airport_p0 := Vector3(320.0, 0.10, -286.0)
-	var airport_p1 := Vector3(354.0, 0.10, -286.0)
-	var airport_p2 := Vector3(350.0, 0.10, -360.0)
+	var airport_p1 := Vector3(320.0, 0.10, -322.0)
+	var airport_p2 := Vector3(350.0, 0.10, -364.0)
 	var airport_p3 := Vector3(350.0, 0.10, -400.0)
 	for sample_index in range(65):
 		var t := float(sample_index) / 64.0
