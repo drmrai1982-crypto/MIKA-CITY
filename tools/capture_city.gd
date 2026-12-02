@@ -182,7 +182,7 @@ func _capture_city() -> void:
 
 		player_body.collision_mask = saved_mask
 		if not route_failure.is_empty():
-			push_error("Driveability test failed: player-car collider hits a curb/sidewalk: " + route_failure)
+			push_error("Driveability test failed: player-car collider contacts world geometry: " + route_failure)
 			quit(1)
 			return
 		print("DRIVEABILITY_CLEARANCE_OK: %d car-sized sweep samples across four perimeter turns and airport access." % tested_samples)
@@ -1433,6 +1433,17 @@ func _sweep_vehicle_route(player_body: CharacterBody3D, route_points: PackedVect
 		# the ground plane so floor contact is not mistaken for a curb impact.
 		probe_transform.origin = route_points[sample_index] + Vector3.UP * 0.68
 		probe_transform.basis = Basis(Vector3.UP, atan2(-tangent.x, -tangent.z))
-		if player_body.test_move(probe_transform, tangent * 0.65, null, 0.001):
-			return "sample=%d point=%s" % [sample_index, str(route_points[sample_index])]
+		var collision_info := KinematicCollision3D.new()
+		if player_body.test_move(probe_transform, tangent * 0.65, collision_info, 0.001):
+			var collider_name := "unknown"
+			var collider_object := collision_info.get_collider()
+			if collider_object is Node:
+				collider_name = (collider_object as Node).name
+			return "sample=%d point=%s collider=%s contact=%s normal=%s" % [
+				sample_index,
+				str(route_points[sample_index]),
+				collider_name,
+				str(collision_info.get_position()),
+				str(collision_info.get_normal())
+			]
 	return ""
