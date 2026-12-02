@@ -249,6 +249,9 @@ func _make_tevy_pbr_material(folder: String, uv_scale: float, tint: Color) -> St
 		material.metallic_texture = orm_map
 		material.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
 	material.uv1_triplanar = true
+	# World-space projection keeps texture flow continuous across separate road boxes,
+	# roundabout rings and curved meshes that share this one material.
+	material.uv1_world_triplanar = true
 	material.uv1_scale = Vector3(uv_scale, uv_scale, uv_scale)
 	material.roughness = 0.94
 	return material
