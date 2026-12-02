@@ -115,7 +115,109 @@ func _capture_city() -> void:
 				push_error("Could not save phase 1 roundabout detail preview.")
 				quit(1)
 				return
-		print("Post-cleanup city preview captures saved.")
+
+		# Real vehicle-collider driveability tests must run in this early phase too.
+		# The old later-phase validation is intentionally skipped while legacy
+		# building placement is disabled; do not let that skip the road tests.
+		var player_body := gameplay.get_node_or_null("PlayerVehicle") as CharacterBody3D
+		if player_body == null:
+			push_error("Player vehicle is missing; cannot run curve clearance tests.")
+			quit(1)
+			return
+		var saved_mask := player_body.collision_mask
+		player_body.collision_mask = 1
+		var route_failure := ""
+		var tested_samples := 0
+
+		# Four north-perimeter cubic quarter-turns.
+		for edge_value in [220.0, 320.0]:
+			var edge: float = float(edge_value)
+			var radius := 34.0
+			var start_x := edge - radius
+			var handle := radius * 0.55228475
+			for corner_side in [-1.0, 1.0]:
+				var p0 := Vector3(corner_side * start_x, 0.10, -edge)
+				var p1 := Vector3(corner_side * (start_x + handle), 0.10, -edge)
+				var p2 := Vector3(corner_side * edge, 0.10, -start_x - handle)
+				var p3 := Vector3(corner_side * edge, 0.10, -start_x)
+				var route_points := PackedVector3Array()
+				for sample_index in range(65):
+					var t := float(sample_index) / 64.0
+					var one_minus := 1.0 - t
+					route_points.append(
+						one_minus * one_minus * one_minus * p0
+						+ 3.0 * one_minus * one_minus * t * p1
+						+ 3.0 * one_minus * t * t * p2
+						+ t * t * t * p3
+					)
+				var route_result := _sweep_vehicle_route(player_body, route_points)
+				if not route_result.is_empty():
+					route_failure = "perimeter edge=%d side=%d %s" % [int(edge), int(corner_side), route_result]
+					break
+				tested_samples += route_points.size() - 1
+			if not route_failure.is_empty():
+				break
+
+		# Airport-to-city S-curve: both ends are tangent to the northbound road axis.
+		if route_failure.is_empty():
+			var airport_p0 := Vector3(320.0, 0.10, -286.0)
+			var airport_p1 := Vector3(320.0, 0.10, -322.0)
+			var airport_p2 := Vector3(350.0, 0.10, -364.0)
+			var airport_p3 := Vector3(350.0, 0.10, -400.0)
+			var airport_points := PackedVector3Array()
+			for sample_index in range(65):
+				var t := float(sample_index) / 64.0
+				var one_minus := 1.0 - t
+				airport_points.append(
+					one_minus * one_minus * one_minus * airport_p0
+					+ 3.0 * one_minus * one_minus * t * airport_p1
+					+ 3.0 * one_minus * t * t * airport_p2
+					+ t * t * t * airport_p3
+				)
+			var airport_result := _sweep_vehicle_route(player_body, airport_points)
+			if not airport_result.is_empty():
+				route_failure = "airport access " + airport_result
+			else:
+				tested_samples += airport_points.size() - 1
+
+		player_body.collision_mask = saved_mask
+		if not route_failure.is_empty():
+			push_error("Driveability test failed: player-car collider hits a curb/sidewalk: " + route_failure)
+			quit(1)
+			return
+		print("DRIVEABILITY_CLEARANCE_OK: %d car-sized sweep samples across four perimeter turns and airport access." % tested_samples)
+
+		# Capture each perimeter corner and the airport access bend only after
+		# all full-size vehicle collision sweeps have passed.
+		var corner_checks: Array[Dictionary] = [
+			{"name": "inner-west", "position": Vector3(-203.0, 86.0, -203.0)},
+			{"name": "inner-east", "position": Vector3(203.0, 86.0, -203.0)},
+			{"name": "outer-west", "position": Vector3(-303.0, 100.0, -303.0)},
+			{"name": "outer-east", "position": Vector3(303.0, 100.0, -303.0)}
+		]
+		for corner_check in corner_checks:
+			early_overview_camera.global_position = corner_check["position"]
+			early_overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+			early_overview_camera.fov = 46.0
+			await create_timer(0.6).timeout
+			var corner_image := root.get_texture().get_image()
+			var corner_error := corner_image.save_png(early_output_dir.path_join("perimeter-corner-" + str(corner_check["name"]) + ".png"))
+			if corner_error != OK:
+				push_error("Could not save perimeter corner preview: " + str(corner_check["name"]))
+				quit(1)
+				return
+
+		early_overview_camera.global_position = Vector3(340.0, 170.0, -343.0)
+		early_overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+		early_overview_camera.fov = 50.0
+		await create_timer(0.6).timeout
+		var airport_turn_image := root.get_texture().get_image()
+		if airport_turn_image.save_png(early_output_dir.path_join("airport-access-turn.png")) != OK:
+			push_error("Could not save airport access turn preview.")
+			quit(1)
+			return
+
+		print("Post-cleanup city preview captures and driveability tests saved.")
 		quit()
 		return
 
@@ -1314,3 +1416,18 @@ func _capture_city() -> void:
 
 	print("MIKA CITY preview captures saved: ", output_dir)
 	quit()
+
+
+func _sweep_vehicle_route(player_body: CharacterBody3D, route_points: PackedVector3Array) -> String:
+	if route_points.size() < 2:
+		return "route has fewer than two samples"
+	for sample_index in range(route_points.size() - 1):
+		var tangent := (route_points[sample_index + 1] - route_points[sample_index]).normalized()
+		var probe_transform := player_body.global_transform
+		# The real player collider is 2.0 x 1.3 x 4.0 m. Raise it 5 cm above
+		# the ground plane so floor contact is not mistaken for a curb impact.
+		probe_transform.origin = route_points[sample_index] + Vector3.UP * 0.68
+		probe_transform.basis = Basis(Vector3.UP, atan2(-tangent.x, -tangent.z))
+		if player_body.test_move(probe_transform, tangent * 0.65, null, 0.001):
+			return "sample=%d point=%s" % [sample_index, str(route_points[sample_index])]
+	return ""
