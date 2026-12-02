@@ -83,6 +83,8 @@ var night_accent_lights: Array[Light3D] = []
 var street_light_pool_material: ShaderMaterial
 var night_street_pool_count := 0
 var night_street_lamp_count := 0
+var street_light_pool_transforms: Array[Transform3D] = []
+var night_street_glow_batch: MultiMeshInstance3D
 const PLAYER_CARS := [
 	{"name": "سوپرکار", "path": "res://assets/tevy/vehicles/mid-engine-supercar_lod1.glb"},
 	{"name": "سدان خانوادگی", "path": "res://assets/tevy/vehicles/family-sedan_lod1.glb"},
@@ -3392,12 +3394,12 @@ render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
 void fragment() {
 	vec2 centered_uv = (UV - vec2(0.5)) * 2.0;
 	float radius = length(centered_uv);
-	float falloff = 1.0 - smoothstep(0.05, 1.0, radius);
-	float glow = pow(max(falloff, 0.0), 2.0);
+	float falloff = 1.0 - smoothstep(0.12, 1.0, radius);
+	float glow = pow(max(falloff, 0.0), 1.15);
 	vec3 warm_amber = vec3(1.0, 0.62, 0.30);
 	ALBEDO = warm_amber;
-	EMISSION = warm_amber * glow * 0.72;
-	ALPHA = glow * 0.24;
+	EMISSION = warm_amber * glow * 0.82;
+	ALPHA = glow * 0.27;
 }
 """
 		street_light_pool_material = ShaderMaterial.new()
@@ -3406,24 +3408,33 @@ void fragment() {
 
 
 func _add_street_light_pool(lamp_position: Vector3, roadward: Vector3) -> void:
-	# A soft additive ground pool guarantees visible road illumination on the
-	# Compatibility renderer even when per-object realtime-light limits are hit.
-	# It is a transparent quad, not another dynamic light, and is night-only.
-	var pool_mesh := QuadMesh.new()
-	pool_mesh.size = Vector2(13.5, 28.0)
-	var pool := MeshInstance3D.new()
-	pool.name = "StreetLampGroundGlow"
-	pool.mesh = pool_mesh
-	pool.position = lamp_position + roadward * 6.55 + Vector3(0.0, 0.075, 0.0)
-	# Compose yaw before tilting the quad so its normal remains vertical
-	# for both north-south and east-west roads.
+	# Store each soft ground pool as a MultiMesh transform. One batched draw
+	# call renders every lamp pool instead of hundreds of separate mesh nodes.
+	var pool_center := lamp_position + roadward * 6.55 + Vector3(0.0, 0.075, 0.0)
 	var pool_yaw := PI * 0.5 if absf(roadward.z) > 0.5 else 0.0
-	pool.basis = Basis(Vector3.UP, pool_yaw) * Basis(Vector3.RIGHT, -PI * 0.5)
-	pool.material_override = _get_street_light_pool_material()
-	pool.visible = false
-	pool.set_meta("mika_night_emissive", true)
-	add_child(pool)
+	var pool_basis := Basis(Vector3.UP, pool_yaw) * Basis(Vector3.RIGHT, -PI * 0.5)
+	street_light_pool_transforms.append(Transform3D(pool_basis, pool_center))
 	night_street_pool_count += 1
+
+
+func _flush_street_light_pools() -> void:
+	if street_light_pool_transforms.is_empty():
+		return
+	var pool_mesh := QuadMesh.new()
+	pool_mesh.size = Vector2(16.0, 40.0)
+	var pool_instances := MultiMesh.new()
+	pool_instances.transform_format = MultiMesh.TRANSFORM_3D
+	pool_instances.mesh = pool_mesh
+	pool_instances.instance_count = street_light_pool_transforms.size()
+	for pool_index in range(street_light_pool_transforms.size()):
+		pool_instances.set_instance_transform(pool_index, street_light_pool_transforms[pool_index])
+	night_street_glow_batch = MultiMeshInstance3D.new()
+	night_street_glow_batch.name = "StreetLampGroundGlowBatch"
+	night_street_glow_batch.multimesh = pool_instances
+	night_street_glow_batch.material_override = _get_street_light_pool_material()
+	night_street_glow_batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	night_street_glow_batch.visible = false
+	add_child(night_street_glow_batch)
 
 
 func _add_real_street_spotlight(light_position: Vector3, roadward: Vector3) -> void:
@@ -3590,6 +3601,7 @@ func _build_street_lights() -> void:
 				if road_index % 2 == 0:
 					_add_real_street_spotlight(head_pos + Vector3(0.0, -0.08, 0.0), Vector3(0.0, 0.0, -side))
 
+	_flush_street_light_pools()
 	print("STREET_LIGHTING_BUILT: poles=%d ground_pools=%d realtime_lights=%d" % [night_street_lamp_count, night_street_pool_count, night_accent_lights.size()])
 
 func _build_ambient_traffic() -> void:
@@ -5247,6 +5259,8 @@ func _set_night_mode(enabled: bool) -> void:
 	for accent_light in night_accent_lights:
 		if is_instance_valid(accent_light):
 			accent_light.visible = enabled
+	if is_instance_valid(night_street_glow_batch):
+		night_street_glow_batch.visible = enabled
 	for candidate in find_children("*", "MeshInstance3D", true, false):
 		if candidate.has_meta("mika_night_emissive"):
 			(candidate as MeshInstance3D).visible = enabled
