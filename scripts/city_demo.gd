@@ -3415,9 +3415,10 @@ func _add_street_light_pool(lamp_position: Vector3, roadward: Vector3) -> void:
 	pool.name = "StreetLampGroundGlow"
 	pool.mesh = pool_mesh
 	pool.position = lamp_position + roadward * 6.55 + Vector3(0.0, 0.075, 0.0)
-	pool.rotation.x = -PI * 0.5
-	if absf(roadward.z) > 0.5:
-		pool.rotation.y = PI * 0.5
+	# Compose yaw before tilting the quad so its normal remains vertical
+	# for both north-south and east-west roads.
+	var pool_yaw := PI * 0.5 if absf(roadward.z) > 0.5 else 0.0
+	pool.basis = Basis(Vector3.UP, pool_yaw) * Basis(Vector3.RIGHT, -PI * 0.5)
 	pool.material_override = _get_street_light_pool_material()
 	pool.visible = false
 	pool.set_meta("mika_night_emissive", true)
