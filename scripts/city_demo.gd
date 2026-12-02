@@ -1643,7 +1643,14 @@ func _build_roundabout_sidewalks(center: Vector3, road_outer_radius: float, widt
 	var curb_radius := road_outer_radius + CITY_CURB_WIDTH * 0.5
 	var inner_radius := curb_radius + CITY_CURB_WIDTH * 0.5
 	var outer_radius := inner_radius + width
-	var half_sector := deg_to_rad(18.5)
+	var road_half_width := CITY_ROAD_WIDTH * 0.5
+	var curb_center := road_half_width + CITY_CURB_WIDTH * 0.5
+	var sidewalk_center := road_half_width + CITY_CURB_WIDTH + width * 0.5
+	var curb_start := sqrt(curb_radius * curb_radius - curb_center * curb_center)
+	var sidewalk_start := sqrt(outer_radius * outer_radius - sidewalk_center * sidewalk_center)
+	# Derive both arc endpoints from the straight approach geometry so the
+	# curved sectors meet the rectangular sidewalk/kerb runs without gaps.
+	var half_sector := atan2(sidewalk_start, sidewalk_center) - PI * 0.25
 	for sector_center in [PI * 0.25, PI * 0.75, PI * 1.25, PI * 1.75]:
 		var vertices := PackedVector3Array()
 		var normals := PackedVector3Array()
@@ -1685,9 +1692,8 @@ func _build_roundabout_sidewalks(center: Vector3, road_outer_radius: float, widt
 		sector_body.add_child(sector_collision)
 		add_child(sector_body)
 
-	# Curved outer kerbs lie on the road edge (r=14 m), never across the four entries.
-	# Their slightly wider arc ends meet the straight kerbs without leaving visible gaps.
-	var curb_half_sector := deg_to_rad(19.0)
+	# Curved outer kerbs lie on the road edge, never across the four entries.
+	var curb_half_sector := atan2(curb_start, curb_center) - PI * 0.25
 	for sector_center in [PI * 0.25, PI * 0.75, PI * 1.25, PI * 1.75]:
 		for piece in range(16):
 			var angle := float(sector_center) - curb_half_sector + 2.0 * curb_half_sector * (float(piece) + 0.5) / 16.0
@@ -1697,11 +1703,6 @@ func _build_roundabout_sidewalks(center: Vector3, road_outer_radius: float, widt
 			edge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	# Straight kerbs and pavements use exactly the same offsets as the adjoining streets.
-	var road_half_width := 6.0
-	var curb_center := road_half_width + CITY_CURB_WIDTH * 0.5
-	var sidewalk_center := road_half_width + CITY_CURB_WIDTH + width * 0.5
-	var curb_start := sqrt(curb_radius * curb_radius - curb_center * curb_center)
-	var sidewalk_start := sqrt(outer_radius * outer_radius - sidewalk_center * sidewalk_center)
 	var approach_end := 18.0
 	var curb_length := approach_end - curb_start
 	var sidewalk_length := approach_end - sidewalk_start
