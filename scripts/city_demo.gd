@@ -435,7 +435,7 @@ func _build_road() -> void:
 			var node := Vector2(x_pos, z_pos)
 			if roundabout_nodes.has(node):
 				_build_roundabout(Vector3(x_pos, 0.0, z_pos), 7.2, 13.8)
-				_build_roundabout_sidewalks(Vector3(x_pos, 0.0, z_pos), 16.0, sidewalk_width, sidewalk_color)
+				_build_roundabout_sidewalks(Vector3(x_pos, 0.0, z_pos), 13.8, sidewalk_width, sidewalk_color)
 			else:
 				for sx in [-1.0, 1.0]:
 					for sz in [-1.0, 1.0]:
@@ -1637,10 +1637,12 @@ func _build_roundabout(center: Vector3, island_radius: float, outer_radius: floa
 		mark.rotation.y = -angle
 
 
-func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, material_color: Color) -> void:
-	# Four separate curved corner sectors; the cardinal openings remain clear for traffic.
-	var inner_radius := 14.15
-	var outer_radius := 16.35
+func _build_roundabout_sidewalks(center: Vector3, road_outer_radius: float, width: float, material_color: Color) -> void:
+	# The curb is tangent to the circular asphalt edge; the sidewalk sector
+	# starts exactly at the curb's outer edge and spans one full sidewalk width.
+	var curb_radius := road_outer_radius + CITY_CURB_WIDTH * 0.5
+	var inner_radius := curb_radius + CITY_CURB_WIDTH * 0.5
+	var outer_radius := inner_radius + width
 	var half_sector := deg_to_rad(18.5)
 	for sector_center in [PI * 0.25, PI * 0.75, PI * 1.25, PI * 1.75]:
 		var vertices := PackedVector3Array()
@@ -1689,8 +1691,8 @@ func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, m
 	for sector_center in [PI * 0.25, PI * 0.75, PI * 1.25, PI * 1.75]:
 		for piece in range(16):
 			var angle := float(sector_center) - curb_half_sector + 2.0 * curb_half_sector * (float(piece) + 0.5) / 16.0
-			var arc_length := 14.0 * (2.0 * curb_half_sector / 16.0) * 1.01
-			var edge := _add_city_box(Vector3(CITY_CURB_WIDTH, CITY_CURB_HEIGHT, arc_length), center + Vector3(cos(angle) * 14.0, CITY_CURB_CENTER_Y, sin(angle) * 14.0), CITY_CURB_COLOR, true)
+			var arc_length := curb_radius * (2.0 * curb_half_sector / 16.0) * 1.01
+			var edge := _add_city_box(Vector3(CITY_CURB_WIDTH, CITY_CURB_HEIGHT, arc_length), center + Vector3(cos(angle) * curb_radius, CITY_CURB_CENTER_Y, sin(angle) * curb_radius), CITY_CURB_COLOR, true)
 			edge.rotation.y = -angle
 			edge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -1698,7 +1700,7 @@ func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, m
 	var road_half_width := 6.0
 	var curb_center := road_half_width + CITY_CURB_WIDTH * 0.5
 	var sidewalk_center := road_half_width + CITY_CURB_WIDTH + width * 0.5
-	var curb_start := sqrt(14.0 * 14.0 - curb_center * curb_center)
+	var curb_start := sqrt(curb_radius * curb_radius - curb_center * curb_center)
 	var sidewalk_start := sqrt(outer_radius * outer_radius - sidewalk_center * sidewalk_center)
 	var approach_end := 18.0
 	var curb_length := approach_end - curb_start
