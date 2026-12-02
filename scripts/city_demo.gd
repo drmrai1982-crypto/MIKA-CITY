@@ -3371,7 +3371,7 @@ func _add_night_lamp_bulb(bulb_position: Vector3, bulb_size: Vector3) -> void:
 	var bulb_material := StandardMaterial3D.new()
 	bulb_material.albedo_color = Color(1.0, 0.78, 0.42)
 	bulb_material.emission_enabled = true
-	bulb_material.emission = Color(1.0, 0.58, 0.20) * 3.2
+	bulb_material.emission = Color(1.0, 0.62, 0.28) * 5.0
 	bulb_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	bulb.material_override = bulb_material
 	bulb.visible = false
@@ -3380,17 +3380,19 @@ func _add_night_lamp_bulb(bulb_position: Vector3, bulb_size: Vector3) -> void:
 
 
 func _add_real_street_spotlight(light_position: Vector3, roadward: Vector3) -> void:
-	# A real downward-facing warm spotlight. Shadows stay disabled for mobile performance.
+	# Broad, warm pools on the road: aim mostly downward, slightly toward the lane.
+	# Shadows remain disabled and only alternate poles carry realtime lights for mobile.
 	var street_light := SpotLight3D.new()
 	street_light.name = "RealStreetLampLight"
 	street_light.position = light_position
-	street_light.look_at(light_position + roadward.normalized() * 2.0 + Vector3.DOWN * 7.0, Vector3.FORWARD)
-	street_light.light_color = Color(1.0, 0.78, 0.52)
-	street_light.light_energy = 4.2
-	street_light.spot_range = 19.0
-	street_light.spot_angle = 72.0
-	street_light.spot_attenuation = 1.35
-	street_light.light_indirect_energy = 0.28
+	var lane_direction := roadward.normalized()
+	street_light.look_at(light_position + lane_direction * 1.5 + Vector3.DOWN * 8.0, Vector3.UP)
+	street_light.light_color = Color(1.0, 0.78, 0.54)
+	street_light.light_energy = 13.0
+	street_light.spot_range = 23.0
+	street_light.spot_angle = 88.0
+	street_light.spot_attenuation = 0.95
+	street_light.light_indirect_energy = 0.42
 	street_light.shadow_enabled = false
 	street_light.visible = false
 	add_child(street_light)
