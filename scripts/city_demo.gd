@@ -3359,6 +3359,26 @@ func _add_building(building_position: Vector3, building_size: Vector3, color: Co
 	_add_city_box(Vector3(building_size.x + 0.35, 0.28, building_size.z + 0.35), Vector3(building_position.x, building_size.y + 0.14, building_position.z), color.lightened(0.12))
 
 
+func _add_night_lamp_bulb(bulb_position: Vector3, bulb_size: Vector3) -> void:
+	var bulb := MeshInstance3D.new()
+	bulb.name = "StreetLampEmissiveBulb"
+	var bulb_mesh := SphereMesh.new()
+	bulb_mesh.radius = 0.5
+	bulb_mesh.height = 1.0
+	bulb.mesh = bulb_mesh
+	bulb.scale = bulb_size
+	bulb.position = bulb_position
+	var bulb_material := StandardMaterial3D.new()
+	bulb_material.albedo_color = Color(1.0, 0.78, 0.42)
+	bulb_material.emission_enabled = true
+	bulb_material.emission = Color(1.0, 0.62, 0.24) * 1.6
+	bulb_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bulb.material_override = bulb_material
+	bulb.visible = false
+	bulb.set_meta("mika_night_emissive", true)
+	add_child(bulb)
+
+
 func _build_street_lights() -> void:
 	# Evenly spaced lights on each corridor; no realtime point lights are used.
 	for road_pos in [-96.0, -78.0, -42.0, -18.0, 18.0, 42.0, 78.0, 96.0]:
@@ -3367,12 +3387,14 @@ func _build_street_lights() -> void:
 				var position := Vector3(street_center + side * 10.0, 0.0, road_pos)
 				_add_city_box(Vector3(0.18, 4.2, 0.18), position + Vector3(0.0, 2.1, 0.0), Color(0.20, 0.24, 0.27))
 				_add_city_box(Vector3(1.0, 0.14, 0.35), position + Vector3(side * 0.38, 4.15, 0.0), Color(0.72, 0.76, 0.72))
+				_add_night_lamp_bulb(position + Vector3(side * 0.72, 4.05, 0.0), Vector3(0.24, 0.10, 0.24))
 	for road_pos in [-96.0, -78.0, -42.0, -18.0, 18.0, 42.0, 78.0, 96.0]:
 		for street_center in [-60.0, 0.0, 60.0]:
 			for side in [-1.0, 1.0]:
 				var position := Vector3(road_pos, 0.0, street_center + side * 10.0)
 				_add_city_box(Vector3(0.18, 4.2, 0.18), position + Vector3(0.0, 2.1, 0.0), Color(0.20, 0.24, 0.27))
 				_add_city_box(Vector3(0.35, 0.14, 1.0), position + Vector3(0.0, 4.15, side * 0.38), Color(0.72, 0.76, 0.72))
+				_add_night_lamp_bulb(position + Vector3(0.0, 4.05, side * 0.72), Vector3(0.24, 0.10, 0.24))
 
 
 func _build_ambient_traffic() -> void:
