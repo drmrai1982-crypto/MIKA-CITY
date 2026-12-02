@@ -210,16 +210,19 @@ func _load_city_surface_materials() -> void:
 	# produced visibly darker patches on annular roundabout surfaces.
 	road_pbr_material = StandardMaterial3D.new()
 	road_pbr_material.albedo_color = ROAD_ASPHALT_COLOR
+	road_pbr_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	road_pbr_material.roughness = 0.96
 	road_pbr_material.metallic = 0.0
 
 	sidewalk_pbr_material = StandardMaterial3D.new()
 	sidewalk_pbr_material.albedo_color = CITY_SIDEWALK_COLOR
+	sidewalk_pbr_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	sidewalk_pbr_material.roughness = 0.96
 	sidewalk_pbr_material.metallic = 0.0
 
 	curb_surface_material = StandardMaterial3D.new()
 	curb_surface_material.albedo_color = CITY_CURB_COLOR
+	curb_surface_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	curb_surface_material.roughness = 0.94
 	curb_surface_material.metallic = 0.0
 
