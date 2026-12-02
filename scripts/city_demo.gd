@@ -1861,7 +1861,6 @@ func _add_cubic_curved_road(start_point: Vector3, control_a: Vector3, control_b:
 	# Curved centre markings use distance-based spacing. The old fixed 18 x 4 m
 	# dashes overlapped on tight perimeter bends and read as a solid yellow line.
 	var cumulative_lengths := PackedFloat32Array([0.0])
-	var total_curve_length := 0.0
 	for point_index in range(1, points.size()):
 		total_curve_length += points[point_index - 1].distance_to(points[point_index])
 		cumulative_lengths.append(total_curve_length)
