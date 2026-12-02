@@ -1526,8 +1526,8 @@ func _build_roundabout(center: Vector3, island_radius: float, outer_radius: floa
 	var segments := 64
 	for i in range(segments + 1):
 		var angle := TAU * float(i) / float(segments)
-		vertices.append(Vector3(cos(angle) * island_radius, 0.105, sin(angle) * island_radius))
-		vertices.append(Vector3(cos(angle) * outer_radius, 0.105, sin(angle) * outer_radius))
+		vertices.append(Vector3(cos(angle) * island_radius, 0.08, sin(angle) * island_radius))
+		vertices.append(Vector3(cos(angle) * outer_radius, 0.08, sin(angle) * outer_radius))
 		normals.append(Vector3.UP)
 		normals.append(Vector3.UP)
 	for i in range(segments):
@@ -1621,7 +1621,7 @@ func _build_roundabout(center: Vector3, island_radius: float, outer_radius: floa
 	for mark_index in range(32):
 		var angle := TAU * float(mark_index) / 32.0
 		var mark_radius := (island_radius + outer_radius) * 0.5
-		var mark := _add_city_box(Vector3(0.22, 0.035, 1.3), center + Vector3(cos(angle) * mark_radius, 0.18, sin(angle) * mark_radius), Color(0.92, 0.91, 0.82))
+		var mark := _add_city_box(Vector3(0.22, 0.035, 1.3), center + Vector3(cos(angle) * mark_radius, 0.105, sin(angle) * mark_radius), Color(0.92, 0.91, 0.82))
 		mark.rotation.y = -angle
 
 
@@ -1629,7 +1629,7 @@ func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, m
 	# Four separate curved corner sectors; the cardinal openings remain clear for traffic.
 	var inner_radius := 14.15
 	var outer_radius := 16.35
-	var half_sector := deg_to_rad(34.0)
+	var half_sector := deg_to_rad(18.5)
 	for sector_center in [PI * 0.25, PI * 0.75, PI * 1.25, PI * 1.75]:
 		var vertices := PackedVector3Array()
 		var normals := PackedVector3Array()
@@ -1637,8 +1637,8 @@ func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, m
 		var steps := 16
 		for step in range(steps + 1):
 			var angle := float(sector_center) - half_sector + 2.0 * half_sector * float(step) / float(steps)
-			vertices.append(Vector3(cos(angle) * inner_radius, 0.16, sin(angle) * inner_radius))
-			vertices.append(Vector3(cos(angle) * outer_radius, 0.16, sin(angle) * outer_radius))
+			vertices.append(Vector3(cos(angle) * inner_radius, CITY_SIDEWALK_HEIGHT, sin(angle) * inner_radius))
+			vertices.append(Vector3(cos(angle) * outer_radius, CITY_SIDEWALK_HEIGHT, sin(angle) * outer_radius))
 			normals.append(Vector3.UP)
 			normals.append(Vector3.UP)
 		for step in range(steps):
@@ -3032,10 +3032,12 @@ func _add_city_box(box_size: Vector3, box_position: Vector3, color: Color, add_c
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
 	material.roughness = 0.9
-	if (color.is_equal_approx(ROAD_ASPHALT_COLOR) or color.is_equal_approx(Color(0.065, 0.075, 0.085))) and road_pbr_material != null:
+	if color.is_equal_approx(ROAD_ASPHALT_COLOR) or color.is_equal_approx(Color(0.065, 0.075, 0.085)):
 		material = road_pbr_material
-	elif color.is_equal_approx(Color(0.31, 0.33, 0.32)) and sidewalk_pbr_material != null:
+	elif color.is_equal_approx(CITY_SIDEWALK_COLOR):
 		material = sidewalk_pbr_material
+	elif color.is_equal_approx(CITY_CURB_COLOR):
+		material = curb_surface_material
 	item.material_override = material
 	add_child(item)
 	if add_collision:
