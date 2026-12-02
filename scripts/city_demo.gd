@@ -412,8 +412,8 @@ func _build_road() -> void:
 					for sz in [-1.0, 1.0]:
 						# Compact corner pads and matching short kerbs: all geometry stays beyond the 6 m road edge.
 						_add_city_box(Vector3(5.8, 0.22, 5.8), Vector3(x_pos + sx * 9.1, 0.11, z_pos + sz * 9.1), sidewalk_color, true)
-						_add_city_box(Vector3(0.24, 0.22, 5.8), Vector3(x_pos + sx * curb_offset, 0.13, z_pos + sz * 9.1), curb_color, true)
-						_add_city_box(Vector3(5.8, 0.22, 0.24), Vector3(x_pos + sx * 9.1, 0.13, z_pos + sz * curb_offset), curb_color, true)
+						_add_city_box(Vector3(0.24, 0.28, 5.8), Vector3(x_pos + sx * curb_offset, 0.14, z_pos + sz * 9.1), curb_color, true)
+						_add_city_box(Vector3(5.8, 0.28, 0.24), Vector3(x_pos + sx * 9.1, 0.14, z_pos + sz * curb_offset), curb_color, true)
 
 	# High-contrast center dashes on every corridor, including the two central axes.
 	var marking := Color(0.98, 0.94, 0.76)
@@ -485,23 +485,23 @@ func _build_road() -> void:
 
 func _build_middle_street_connectors() -> void:
 	# Finish the two incomplete east-west middle avenues (Z=-60 and Z=60).
-	# Extend them all the way to the existing perimeter collectors. Sidewalks
-	# and curbs stop short of the collector junction so their corner geometry
-	# does not overlap the perimeter sidewalk meshes.
+	# Extend both middle avenues to the planned outer collector alignment at X=±220.
+	# The collector loop will be rebuilt separately; keep these links straight and collision-safe.
 	var asphalt := ROAD_ASPHALT_COLOR
 	var sidewalk := Color(0.31, 0.33, 0.32)
 	var curb := Color(0.62, 0.65, 0.62)
 	var marking := Color(0.98, 0.94, 0.76)
 	var road_width := 12.0
+	var sidewalk_width := 2.2
 	var curb_offset := road_width * 0.5 + 0.13
-	var sidewalk_offset := curb_offset + 0.13 + 1.1
+	var sidewalk_offset := curb_offset + 0.13 + sidewalk_width * 0.5
 	for z_axis in [-60.0, 60.0]:
 		for side in [-1.0, 1.0]:
 			var segment_center_x: float = float(side) * 164.0
 			_add_city_box(Vector3(112.0, 0.08, road_width), Vector3(segment_center_x, 0.04, z_axis), asphalt)
 			_add_road_collision_box(Vector3(112.0, 0.08, road_width), Vector3(segment_center_x, 0.04, z_axis), "MiddleAvenueLinkCollision")
 			for edge in [-1.0, 1.0]:
-				_add_city_box(Vector3(112.0, 0.22, 2.2), Vector3(segment_center_x, 0.11, z_axis + edge * sidewalk_offset), sidewalk, true)
+				_add_city_box(Vector3(112.0, 0.22, sidewalk_width), Vector3(segment_center_x, 0.11, z_axis + edge * sidewalk_offset), sidewalk, true)
 				_add_city_box(Vector3(112.0, 0.28, 0.26), Vector3(segment_center_x, 0.14, z_axis + edge * curb_offset), curb, true)
 			for dash_index in range(8):
 				var dash_x: float = float(side) * (116.0 + float(dash_index) * 12.0)
