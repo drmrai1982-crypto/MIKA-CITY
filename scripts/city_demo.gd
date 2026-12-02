@@ -218,7 +218,7 @@ func _load_city_surface_materials() -> void:
 	# produced visibly darker patches on annular roundabout surfaces.
 	road_pbr_material = StandardMaterial3D.new()
 	road_pbr_material.albedo_color = ROAD_ASPHALT_COLOR
-	road_pbr_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	road_pbr_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	road_pbr_material.roughness = 0.96
 	road_pbr_material.metallic = 0.0
 
@@ -3387,9 +3387,9 @@ func _add_real_street_spotlight(light_position: Vector3, roadward: Vector3) -> v
 	street_light.name = "RealStreetLampLight"
 	street_light.position = light_position + Vector3(0.0, -0.15, 0.0)
 	street_light.light_color = Color(1.0, 0.76, 0.50)
-	street_light.light_energy = 7.0
-	street_light.omni_range = 16.0
-	street_light.omni_attenuation = 1.25
+	street_light.light_energy = 9.0
+	street_light.omni_range = 18.0
+	street_light.omni_attenuation = 1.0
 	street_light.light_indirect_energy = 0.32
 	street_light.shadow_enabled = false
 	street_light.visible = false
@@ -3405,7 +3405,7 @@ func _build_street_lights() -> void:
 		var road_pos: float = road_positions[road_index]
 		for street_center in [-60.0, 0.0, 60.0]:
 			for side in [-1.0, 1.0]:
-				var position := Vector3(street_center + side * 10.0, 0.0, road_pos)
+				var position := Vector3(street_center + side * 7.36, 0.0, road_pos)
 				_add_city_box(Vector3(0.16, 4.2, 0.16), position + Vector3(0.0, 2.1, 0.0), Color(0.13, 0.16, 0.18))
 				_add_city_box(Vector3(1.0, 0.13, 0.30), position + Vector3(-side * 0.38, 4.15, 0.0), Color(0.34, 0.38, 0.39))
 				var head_pos := position + Vector3(-side * 0.72, 4.05, 0.0)
@@ -3416,7 +3416,7 @@ func _build_street_lights() -> void:
 		var road_pos: float = road_positions[road_index]
 		for street_center in [-60.0, 0.0, 60.0]:
 			for side in [-1.0, 1.0]:
-				var position := Vector3(road_pos, 0.0, street_center + side * 10.0)
+				var position := Vector3(road_pos, 0.0, street_center + side * 7.36)
 				_add_city_box(Vector3(0.16, 4.2, 0.16), position + Vector3(0.0, 2.1, 0.0), Color(0.13, 0.16, 0.18))
 				_add_city_box(Vector3(0.30, 0.13, 1.0), position + Vector3(0.0, 4.15, -side * 0.38), Color(0.34, 0.38, 0.39))
 				var head_pos := position + Vector3(0.0, 4.05, -side * 0.72)
