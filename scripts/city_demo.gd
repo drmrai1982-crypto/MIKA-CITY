@@ -9,9 +9,9 @@ const CAR_REVERSE := 12.0
 const CAR_MAX_SPEED := 34.0
 const CAR_STEER_RATE := 1.65
 const DRAG := 7.0
-const ROAD_ASPHALT_COLOR := Color(0.20, 0.21, 0.22)
-const CITY_SIDEWALK_COLOR := Color(0.31, 0.33, 0.32)
-const CITY_CURB_COLOR := Color(0.62, 0.65, 0.62)
+const ROAD_ASPHALT_COLOR := Color(0.30, 0.31, 0.32)
+const CITY_SIDEWALK_COLOR := Color(0.70, 0.68, 0.62)
+const CITY_CURB_COLOR := Color(0.60, 0.62, 0.59)
 const CITY_ROAD_WIDTH := 12.0
 const CITY_SIDEWALK_WIDTH := 2.2
 const CITY_CURB_WIDTH := 0.26
@@ -204,8 +204,10 @@ func _show_splash_screen() -> void:
 
 
 func _load_city_surface_materials() -> void:
-	# One shared resource per road-surface category keeps every street,
-	# roundabout, curb and pavement visually consistent.
+	# Flat shared materials guarantee the same visible tone on every road,
+	# roundabout, curb and sidewalk, including custom curved meshes.
+	# Avoid tiled PBR albedo/normal/AO maps here: world-projected texture samples
+	# produced visibly darker patches on annular roundabout surfaces.
 	road_pbr_material = StandardMaterial3D.new()
 	road_pbr_material.albedo_color = ROAD_ASPHALT_COLOR
 	road_pbr_material.roughness = 0.96
@@ -220,41 +222,6 @@ func _load_city_surface_materials() -> void:
 	curb_surface_material.albedo_color = CITY_CURB_COLOR
 	curb_surface_material.roughness = 0.94
 	curb_surface_material.metallic = 0.0
-
-	# Prefer the repository's optimized 1K PBR textures when present.
-	var asphalt_base := "res://assets/tevy/materials/asphalt/"
-	var paving_base := "res://assets/tevy/materials/paving-slabs/"
-	if ResourceLoader.exists(asphalt_base + "color.png"):
-		road_pbr_material = _make_tevy_pbr_material(asphalt_base, 0.18, Color(0.82, 0.83, 0.84))
-	if ResourceLoader.exists(paving_base + "color.png"):
-		sidewalk_pbr_material = _make_tevy_pbr_material(paving_base, 0.24, Color(0.75, 0.73, 0.68))
-
-
-func _make_tevy_pbr_material(folder: String, uv_scale: float, tint: Color) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = tint
-	material.albedo_texture = load(folder + "color.png") as Texture2D
-	var normal_map := load(folder + "normal.png") as Texture2D
-	if normal_map != null:
-		material.normal_enabled = true
-		material.normal_texture = normal_map
-		material.normal_scale = 0.28
-	var orm_map := load(folder + "orm.png") as Texture2D
-	if orm_map != null:
-		# Tiled road/paving AO causes location-dependent dark patches on large flat
-		# surfaces. Keep the ORM roughness/metallic detail, but disable baked AO.
-		material.ao_enabled = false
-		material.roughness_texture = orm_map
-		material.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
-		material.metallic_texture = orm_map
-		material.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
-	material.uv1_triplanar = true
-	# World-space projection keeps texture flow continuous across separate road boxes,
-	# roundabout rings and curved meshes that share this one material.
-	material.uv1_world_triplanar = true
-	material.uv1_scale = Vector3(uv_scale, uv_scale, uv_scale)
-	material.roughness = 0.94
-	return material
 
 
 func _build_world() -> void:
