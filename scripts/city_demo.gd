@@ -10,6 +10,15 @@ const CAR_MAX_SPEED := 34.0
 const CAR_STEER_RATE := 1.65
 const DRAG := 7.0
 const ROAD_ASPHALT_COLOR := Color(0.20, 0.21, 0.22)
+const CITY_SIDEWALK_COLOR := Color(0.31, 0.33, 0.32)
+const CITY_CURB_COLOR := Color(0.62, 0.65, 0.62)
+const CITY_ROAD_WIDTH := 12.0
+const CITY_SIDEWALK_WIDTH := 2.2
+const CITY_CURB_WIDTH := 0.26
+const CITY_SIDEWALK_HEIGHT := 0.22
+const CITY_CURB_HEIGHT := 0.28
+const CITY_SIDEWALK_CENTER_Y := 0.11
+const CITY_CURB_CENTER_Y := 0.14
 
 var vehicle: CharacterBody3D
 var camera_third: Camera3D
@@ -62,6 +71,7 @@ var car_selector: OptionButton
 var bike_selector: OptionButton
 var road_pbr_material: StandardMaterial3D
 var sidewalk_pbr_material: StandardMaterial3D
+var curb_surface_material: StandardMaterial3D
 const PLAYER_CARS := [
 	{"name": "سوپرکار", "path": "res://assets/tevy/vehicles/mid-engine-supercar_lod1.glb"},
 	{"name": "سدان خانوادگی", "path": "res://assets/tevy/vehicles/family-sedan_lod1.glb"},
@@ -194,8 +204,24 @@ func _show_splash_screen() -> void:
 
 
 func _load_city_surface_materials() -> void:
-	# 1K maps keep the mobile texture budget low. Missing files leave the
-	# original lightweight color materials in place.
+	# One shared resource per road-surface category keeps every street,
+	# roundabout, curb and pavement visually consistent.
+	road_pbr_material = StandardMaterial3D.new()
+	road_pbr_material.albedo_color = ROAD_ASPHALT_COLOR
+	road_pbr_material.roughness = 0.96
+	road_pbr_material.metallic = 0.0
+
+	sidewalk_pbr_material = StandardMaterial3D.new()
+	sidewalk_pbr_material.albedo_color = CITY_SIDEWALK_COLOR
+	sidewalk_pbr_material.roughness = 0.96
+	sidewalk_pbr_material.metallic = 0.0
+
+	curb_surface_material = StandardMaterial3D.new()
+	curb_surface_material.albedo_color = CITY_CURB_COLOR
+	curb_surface_material.roughness = 0.94
+	curb_surface_material.metallic = 0.0
+
+	# Prefer the repository's optimized 1K PBR textures when present.
 	var asphalt_base := "res://assets/tevy/materials/asphalt/"
 	var paving_base := "res://assets/tevy/materials/paving-slabs/"
 	if ResourceLoader.exists(asphalt_base + "color.png"):
