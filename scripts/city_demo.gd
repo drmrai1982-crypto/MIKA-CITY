@@ -1899,7 +1899,7 @@ func _add_curved_strip_points(points: PackedVector3Array, strip_width: float, la
 		normals.append(Vector3.UP)
 	for i in range(points.size() - 1):
 		var base := i * 2
-		indices.append_array(PackedInt32Array([base, base + 2, base + 1, base + 1, base + 2, base + 3]))
+		indices.append_array(PackedInt32Array([base, base + 1, base + 2, base + 1, base + 3, base + 2]))
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
