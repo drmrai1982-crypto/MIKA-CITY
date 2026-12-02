@@ -1843,19 +1843,12 @@ func _add_cubic_curved_road(start_point: Vector3, control_a: Vector3, control_b:
 		)
 	_add_curved_strip_points(points, road_width, 0.0, -0.02, ROAD_ASPHALT_COLOR)
 	# Curbs/pavements can be kept out of a junction turn envelope without cutting the road.
+	# Trim only pedestrian edges near a junction; the driving surface remains full length.
 	var pedestrian_points := PackedVector3Array()
-	var cumulative_distance := 0.0
-	for point_index in range(points.size()):
-		if point_index > 0:
-			cumulative_distance += points[point_index - 1].distance_to(points[point_index])
-		if cumulative_distance >= pedestrian_start_trim and cumulative_distance <= (cumulative_distance + 0.0):
-			pedestrian_points.append(points[point_index])
-	# Rebuild the end trim using the full path length, preserving the original sample spacing.
 	var total_curve_length := 0.0
 	for point_index in range(1, points.size()):
 		total_curve_length += points[point_index - 1].distance_to(points[point_index])
-	pedestrian_points.clear()
-	cumulative_distance = 0.0
+	var cumulative_distance := 0.0
 	for point_index in range(points.size()):
 		if point_index > 0:
 			cumulative_distance += points[point_index - 1].distance_to(points[point_index])
