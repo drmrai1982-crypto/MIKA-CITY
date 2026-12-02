@@ -273,6 +273,13 @@ func _capture_city() -> void:
 			return
 		print("ROAD_INFRASTRUCTURE_OK: %d signal heads, %d Persian traffic signs, %d instanced street lights, %d RTL sign labels." % [traffic_signal_count, traffic_sign_count, street_light_count, rtl_traffic_label_count])
 
+		# Confirm the north/south phase is green before capturing it.
+		var north_south_initial: Dictionary = gameplay.get("traffic_signal_last_states")
+		if str(north_south_initial.get("ns", "")) != "green" or str(north_south_initial.get("ew", "")) != "red":
+			push_error("Traffic signal did not start in the safe north/south green phase.")
+			quit(1)
+			return
+
 		# Show a real signalised junction from street height.
 		early_overview_camera.global_position = Vector3(-43.0, 26.0, -40.0)
 		early_overview_camera.look_at(Vector3(-60.0, 2.0, -60.0), Vector3.UP)
@@ -286,6 +293,11 @@ func _capture_city() -> void:
 
 		# Wait through the phase transition to prove that the cross-traffic lights change.
 		await create_timer(12.5).timeout
+		var north_south_later: Dictionary = gameplay.get("traffic_signal_last_states")
+		if str(north_south_later.get("ns", "")) != "red" or str(north_south_later.get("ew", "")) != "green":
+			push_error("Traffic signal cycle failed to hand right-of-way to east/west traffic.")
+			quit(1)
+			return
 		var traffic_signal_ew_image := root.get_texture().get_image()
 		if traffic_signal_ew_image.save_png(early_output_dir.path_join("phase2-traffic-signals-ew-green.png")) != OK:
 			push_error("Could not save east/west traffic signal view.")
