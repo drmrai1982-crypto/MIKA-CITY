@@ -451,17 +451,14 @@ func _build_road() -> void:
 			_add_zebra_crosswalk(Vector3(roundabout_center.x + side * 21.5, 0.0, roundabout_center.z), true, road_width, Color(0.88, 0.90, 0.88))
 			_add_zebra_crosswalk(Vector3(roundabout_center.x, 0.0, roundabout_center.z + side * 21.5), false, road_width, Color(0.88, 0.90, 0.88))
 
-	# One final southern coastal boulevard receives every city avenue and outer loop leg.
-	# Its span is wide enough to connect both side collectors without continuing roads into the port basin.
+	# Southern coastal boulevard links the three downtown avenues and the harbour customs access.
 	var south_asphalt := ROAD_ASPHALT_COLOR
 	_add_city_box(Vector3(664.0, 0.08, 14.0), Vector3(0.0, 0.04, 120.0), south_asphalt)
 	_add_road_collision_box(Vector3(664.0, 0.08, 14.0), Vector3(0.0, 0.04, 120.0), "SouthCoastalBoulevardCollision")
-	var south_boulevard_crossings: Array[float] = []
-	for junction_x in [-320.0, -220.0, -60.0, 0.0, 60.0, 220.0, 320.0]:
-		for side in [-1.0, 1.0]:
-			var crossing_x: float = junction_x + side * 9.2
-			south_boulevard_crossings.append(crossing_x)
-			_add_zebra_crosswalk(Vector3(crossing_x, 0.0, 120.0), true, 14.0, Color(0.88, 0.90, 0.88))
+	_build_south_boulevard_pavements()
+	var south_boulevard_crossings: Array[float] = [-76.0, -60.0, 0.0, 60.0]
+	for crossing_x in south_boulevard_crossings:
+		_add_zebra_crosswalk(Vector3(crossing_x, 0.0, 120.0), true, 14.0, Color(0.88, 0.90, 0.88))
 	for mark_x in range(-310, 311, 12):
 		var near_south_crossing := false
 		for crossing_x in south_boulevard_crossings:
@@ -481,6 +478,35 @@ func _build_road() -> void:
 	# the mountain recreation meadow and the coastal harbour district.
 	# Airport and harbour terminal markers remain deferred with the wider district/signage phase.
 	# Street furniture, lights and signs are intentionally deferred until road geometry is approved.
+
+
+func _build_south_boulevard_pavements() -> void:
+	# Sidewalks and kerbs follow both edges of the coastal boulevard, but open
+	# clean gaps at every road crossing so no pedestrian surface covers asphalt.
+	var boulevard_center_z := 120.0
+	var boulevard_half_width := 7.0
+	var curb_width := 0.26
+	var sidewalk_width := 2.2
+	var curb_center_offset := boulevard_half_width + curb_width * 0.5
+	var sidewalk_center_offset := boulevard_half_width + curb_width + sidewalk_width * 0.5
+	var sidewalk_color := Color(0.31, 0.33, 0.32)
+	var curb_color := Color(0.62, 0.65, 0.62)
+	var crossings: Array[float] = [-76.0, -60.0, 0.0, 60.0]
+	var sidewalk_segments: Array[Vector2] = []
+	var cursor := -332.0
+	for crossing_x in crossings:
+		var segment_end := crossing_x - 8.0
+		if segment_end > cursor:
+			sidewalk_segments.append(Vector2(cursor, segment_end))
+		cursor = maxf(cursor, crossing_x + 8.0)
+	if cursor < 332.0:
+		sidewalk_segments.append(Vector2(cursor, 332.0))
+	for segment in sidewalk_segments:
+		var length := segment.y - segment.x
+		var center_x := (segment.x + segment.y) * 0.5
+		for side in [-1.0, 1.0]:
+			_add_city_box(Vector3(length, 0.28, curb_width), Vector3(center_x, 0.14, boulevard_center_z + side * curb_center_offset), curb_color, true)
+			_add_city_box(Vector3(length, 0.22, sidewalk_width), Vector3(center_x, 0.11, boulevard_center_z + side * sidewalk_center_offset), sidewalk_color, true)
 
 
 func _build_middle_street_connectors() -> void:
