@@ -1858,13 +1858,27 @@ func _add_cubic_curved_road(start_point: Vector3, control_a: Vector3, control_b:
 		for side in [-1.0, 1.0]:
 			_add_curved_strip_points(pedestrian_points, CITY_CURB_WIDTH, side * (road_width * 0.5 + CITY_CURB_WIDTH * 0.5), 0.18, CITY_CURB_COLOR)
 			_add_curved_strip_points(pedestrian_points, CITY_SIDEWALK_WIDTH, side * (road_width * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH * 0.5), 0.12, CITY_SIDEWALK_COLOR)
-	# Curved centre dashes follow the cubic tangent and stay clear of both kerbs.
-	for mark_index in range(2, 20):
-		var sample_index := int(round(float(mark_index) * 64.0 / 20.0))
-		var point := points[sample_index]
-		var tangent := (points[sample_index + 1] - points[sample_index - 1]).normalized()
-		var dash := _add_city_box(Vector3(4.0, 0.035, 0.30), point + Vector3(0.0, 0.098, 0.0), ROAD_MARKING_COLOR)
+	# Curved centre markings use distance-based spacing. The old fixed 18 x 4 m
+	# dashes overlapped on tight perimeter bends and read as a solid yellow line.
+	var cumulative_lengths := PackedFloat32Array([0.0])
+	var total_curve_length := 0.0
+	for point_index in range(1, points.size()):
+		total_curve_length += points[point_index - 1].distance_to(points[point_index])
+		cumulative_lengths.append(total_curve_length)
+	var dash_length := 3.0
+	var dash_spacing := 7.0
+	var dash_distance := dash_spacing * 0.5
+	while dash_distance + dash_length * 0.5 < total_curve_length:
+		var segment_index := 0
+		while segment_index < cumulative_lengths.size() - 2 and cumulative_lengths[segment_index + 1] < dash_distance:
+			segment_index += 1
+		var segment_length := maxf(0.001, cumulative_lengths[segment_index + 1] - cumulative_lengths[segment_index])
+		var segment_t := (dash_distance - cumulative_lengths[segment_index]) / segment_length
+		var point := points[segment_index].lerp(points[segment_index + 1], segment_t)
+		var tangent := (points[segment_index + 1] - points[segment_index]).normalized()
+		var dash := _add_city_box(Vector3(dash_length, 0.035, 0.30), point + Vector3(0.0, 0.098, 0.0), ROAD_MARKING_COLOR)
 		dash.rotation.y = atan2(-tangent.z, tangent.x)
+		dash_distance += dash_spacing
 
 
 func _add_curved_road(start_point: Vector3, control_point: Vector3, end_point: Vector3, road_width: float) -> void:
