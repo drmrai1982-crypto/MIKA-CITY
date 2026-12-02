@@ -3380,19 +3380,17 @@ func _add_night_lamp_bulb(bulb_position: Vector3, bulb_size: Vector3) -> void:
 
 
 func _add_real_street_spotlight(light_position: Vector3, roadward: Vector3) -> void:
-	# Broad, warm pools on the road: aim mostly downward, slightly toward the lane.
-	# Shadows remain disabled and only alternate poles carry realtime lights for mobile.
-	var street_light := SpotLight3D.new()
+	# Use a downward radial pool instead of a narrow cone so the asphalt is
+	# visibly illuminated even on mobile renderers with different spotlight axes.
+	# Alternate poles only; no real-time shadows to protect mid-range performance.
+	var street_light := OmniLight3D.new()
 	street_light.name = "RealStreetLampLight"
-	street_light.position = light_position
-	var lane_direction := roadward.normalized()
-	street_light.look_at(light_position + lane_direction * 1.5 + Vector3.DOWN * 8.0, Vector3.UP)
-	street_light.light_color = Color(1.0, 0.78, 0.54)
-	street_light.light_energy = 13.0
-	street_light.spot_range = 23.0
-	street_light.spot_angle = 88.0
-	street_light.spot_attenuation = 0.95
-	street_light.light_indirect_energy = 0.42
+	street_light.position = light_position + Vector3(0.0, -0.15, 0.0)
+	street_light.light_color = Color(1.0, 0.76, 0.50)
+	street_light.light_energy = 7.0
+	street_light.omni_range = 16.0
+	street_light.omni_attenuation = 1.25
+	street_light.light_indirect_energy = 0.32
 	street_light.shadow_enabled = false
 	street_light.visible = false
 	add_child(street_light)
