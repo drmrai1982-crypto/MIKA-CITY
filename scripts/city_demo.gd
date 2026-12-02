@@ -1543,20 +1543,26 @@ func _build_roundabout(center: Vector3, island_radius: float, outer_radius: floa
 	var ring := MeshInstance3D.new()
 	ring.mesh = ring_mesh
 	ring.position = center
-	# Reuse the exact asphalt material used by the straight roads so the ring
-	# no longer reads as a separate pale/flat patch at each roundabout.
-	var road_material: StandardMaterial3D
-	if road_pbr_material != null:
-		road_material = road_pbr_material.duplicate() as StandardMaterial3D
-	else:
-		road_material = StandardMaterial3D.new()
-		road_material.albedo_color = ROAD_ASPHALT_COLOR
-		road_material.roughness = 0.98
-	road_material.metallic = 0.0
-	road_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	ring.material_override = road_material
+	# The ring uses the same shared asphalt resource as every straight and
+	# curved road segment; the local mesh coordinates keep its texture scale stable.
+	ring.material_override = road_pbr_material
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ring)
+
+	# The circulating lane needs collision on its diagonal arcs as well as on
+	# the straight approach roads that cross beneath it.
+	var ring_collision_body := StaticBody3D.new()
+	ring_collision_body.name = "RoundaboutRoadCollision"
+	ring_collision_body.position = center
+	var ring_collision := CollisionShape3D.new()
+	var ring_shape := ConcavePolygonShape3D.new()
+	var ring_faces := PackedVector3Array()
+	for index in indices:
+		ring_faces.append(vertices[index])
+	ring_shape.set_faces(ring_faces)
+	ring_collision.shape = ring_shape
+	ring_collision_body.add_child(ring_collision)
+	add_child(ring_collision_body)
 
 	# Annular raised curb; unlike a solid cylinder it leaves the planted island visible.
 	var curb_vertices := PackedVector3Array()
@@ -1565,8 +1571,8 @@ func _build_roundabout(center: Vector3, island_radius: float, outer_radius: floa
 	for i in range(segments + 1):
 		var angle := TAU * float(i) / float(segments)
 		# Keep the decorative curb ring on top of the planted island, not in the circulating lane.
-		curb_vertices.append(center + Vector3(cos(angle) * (island_radius - 0.20), 0.37, sin(angle) * (island_radius - 0.20)))
-		curb_vertices.append(center + Vector3(cos(angle) * (island_radius - 0.02), 0.37, sin(angle) * (island_radius - 0.02)))
+		curb_vertices.append(Vector3(cos(angle) * (island_radius - 0.20), 0.37, sin(angle) * (island_radius - 0.20)))
+		curb_vertices.append(Vector3(cos(angle) * (island_radius - 0.02), 0.37, sin(angle) * (island_radius - 0.02)))
 		curb_normals.append(Vector3.UP)
 		curb_normals.append(Vector3.UP)
 	for i in range(segments):
@@ -1581,10 +1587,8 @@ func _build_roundabout(center: Vector3, island_radius: float, outer_radius: floa
 	curb_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, curb_arrays)
 	var curb := MeshInstance3D.new()
 	curb.mesh = curb_mesh
-	var curb_mat := StandardMaterial3D.new()
-	curb_mat.albedo_color = Color(0.64, 0.66, 0.62)
-	curb_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	curb.material_override = curb_mat
+	curb.position = center
+	curb.material_override = curb_surface_material
 	curb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(curb)
 
@@ -1650,30 +1654,36 @@ func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, m
 		var sector := MeshInstance3D.new()
 		sector.mesh = sector_mesh
 		sector.position = center
-		var material := sidewalk_pbr_material.duplicate() as StandardMaterial3D if sidewalk_pbr_material != null else StandardMaterial3D.new()
-		if sidewalk_pbr_material == null:
-			material.albedo_color = Color(0.68, 0.67, 0.62)
-			material.roughness = 1.0
-		# When the repository paving material exists, keep its original tint and
-		# triplanar scale so this curved sector matches the straight sidewalks.
-		material.cull_mode = BaseMaterial3D.CULL_DISABLED
-		sector.material_override = material
+		sector.material_override = sidewalk_pbr_material
 		sector.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(sector)
+
+		var sector_body := StaticBody3D.new()
+		sector_body.name = "RoundaboutSidewalkCollision"
+		sector_body.position = center
+		var sector_collision := CollisionShape3D.new()
+		var sector_shape := ConcavePolygonShape3D.new()
+		var sector_faces := PackedVector3Array()
+		for index in indices:
+			sector_faces.append(vertices[index])
+		sector_shape.set_faces(sector_faces)
+		sector_collision.shape = sector_shape
+		sector_body.add_child(sector_collision)
+		add_child(sector_body)
 
 	# Curved outer kerbs lie on the road edge (r=14 m), never across the four entries.
 	for sector_center in [PI * 0.25, PI * 0.75, PI * 1.25, PI * 1.75]:
 		for piece in range(16):
 			var angle := float(sector_center) - half_sector + 2.0 * half_sector * (float(piece) + 0.5) / 16.0
 			var arc_length := 14.0 * (2.0 * half_sector / 16.0) * 1.01
-			var edge := _add_city_box(Vector3(0.24, 0.20, arc_length), center + Vector3(cos(angle) * 14.0, 0.14, sin(angle) * 14.0), Color(0.62, 0.65, 0.62), true)
+			var edge := _add_city_box(Vector3(CITY_CURB_WIDTH, CITY_CURB_HEIGHT, arc_length), center + Vector3(cos(angle) * 14.0, CITY_CURB_CENTER_Y, sin(angle) * 14.0), CITY_CURB_COLOR, true)
 			edge.rotation.y = -angle
 			edge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	# Straight kerbs and pavements use exactly the same offsets as the adjoining streets.
 	var road_half_width := 6.0
-	var curb_center := road_half_width + 0.13
-	var sidewalk_center := curb_center + 0.13 + width * 0.5
+	var curb_center := road_half_width + CITY_CURB_WIDTH * 0.5
+	var sidewalk_center := road_half_width + CITY_CURB_WIDTH + width * 0.5
 	var curb_start := sqrt(14.0 * 14.0 - curb_center * curb_center)
 	var sidewalk_start := sqrt(outer_radius * outer_radius - sidewalk_center * sidewalk_center)
 	var approach_end := 18.0
@@ -1681,10 +1691,10 @@ func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, m
 	var sidewalk_length := approach_end - sidewalk_start
 	for side in [-1.0, 1.0]:
 		for direction in [-1.0, 1.0]:
-			_add_city_box(Vector3(width, 0.22, sidewalk_length), center + Vector3(side * sidewalk_center, 0.11, direction * (sidewalk_start + approach_end) * 0.5), Color(0.31, 0.33, 0.32), true)
-			_add_city_box(Vector3(0.24, 0.20, curb_length), center + Vector3(side * curb_center, 0.14, direction * (curb_start + approach_end) * 0.5), Color(0.62, 0.65, 0.62), true)
-			_add_city_box(Vector3(sidewalk_length, 0.22, width), center + Vector3(direction * (sidewalk_start + approach_end) * 0.5, 0.11, side * sidewalk_center), Color(0.31, 0.33, 0.32), true)
-			_add_city_box(Vector3(curb_length, 0.20, 0.24), center + Vector3(direction * (curb_start + approach_end) * 0.5, 0.14, side * curb_center), Color(0.62, 0.65, 0.62), true)
+			_add_city_box(Vector3(width, CITY_SIDEWALK_HEIGHT, sidewalk_length), center + Vector3(side * sidewalk_center, CITY_SIDEWALK_CENTER_Y, direction * (sidewalk_start + approach_end) * 0.5), CITY_SIDEWALK_COLOR, true)
+			_add_city_box(Vector3(CITY_CURB_WIDTH, CITY_CURB_HEIGHT, curb_length), center + Vector3(side * curb_center, CITY_CURB_CENTER_Y, direction * (curb_start + approach_end) * 0.5), CITY_CURB_COLOR, true)
+			_add_city_box(Vector3(sidewalk_length, CITY_SIDEWALK_HEIGHT, width), center + Vector3(direction * (sidewalk_start + approach_end) * 0.5, CITY_SIDEWALK_CENTER_Y, side * sidewalk_center), CITY_SIDEWALK_COLOR, true)
+			_add_city_box(Vector3(curb_length, CITY_CURB_HEIGHT, CITY_CURB_WIDTH), center + Vector3(direction * (curb_start + approach_end) * 0.5, CITY_CURB_CENTER_Y, side * curb_center), CITY_CURB_COLOR, true)
 
 
 func _add_curved_road(start_point: Vector3, control_point: Vector3, end_point: Vector3, road_width: float) -> void:
