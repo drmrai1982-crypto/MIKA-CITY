@@ -620,9 +620,10 @@ func _build_outer_road_network() -> void:
 	_add_collector_street(-outer_edge, -inner_edge, true, 0.0, [-outer_edge, -inner_edge], "WestOuterCollectorLink")
 
 	# Rounded northern corners close each U-loop without blocking the harbour.
-	for edge in [inner_edge, outer_edge]:
-		var start_x := edge - corner_radius
-		var corner_y := 0.10
+	for edge_value in [inner_edge, outer_edge]:
+		var edge: float = float(edge_value)
+		var start_x: float = edge - corner_radius
+		var corner_y: float = 0.10
 		_add_curved_road(
 			Vector3(-start_x, corner_y, -edge),
 			Vector3(-edge, corner_y, -edge),
