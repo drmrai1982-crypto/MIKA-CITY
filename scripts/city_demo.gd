@@ -3410,13 +3410,62 @@ void fragment() {
 
 
 func _add_street_light_pool(lamp_position: Vector3, roadward: Vector3) -> void:
-	# Store each soft ground pool as a MultiMesh transform. One batched draw
-	# call renders every lamp pool instead of hundreds of separate mesh nodes.
+	# Retain the original per-lamp glow batch for compatibility; the dedicated
+	# road-wash strips below provide the controlled, continuous asphalt lighting.
 	var pool_center := lamp_position + roadward * 6.55 + Vector3(0.0, 0.075, 0.0)
 	var pool_yaw := PI * 0.5 if absf(roadward.z) > 0.5 else 0.0
 	var pool_basis := Basis(Vector3.UP, pool_yaw) * Basis(Vector3.RIGHT, -PI * 0.5)
 	street_light_pool_transforms.append(Transform3D(pool_basis, pool_center))
 	night_street_pool_count += 1
+
+
+func _add_street_road_wash(start_point: Vector3, end_point: Vector3, roadward: Vector3) -> void:
+	# A single narrow, low-intensity strip per road edge illuminates asphalt
+	# continuously without spilling across sidewalks or lighting whole blocks.
+	var line_vector := end_point - start_point
+	var line_length := line_vector.length()
+	if line_length < 6.0:
+		return
+	var direction := line_vector / line_length
+	var road_center := (start_point + end_point) * 0.5 + roadward * 7.36
+	var road_yaw := PI * 0.5 if absf(roadward.z) > 0.5 else 0.0
+	var road_basis := Basis(Vector3.UP, road_yaw) * Basis(Vector3.RIGHT, -PI * 0.5)
+	var road_mesh := QuadMesh.new()
+	road_mesh.size = Vector2(11.8, line_length)
+	var road_wash := MeshInstance3D.new()
+	road_wash.name = "StreetAsphaltNightWash"
+	road_wash.mesh = road_mesh
+	road_wash.transform = Transform3D(road_basis, road_center + Vector3(0.0, 0.045, 0.0))
+	road_wash.material_override = _get_street_road_wash_material()
+	road_wash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	road_wash.visible = false
+	add_child(road_wash)
+	road_wash.set_meta("mika_night_emissive", true)
+
+
+func _get_street_road_wash_material() -> ShaderMaterial:
+	if not has_meta("mika_road_wash_material"):
+		var road_shader := Shader.new()
+		road_shader.code = """
+shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
+
+void fragment() {
+	float across = abs(UV.x - 0.5) * 2.0;
+	float along = abs(UV.y - 0.5) * 2.0;
+	float width_fade = 1.0 - smoothstep(0.68, 1.0, across);
+	float end_fade = 1.0 - smoothstep(0.94, 1.0, along);
+	float glow = width_fade * end_fade;
+	vec3 warm = vec3(1.0, 0.70, 0.43);
+	ALBEDO = warm;
+	EMISSION = warm * glow * 0.20;
+	ALPHA = glow * 0.075;
+}
+"""
+		var material := ShaderMaterial.new()
+		material.shader = road_shader
+		set_meta("mika_road_wash_material", material)
+	return get_meta("mika_road_wash_material") as ShaderMaterial
 
 
 func _flush_street_light_pools() -> void:
@@ -3451,9 +3500,9 @@ func _add_real_street_spotlight(light_position: Vector3, roadward: Vector3) -> v
 	street_light.name = "RealStreetLampLight"
 	street_light.position = light_position + roadward * 5.1 + Vector3(0.0, -0.95, 0.0)
 	street_light.light_color = Color(1.0, 0.74, 0.46)
-	street_light.light_energy = 11.5
-	street_light.omni_range = 22.0
-	street_light.omni_attenuation = 0.92
+	street_light.light_energy = 3.2
+	street_light.omni_range = 12.0
+	street_light.omni_attenuation = 1.35
 	street_light.light_indirect_energy = 0.28
 	street_light.shadow_enabled = false
 	street_light.visible = false
@@ -3482,10 +3531,10 @@ func _add_street_lamp_line(start_point: Vector3, end_point: Vector3, roadward: V
 	if line_length < 6.0:
 		return
 	var direction := line_vector / line_length
-	# Denser coverage: add poles every 20 m and a real light on every
-	# second pole. Each pole also gets a lightweight ground-glow pool; opposite
-	# sidewalks are staggered so the pools overlap into continuous road coverage.
-	var spacing := 20.0
+	_add_street_road_wash(start_point, end_point, roadward)
+	# Denser but efficient coverage: add poles every 16 m and a real light on
+	# alternating poles. Opposite sidewalks are staggered for even coverage.
+	var spacing := 16.0
 	var first_offset := spacing * 0.5 if staggered else 0.0
 	var lamp_index := 0
 	var distance := first_offset
