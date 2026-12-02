@@ -203,12 +203,32 @@ func _capture_city() -> void:
 			else:
 				tested_samples += merge_points.size() - 1
 
+		# Sweep a full-size player vehicle around every roundabout lane. This
+		# catches island/kerb intrusions and missing collision on diagonal arcs.
+		if route_failure.is_empty():
+			var roundabout_centres: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(-60.0, 60.0), Vector2(60.0, -60.0)]
+			var roundabout_lane_radius := (7.2 + 13.8) * 0.5
+			for roundabout_center in roundabout_centres:
+				var ring_points := PackedVector3Array()
+				for sample_index in range(65):
+					var angle := TAU * float(sample_index) / 64.0
+					ring_points.append(Vector3(
+						roundabout_center.x + cos(angle) * roundabout_lane_radius,
+						0.10,
+						roundabout_center.y + sin(angle) * roundabout_lane_radius
+					))
+				var ring_result := _sweep_vehicle_route(player_body, ring_points)
+				if not ring_result.is_empty():
+					route_failure = "roundabout centre=%s %s" % [str(roundabout_center), ring_result]
+					break
+				tested_samples += ring_points.size() - 1
+
 		player_body.collision_mask = saved_mask
 		if not route_failure.is_empty():
 			push_error("Driveability test failed: player-car collider contacts world geometry: " + route_failure)
 			quit(1)
 			return
-		print("DRIVEABILITY_CLEARANCE_OK: %d car-sized sweep samples across four perimeter turns and airport access." % tested_samples)
+		print("DRIVEABILITY_CLEARANCE_OK: %d car-sized sweep samples across four perimeter turns, three roundabouts and airport access." % tested_samples)
 
 		# Capture each perimeter corner and the airport access bend only after
 		# all full-size vehicle collision sweeps have passed.
