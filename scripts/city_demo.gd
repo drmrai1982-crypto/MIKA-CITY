@@ -3394,12 +3394,14 @@ render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
 void fragment() {
 	vec2 centered_uv = (UV - vec2(0.5)) * 2.0;
 	float radius = length(centered_uv);
-	float falloff = 1.0 - smoothstep(0.12, 1.0, radius);
-	float glow = pow(max(falloff, 0.0), 1.15);
+	# Hold a broad central plateau and fade only near the pool edge.
+	# This overlaps consecutive lamps into a continuous warm lane wash.
+	float falloff = 1.0 - smoothstep(0.58, 1.0, radius);
+	float glow = max(falloff, 0.0);
 	vec3 warm_amber = vec3(1.0, 0.62, 0.30);
 	ALBEDO = warm_amber;
-	EMISSION = warm_amber * glow * 0.82;
-	ALPHA = glow * 0.27;
+	EMISSION = warm_amber * glow * 0.68;
+	ALPHA = glow * 0.23;
 }
 """
 		street_light_pool_material = ShaderMaterial.new()
@@ -3421,7 +3423,7 @@ func _flush_street_light_pools() -> void:
 	if street_light_pool_transforms.is_empty():
 		return
 	var pool_mesh := QuadMesh.new()
-	pool_mesh.size = Vector2(16.0, 40.0)
+	pool_mesh.size = Vector2(18.0, 50.0)
 	var pool_instances := MultiMesh.new()
 	pool_instances.transform_format = MultiMesh.TRANSFORM_3D
 	pool_instances.mesh = pool_mesh
