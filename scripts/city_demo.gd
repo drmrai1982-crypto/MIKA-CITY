@@ -5094,6 +5094,7 @@ func _set_night_mode(enabled: bool) -> void:
 func _build_city_night_lighting() -> void:
 	# Real per-lamp SpotLight3D nodes are created alongside the street lamps.
 	# This hook is kept for compatibility with the world-build sequence.
+	pass
 
 
 func _process(delta: float) -> void:
