@@ -76,6 +76,10 @@ var sidewalk_pbr_material: StandardMaterial3D
 var curb_surface_material: StandardMaterial3D
 var road_marking_material: StandardMaterial3D
 var crosswalk_marking_material: StandardMaterial3D
+var city_environment: Environment
+var city_sun: DirectionalLight3D
+var night_mode := false
+var night_accent_lights: Array[OmniLight3D] = []
 const PLAYER_CARS := [
 	{"name": "سوپرکار", "path": "res://assets/tevy/vehicles/mid-engine-supercar_lod1.glb"},
 	{"name": "سدان خانوادگی", "path": "res://assets/tevy/vehicles/family-sedan_lod1.glb"},
@@ -263,6 +267,7 @@ func _build_world() -> void:
 		fallback_sky.sun_angle_max = 18.0
 		sky.sky_material = fallback_sky
 	environment.sky = sky
+	city_environment = environment
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.72, 0.76, 0.82)
 	environment.ambient_light_energy = 0.78
@@ -271,13 +276,14 @@ func _build_world() -> void:
 	world_environment.environment = environment
 	add_child(world_environment)
 
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
-	sun.light_color = Color(1.0, 0.94, 0.84)
-	sun.light_energy = 1.12
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 65.0
-	add_child(sun)
+	city_sun = DirectionalLight3D.new()
+	city_sun.name = "CitySunMoon"
+	city_sun.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
+	city_sun.light_color = Color(1.0, 0.94, 0.84)
+	city_sun.light_energy = 1.12
+	city_sun.shadow_enabled = true
+	city_sun.directional_shadow_max_distance = 65.0
+	add_child(city_sun)
 
 	var ground := StaticBody3D.new()
 	ground.name = "Ground"
@@ -313,6 +319,14 @@ func _build_world() -> void:
 	_build_mountain_route()
 	_build_mountain_meadow()
 	_build_playable_boundaries()
+	# Add roadside equipment after road geometry; existing roundabouts are left unchanged.
+	_build_traffic_signals()
+	_build_landmark_signs()
+	_build_city_service_signs()
+	_build_traffic_signs()
+	_build_street_lights()
+	_build_city_night_lighting()
+	_set_night_mode(false)
 
 
 func _build_playable_boundaries() -> void:
@@ -4790,6 +4804,13 @@ func _build_hud() -> void:
 	race_time_label = Label.new()
 	race_time_label.text = "زمان: --"
 	layout.add_child(race_time_label)
+	var night_button := Button.new()
+	night_button.name = "NightModeButton"
+	night_button.text = "مد شب: خاموش"
+	night_button.focus_mode = Control.FOCUS_NONE
+	night_button.layout_direction = Control.LAYOUT_DIRECTION_RTL
+	night_button.pressed.connect(_toggle_night_mode)
+	layout.add_child(night_button)
 	var performance_button := Button.new()
 	performance_button.text = "نمایش آمار عملکرد"
 	performance_button.focus_mode = Control.FOCUS_NONE
@@ -4838,6 +4859,23 @@ func _build_touch_controls() -> void:
 	_add_hold_button(canvas, "گاز", "accelerate", true, 24.0, 24.0)
 	_add_hold_button(canvas, "ترمز", "handbrake", true, 112.0, 24.0)
 	_add_hold_button(canvas, "عقب", "reverse", true, 24.0, 112.0)
+
+	var night_touch_button := Button.new()
+	night_touch_button.name = "NightTouchButton"
+	night_touch_button.text = "شب/روز"
+	night_touch_button.focus_mode = Control.FOCUS_NONE
+	night_touch_button.layout_direction = Control.LAYOUT_DIRECTION_RTL
+	night_touch_button.custom_minimum_size = Vector2(76.0, 44.0)
+	night_touch_button.anchor_left = 1.0
+	night_touch_button.anchor_right = 1.0
+	night_touch_button.anchor_top = 0.0
+	night_touch_button.anchor_bottom = 0.0
+	night_touch_button.offset_left = -100.0
+	night_touch_button.offset_right = -24.0
+	night_touch_button.offset_top = 78.0
+	night_touch_button.offset_bottom = 122.0
+	night_touch_button.pressed.connect(_toggle_night_mode)
+	canvas.add_child(night_touch_button)
 
 	var camera_button := Button.new()
 	camera_button.text = "دوربین"
@@ -4972,6 +5010,54 @@ func _set_camera_mode(mode: String) -> void:
 		mode_label.text = "دوربین: اول‌شخص"
 	else:
 		mode_label.text = "دوربین: سوم‌شخص"
+
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_N:
+		_toggle_night_mode()
+
+
+func _toggle_night_mode() -> void:
+	_set_night_mode(not night_mode)
+
+
+func _set_night_mode(enabled: bool) -> void:
+	night_mode = enabled
+	if city_environment != null:
+		city_environment.ambient_light_color = Color(0.20, 0.27, 0.43) if enabled else Color(0.72, 0.76, 0.82)
+		city_environment.ambient_light_energy = 0.42 if enabled else 0.78
+		city_environment.background_energy_multiplier = 0.42 if enabled else 1.0
+	if city_sun != null:
+		city_sun.light_energy = 0.12 if enabled else 1.12
+		city_sun.light_color = Color(0.22, 0.31, 0.55) if enabled else Color(1.0, 0.94, 0.84)
+	for accent_light in night_accent_lights:
+		if is_instance_valid(accent_light):
+			accent_light.visible = enabled
+	for candidate in find_children("*", "MeshInstance3D", true, false):
+		if candidate.has_meta("mika_night_emissive"):
+			(candidate as MeshInstance3D).visible = enabled
+	var night_button := find_child("NightModeButton", true, false) as Button
+	if night_button != null:
+		night_button.text = "مد شب: روشن" if enabled else "مد شب: خاموش"
+	var night_touch_button := find_child("NightTouchButton", true, false) as Button
+	if night_touch_button != null:
+		night_touch_button.text = "روز/شب" if enabled else "شب/روز"
+
+
+func _build_city_night_lighting() -> void:
+	# Ten broad low-energy pools avoid the cost of one realtime light per street lamp.
+	for light_position in [Vector3(-60.0, 7.0, -60.0), Vector3(0.0, 7.0, -60.0), Vector3(60.0, 7.0, -60.0), Vector3(-60.0, 7.0, 0.0), Vector3(60.0, 7.0, 0.0), Vector3(-60.0, 7.0, 60.0), Vector3(0.0, 7.0, 60.0), Vector3(60.0, 7.0, 60.0), Vector3(320.0, 7.0, -220.0), Vector3(-76.0, 7.0, 120.0)]:
+		var pool := OmniLight3D.new()
+		pool.name = "NightStreetLightPool"
+		pool.position = light_position
+		pool.light_color = Color(1.0, 0.78, 0.48)
+		pool.light_energy = 0.72
+		pool.omni_range = 22.0
+		pool.shadow_enabled = false
+		pool.visible = false
+		add_child(pool)
+		night_accent_lights.append(pool)
 
 
 func _process(delta: float) -> void:
