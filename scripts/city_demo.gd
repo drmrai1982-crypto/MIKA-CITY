@@ -1557,8 +1557,17 @@ func _build_roundabout(center: Vector3, island_radius: float, outer_radius: floa
 	var ring_collision := CollisionShape3D.new()
 	var ring_shape := ConcavePolygonShape3D.new()
 	var ring_faces := PackedVector3Array()
-	for index in indices:
-		ring_faces.append(vertices[index])
+	for face_start in range(0, indices.size(), 3):
+		var face_a: Vector3 = vertices[indices[face_start]]
+		var face_b: Vector3 = vertices[indices[face_start + 1]]
+		var face_c: Vector3 = vertices[indices[face_start + 2]]
+		var face_center := (face_a + face_b + face_c) / 3.0
+		# The straight roads already collide with their central cross-shaped area.
+		# Add ring collision only on the diagonal arcs to avoid stacked physics surfaces.
+		if absf(face_center.x) > CITY_ROAD_WIDTH * 0.5 and absf(face_center.z) > CITY_ROAD_WIDTH * 0.5:
+			ring_faces.append(face_a)
+			ring_faces.append(face_b)
+			ring_faces.append(face_c)
 	ring_shape.set_faces(ring_faces)
 	ring_collision.shape = ring_shape
 	ring_collision_body.add_child(ring_collision)
@@ -1672,10 +1681,12 @@ func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, m
 		add_child(sector_body)
 
 	# Curved outer kerbs lie on the road edge (r=14 m), never across the four entries.
+	# Their slightly wider arc ends meet the straight kerbs without leaving visible gaps.
+	var curb_half_sector := deg_to_rad(19.0)
 	for sector_center in [PI * 0.25, PI * 0.75, PI * 1.25, PI * 1.75]:
 		for piece in range(16):
-			var angle := float(sector_center) - half_sector + 2.0 * half_sector * (float(piece) + 0.5) / 16.0
-			var arc_length := 14.0 * (2.0 * half_sector / 16.0) * 1.01
+			var angle := float(sector_center) - curb_half_sector + 2.0 * curb_half_sector * (float(piece) + 0.5) / 16.0
+			var arc_length := 14.0 * (2.0 * curb_half_sector / 16.0) * 1.01
 			var edge := _add_city_box(Vector3(CITY_CURB_WIDTH, CITY_CURB_HEIGHT, arc_length), center + Vector3(cos(angle) * 14.0, CITY_CURB_CENTER_Y, sin(angle) * 14.0), CITY_CURB_COLOR, true)
 			edge.rotation.y = -angle
 			edge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
