@@ -79,7 +79,7 @@ var crosswalk_marking_material: StandardMaterial3D
 var city_environment: Environment
 var city_sun: DirectionalLight3D
 var night_mode := false
-var night_accent_lights: Array[OmniLight3D] = []
+var night_accent_lights: Array[Light3D] = []
 const PLAYER_CARS := [
 	{"name": "سوپرکار", "path": "res://assets/tevy/vehicles/mid-engine-supercar_lod1.glb"},
 	{"name": "سدان خانوادگی", "path": "res://assets/tevy/vehicles/family-sedan_lod1.glb"},
@@ -3371,7 +3371,7 @@ func _add_night_lamp_bulb(bulb_position: Vector3, bulb_size: Vector3) -> void:
 	var bulb_material := StandardMaterial3D.new()
 	bulb_material.albedo_color = Color(1.0, 0.78, 0.42)
 	bulb_material.emission_enabled = true
-	bulb_material.emission = Color(1.0, 0.62, 0.24) * 1.6
+	bulb_material.emission = Color(1.0, 0.58, 0.20) * 3.2
 	bulb_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	bulb.material_override = bulb_material
 	bulb.visible = false
@@ -3379,23 +3379,50 @@ func _add_night_lamp_bulb(bulb_position: Vector3, bulb_size: Vector3) -> void:
 	add_child(bulb)
 
 
+func _add_real_street_spotlight(light_position: Vector3, roadward: Vector3) -> void:
+	# A real downward-facing warm spotlight. Shadows stay disabled for mobile performance.
+	var street_light := SpotLight3D.new()
+	street_light.name = "RealStreetLampLight"
+	street_light.position = light_position
+	street_light.look_at(light_position + roadward.normalized() * 2.0 + Vector3.DOWN * 7.0, Vector3.FORWARD)
+	street_light.light_color = Color(1.0, 0.78, 0.52)
+	street_light.light_energy = 4.2
+	street_light.spot_range = 19.0
+	street_light.spot_angle = 72.0
+	street_light.spot_attenuation = 1.35
+	street_light.light_indirect_energy = 0.28
+	street_light.shadow_enabled = false
+	street_light.visible = false
+	add_child(street_light)
+	night_accent_lights.append(street_light)
+
+
 func _build_street_lights() -> void:
-	# Evenly spaced lights on each corridor; lamp arms and bulbs face inward
-	# from the pavement edge toward the road, never outward toward the block.
-	for road_pos in [-96.0, -78.0, -42.0, -18.0, 18.0, 42.0, 78.0, 96.0]:
+	# Detailed metal poles and inward-facing lamp heads. Only alternate poles
+	# receive realtime spotlights to keep the mid-range mobile GPU load controlled.
+	var road_positions := [-96.0, -78.0, -42.0, -18.0, 18.0, 42.0, 78.0, 96.0]
+	for road_index in range(road_positions.size()):
+		var road_pos: float = road_positions[road_index]
 		for street_center in [-60.0, 0.0, 60.0]:
 			for side in [-1.0, 1.0]:
 				var position := Vector3(street_center + side * 10.0, 0.0, road_pos)
-				_add_city_box(Vector3(0.18, 4.2, 0.18), position + Vector3(0.0, 2.1, 0.0), Color(0.20, 0.24, 0.27))
-				_add_city_box(Vector3(1.0, 0.14, 0.35), position + Vector3(-side * 0.38, 4.15, 0.0), Color(0.72, 0.76, 0.72))
-				_add_night_lamp_bulb(position + Vector3(-side * 0.72, 4.05, 0.0), Vector3(0.24, 0.10, 0.24))
-	for road_pos in [-96.0, -78.0, -42.0, -18.0, 18.0, 42.0, 78.0, 96.0]:
+				_add_city_box(Vector3(0.16, 4.2, 0.16), position + Vector3(0.0, 2.1, 0.0), Color(0.13, 0.16, 0.18))
+				_add_city_box(Vector3(1.0, 0.13, 0.30), position + Vector3(-side * 0.38, 4.15, 0.0), Color(0.34, 0.38, 0.39))
+				var head_pos := position + Vector3(-side * 0.72, 4.05, 0.0)
+				_add_night_lamp_bulb(head_pos, Vector3(0.30, 0.13, 0.30))
+				if road_index % 2 == 0:
+					_add_real_street_spotlight(head_pos + Vector3(0.0, -0.08, 0.0), Vector3(-side, 0.0, 0.0))
+	for road_index in range(road_positions.size()):
+		var road_pos: float = road_positions[road_index]
 		for street_center in [-60.0, 0.0, 60.0]:
 			for side in [-1.0, 1.0]:
 				var position := Vector3(road_pos, 0.0, street_center + side * 10.0)
-				_add_city_box(Vector3(0.18, 4.2, 0.18), position + Vector3(0.0, 2.1, 0.0), Color(0.20, 0.24, 0.27))
-				_add_city_box(Vector3(0.35, 0.14, 1.0), position + Vector3(0.0, 4.15, -side * 0.38), Color(0.72, 0.76, 0.72))
-				_add_night_lamp_bulb(position + Vector3(0.0, 4.05, -side * 0.72), Vector3(0.24, 0.10, 0.24))
+				_add_city_box(Vector3(0.16, 4.2, 0.16), position + Vector3(0.0, 2.1, 0.0), Color(0.13, 0.16, 0.18))
+				_add_city_box(Vector3(0.30, 0.13, 1.0), position + Vector3(0.0, 4.15, -side * 0.38), Color(0.34, 0.38, 0.39))
+				var head_pos := position + Vector3(0.0, 4.05, -side * 0.72)
+				_add_night_lamp_bulb(head_pos, Vector3(0.30, 0.13, 0.30))
+				if road_index % 2 == 0:
+					_add_real_street_spotlight(head_pos + Vector3(0.0, -0.08, 0.0), Vector3(0.0, 0.0, -side))
 
 
 func _build_ambient_traffic() -> void:
@@ -5043,12 +5070,13 @@ func _toggle_night_mode() -> void:
 func _set_night_mode(enabled: bool) -> void:
 	night_mode = enabled
 	if city_environment != null:
-		city_environment.ambient_light_color = Color(0.20, 0.27, 0.43) if enabled else Color(0.72, 0.76, 0.82)
-		city_environment.ambient_light_energy = 0.42 if enabled else 0.78
-		city_environment.background_energy_multiplier = 0.42 if enabled else 1.0
+		# Keep the night sky dark enough for lamp pools to read clearly.
+		city_environment.ambient_light_color = Color(0.12, 0.16, 0.27) if enabled else Color(0.72, 0.76, 0.82)
+		city_environment.ambient_light_energy = 0.22 if enabled else 0.78
+		city_environment.background_energy_multiplier = 0.24 if enabled else 1.0
 	if city_sun != null:
-		city_sun.light_energy = 0.12 if enabled else 1.12
-		city_sun.light_color = Color(0.22, 0.31, 0.55) if enabled else Color(1.0, 0.94, 0.84)
+		city_sun.light_energy = 0.015 if enabled else 1.12
+		city_sun.light_color = Color(0.16, 0.21, 0.36) if enabled else Color(1.0, 0.94, 0.84)
 	for accent_light in night_accent_lights:
 		if is_instance_valid(accent_light):
 			accent_light.visible = enabled
@@ -5064,18 +5092,8 @@ func _set_night_mode(enabled: bool) -> void:
 
 
 func _build_city_night_lighting() -> void:
-	# Ten broad low-energy pools avoid the cost of one realtime light per street lamp.
-	for light_position in [Vector3(-60.0, 7.0, -60.0), Vector3(0.0, 7.0, -60.0), Vector3(60.0, 7.0, -60.0), Vector3(-60.0, 7.0, 0.0), Vector3(60.0, 7.0, 0.0), Vector3(-60.0, 7.0, 60.0), Vector3(0.0, 7.0, 60.0), Vector3(60.0, 7.0, 60.0), Vector3(320.0, 7.0, -220.0), Vector3(-76.0, 7.0, 120.0)]:
-		var pool := OmniLight3D.new()
-		pool.name = "NightStreetLightPool"
-		pool.position = light_position
-		pool.light_color = Color(1.0, 0.78, 0.48)
-		pool.light_energy = 0.72
-		pool.omni_range = 22.0
-		pool.shadow_enabled = false
-		pool.visible = false
-		add_child(pool)
-		night_accent_lights.append(pool)
+	# Real per-lamp SpotLight3D nodes are created alongside the street lamps.
+	# This hook is kept for compatibility with the world-build sequence.
 
 
 func _process(delta: float) -> void:
