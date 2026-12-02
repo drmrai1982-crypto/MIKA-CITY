@@ -67,6 +67,9 @@ var city_pedestrian_directions: Array[float] = []
 var city_pedestrian_axes: Array[Vector3] = []
 var performance_label
 var performance_update_timer := 0.0
+var traffic_signal_clock := 0.0
+var traffic_signal_materials: Dictionary = {}
+var traffic_signal_last_states: Dictionary = {}
 var selected_car_index := 0
 var selected_bike_index := 0
 var car_selector: OptionButton
@@ -313,6 +316,10 @@ func _build_world() -> void:
 	_build_mountain_route()
 	_build_mountain_meadow()
 	_build_playable_boundaries()
+	# Lightweight street infrastructure is placed only after all road geometry is fixed.
+	_build_traffic_signals()
+	_build_traffic_signs()
+	_build_street_lights()
 
 
 func _build_playable_boundaries() -> void:
@@ -1963,53 +1970,154 @@ func _add_curved_strip_points(points: PackedVector3Array, strip_width: float, la
 		add_child(surface_body)
 
 
+
+func _make_traffic_signal_material(base_color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = base_color.darkened(0.68)
+	material.roughness = 0.28
+	material.metallic = 0.0
+	material.emission_enabled = true
+	material.emission = base_color * 0.015
+	return material
+
+
+func _set_traffic_signal_group_state(axis: String, active_color: String) -> void:
+	var group_materials: Dictionary = traffic_signal_materials.get(axis, {})
+	var base_colors := {
+		"red": Color(0.96, 0.075, 0.055),
+		"yellow": Color(1.0, 0.62, 0.08),
+		"green": Color(0.08, 0.88, 0.28)
+	}
+	for color_name in ["red", "yellow", "green"]:
+		var lens_material := group_materials.get(color_name) as StandardMaterial3D
+		if lens_material == null:
+			continue
+		var base_color: Color = base_colors[color_name]
+		var is_active: bool = color_name == active_color
+		lens_material.albedo_color = base_color if is_active else base_color.darkened(0.70)
+		lens_material.emission = base_color * (0.82 if is_active else 0.012)
+
+
+func _update_traffic_signal_cycle(delta: float) -> void:
+	if traffic_signal_materials.is_empty():
+		return
+	traffic_signal_clock = fposmod(traffic_signal_clock + delta, 24.0)
+	var north_south_state := "red"
+	var east_west_state := "red"
+	if traffic_signal_clock < 9.0:
+		north_south_state = "green"
+	elif traffic_signal_clock < 11.0:
+		north_south_state = "yellow"
+	elif traffic_signal_clock < 12.0:
+		north_south_state = "red"
+	elif traffic_signal_clock < 21.0:
+		east_west_state = "green"
+	elif traffic_signal_clock < 23.0:
+		east_west_state = "yellow"
+	else:
+		east_west_state = "red"
+	if str(traffic_signal_last_states.get("ns", "")) != north_south_state:
+		_set_traffic_signal_group_state("ns", north_south_state)
+		traffic_signal_last_states["ns"] = north_south_state
+	if str(traffic_signal_last_states.get("ew", "")) != east_west_state:
+		_set_traffic_signal_group_state("ew", east_west_state)
+		traffic_signal_last_states["ew"] = east_west_state
+
+
 func _build_traffic_signals() -> void:
-	# Six signalized four-way junctions; the other three nodes are roundabouts.
+	# Six four-way junctions; four signal heads give every incoming approach its own view.
+	# Each pair of opposing approaches shares a timed green/yellow phase.
 	var signal_nodes: Array[Vector2] = [
 		Vector2(-60.0, -60.0), Vector2(0.0, -60.0), Vector2(-60.0, 0.0),
 		Vector2(60.0, 0.0), Vector2(0.0, 60.0), Vector2(60.0, 60.0)
 	]
+	traffic_signal_materials = {
+		"ns": {
+			"red": _make_traffic_signal_material(Color(0.96, 0.075, 0.055)),
+			"yellow": _make_traffic_signal_material(Color(1.0, 0.62, 0.08)),
+			"green": _make_traffic_signal_material(Color(0.08, 0.88, 0.28))
+		},
+		"ew": {
+			"red": _make_traffic_signal_material(Color(0.96, 0.075, 0.055)),
+			"yellow": _make_traffic_signal_material(Color(1.0, 0.62, 0.08)),
+			"green": _make_traffic_signal_material(Color(0.08, 0.88, 0.28))
+		}
+	}
+	var pole_mesh := CylinderMesh.new()
+	pole_mesh.top_radius = 0.065
+	pole_mesh.bottom_radius = 0.085
+	pole_mesh.height = 4.1
+	pole_mesh.radial_segments = 10
+	var housing_mesh := BoxMesh.new()
+	housing_mesh.size = Vector3(0.52, 1.42, 0.42)
+	var lens_mesh := SphereMesh.new()
+	lens_mesh.radius = 0.125
+	lens_mesh.height = 0.25
+	lens_mesh.radial_segments = 12
+	lens_mesh.rings = 6
+
 	var pole_material := StandardMaterial3D.new()
 	pole_material.albedo_color = Color(0.12, 0.15, 0.17)
+	pole_material.roughness = 0.76
 	var housing_material := StandardMaterial3D.new()
-	housing_material.albedo_color = Color(0.055, 0.065, 0.075)
-	var signal_colors: Array[Color] = [Color(0.85, 0.12, 0.09), Color(0.88, 0.58, 0.10), Color(0.12, 0.72, 0.30)]
+	housing_material.albedo_color = Color(0.035, 0.045, 0.052)
+	housing_material.roughness = 0.84
+
+	var approaches: Array[Dictionary] = [
+		{"sx": -1.0, "sz": -1.0, "axis": "ns", "yaw": PI},
+		{"sx": 1.0, "sz": -1.0, "axis": "ew", "yaw": PI * 0.5},
+		{"sx": 1.0, "sz": 1.0, "axis": "ns", "yaw": 0.0},
+		{"sx": -1.0, "sz": 1.0, "axis": "ew", "yaw": -PI * 0.5}
+	]
 	for junction in signal_nodes:
-		for corner in [Vector2(-1.0, -1.0), Vector2(1.0, 1.0)]:
+		for approach in approaches:
+			var axis := str(approach["axis"])
 			var signal_root := Node3D.new()
-			signal_root.position = Vector3(junction.x + corner.x * 8.2, 0.0, junction.y + corner.y * 8.2)
-			signal_root.rotation.y = 0.0 if corner.x < 0.0 else PI
+			signal_root.name = "TrafficSignal_%d_%d_%s" % [roundi(junction.x), roundi(junction.y), axis]
+			signal_root.position = Vector3(
+				junction.x + float(approach["sx"]) * 10.6,
+				0.0,
+				junction.y + float(approach["sz"]) * 10.6
+			)
+			signal_root.rotation.y = float(approach["yaw"])
+			signal_root.set_meta("mika_traffic_signal_axis", axis)
+			signal_root.set_meta("mika_traffic_signal_junction", junction)
+
 			var pole := MeshInstance3D.new()
-			var pole_mesh := CylinderMesh.new()
-			pole_mesh.top_radius = 0.07
-			pole_mesh.bottom_radius = 0.09
-			pole_mesh.height = 3.8
+			pole.name = "SignalPole"
 			pole.mesh = pole_mesh
-			pole.position.y = 1.9
+			pole.position.y = 2.05
 			pole.material_override = pole_material
+			pole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			signal_root.add_child(pole)
+
 			var housing := MeshInstance3D.new()
-			var housing_mesh := BoxMesh.new()
-			housing_mesh.size = Vector3(0.48, 1.25, 0.38)
+			housing.name = "SignalHousing"
 			housing.mesh = housing_mesh
-			housing.position = Vector3(0.0, 3.45, 0.0)
+			housing.position = Vector3(0.0, 3.52, 0.0)
 			housing.material_override = housing_material
+			housing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			signal_root.add_child(housing)
+
+			var group_materials: Dictionary = traffic_signal_materials[axis]
 			for light_index in range(3):
+				var color_name := ["red", "yellow", "green"][light_index]
 				var lens := MeshInstance3D.new()
-				var lens_mesh := SphereMesh.new()
-				lens_mesh.radius = 0.115
-				lens_mesh.height = 0.23
+				lens.name = "SignalLens_" + color_name
 				lens.mesh = lens_mesh
-				lens.position = Vector3(0.0, 3.88 - float(light_index) * 0.42, 0.205)
-				var lens_material := StandardMaterial3D.new()
-				lens_material.albedo_color = signal_colors[light_index]
-				lens_material.emission_enabled = true
-				lens_material.emission = signal_colors[light_index] * 0.35
-				lens.material_override = lens_material
+				lens.rotation.x = PI * 0.5
+				lens.position = Vector3(0.0, 3.94 - float(light_index) * 0.42, 0.222)
+				lens.material_override = group_materials[color_name]
+				lens.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				signal_root.add_child(lens)
 			add_child(signal_root)
 
+	traffic_signal_clock = 0.0
+	traffic_signal_last_states.clear()
+	_set_traffic_signal_group_state("ns", "green")
+	_set_traffic_signal_group_state("ew", "red")
+	traffic_signal_last_states["ns"] = "green"
+	traffic_signal_last_states["ew"] = "red"
 
 func _build_landmark_signs() -> void:
 	# City-wide wayfinding signs; each is beside an approach road, never in the lane.
@@ -2161,8 +2269,8 @@ func _build_traffic_signs() -> void:
 	_add_persian_traffic_sign(Vector3(-8.8, 0.0, 84.0), "عابر", "pedestrian", 0.0)
 	_add_persian_traffic_sign(Vector3(8.8, 0.0, -84.0), "مدرسه", "school", PI)
 	_add_persian_traffic_sign(Vector3(228.0, 0.0, -180.0), "P", "parking", PI * 0.5)
-	_add_persian_traffic_sign(Vector3(228.0, 0.0, 252.0), "۳۰", "speed", PI * 0.5)
-	_add_persian_traffic_sign(Vector3(68.0, 0.0, -184.0), "عابر", "pedestrian", PI * 0.5)
+	_add_persian_traffic_sign(Vector3(328.0, 0.0, 80.0), "۳۰", "speed", PI * 0.5)
+	_add_persian_traffic_sign(Vector3(-228.0, 0.0, -180.0), "عابر", "pedestrian", -PI * 0.5)
 
 
 func _add_persian_traffic_sign(sign_position: Vector3, caption: String, sign_kind: String, facing_y: float) -> void:
@@ -3332,21 +3440,120 @@ func _add_building(building_position: Vector3, building_size: Vector3, color: Co
 	_add_city_box(Vector3(building_size.x + 0.35, 0.28, building_size.z + 0.35), Vector3(building_position.x, building_size.y + 0.14, building_position.z), color.lightened(0.12))
 
 
-func _build_street_lights() -> void:
-	# Evenly spaced lights on each corridor; no realtime point lights are used.
-	for road_pos in [-96.0, -78.0, -42.0, -18.0, 18.0, 42.0, 78.0, 96.0]:
-		for street_center in [-60.0, 0.0, 60.0]:
-			for side in [-1.0, 1.0]:
-				var position := Vector3(street_center + side * 10.0, 0.0, road_pos)
-				_add_city_box(Vector3(0.18, 4.2, 0.18), position + Vector3(0.0, 2.1, 0.0), Color(0.20, 0.24, 0.27))
-				_add_city_box(Vector3(1.0, 0.14, 0.35), position + Vector3(side * 0.38, 4.15, 0.0), Color(0.72, 0.76, 0.72))
-	for road_pos in [-96.0, -78.0, -42.0, -18.0, 18.0, 42.0, 78.0, 96.0]:
-		for street_center in [-60.0, 0.0, 60.0]:
-			for side in [-1.0, 1.0]:
-				var position := Vector3(road_pos, 0.0, street_center + side * 10.0)
-				_add_city_box(Vector3(0.18, 4.2, 0.18), position + Vector3(0.0, 2.1, 0.0), Color(0.20, 0.24, 0.27))
-				_add_city_box(Vector3(0.35, 0.14, 1.0), position + Vector3(0.0, 4.15, side * 0.38), Color(0.72, 0.76, 0.72))
 
+func _append_street_light_transforms(
+	position: Vector3,
+	yaw: float,
+	pole_transforms: Array[Transform3D],
+	arm_transforms: Array[Transform3D],
+	fixture_transforms: Array[Transform3D],
+	lens_transforms: Array[Transform3D]
+) -> void:
+	var basis := Basis(Vector3.UP, yaw)
+	var head_direction := basis * Vector3(0.0, 0.0, 1.0)
+	pole_transforms.append(Transform3D(Basis.IDENTITY, position + Vector3(0.0, 2.25, 0.0)))
+	arm_transforms.append(Transform3D(basis, position + Vector3(0.0, 4.20, 0.0) + head_direction * 0.72))
+	fixture_transforms.append(Transform3D(basis, position + Vector3(0.0, 4.18, 0.0) + head_direction * 1.22))
+	lens_transforms.append(Transform3D(basis, position + Vector3(0.0, 4.075, 0.0) + head_direction * 1.22))
+
+
+func _add_street_light_multimesh(
+	parent: Node3D,
+	node_name: String,
+	mesh: Mesh,
+	material: Material,
+	transforms: Array[Transform3D]
+) -> void:
+	var multi_mesh := MultiMesh.new()
+	multi_mesh.transform_format = MultiMesh.TRANSFORM_3D
+	multi_mesh.mesh = mesh
+	multi_mesh.instance_count = transforms.size()
+	for index in range(transforms.size()):
+		multi_mesh.set_instance_transform(index, transforms[index])
+	var instance := MultiMeshInstance3D.new()
+	instance.name = node_name
+	instance.multimesh = multi_mesh
+	instance.material_override = material
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(instance)
+
+
+func _build_street_lights() -> void:
+	# One instanced draw per lamp component keeps more than 100 fixtures inexpensive.
+	# No realtime OmniLights or collision bodies are added; the warm underside is emissive.
+	var pole_transforms: Array[Transform3D] = []
+	var arm_transforms: Array[Transform3D] = []
+	var fixture_transforms: Array[Transform3D] = []
+	var lens_transforms: Array[Transform3D] = []
+
+	for road_z in [-60.0, 0.0, 60.0]:
+		for along_x in [-96.0, -30.0, 30.0, 96.0]:
+			for side in [-1.0, 1.0]:
+				var lamp_position := Vector3(along_x, 0.0, road_z + side * 9.2)
+				var lamp_yaw := PI if side > 0.0 else 0.0
+				_append_street_light_transforms(lamp_position, lamp_yaw, pole_transforms, arm_transforms, fixture_transforms, lens_transforms)
+
+	for road_x in [-60.0, 0.0, 60.0]:
+		for along_z in [-96.0, -30.0, 30.0, 96.0]:
+			for side in [-1.0, 1.0]:
+				var lamp_position := Vector3(road_x + side * 9.2, 0.0, along_z)
+				var lamp_yaw := -side * PI * 0.5
+				_append_street_light_transforms(lamp_position, lamp_yaw, pole_transforms, arm_transforms, fixture_transforms, lens_transforms)
+
+	for road_x in [-320.0, -220.0, 220.0, 320.0]:
+		for along_z in [-154.0, -82.0, 24.0, 96.0]:
+			for side in [-1.0, 1.0]:
+				var lamp_position := Vector3(road_x + side * 9.2, 0.0, along_z)
+				var lamp_yaw := -side * PI * 0.5
+				_append_street_light_transforms(lamp_position, lamp_yaw, pole_transforms, arm_transforms, fixture_transforms, lens_transforms)
+
+	for road_z in [-220.0, -320.0]:
+		for along_x in [-150.0, -75.0, 75.0, 150.0]:
+			for side in [-1.0, 1.0]:
+				var lamp_position := Vector3(along_x, 0.0, road_z + side * 9.2)
+				var lamp_yaw := PI if side > 0.0 else 0.0
+				_append_street_light_transforms(lamp_position, lamp_yaw, pole_transforms, arm_transforms, fixture_transforms, lens_transforms)
+
+	for along_x in [-280.0, -180.0, -100.0, 100.0, 180.0, 280.0]:
+		for side in [-1.0, 1.0]:
+			var lamp_position := Vector3(along_x, 0.0, 120.0 + side * 9.2)
+			var lamp_yaw := PI if side > 0.0 else 0.0
+			_append_street_light_transforms(lamp_position, lamp_yaw, pole_transforms, arm_transforms, fixture_transforms, lens_transforms)
+
+	var street_light_count := pole_transforms.size()
+	var system_root := Node3D.new()
+	system_root.name = "StreetLights"
+	system_root.set_meta("mika_street_light_count", street_light_count)
+	add_child(system_root)
+
+	var pole_mesh := CylinderMesh.new()
+	pole_mesh.top_radius = 0.07
+	pole_mesh.bottom_radius = 0.10
+	pole_mesh.height = 4.5
+	pole_mesh.radial_segments = 8
+	var arm_mesh := BoxMesh.new()
+	arm_mesh.size = Vector3(0.10, 0.10, 1.5)
+	var fixture_mesh := BoxMesh.new()
+	fixture_mesh.size = Vector3(0.46, 0.16, 0.76)
+	var lens_mesh := BoxMesh.new()
+	lens_mesh.size = Vector3(0.34, 0.025, 0.58)
+
+	var pole_material := StandardMaterial3D.new()
+	pole_material.albedo_color = Color(0.15, 0.19, 0.22)
+	pole_material.roughness = 0.72
+	var fixture_material := StandardMaterial3D.new()
+	fixture_material.albedo_color = Color(0.32, 0.37, 0.38)
+	fixture_material.roughness = 0.64
+	var warm_lens_material := StandardMaterial3D.new()
+	warm_lens_material.albedo_color = Color(1.0, 0.78, 0.48)
+	warm_lens_material.emission_enabled = true
+	warm_lens_material.emission = Color(0.62, 0.36, 0.12)
+	warm_lens_material.roughness = 0.48
+
+	_add_street_light_multimesh(system_root, "LampPosts", pole_mesh, pole_material, pole_transforms)
+	_add_street_light_multimesh(system_root, "LampArms", arm_mesh, pole_material, arm_transforms)
+	_add_street_light_multimesh(system_root, "LampFixtures", fixture_mesh, fixture_material, fixture_transforms)
+	_add_street_light_multimesh(system_root, "LampLenses", lens_mesh, warm_lens_material, lens_transforms)
 
 func _build_ambient_traffic() -> void:
 	# Use imported low-cost LOD2 traffic vehicles; keep primitive fallback for resilience.
@@ -4962,6 +5169,7 @@ func _set_camera_mode(mode: String) -> void:
 
 
 func _process(delta: float) -> void:
+	_update_traffic_signal_cycle(delta)
 	if race_active:
 		race_elapsed += delta
 		race_time_label.text = "زمان: %.2f ثانیه" % race_elapsed
