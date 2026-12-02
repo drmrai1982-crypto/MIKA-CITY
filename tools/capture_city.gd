@@ -189,6 +189,10 @@ func _capture_city() -> void:
 
 		# Capture each perimeter corner and the airport access bend only after
 		# all full-size vehicle collision sweeps have passed.
+		if early_overview_camera == null:
+			push_error("City overview camera is missing for corner/airport screenshots.")
+			quit(1)
+			return
 		var corner_checks: Array[Dictionary] = [
 			{"name": "inner-west", "position": Vector3(-203.0, 86.0, -203.0)},
 			{"name": "inner-east", "position": Vector3(203.0, 86.0, -203.0)},
@@ -196,7 +200,8 @@ func _capture_city() -> void:
 			{"name": "outer-east", "position": Vector3(303.0, 100.0, -303.0)}
 		]
 		for corner_check in corner_checks:
-			early_overview_camera.global_position = corner_check["position"]
+			var corner_position: Vector3 = corner_check["position"]
+			early_overview_camera.global_position = corner_position
 			early_overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 			early_overview_camera.fov = 46.0
 			await create_timer(0.6).timeout
