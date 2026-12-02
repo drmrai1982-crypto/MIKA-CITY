@@ -95,6 +95,26 @@ func _capture_city() -> void:
 				push_error("Could not save phase 1 park preview.")
 				quit(1)
 				return
+			# Road-focused captures make curb/sidewalk continuity and roundabout geometry
+			# reviewable without reactivating any legacy building placement code.
+			early_overview_camera.global_position = Vector3(8.0, 115.0, 34.0)
+			early_overview_camera.look_at(Vector3(0.0, 0.0, 22.0), Vector3.UP)
+			early_overview_camera.fov = 58.0
+			await create_timer(0.6).timeout
+			var phase1_roads := root.get_texture().get_image()
+			if phase1_roads.save_png(early_output_dir.path_join("phase1-road-network.png")) != OK:
+				push_error("Could not save phase 1 road network preview.")
+				quit(1)
+				return
+			early_overview_camera.global_position = Vector3(20.0, 34.0, 26.0)
+			early_overview_camera.look_at(Vector3(0.0, 0.0, 0.0), Vector3.UP)
+			early_overview_camera.fov = 54.0
+			await create_timer(0.6).timeout
+			var phase1_roundabout := root.get_texture().get_image()
+			if phase1_roundabout.save_png(early_output_dir.path_join("phase1-roundabout-detail.png")) != OK:
+				push_error("Could not save phase 1 roundabout detail preview.")
+				quit(1)
+				return
 		print("Post-cleanup city preview captures saved.")
 		quit()
 		return
