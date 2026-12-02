@@ -488,7 +488,7 @@ func _build_road() -> void:
 	_add_city_box(Vector3(12.0, 0.08, 70.0), Vector3(-76.0, 0.04, 155.0), south_asphalt)
 	_add_road_collision_box(Vector3(12.0, 0.08, 70.0), Vector3(-76.0, 0.04, 155.0), "HarbourCustomsAccessCollision")
 	for mark_z in [128.0, 140.0, 152.0, 164.0, 176.0]:
-		_add_city_box(Vector3(0.22, 0.035, 6.0), Vector3(-76.0, 0.105, mark_z), ROAD_MARKING_COLOR)
+		_add_city_box(Vector3(0.30, 0.035, 6.5), Vector3(-76.0, 0.098, mark_z), ROAD_MARKING_COLOR)
 	# The airport is beyond the north-east perimeter loop, clear of downtown roads,
 	# the mountain recreation meadow and the coastal harbour district.
 	# Airport and harbour terminal markers remain deferred with the wider district/signage phase.
@@ -506,7 +506,7 @@ func _build_south_boulevard_pavements() -> void:
 	var sidewalk_center_offset := boulevard_half_width + curb_width + sidewalk_width * 0.5
 	var sidewalk_color := CITY_SIDEWALK_COLOR
 	var curb_color := CITY_CURB_COLOR
-	var crossings: Array[float] = [-76.0, -60.0, 0.0, 60.0]
+	var crossings: Array[float] = [-320.0, -220.0, -76.0, -60.0, 0.0, 60.0, 220.0, 320.0]
 	var sidewalk_segments: Array[Vector2] = []
 	var cursor := -332.0
 	for crossing_x in crossings:
@@ -655,9 +655,10 @@ func _build_outer_road_network() -> void:
 	for north_edge in [-inner_edge, -outer_edge]:
 		for avenue_x in [-60.0, 0.0, 60.0]:
 			_add_zebra_crosswalk(Vector3(avenue_x, 0.0, north_edge), true, CITY_ROAD_WIDTH, CROSSWALK_MARKING_COLOR)
-	for z_axis in [-60.0, 0.0, 60.0]:
+	for z_axis in [-60.0, 0.0, 60.0, 120.0]:
 		for side in [-1.0, 1.0]:
 			_add_zebra_crosswalk(Vector3(side * inner_edge, 0.0, z_axis), false, CITY_ROAD_WIDTH, CROSSWALK_MARKING_COLOR)
+			_add_zebra_crosswalk(Vector3(side * outer_edge, 0.0, z_axis), false, CITY_ROAD_WIDTH, CROSSWALK_MARKING_COLOR)
 	for side in [-1.0, 1.0]:
 		_add_zebra_crosswalk(Vector3(side * outer_edge, 0.0, 0.0), false, CITY_ROAD_WIDTH, CROSSWALK_MARKING_COLOR)
 
@@ -1822,8 +1823,8 @@ func _add_curved_road(start_point: Vector3, control_point: Vector3, end_point: V
 		_add_curved_strip(start_point, control_point, end_point, CITY_CURB_WIDTH, side * (road_width * 0.5 + CITY_CURB_WIDTH * 0.5), 0.18, CITY_CURB_COLOR)
 		_add_curved_strip(start_point, control_point, end_point, CITY_SIDEWALK_WIDTH, side * (road_width * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH * 0.5), 0.12, CITY_SIDEWALK_COLOR)
 	# Dashed centre markings follow the Bézier tangent, so curved exits remain legible.
-	for mark_index in range(1, 16):
-		var t := float(mark_index) / 16.0
+	for mark_index in range(1, 20):
+		var t := float(mark_index) / 20.0
 		var one_minus := 1.0 - t
 		var point := one_minus * one_minus * start_point + 2.0 * one_minus * t * control_point + t * t * end_point
 		var tangent := (2.0 * one_minus * (control_point - start_point) + 2.0 * t * (end_point - control_point)).normalized()
@@ -1833,8 +1834,8 @@ func _add_curved_road(start_point: Vector3, control_point: Vector3, end_point: V
 
 func _add_curved_strip(start_point: Vector3, control_point: Vector3, end_point: Vector3, strip_width: float, lateral_offset: float, height: float, color: Color) -> void:
 	var points := PackedVector3Array()
-	for i in range(49):
-		var t := float(i) / 48.0
+	for i in range(65):
+		var t := float(i) / 64.0
 		var one_minus := 1.0 - t
 		points.append(one_minus * one_minus * start_point + 2.0 * one_minus * t * control_point + t * t * end_point)
 	var vertices := PackedVector3Array()
