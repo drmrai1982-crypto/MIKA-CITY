@@ -116,6 +116,36 @@ func _capture_city() -> void:
 				quit(1)
 				return
 
+		# Capture real night-mode street lighting at road level and from above.
+		# This makes lamp direction, bulb visibility and the actual road illumination
+		# easy to review without changing the saved daytime environment.
+		if gameplay.has_method("_set_night_mode"):
+			gameplay.call("_set_night_mode", true)
+			await create_timer(0.8).timeout
+			early_overview_camera.global_position = Vector3(-39.0, 7.5, -46.0)
+			early_overview_camera.look_at(Vector3(-60.0, 1.0, -60.0), Vector3.UP)
+			early_overview_camera.fov = 68.0
+			await create_timer(0.8).timeout
+			var night_street_image := root.get_texture().get_image()
+			if night_street_image.save_png(early_output_dir.path_join("night-street-lighting-closeup.png")) != OK:
+				push_error("Could not save night street-lighting close-up.")
+				quit(1)
+				return
+			early_overview_camera.global_position = Vector3(0.0, 185.0, 0.0)
+			early_overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+			early_overview_camera.fov = 72.0
+			await create_timer(0.8).timeout
+			var night_aerial_image := root.get_texture().get_image()
+			if night_aerial_image.save_png(early_output_dir.path_join("night-city-lighting-aerial.png")) != OK:
+				push_error("Could not save night city-lighting aerial preview.")
+				quit(1)
+				return
+			gameplay.call("_set_night_mode", false)
+		else:
+			push_error("Night-mode control is missing; cannot capture night lighting.")
+			quit(1)
+			return
+
 		# Real vehicle-collider driveability tests must run in this early phase too.
 		# The old later-phase validation is intentionally skipped while legacy
 		# building placement is disabled; do not let that skip the road tests.
