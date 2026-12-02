@@ -241,9 +241,9 @@ func _make_tevy_pbr_material(folder: String, uv_scale: float, tint: Color) -> St
 		material.normal_scale = 0.28
 	var orm_map := load(folder + "orm.png") as Texture2D
 	if orm_map != null:
-		material.ao_enabled = true
-		material.ao_texture = orm_map
-		material.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+		# Tiled road/paving AO causes location-dependent dark patches on large flat
+		# surfaces. Keep the ORM roughness/metallic detail, but disable baked AO.
+		material.ao_enabled = false
 		material.roughness_texture = orm_map
 		material.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
 		material.metallic_texture = orm_map
