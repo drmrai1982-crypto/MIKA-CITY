@@ -678,7 +678,7 @@ func _capture_city() -> void:
 			for sample_index in range(64):
 				var tangent := (points[sample_index + 1] - points[sample_index]).normalized()
 				var probe_transform := player_physics_body.global_transform
-				probe_transform.origin = points[sample_index] + Vector3.UP * 0.63
+				probe_transform.origin = points[sample_index] + Vector3.UP * 0.68
 				probe_transform.basis = Basis(Vector3.UP, atan2(-tangent.x, -tangent.z))
 				if player_physics_body.test_move(probe_transform, tangent * 0.65, null, 0.001):
 					corner_failure = "edge=%d side=%d sample=%d point=%s" % [int(edge), int(corner_side), sample_index, str(points[sample_index])]
@@ -715,7 +715,7 @@ func _capture_city() -> void:
 	for sample_index in range(64):
 		var tangent := (airport_points[sample_index + 1] - airport_points[sample_index]).normalized()
 		var probe_transform := player_physics_body.global_transform
-		probe_transform.origin = airport_points[sample_index] + Vector3.UP * 0.63
+		probe_transform.origin = airport_points[sample_index] + Vector3.UP * 0.68
 		probe_transform.basis = Basis(Vector3.UP, atan2(-tangent.x, -tangent.z))
 		if player_physics_body.test_move(probe_transform, tangent * 0.65, null, 0.001):
 			airport_turn_failure = "sample=%d point=%s" % [sample_index, str(airport_points[sample_index])]
