@@ -5035,11 +5035,6 @@ func _set_camera_mode(mode: String) -> void:
 
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_N:
-		_toggle_night_mode()
-
-
 func _toggle_night_mode() -> void:
 	_set_night_mode(not night_mode)
 
@@ -5199,6 +5194,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_set_camera_mode("overview")
 			KEY_F3:
 				_set_camera_mode("first")
+			KEY_N:
+				_toggle_night_mode()
 			KEY_R:
 				_start_race()
 			KEY_F4:
