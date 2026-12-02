@@ -245,6 +245,74 @@ func _capture_city() -> void:
 			quit(1)
 			return
 
+
+		# Infrastructure release gate: all six signalised junctions must have
+		# four oriented signal heads, all road signs must use Persian RTL labels,
+		# and the street lamps must be instanced rather than thousands of nodes.
+		var traffic_signal_count := 0
+		var traffic_sign_count := 0
+		for infrastructure_node in gameplay.find_children("*", "Node3D", true, false):
+			if infrastructure_node.has_meta("mika_traffic_signal_axis"):
+				traffic_signal_count += 1
+			if infrastructure_node.has_meta("mika_traffic_sign_kind"):
+				traffic_sign_count += 1
+		var rtl_traffic_label_count := 0
+		for label_node in gameplay.find_children("*", "Label3D", true, false):
+			var sign_label := label_node as Label3D
+			if sign_label.has_meta("mika_persian_sign"):
+				if sign_label.text_direction != TextServer.DIRECTION_RTL or sign_label.font == null:
+					push_error("Road sign is missing RTL direction or Vazirmatn font: " + sign_label.name)
+					quit(1)
+					return
+				rtl_traffic_label_count += 1
+		var street_light_system := gameplay.get_node_or_null("StreetLights")
+		var street_light_count := int(street_light_system.get_meta("mika_street_light_count", 0)) if street_light_system != null else 0
+		if traffic_signal_count != 24 or traffic_sign_count < 9 or street_light_count < 100 or rtl_traffic_label_count < 9:
+			push_error("Road infrastructure incomplete: signals=%d signs=%d street_lights=%d RTL_labels=%d." % [traffic_signal_count, traffic_sign_count, street_light_count, rtl_traffic_label_count])
+			quit(1)
+			return
+		print("ROAD_INFRASTRUCTURE_OK: %d signal heads, %d Persian traffic signs, %d instanced street lights, %d RTL sign labels." % [traffic_signal_count, traffic_sign_count, street_light_count, rtl_traffic_label_count])
+
+		# Show a real signalised junction from street height.
+		early_overview_camera.global_position = Vector3(-43.0, 26.0, -40.0)
+		early_overview_camera.look_at(Vector3(-60.0, 2.0, -60.0), Vector3.UP)
+		early_overview_camera.fov = 58.0
+		await create_timer(0.7).timeout
+		var traffic_signal_ns_image := root.get_texture().get_image()
+		if traffic_signal_ns_image.save_png(early_output_dir.path_join("phase2-traffic-signals-ns-green.png")) != OK:
+			push_error("Could not save north/south traffic signal view.")
+			quit(1)
+			return
+
+		# Wait through the phase transition to prove that the cross-traffic lights change.
+		await create_timer(12.5).timeout
+		var traffic_signal_ew_image := root.get_texture().get_image()
+		if traffic_signal_ew_image.save_png(early_output_dir.path_join("phase2-traffic-signals-ew-green.png")) != OK:
+			push_error("Could not save east/west traffic signal view.")
+			quit(1)
+			return
+
+		# Close-up of Persian regulatory signs and the warm-emission lamp fixture.
+		early_overview_camera.global_position = Vector3(7.0, 9.0, -28.0)
+		early_overview_camera.look_at(Vector3(-8.8, 2.0, -36.0), Vector3.UP)
+		early_overview_camera.fov = 52.0
+		await create_timer(0.7).timeout
+		var traffic_sign_image := root.get_texture().get_image()
+		if traffic_sign_image.save_png(early_output_dir.path_join("phase2-persian-traffic-signs.png")) != OK:
+			push_error("Could not save Persian traffic-sign preview.")
+			quit(1)
+			return
+
+		early_overview_camera.global_position = Vector3(-10.0, 13.0, -42.0)
+		early_overview_camera.look_at(Vector3(-30.0, 2.0, -50.8), Vector3.UP)
+		early_overview_camera.fov = 54.0
+		await create_timer(0.7).timeout
+		var street_light_image := root.get_texture().get_image()
+		if street_light_image.save_png(early_output_dir.path_join("phase2-street-light-detail.png")) != OK:
+			push_error("Could not save street-light preview.")
+			quit(1)
+			return
+
 		print("Post-cleanup city preview captures and driveability tests saved.")
 		quit()
 		return
