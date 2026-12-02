@@ -3428,11 +3428,16 @@ func _flush_street_light_pools() -> void:
 	pool_instances.transform_format = MultiMesh.TRANSFORM_3D
 	pool_instances.mesh = pool_mesh
 	pool_instances.instance_count = street_light_pool_transforms.size()
+	# MultiMesh needs an explicit world-sized culling bound; otherwise distant
+	# lamp pools are dropped even though their instance transforms are valid.
+	var city_glow_bounds := AABB(Vector3(-500.0, -2.0, -700.0), Vector3(1000.0, 20.0, 1200.0))
+	pool_instances.custom_aabb = city_glow_bounds
 	for pool_index in range(street_light_pool_transforms.size()):
 		pool_instances.set_instance_transform(pool_index, street_light_pool_transforms[pool_index])
 	night_street_glow_batch = MultiMeshInstance3D.new()
 	night_street_glow_batch.name = "StreetLampGroundGlowBatch"
 	night_street_glow_batch.multimesh = pool_instances
+	night_street_glow_batch.custom_aabb = city_glow_bounds
 	night_street_glow_batch.material_override = _get_street_light_pool_material()
 	night_street_glow_batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	night_street_glow_batch.visible = false
