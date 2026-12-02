@@ -648,6 +648,53 @@ func _capture_city() -> void:
 		return
 	print("Verified player-car shape sweep is blocked by park tree trunks.")
 
+	# Driveability regression test: sweep the real player-car box along all four
+	# perimeter bends. The probe follows the cubic centreline and checks every
+	# short segment against world geometry; a curb/sidewalk entering the lane fails.
+	var saved_corner_collision_mask := player_physics_body.collision_mask
+	player_physics_body.collision_mask = 1
+	var corner_failure := ""
+	var corner_test_count := 0
+	for edge_value in [220.0, 320.0]:
+		var edge: float = float(edge_value)
+		var corner_radius := 34.0
+		var start_x := edge - corner_radius
+		var handle := corner_radius * 0.55228475
+		for corner_side in [-1.0, 1.0]:
+			var p0 := Vector3(corner_side * start_x, 0.10, -edge)
+			var p1 := Vector3(corner_side * (start_x + handle), 0.10, -edge)
+			var p3 := Vector3(corner_side * edge, 0.10, -start_x)
+			var p2 := Vector3(corner_side * edge, 0.10, -start_x - handle)
+			var points := PackedVector3Array()
+			for sample_index in range(65):
+				var t := float(sample_index) / 64.0
+				var one_minus := 1.0 - t
+				points.append(
+					one_minus * one_minus * one_minus * p0
+					+ 3.0 * one_minus * one_minus * t * p1
+					+ 3.0 * one_minus * t * t * p2
+					+ t * t * t * p3
+				)
+			for sample_index in range(64):
+				var tangent := (points[sample_index + 1] - points[sample_index]).normalized()
+				var probe_transform := player_physics_body.global_transform
+				probe_transform.origin = points[sample_index] + Vector3.UP * 0.78
+				probe_transform.basis = Basis(Vector3.UP, atan2(-tangent.x, -tangent.z))
+				if player_physics_body.test_move(probe_transform, tangent * 0.65, null, 0.001):
+					corner_failure = "edge=%d side=%d sample=%d point=%s" % [int(edge), int(corner_side), sample_index, str(points[sample_index])]
+					break
+				corner_test_count += 1
+			if not corner_failure.is_empty():
+				break
+		if not corner_failure.is_empty():
+			break
+	player_physics_body.collision_mask = saved_corner_collision_mask
+	if not corner_failure.is_empty():
+		push_error("Player-car collider is blocked on a perimeter turn: " + corner_failure)
+		quit(1)
+		return
+	print("Verified player-car clearance along %d samples across all four perimeter turns." % corner_test_count)
+
 	# The harbour is surrounded by a physics-only seawall. Verify every segment
 	# exists, then sweep the player collider from the beach toward open water.
 	var harbour_boundaries: Array[StaticBody3D] = []
@@ -1031,6 +1078,25 @@ func _capture_city() -> void:
 		push_error("Could not save roundabout zoom: %s" % roundabout_error)
 		quit(1)
 		return
+
+	# Dedicated top-down checks of each of the four repaired perimeter corners.
+	# These frames expose the asphalt turning lane and the trimmed kerb/sidewalk seams.
+	for corner_check in [
+		{"name": "inner-west", "center": Vector3(-203.0, 86.0, -203.0)},
+		{"name": "inner-east", "center": Vector3(203.0, 86.0, -203.0)},
+		{"name": "outer-west", "center": Vector3(-303.0, 100.0, -303.0)},
+		{"name": "outer-east", "center": Vector3(303.0, 100.0, -303.0)}
+	]:
+		overview_camera.global_position = corner_check["center"]
+		overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+		overview_camera.fov = 46.0
+		await create_timer(0.6).timeout
+		var corner_image := root.get_texture().get_image()
+		var corner_error := corner_image.save_png(output_dir.path_join("perimeter-corner-" + corner_check["name"] + ".png"))
+		if corner_error != OK:
+			push_error("Could not save perimeter corner preview " + corner_check["name"])
+			quit(1)
+			return
 
 	# New sandstone formations are deliberately partly submerged along the harbour's shallow-water edge.
 	overview_camera.global_position = Vector3(-430.0, 160.0, 205.0)
