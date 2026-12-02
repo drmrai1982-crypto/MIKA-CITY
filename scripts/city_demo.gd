@@ -3493,6 +3493,13 @@ func _build_street_lights() -> void:
 				var lamp_yaw := PI if side > 0.0 else 0.0
 				_append_street_light_transforms(lamp_position, lamp_yaw, pole_transforms, arm_transforms, fixture_transforms, lens_transforms)
 
+	for road_x in [-60.0, 0.0, 60.0]:
+		for along_z in [-96.0, -30.0, 30.0, 96.0]:
+			for side in [-1.0, 1.0]:
+				var lamp_position := Vector3(road_x + side * 9.2, 0.0, along_z)
+				var lamp_yaw := -side * PI * 0.5
+				_append_street_light_transforms(lamp_position, lamp_yaw, pole_transforms, arm_transforms, fixture_transforms, lens_transforms)
+
 	for road_x in [-320.0, -220.0, 220.0, 320.0]:
 		for along_z in [-154.0, -82.0, 24.0, 96.0]:
 			for side in [-1.0, 1.0]:
