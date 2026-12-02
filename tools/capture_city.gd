@@ -87,6 +87,18 @@ func _capture_city() -> void:
 				push_error("Could not save phase 1 aerial preview.")
 				quit(1)
 				return
+
+			# One true full-map frame, wide enough to include the city, harbour,
+			# airport approaches and northern recreation/mountain edge together.
+			early_overview_camera.global_position = Vector3(70.0, 900.0, 110.0)
+			early_overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+			early_overview_camera.fov = 84.0
+			await create_timer(0.8).timeout
+			var whole_city_day := root.get_texture().get_image()
+			if whole_city_day.save_png(early_output_dir.path_join("whole-city-overview.png")) != OK:
+				push_error("Could not save whole-city overview.")
+				quit(1)
+				return
 			early_overview_camera.global_position = Vector3(30.0, 78.0, 30.0)
 			early_overview_camera.fov = 42.0
 			await create_timer(0.6).timeout
@@ -138,6 +150,17 @@ func _capture_city() -> void:
 			var night_aerial_image := root.get_texture().get_image()
 			if night_aerial_image.save_png(early_output_dir.path_join("night-city-lighting-aerial.png")) != OK:
 				push_error("Could not save night city-lighting aerial preview.")
+				quit(1)
+				return
+
+			# Matching full-map night frame for inspection of perimeter lamp coverage.
+			early_overview_camera.global_position = Vector3(70.0, 900.0, 110.0)
+			early_overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+			early_overview_camera.fov = 84.0
+			await create_timer(0.8).timeout
+			var whole_city_night := root.get_texture().get_image()
+			if whole_city_night.save_png(early_output_dir.path_join("whole-city-night-overview.png")) != OK:
+				push_error("Could not save whole-city night overview.")
 				quit(1)
 				return
 			gameplay.call("_set_night_mode", false)
