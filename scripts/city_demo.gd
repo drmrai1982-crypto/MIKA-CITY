@@ -3416,13 +3416,16 @@ func _add_street_lamp_line(start_point: Vector3, end_point: Vector3, roadward: V
 	if line_length < 6.0:
 		return
 	var direction := line_vector / line_length
-	var spacing := 38.0
+	# Denser coverage: add poles every 28 m and a real light on every
+	# second pole. Opposite sidewalks are staggered so pools overlap along
+	# the full carriageway while keeping realtime lights mobile-friendly.
+	var spacing := 28.0
 	var first_offset := spacing * 0.5 if staggered else 0.0
 	var lamp_index := 0
 	var distance := first_offset
 	while distance <= line_length - 3.0:
 		var lamp_position := start_point + direction * distance
-		_add_street_lamp_pole(lamp_position, roadward, lamp_index % 16 == 0)
+		_add_street_lamp_pole(lamp_position, roadward, lamp_index % 2 == 0)
 		lamp_index += 1
 		distance += spacing
 
