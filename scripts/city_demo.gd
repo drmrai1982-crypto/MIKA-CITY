@@ -483,7 +483,7 @@ func _build_road() -> void:
 		if not near_south_crossing:
 			_add_city_box(Vector3(6.5, 0.035, 0.30), Vector3(float(mark_x), 0.098, 120.0), ROAD_MARKING_COLOR)
 	# The airport access road branches from the northern perimeter loop, not a city avenue.
-	_add_cubic_curved_road(Vector3(320.0, 0.10, -286.0), Vector3(354.0, 0.10, -286.0), Vector3(350.0, 0.10, -360.0), Vector3(350.0, 0.10, -400.0), CITY_ROAD_WIDTH)
+	_add_cubic_curved_road(Vector3(320.0, 0.10, -286.0), Vector3(320.0, 0.10, -322.0), Vector3(350.0, 0.10, -364.0), Vector3(350.0, 0.10, -400.0), CITY_ROAD_WIDTH)
 	# The customs spur is the only road leaving the city to enter the harbour terminal.
 	_add_city_box(Vector3(12.0, 0.08, 70.0), Vector3(-76.0, 0.04, 155.0), south_asphalt)
 	_add_road_collision_box(Vector3(12.0, 0.08, 70.0), Vector3(-76.0, 0.04, 155.0), "HarbourCustomsAccessCollision")
@@ -631,7 +631,7 @@ func _build_outer_road_network() -> void:
 	# Outer U-shaped collector links the mountain approach to the airport spur.
 	_add_collector_street(-outer_corner_start, outer_corner_start, true, -outer_edge, [-60.0, 0.0, 60.0], "OuterNorthCollector")
 	_add_collector_street(-outer_corner_start, 126.0, false, -outer_edge, [0.0, 120.0], "OuterWestCollector")
-	_add_collector_street(-outer_corner_start, 126.0, false, outer_edge, [-outer_corner_start, 0.0, 120.0], "OuterEastCollector")
+	_add_collector_street(-outer_corner_start, 126.0, false, outer_edge, [0.0, 120.0], "OuterEastCollector")
 
 	# East and west cross-links tie the two collector belts together at Z=0.
 	_add_collector_street(inner_edge, outer_edge, true, 0.0, [inner_edge, outer_edge], "EastOuterCollectorLink")
