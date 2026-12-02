@@ -12,6 +12,8 @@ const DRAG := 7.0
 const ROAD_ASPHALT_COLOR := Color(0.30, 0.31, 0.32)
 const CITY_SIDEWALK_COLOR := Color(0.70, 0.68, 0.62)
 const CITY_CURB_COLOR := Color(0.60, 0.62, 0.59)
+const ROAD_MARKING_COLOR := Color(1.0, 0.91, 0.55)
+const CROSSWALK_MARKING_COLOR := Color(0.98, 0.99, 0.96)
 const CITY_ROAD_WIDTH := 12.0
 const CITY_SIDEWALK_WIDTH := 2.2
 const CITY_CURB_WIDTH := 0.26
@@ -72,6 +74,8 @@ var bike_selector: OptionButton
 var road_pbr_material: StandardMaterial3D
 var sidewalk_pbr_material: StandardMaterial3D
 var curb_surface_material: StandardMaterial3D
+var road_marking_material: StandardMaterial3D
+var crosswalk_marking_material: StandardMaterial3D
 const PLAYER_CARS := [
 	{"name": "سوپرکار", "path": "res://assets/tevy/vehicles/mid-engine-supercar_lod1.glb"},
 	{"name": "سدان خانوادگی", "path": "res://assets/tevy/vehicles/family-sedan_lod1.glb"},
@@ -226,6 +230,16 @@ func _load_city_surface_materials() -> void:
 	curb_surface_material.roughness = 0.94
 	curb_surface_material.metallic = 0.0
 
+	road_marking_material = StandardMaterial3D.new()
+	road_marking_material.albedo_color = ROAD_MARKING_COLOR
+	road_marking_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	road_marking_material.roughness = 1.0
+
+	crosswalk_marking_material = StandardMaterial3D.new()
+	crosswalk_marking_material.albedo_color = CROSSWALK_MARKING_COLOR
+	crosswalk_marking_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	crosswalk_marking_material.roughness = 1.0
+
 
 func _build_world() -> void:
 	var world_environment := WorldEnvironment.new()
@@ -334,15 +348,15 @@ func _build_playable_boundaries() -> void:
 func _add_zebra_crosswalk(center: Vector3, road_runs_along_x: bool, road_width: float, marking_color: Color) -> void:
 	# Seven broad transverse bars read as a real zebra crossing from street level and aerial views.
 	var stripe_count := 7
-	var stripe_spacing := 0.92
-	var stripe_thickness := 0.62
-	var cross_road_span := maxf(4.0, road_width - 1.8)
+	var stripe_spacing := 1.02
+	var stripe_thickness := 0.78
+	var cross_road_span := maxf(4.0, road_width - 1.4)
 	for stripe_index in range(stripe_count):
 		var along_offset := (float(stripe_index) - float(stripe_count - 1) * 0.5) * stripe_spacing
 		if road_runs_along_x:
-			_add_city_box(Vector3(stripe_thickness, 0.045, cross_road_span), Vector3(center.x + along_offset, 0.135, center.z), marking_color)
+			_add_city_box(Vector3(stripe_thickness, 0.035, cross_road_span), Vector3(center.x + along_offset, 0.098, center.z), CROSSWALK_MARKING_COLOR)
 		else:
-			_add_city_box(Vector3(cross_road_span, 0.045, stripe_thickness), Vector3(center.x, 0.135, center.z + along_offset), marking_color)
+			_add_city_box(Vector3(cross_road_span, 0.035, stripe_thickness), Vector3(center.x, 0.098, center.z + along_offset), CROSSWALK_MARKING_COLOR)
 
 
 func _build_road() -> void:
@@ -417,7 +431,7 @@ func _build_road() -> void:
 						_add_city_box(Vector3(5.8, CITY_CURB_HEIGHT, CITY_CURB_WIDTH), Vector3(x_pos + sx * 9.1, CITY_CURB_CENTER_Y, z_pos + sz * curb_offset), curb_color, true)
 
 	# High-contrast center dashes on every corridor, including the two central axes.
-	var marking := Color(0.98, 0.94, 0.76)
+	var marking := ROAD_MARKING_COLOR
 	for z_pos in road_centers:
 		for x_mark in range(-102, 103, 10):
 			var near_junction := false
@@ -426,7 +440,7 @@ func _build_road() -> void:
 				if absf(float(x_mark) - junction_x) < gap:
 					near_junction = true
 			if not near_junction:
-				_add_city_box(Vector3(6.0, 0.035, 0.24), Vector3(float(x_mark), 0.105, z_pos), marking)
+				_add_city_box(Vector3(6.5, 0.035, 0.30), Vector3(float(x_mark), 0.098, z_pos), marking)
 	for x_pos in road_centers:
 		for z_mark in range(-102, 103, 10):
 			var near_junction := false
@@ -435,31 +449,31 @@ func _build_road() -> void:
 				if absf(float(z_mark) - junction_z) < gap:
 					near_junction = true
 			if not near_junction:
-				_add_city_box(Vector3(0.24, 0.035, 6.0), Vector3(x_pos, 0.105, float(z_mark)), marking)
+				_add_city_box(Vector3(0.30, 0.035, 6.5), Vector3(x_pos, 0.098, float(z_mark)), marking)
 	# Signalised intersections: crossings sit on the asphalt approaches, not inside the blocks.
 	for z_pos in road_centers:
 		for x_pos in road_centers:
 			if roundabout_nodes.has(Vector2(x_pos, z_pos)):
 				continue
 			for side in [-1.0, 1.0]:
-				_add_zebra_crosswalk(Vector3(x_pos + side * 9.2, 0.0, z_pos), true, road_width, Color(0.88, 0.90, 0.88))
-				_add_zebra_crosswalk(Vector3(x_pos, 0.0, z_pos + side * 9.2), false, road_width, Color(0.88, 0.90, 0.88))
+				_add_zebra_crosswalk(Vector3(x_pos + side * 9.2, 0.0, z_pos), true, road_width, CROSSWALK_MARKING_COLOR)
+				_add_zebra_crosswalk(Vector3(x_pos, 0.0, z_pos + side * 9.2), false, road_width, CROSSWALK_MARKING_COLOR)
 
 	# Roundabouts also receive pedestrian crossings on each approach, before the circulating lane.
 	for roundabout in roundabout_nodes:
 		var roundabout_center := Vector3(roundabout.x, 0.0, roundabout.y)
 		for side in [-1.0, 1.0]:
-			_add_zebra_crosswalk(Vector3(roundabout_center.x + side * 21.5, 0.0, roundabout_center.z), true, road_width, Color(0.88, 0.90, 0.88))
-			_add_zebra_crosswalk(Vector3(roundabout_center.x, 0.0, roundabout_center.z + side * 21.5), false, road_width, Color(0.88, 0.90, 0.88))
+			_add_zebra_crosswalk(Vector3(roundabout_center.x + side * 21.5, 0.0, roundabout_center.z), true, road_width, CROSSWALK_MARKING_COLOR)
+			_add_zebra_crosswalk(Vector3(roundabout_center.x, 0.0, roundabout_center.z + side * 21.5), false, road_width, CROSSWALK_MARKING_COLOR)
 
 	# Southern coastal boulevard links the three downtown avenues and the harbour customs access.
 	var south_asphalt := ROAD_ASPHALT_COLOR
 	_add_city_box(Vector3(664.0, 0.08, 14.0), Vector3(0.0, 0.04, 120.0), south_asphalt)
 	_add_road_collision_box(Vector3(664.0, 0.08, 14.0), Vector3(0.0, 0.04, 120.0), "SouthCoastalBoulevardCollision")
 	_build_south_boulevard_pavements()
-	var south_boulevard_crossings: Array[float] = [-76.0, -60.0, 0.0, 60.0]
+	var south_boulevard_crossings: Array[float] = [-320.0, -220.0, -76.0, -60.0, 0.0, 60.0, 220.0, 320.0]
 	for crossing_x in south_boulevard_crossings:
-		_add_zebra_crosswalk(Vector3(crossing_x, 0.0, 120.0), true, 14.0, Color(0.88, 0.90, 0.88))
+		_add_zebra_crosswalk(Vector3(crossing_x, 0.0, 120.0), true, 14.0, CROSSWALK_MARKING_COLOR)
 	for mark_x in range(-310, 311, 12):
 		var near_south_crossing := false
 		for crossing_x in south_boulevard_crossings:
@@ -467,14 +481,14 @@ func _build_road() -> void:
 				near_south_crossing = true
 				break
 		if not near_south_crossing:
-			_add_city_box(Vector3(6.0, 0.035, 0.22), Vector3(float(mark_x), 0.105, 120.0), Color(0.98, 0.94, 0.76))
+			_add_city_box(Vector3(6.5, 0.035, 0.30), Vector3(float(mark_x), 0.098, 120.0), ROAD_MARKING_COLOR)
 	# The airport access road branches from the northern perimeter loop, not a city avenue.
-	_add_curved_road(Vector3(290.0, 0.10, -320.0), Vector3(320.0, 0.10, -365.0), Vector3(350.0, 0.10, -400.0), 12.0)
+	_add_curved_road(Vector3(320.0, 0.10, -320.0), Vector3(320.0, 0.10, -360.0), Vector3(350.0, 0.10, -400.0), 12.0)
 	# The customs spur is the only road leaving the city to enter the harbour terminal.
 	_add_city_box(Vector3(12.0, 0.08, 70.0), Vector3(-76.0, 0.04, 155.0), south_asphalt)
 	_add_road_collision_box(Vector3(12.0, 0.08, 70.0), Vector3(-76.0, 0.04, 155.0), "HarbourCustomsAccessCollision")
 	for mark_z in [128.0, 140.0, 152.0, 164.0, 176.0]:
-		_add_city_box(Vector3(0.22, 0.035, 6.0), Vector3(-76.0, 0.105, mark_z), Color(0.98, 0.94, 0.76))
+		_add_city_box(Vector3(0.22, 0.035, 6.0), Vector3(-76.0, 0.105, mark_z), ROAD_MARKING_COLOR)
 	# The airport is beyond the north-east perimeter loop, clear of downtown roads,
 	# the mountain recreation meadow and the coastal harbour district.
 	# Airport and harbour terminal markers remain deferred with the wider district/signage phase.
@@ -584,9 +598,9 @@ func _add_collector_street(start_position: float, end_position: float, horizonta
 				near_intersection = true
 				break
 		if not near_intersection:
-			var dash_size := Vector3(5.5, 0.035, 0.22) if horizontal else Vector3(0.22, 0.035, 5.5)
-			var dash_position := Vector3(mark_position, 0.105, fixed_position) if horizontal else Vector3(fixed_position, 0.105, mark_position)
-			_add_city_box(dash_size, dash_position, Color(0.98, 0.94, 0.76))
+			var dash_size := Vector3(6.0, 0.035, 0.30) if horizontal else Vector3(0.30, 0.035, 6.0)
+			var dash_position := Vector3(mark_position, 0.098, fixed_position) if horizontal else Vector3(fixed_position, 0.098, mark_position)
+			_add_city_box(dash_size, dash_position, ROAD_MARKING_COLOR)
 		mark_position += 12.0
 
 
@@ -637,12 +651,15 @@ func _build_outer_road_network() -> void:
 			CITY_ROAD_WIDTH
 		)
 
-	# Pedestrian crossings mark the restored side-collector intersections.
+	# Pedestrian crossings mark the restored side-collector intersections and both northern collector belts.
+	for north_edge in [-inner_edge, -outer_edge]:
+		for avenue_x in [-60.0, 0.0, 60.0]:
+			_add_zebra_crosswalk(Vector3(avenue_x, 0.0, north_edge), true, CITY_ROAD_WIDTH, CROSSWALK_MARKING_COLOR)
 	for z_axis in [-60.0, 0.0, 60.0]:
 		for side in [-1.0, 1.0]:
-			_add_zebra_crosswalk(Vector3(side * inner_edge, 0.0, z_axis), false, CITY_ROAD_WIDTH, Color(0.88, 0.90, 0.88))
+			_add_zebra_crosswalk(Vector3(side * inner_edge, 0.0, z_axis), false, CITY_ROAD_WIDTH, CROSSWALK_MARKING_COLOR)
 	for side in [-1.0, 1.0]:
-		_add_zebra_crosswalk(Vector3(side * outer_edge, 0.0, 0.0), false, CITY_ROAD_WIDTH, Color(0.88, 0.90, 0.88))
+		_add_zebra_crosswalk(Vector3(side * outer_edge, 0.0, 0.0), false, CITY_ROAD_WIDTH, CROSSWALK_MARKING_COLOR)
 
 
 func _build_terminal_marker(position: Vector3, caption: String) -> void:
@@ -1810,7 +1827,7 @@ func _add_curved_road(start_point: Vector3, control_point: Vector3, end_point: V
 		var one_minus := 1.0 - t
 		var point := one_minus * one_minus * start_point + 2.0 * one_minus * t * control_point + t * t * end_point
 		var tangent := (2.0 * one_minus * (control_point - start_point) + 2.0 * t * (end_point - control_point)).normalized()
-		var dash := _add_city_box(Vector3(3.2, 0.035, 0.22), point + Vector3(0.0, 0.105, 0.0), Color(0.98, 0.94, 0.76))
+		var dash := _add_city_box(Vector3(4.0, 0.035, 0.30), point + Vector3(0.0, 0.098, 0.0), ROAD_MARKING_COLOR)
 		dash.rotation.y = atan2(-tangent.z, tangent.x)
 
 
@@ -1857,6 +1874,10 @@ func _add_curved_strip(start_point: Vector3, control_point: Vector3, end_point: 
 		material = sidewalk_pbr_material
 	elif color.is_equal_approx(CITY_CURB_COLOR):
 		material = curb_surface_material
+	elif color.is_equal_approx(ROAD_MARKING_COLOR):
+		material = road_marking_material
+	elif color.is_equal_approx(CROSSWALK_MARKING_COLOR):
+		material = crosswalk_marking_material
 	else:
 		material = StandardMaterial3D.new()
 		material.albedo_color = color
@@ -3137,6 +3158,10 @@ func _add_city_box(box_size: Vector3, box_position: Vector3, color: Color, add_c
 		material = sidewalk_pbr_material
 	elif color.is_equal_approx(CITY_CURB_COLOR):
 		material = curb_surface_material
+	elif color.is_equal_approx(ROAD_MARKING_COLOR):
+		material = road_marking_material
+	elif color.is_equal_approx(CROSSWALK_MARKING_COLOR):
+		material = crosswalk_marking_material
 	else:
 		material = StandardMaterial3D.new()
 		material.albedo_color = color
