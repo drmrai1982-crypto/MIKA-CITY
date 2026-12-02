@@ -160,10 +160,10 @@ func _capture_city() -> void:
 
 		# Airport-to-city S-curve: both ends are tangent to the northbound road axis.
 		if route_failure.is_empty():
-			var airport_p0 := Vector3(320.0, 0.10, -286.0)
-			var airport_p1 := Vector3(320.0, 0.10, -322.0)
-			var airport_p2 := Vector3(350.0, 0.10, -364.0)
-			var airport_p3 := Vector3(350.0, 0.10, -400.0)
+			var airport_p0 := Vector3(320.0, 0.10, -220.0)
+			var airport_p1 := Vector3(390.0, 0.10, -220.0)
+			var airport_p2 := Vector3(370.0, 0.10, -330.0)
+			var airport_p3 := Vector3(370.0, 0.10, -400.0)
 			var airport_points := PackedVector3Array()
 			for sample_index in range(65):
 				var t := float(sample_index) / 64.0
@@ -179,6 +179,29 @@ func _capture_city() -> void:
 				route_failure = "airport access " + airport_result
 			else:
 				tested_samples += airport_points.size() - 1
+
+		# Airport-to-city merge turn: westbound approach arcs south into the
+		# north/south collector inside the 36 m asphalt apron.
+		if route_failure.is_empty():
+			var merge_p0 := Vector3(336.0, 0.10, -220.0)
+			var merge_p1 := Vector3(327.163, 0.10, -220.0)
+			var merge_p2 := Vector3(320.0, 0.10, -212.837)
+			var merge_p3 := Vector3(320.0, 0.10, -204.0)
+			var merge_points := PackedVector3Array()
+			for sample_index in range(65):
+				var t := float(sample_index) / 64.0
+				var one_minus := 1.0 - t
+				merge_points.append(
+					one_minus * one_minus * one_minus * merge_p0
+					+ 3.0 * one_minus * one_minus * t * merge_p1
+					+ 3.0 * one_minus * t * t * merge_p2
+					+ t * t * t * merge_p3
+				)
+			var merge_result := _sweep_vehicle_route(player_body, merge_points)
+			if not merge_result.is_empty():
+				route_failure = "airport-to-city right turn " + merge_result
+			else:
+				tested_samples += merge_points.size() - 1
 
 		player_body.collision_mask = saved_mask
 		if not route_failure.is_empty():
@@ -212,12 +235,12 @@ func _capture_city() -> void:
 				quit(1)
 				return
 
-		early_overview_camera.global_position = Vector3(340.0, 170.0, -343.0)
+		early_overview_camera.global_position = Vector3(355.0, 210.0, -310.0)
 		early_overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 		early_overview_camera.fov = 50.0
 		await create_timer(0.6).timeout
 		var airport_turn_image := root.get_texture().get_image()
-		if airport_turn_image.save_png(early_output_dir.path_join("airport-access-turn.png")) != OK:
+		if airport_turn_image.save_png(early_output_dir.path_join("airport-access-junction.png")) != OK:
 			push_error("Could not save airport access turn preview.")
 			quit(1)
 			return
