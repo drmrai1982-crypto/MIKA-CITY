@@ -61,8 +61,8 @@ func _capture_city() -> void:
 
 	# Phase 1 has its own focused validation and preview set. Do not run
 	# later-phase checks for traffic, signage, landmarks, planters or density.
-	var phase1_buildings_enabled := bool(gameplay.get_meta("city_building_placement_enabled", true))
-	if not phase1_buildings_enabled:
+	var legacy_building_placement_removed := bool(gameplay.get_meta("legacy_building_placement_removed", false))
+	if legacy_building_placement_removed:
 		var reusable_building_paths: Array[String] = [
 			"res://assets/tevy/city/apartment-block_lod1.glb",
 			"res://assets/tevy/city/office-tower_lod1.glb",
@@ -76,7 +76,7 @@ func _capture_city() -> void:
 				push_error("Reusable building source asset is missing: " + reusable_path)
 				quit(1)
 				return
-		print("PHASE 1: reusable building assets retained; placement disabled.")
+		print("Legacy city-block placement generators removed; reusable building models retained.")
 		if early_overview_camera != null:
 			early_overview_camera.global_position = Vector3(0.0, 660.0, 0.0)
 			early_overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
@@ -95,7 +95,7 @@ func _capture_city() -> void:
 				push_error("Could not save phase 1 park preview.")
 				quit(1)
 				return
-		print("PHASE 1 preview captures saved.")
+		print("Post-cleanup city preview captures saved.")
 		quit()
 		return
 
