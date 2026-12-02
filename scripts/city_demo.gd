@@ -80,6 +80,9 @@ var city_environment: Environment
 var city_sun: DirectionalLight3D
 var night_mode := false
 var night_accent_lights: Array[Light3D] = []
+var street_light_pool_material: ShaderMaterial
+var night_street_pool_count := 0
+var night_street_lamp_count := 0
 const PLAYER_CARS := [
 	{"name": "سوپرکار", "path": "res://assets/tevy/vehicles/mid-engine-supercar_lod1.glb"},
 	{"name": "سدان خانوادگی", "path": "res://assets/tevy/vehicles/family-sedan_lod1.glb"},
@@ -3379,18 +3382,60 @@ func _add_night_lamp_bulb(bulb_position: Vector3, bulb_size: Vector3) -> void:
 	add_child(bulb)
 
 
+func _get_street_light_pool_material() -> ShaderMaterial:
+	if street_light_pool_material == null:
+		var pool_shader := Shader.new()
+		pool_shader.code = """
+shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
+
+void fragment() {
+	vec2 centered_uv = (UV - vec2(0.5)) * 2.0;
+	float radius = length(centered_uv);
+	float falloff = 1.0 - smoothstep(0.05, 1.0, radius);
+	float glow = pow(max(falloff, 0.0), 2.0);
+	vec3 warm_amber = vec3(1.0, 0.62, 0.30);
+	ALBEDO = warm_amber;
+	EMISSION = warm_amber * glow * 0.72;
+	ALPHA = glow * 0.24;
+}
+"""
+		street_light_pool_material = ShaderMaterial.new()
+		street_light_pool_material.shader = pool_shader
+	return street_light_pool_material
+
+
+func _add_street_light_pool(lamp_position: Vector3, roadward: Vector3) -> void:
+	# A soft additive ground pool guarantees visible road illumination on the
+	# Compatibility renderer even when per-object realtime-light limits are hit.
+	# It is a transparent quad, not another dynamic light, and is night-only.
+	var pool_mesh := QuadMesh.new()
+	pool_mesh.size = Vector2(13.5, 28.0)
+	var pool := MeshInstance3D.new()
+	pool.name = "StreetLampGroundGlow"
+	pool.mesh = pool_mesh
+	pool.position = lamp_position + roadward * 6.55 + Vector3(0.0, 0.075, 0.0)
+	pool.rotation.x = -PI * 0.5
+	if absf(roadward.z) > 0.5:
+		pool.rotation.y = PI * 0.5
+	pool.material_override = _get_street_light_pool_material()
+	pool.visible = false
+	pool.set_meta("mika_night_emissive", true)
+	add_child(pool)
+	night_street_pool_count += 1
+
+
 func _add_real_street_spotlight(light_position: Vector3, roadward: Vector3) -> void:
-	# Use a downward radial pool instead of a narrow cone so the asphalt is
-	# visibly illuminated even on mobile renderers with different spotlight axes.
-	# Alternate poles only; no real-time shadows to protect mid-range performance.
+	# Keep real light sources for nearby cars and surrounding geometry. The
+	# ground-glow meshes provide continuous visible coverage between them.
 	var street_light := OmniLight3D.new()
 	street_light.name = "RealStreetLampLight"
-	street_light.position = light_position + Vector3(0.0, -0.15, 0.0)
-	street_light.light_color = Color(1.0, 0.76, 0.50)
-	street_light.light_energy = 9.0
-	street_light.omni_range = 18.0
-	street_light.omni_attenuation = 1.0
-	street_light.light_indirect_energy = 0.32
+	street_light.position = light_position + roadward * 5.1 + Vector3(0.0, -0.95, 0.0)
+	street_light.light_color = Color(1.0, 0.74, 0.46)
+	street_light.light_energy = 11.5
+	street_light.omni_range = 22.0
+	street_light.omni_attenuation = 0.92
+	street_light.light_indirect_energy = 0.28
 	street_light.shadow_enabled = false
 	street_light.visible = false
 	add_child(street_light)
@@ -3399,11 +3444,13 @@ func _add_real_street_spotlight(light_position: Vector3, roadward: Vector3) -> v
 
 func _add_street_lamp_pole(position: Vector3, roadward: Vector3, realtime_light: bool) -> void:
 	# Reuse the same compact metal lamp design on the outer city roads.
+	night_street_lamp_count += 1
 	_add_city_box(Vector3(0.16, 4.2, 0.16), position + Vector3(0.0, 2.1, 0.0), Color(0.13, 0.16, 0.18))
 	var arm_size := Vector3(1.0, 0.13, 0.30) if absf(roadward.x) > 0.5 else Vector3(0.30, 0.13, 1.0)
 	_add_city_box(arm_size, position + Vector3(roadward.x * 0.38, 4.15, roadward.z * 0.38), Color(0.34, 0.38, 0.39))
 	var head_pos := position + Vector3(roadward.x * 0.72, 4.05, roadward.z * 0.72)
 	_add_night_lamp_bulb(head_pos, Vector3(0.30, 0.13, 0.30))
+	_add_street_light_pool(position, roadward)
 	if realtime_light:
 		_add_real_street_spotlight(head_pos + Vector3(0.0, -0.08, 0.0), roadward)
 
@@ -3416,10 +3463,10 @@ func _add_street_lamp_line(start_point: Vector3, end_point: Vector3, roadward: V
 	if line_length < 6.0:
 		return
 	var direction := line_vector / line_length
-	# Denser coverage: add poles every 28 m and a real light on every
-	# second pole. Opposite sidewalks are staggered so pools overlap along
-	# the full carriageway while keeping realtime lights mobile-friendly.
-	var spacing := 28.0
+	# Denser coverage: add poles every 20 m and a real light on every
+	# second pole. Each pole also gets a lightweight ground-glow pool; opposite
+	# sidewalks are staggered so the pools overlap into continuous road coverage.
+	var spacing := 20.0
 	var first_offset := spacing * 0.5 if staggered else 0.0
 	var lamp_index := 0
 	var distance := first_offset
@@ -3524,6 +3571,8 @@ func _build_street_lights() -> void:
 				_add_city_box(Vector3(1.0, 0.13, 0.30), position + Vector3(-side * 0.38, 4.15, 0.0), Color(0.34, 0.38, 0.39))
 				var head_pos := position + Vector3(-side * 0.72, 4.05, 0.0)
 				_add_night_lamp_bulb(head_pos, Vector3(0.30, 0.13, 0.30))
+				night_street_lamp_count += 1
+				_add_street_light_pool(position, Vector3(-side, 0.0, 0.0))
 				if road_index % 2 == 0:
 					_add_real_street_spotlight(head_pos + Vector3(0.0, -0.08, 0.0), Vector3(-side, 0.0, 0.0))
 	for road_index in range(road_positions.size()):
@@ -3535,8 +3584,12 @@ func _build_street_lights() -> void:
 				_add_city_box(Vector3(0.30, 0.13, 1.0), position + Vector3(0.0, 4.15, -side * 0.38), Color(0.34, 0.38, 0.39))
 				var head_pos := position + Vector3(0.0, 4.05, -side * 0.72)
 				_add_night_lamp_bulb(head_pos, Vector3(0.30, 0.13, 0.30))
+				night_street_lamp_count += 1
+				_add_street_light_pool(position, Vector3(0.0, 0.0, -side))
 				if road_index % 2 == 0:
 					_add_real_street_spotlight(head_pos + Vector3(0.0, -0.08, 0.0), Vector3(0.0, 0.0, -side))
+
+	print("STREET_LIGHTING_BUILT: poles=%d ground_pools=%d realtime_lights=%d" % [night_street_lamp_count, night_street_pool_count, night_accent_lights.size()])
 
 func _build_ambient_traffic() -> void:
 	# Use imported low-cost LOD2 traffic vehicles; keep primitive fallback for resilience.
