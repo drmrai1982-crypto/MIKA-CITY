@@ -952,9 +952,9 @@ func _capture_city() -> void:
 		return
 
 	# Airport exit bend: inspect the T-junction, outer-edge kerb gap and curved access lane.
-	overview_camera.global_position = Vector3(390.0, 112.0, -340.0)
+	overview_camera.global_position = Vector3(340.0, 170.0, -343.0)
 	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-	overview_camera.fov = 48.0
+	overview_camera.fov = 50.0
 	await create_timer(0.6).timeout
 	var airport_turn_image := root.get_texture().get_image()
 	var airport_turn_error := airport_turn_image.save_png(output_dir.path_join("airport-access-turn.png"))
