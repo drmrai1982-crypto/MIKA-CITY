@@ -3422,7 +3422,7 @@ func _add_street_lamp_line(start_point: Vector3, end_point: Vector3, roadward: V
 	var distance := first_offset
 	while distance <= line_length - 3.0:
 		var lamp_position := start_point + direction * distance
-		_add_street_lamp_pole(lamp_position, roadward, lamp_index % 2 == 0)
+		_add_street_lamp_pole(lamp_position, roadward, lamp_index % 16 == 0)
 		lamp_index += 1
 		distance += spacing
 
@@ -3430,30 +3430,6 @@ func _add_street_lamp_line(start_point: Vector3, end_point: Vector3, roadward: V
 func _build_street_lights() -> void:
 	# Detailed metal poles and inward-facing lamp heads. Only alternate poles
 	# receive realtime spotlights to keep the mid-range mobile GPU load controlled.
-	var road_positions := [-96.0, -78.0, -42.0, -18.0, 18.0, 42.0, 78.0, 96.0]
-	for road_index in range(road_positions.size()):
-		var road_pos: float = road_positions[road_index]
-		for street_center in [-60.0, 0.0, 60.0]:
-			for side in [-1.0, 1.0]:
-				var position := Vector3(street_center + side * 7.36, 0.0, road_pos)
-				_add_city_box(Vector3(0.16, 4.2, 0.16), position + Vector3(0.0, 2.1, 0.0), Color(0.13, 0.16, 0.18))
-				_add_city_box(Vector3(1.0, 0.13, 0.30), position + Vector3(-side * 0.38, 4.15, 0.0), Color(0.34, 0.38, 0.39))
-				var head_pos := position + Vector3(-side * 0.72, 4.05, 0.0)
-				_add_night_lamp_bulb(head_pos, Vector3(0.30, 0.13, 0.30))
-				if road_index % 2 == 0:
-					_add_real_street_spotlight(head_pos + Vector3(0.0, -0.08, 0.0), Vector3(-side, 0.0, 0.0))
-	for road_index in range(road_positions.size()):
-		var road_pos: float = road_positions[road_index]
-		for street_center in [-60.0, 0.0, 60.0]:
-			for side in [-1.0, 1.0]:
-				var position := Vector3(road_pos, 0.0, street_center + side * 7.36)
-				_add_city_box(Vector3(0.16, 4.2, 0.16), position + Vector3(0.0, 2.1, 0.0), Color(0.13, 0.16, 0.18))
-				_add_city_box(Vector3(0.30, 0.13, 1.0), position + Vector3(0.0, 4.15, -side * 0.38), Color(0.34, 0.38, 0.39))
-				var head_pos := position + Vector3(0.0, 4.05, -side * 0.72)
-				_add_night_lamp_bulb(head_pos, Vector3(0.30, 0.13, 0.30))
-				if road_index % 2 == 0:
-					_add_real_street_spotlight(head_pos + Vector3(0.0, -0.08, 0.0), Vector3(0.0, 0.0, -side))
-
 	# Inner and outer collector belts: illuminate the full northern loop and both
 	# long side approaches, not only the central 3 x 3 street grid.
 	for collector_z in [-220.0, -320.0]:
@@ -3533,6 +3509,31 @@ func _build_street_lights() -> void:
 			side > 0.0
 		)
 
+	# Keep every original downtown lamp and realtime pool. Add this block last
+	# so the central grid retains priority in constrained mobile renderers.
+	var road_positions := [-96.0, -78.0, -42.0, -18.0, 18.0, 42.0, 78.0, 96.0]
+	for road_index in range(road_positions.size()):
+		var road_pos: float = road_positions[road_index]
+		for street_center in [-60.0, 0.0, 60.0]:
+			for side in [-1.0, 1.0]:
+				var position := Vector3(street_center + side * 7.36, 0.0, road_pos)
+				_add_city_box(Vector3(0.16, 4.2, 0.16), position + Vector3(0.0, 2.1, 0.0), Color(0.13, 0.16, 0.18))
+				_add_city_box(Vector3(1.0, 0.13, 0.30), position + Vector3(-side * 0.38, 4.15, 0.0), Color(0.34, 0.38, 0.39))
+				var head_pos := position + Vector3(-side * 0.72, 4.05, 0.0)
+				_add_night_lamp_bulb(head_pos, Vector3(0.30, 0.13, 0.30))
+				if road_index % 2 == 0:
+					_add_real_street_spotlight(head_pos + Vector3(0.0, -0.08, 0.0), Vector3(-side, 0.0, 0.0))
+	for road_index in range(road_positions.size()):
+		var road_pos: float = road_positions[road_index]
+		for street_center in [-60.0, 0.0, 60.0]:
+			for side in [-1.0, 1.0]:
+				var position := Vector3(road_pos, 0.0, street_center + side * 7.36)
+				_add_city_box(Vector3(0.16, 4.2, 0.16), position + Vector3(0.0, 2.1, 0.0), Color(0.13, 0.16, 0.18))
+				_add_city_box(Vector3(0.30, 0.13, 1.0), position + Vector3(0.0, 4.15, -side * 0.38), Color(0.34, 0.38, 0.39))
+				var head_pos := position + Vector3(0.0, 4.05, -side * 0.72)
+				_add_night_lamp_bulb(head_pos, Vector3(0.30, 0.13, 0.30))
+				if road_index % 2 == 0:
+					_add_real_street_spotlight(head_pos + Vector3(0.0, -0.08, 0.0), Vector3(0.0, 0.0, -side))
 
 func _build_ambient_traffic() -> void:
 	# Use imported low-cost LOD2 traffic vehicles; keep primitive fallback for resilience.
