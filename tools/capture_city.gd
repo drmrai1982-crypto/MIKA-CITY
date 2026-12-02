@@ -678,7 +678,7 @@ func _capture_city() -> void:
 			for sample_index in range(64):
 				var tangent := (points[sample_index + 1] - points[sample_index]).normalized()
 				var probe_transform := player_physics_body.global_transform
-				probe_transform.origin = points[sample_index] + Vector3.UP * 0.78
+				probe_transform.origin = points[sample_index] + Vector3.UP * 0.63
 				probe_transform.basis = Basis(Vector3.UP, atan2(-tangent.x, -tangent.z))
 				if player_physics_body.test_move(probe_transform, tangent * 0.65, null, 0.001):
 					corner_failure = "edge=%d side=%d sample=%d point=%s" % [int(edge), int(corner_side), sample_index, str(points[sample_index])]
@@ -694,6 +694,38 @@ func _capture_city() -> void:
 		quit(1)
 		return
 	print("Verified player-car clearance along %d samples across all four perimeter turns." % corner_test_count)
+
+	# The airport exit joins the outer-east collector at its actual tangent point.
+	# Sweep the same full-size player-car collider along this complete access bend.
+	var airport_points := PackedVector3Array()
+	var airport_p0 := Vector3(320.0, 0.10, -286.0)
+	var airport_p1 := Vector3(354.0, 0.10, -286.0)
+	var airport_p2 := Vector3(350.0, 0.10, -360.0)
+	var airport_p3 := Vector3(350.0, 0.10, -400.0)
+	for sample_index in range(65):
+		var t := float(sample_index) / 64.0
+		var one_minus := 1.0 - t
+		airport_points.append(
+			one_minus * one_minus * one_minus * airport_p0
+			+ 3.0 * one_minus * one_minus * t * airport_p1
+			+ 3.0 * one_minus * t * t * airport_p2
+			+ t * t * t * airport_p3
+		)
+	var airport_turn_failure := ""
+	for sample_index in range(64):
+		var tangent := (airport_points[sample_index + 1] - airport_points[sample_index]).normalized()
+		var probe_transform := player_physics_body.global_transform
+		probe_transform.origin = airport_points[sample_index] + Vector3.UP * 0.63
+		probe_transform.basis = Basis(Vector3.UP, atan2(-tangent.x, -tangent.z))
+		if player_physics_body.test_move(probe_transform, tangent * 0.65, null, 0.001):
+			airport_turn_failure = "sample=%d point=%s" % [sample_index, str(airport_points[sample_index])]
+			break
+	player_physics_body.collision_mask = saved_corner_collision_mask
+	if not airport_turn_failure.is_empty():
+		push_error("Player-car collider is blocked on the airport access turn: " + airport_turn_failure)
+		quit(1)
+		return
+	print("Verified player-car clearance along the complete airport access turn.")
 
 	# The harbour is surrounded by a physics-only seawall. Verify every segment
 	# exists, then sweep the player collider from the beach toward open water.
@@ -916,6 +948,18 @@ func _capture_city() -> void:
 	var north_error := north_image.save_png(output_dir.path_join("signalized-junction-zoom.png"))
 	if north_error != OK:
 		push_error("Could not save north-junction zoom: %s" % north_error)
+		quit(1)
+		return
+
+	# Airport exit bend: inspect the T-junction, outer-edge kerb gap and curved access lane.
+	overview_camera.global_position = Vector3(390.0, 112.0, -340.0)
+	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	overview_camera.fov = 48.0
+	await create_timer(0.6).timeout
+	var airport_turn_image := root.get_texture().get_image()
+	var airport_turn_error := airport_turn_image.save_png(output_dir.path_join("airport-access-turn.png"))
+	if airport_turn_error != OK:
+		push_error("Could not save airport access turn preview: %s" % airport_turn_error)
 		quit(1)
 		return
 
