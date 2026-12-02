@@ -1,0 +1,64 @@
+name: Build MIKA CITY for Windows
+
+on:
+  push:
+    branches:
+      - 'rebuild/**'
+    paths:
+      - 'scripts/**'
+      - 'scenes/**'
+      - 'assets/**'
+      - 'project.godot'
+      - 'export_presets.cfg'
+      - '.github/workflows/build-windows.yml'
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+
+      - name: Download Godot 4.4.1 and export templates
+        shell: pwsh
+        run: |
+          $version = "4.4.1"
+          Invoke-WebRequest "https://github.com/godotengine/godot/releases/download/$version-stable/Godot_v$version-stable_win64.exe.zip" -OutFile godot.zip
+          Expand-Archive godot.zip -DestinationPath godot-bin
+          $godot = (Resolve-Path "godot-bin/Godot_v$version-stable_win64.exe").Path
+          "GODOT_EXE=$godot" | Out-File -FilePath $env:GITHUB_ENV -Append
+          Invoke-WebRequest "https://github.com/godotengine/godot/releases/download/$version-stable/Godot_v$version-stable_export_templates.tpz" -OutFile templates.tpz
+          $templateDir = Join-Path $env:APPDATA "Godot/export_templates/$version.stable"
+          New-Item -ItemType Directory -Force -Path $templateDir | Out-Null
+          Expand-Archive templates.tpz -DestinationPath template-unpacked
+          $inner = Join-Path (Get-Location) "template-unpacked/templates"
+          Copy-Item "$inner/*" $templateDir -Recurse -Force
+          if (!(Test-Path (Join-Path $templateDir "windows_release_x86_64.exe"))) { throw "Windows export template was not installed" }
+
+      - name: Ensure Persian signage font
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force assets/fonts | Out-Null
+          Invoke-WebRequest "https://raw.githubusercontent.com/google/fonts/main/ofl/vazirmatn/Vazirmatn%5Bwght%5D.ttf" -OutFile assets/fonts/Vazirmatn.ttf
+          Invoke-WebRequest "https://raw.githubusercontent.com/google/fonts/main/ofl/vazirmatn/OFL.txt" -OutFile assets/fonts/OFL-Vazirmatn.txt
+
+      - name: Import project resources
+        shell: pwsh
+        run: '& $env:GODOT_EXE --headless --editor --import --path . --quit'
+
+      - name: Export Windows executable
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build | Out-Null
+          & $env:GODOT_EXE --headless --path . --export-release "Windows Desktop" build/MIKA_CITY.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path build/MIKA_CITY.exe)) { throw "Executable was not generated" }
+
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: MIKA-CITY-Windows
+          path: build/MIKA_CITY.exe
+          if-no-files-found: error
+          retention-days: 7
