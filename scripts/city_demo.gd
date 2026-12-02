@@ -1526,8 +1526,8 @@ func _build_roundabout(center: Vector3, island_radius: float, outer_radius: floa
 	var segments := 64
 	for i in range(segments + 1):
 		var angle := TAU * float(i) / float(segments)
-		vertices.append(Vector3(cos(angle) * island_radius, 0.08, sin(angle) * island_radius))
-		vertices.append(Vector3(cos(angle) * outer_radius, 0.08, sin(angle) * outer_radius))
+		vertices.append(Vector3(cos(angle) * island_radius, 0.09, sin(angle) * island_radius))
+		vertices.append(Vector3(cos(angle) * outer_radius, 0.09, sin(angle) * outer_radius))
 		normals.append(Vector3.UP)
 		normals.append(Vector3.UP)
 	for i in range(segments):
@@ -1751,16 +1751,18 @@ func _add_curved_strip(start_point: Vector3, control_point: Vector3, end_point: 
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var strip := MeshInstance3D.new()
 	strip.mesh = mesh
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.98
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var material: StandardMaterial3D
 	if color.is_equal_approx(ROAD_ASPHALT_COLOR):
 		material = road_pbr_material
 	elif color.is_equal_approx(CITY_SIDEWALK_COLOR):
 		material = sidewalk_pbr_material
 	elif color.is_equal_approx(CITY_CURB_COLOR):
 		material = curb_surface_material
+	else:
+		material = StandardMaterial3D.new()
+		material.albedo_color = color
+		material.roughness = 0.98
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	strip.material_override = material
 	strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(strip)
@@ -3029,15 +3031,17 @@ func _add_city_box(box_size: Vector3, box_position: Vector3, color: Color, add_c
 	mesh.size = box_size
 	item.mesh = mesh
 	item.position = box_position
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.9
+	var material: StandardMaterial3D
 	if color.is_equal_approx(ROAD_ASPHALT_COLOR) or color.is_equal_approx(Color(0.065, 0.075, 0.085)):
 		material = road_pbr_material
 	elif color.is_equal_approx(CITY_SIDEWALK_COLOR):
 		material = sidewalk_pbr_material
 	elif color.is_equal_approx(CITY_CURB_COLOR):
 		material = curb_surface_material
+	else:
+		material = StandardMaterial3D.new()
+		material.albedo_color = color
+		material.roughness = 0.9
 	item.material_override = material
 	add_child(item)
 	if add_collision:
