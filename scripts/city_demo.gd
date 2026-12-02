@@ -9,6 +9,7 @@ const CAR_REVERSE := 12.0
 const CAR_MAX_SPEED := 34.0
 const CAR_STEER_RATE := 1.65
 const DRAG := 7.0
+const ROAD_ASPHALT_COLOR := Color(0.20, 0.21, 0.22)
 
 var vehicle: CharacterBody3D
 var camera_third: Camera3D
@@ -198,7 +199,7 @@ func _load_city_surface_materials() -> void:
 	var asphalt_base := "res://assets/tevy/materials/asphalt/"
 	var paving_base := "res://assets/tevy/materials/paving-slabs/"
 	if ResourceLoader.exists(asphalt_base + "color.png"):
-		road_pbr_material = _make_tevy_pbr_material(asphalt_base, 0.18, Color(0.60, 0.62, 0.63))
+		road_pbr_material = _make_tevy_pbr_material(asphalt_base, 0.18, Color(0.82, 0.83, 0.84))
 	if ResourceLoader.exists(paving_base + "color.png"):
 		sidewalk_pbr_material = _make_tevy_pbr_material(paving_base, 0.24, Color(0.75, 0.73, 0.68))
 
@@ -345,7 +346,7 @@ func _add_zebra_crosswalk(center: Vector3, road_runs_along_x: bool, road_width: 
 
 func _build_road() -> void:
 	# Unified 3 x 3 street grid. Every street shares the same road, curb and sidewalk dimensions.
-	var asphalt := Color(0.075, 0.085, 0.10)
+	var asphalt := ROAD_ASPHALT_COLOR
 	var sidewalk_color := Color(0.31, 0.33, 0.32)
 	var curb_color := Color(0.62, 0.65, 0.62)
 	var road_centers: Array[float] = [-60.0, 0.0, 60.0]
@@ -353,8 +354,8 @@ func _build_road() -> void:
 	var road_end := 108.0
 	var road_width := 12.0
 	var sidewalk_width := 2.2
-	var curb_offset := road_width * 0.5 + 0.28
-	var sidewalk_offset := road_width * 0.5 + sidewalk_width * 0.5 + 0.52
+	var curb_offset := road_width * 0.5 + 0.13
+	var sidewalk_offset := curb_offset + 0.13 + sidewalk_width * 0.5
 	var roundabout_nodes: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(-60.0, 60.0), Vector2(60.0, -60.0)]
 
 	# Six straight road corridors; junctions remain open and are finished below.
@@ -384,7 +385,7 @@ func _build_road() -> void:
 				_add_city_box(Vector3(road_end - cursor, 0.28, 0.26), Vector3((cursor + road_end) * 0.5, 0.14, z_pos + side * curb_offset), curb_color, true)
 
 	for x_pos in road_centers:
-		var vertical_sidewalk_end: float = 126.0
+		var vertical_sidewalk_end: float = 112.0
 		for side in [-1.0, 1.0]:
 			var cursor := road_start
 			for junction_z in road_centers:
@@ -410,9 +411,9 @@ func _build_road() -> void:
 				for sx in [-1.0, 1.0]:
 					for sz in [-1.0, 1.0]:
 						# Compact corner pads and matching short kerbs: all geometry stays beyond the 6 m road edge.
-						_add_city_box(Vector3(4.8, 0.22, 4.8), Vector3(x_pos + sx * 8.9, 0.11, z_pos + sz * 8.9), sidewalk_color, true)
-						_add_city_box(Vector3(0.24, 0.22, 4.8), Vector3(x_pos + sx * 6.28, 0.13, z_pos + sz * 8.9), curb_color, true)
-						_add_city_box(Vector3(4.8, 0.22, 0.24), Vector3(x_pos + sx * 8.9, 0.13, z_pos + sz * 6.28), curb_color, true)
+						_add_city_box(Vector3(5.8, 0.22, 5.8), Vector3(x_pos + sx * 9.1, 0.11, z_pos + sz * 9.1), sidewalk_color, true)
+						_add_city_box(Vector3(0.24, 0.22, 5.8), Vector3(x_pos + sx * curb_offset, 0.13, z_pos + sz * 9.1), curb_color, true)
+						_add_city_box(Vector3(5.8, 0.22, 0.24), Vector3(x_pos + sx * 9.1, 0.13, z_pos + sz * curb_offset), curb_color, true)
 
 	# High-contrast center dashes on every corridor, including the two central axes.
 	var marking := Color(0.98, 0.94, 0.76)
@@ -452,9 +453,8 @@ func _build_road() -> void:
 
 	# One final southern coastal boulevard receives every city avenue and outer loop leg.
 	# Its span is wide enough to connect both side collectors without continuing roads into the port basin.
-	var south_asphalt := Color(0.075, 0.085, 0.10)
+	var south_asphalt := ROAD_ASPHALT_COLOR
 	_add_city_box(Vector3(664.0, 0.08, 14.0), Vector3(0.0, 0.04, 120.0), south_asphalt)
-	_add_road_collision_box(Vector3(664.0, 0.08, 14.0), Vector3(0.0, 0.04, 120.0), "SouthCoastalBoulevardCollision")
 	_add_road_collision_box(Vector3(664.0, 0.08, 14.0), Vector3(0.0, 0.04, 120.0), "SouthCoastalBoulevardCollision")
 	var south_boulevard_crossings: Array[float] = []
 	for junction_x in [-320.0, -220.0, -60.0, 0.0, 60.0, 220.0, 320.0]:
@@ -488,18 +488,21 @@ func _build_middle_street_connectors() -> void:
 	# Extend them all the way to the existing perimeter collectors. Sidewalks
 	# and curbs stop short of the collector junction so their corner geometry
 	# does not overlap the perimeter sidewalk meshes.
-	var asphalt := Color(0.075, 0.085, 0.10)
+	var asphalt := ROAD_ASPHALT_COLOR
 	var sidewalk := Color(0.31, 0.33, 0.32)
 	var curb := Color(0.62, 0.65, 0.62)
 	var marking := Color(0.98, 0.94, 0.76)
+	var road_width := 12.0
+	var curb_offset := road_width * 0.5 + 0.13
+	var sidewalk_offset := curb_offset + 0.13 + 1.1
 	for z_axis in [-60.0, 60.0]:
 		for side in [-1.0, 1.0]:
 			var segment_center_x: float = float(side) * 164.0
-			_add_city_box(Vector3(112.0, 0.08, 14.0), Vector3(segment_center_x, 0.04, z_axis), asphalt)
-			_add_road_collision_box(Vector3(112.0, 0.08, 14.0), Vector3(segment_center_x, 0.04, z_axis), "MiddleAvenueLinkCollision")
+			_add_city_box(Vector3(112.0, 0.08, road_width), Vector3(segment_center_x, 0.04, z_axis), asphalt)
+			_add_road_collision_box(Vector3(112.0, 0.08, road_width), Vector3(segment_center_x, 0.04, z_axis), "MiddleAvenueLinkCollision")
 			for edge in [-1.0, 1.0]:
-				_add_city_box(Vector3(92.0, 0.22, 2.2), Vector3(segment_center_x, 0.11, z_axis + edge * 8.2), sidewalk)
-				_add_city_box(Vector3(92.0, 0.28, 0.26), Vector3(segment_center_x, 0.14, z_axis + edge * 7.12), curb)
+				_add_city_box(Vector3(112.0, 0.22, 2.2), Vector3(segment_center_x, 0.11, z_axis + edge * sidewalk_offset), sidewalk, true)
+				_add_city_box(Vector3(112.0, 0.28, 0.26), Vector3(segment_center_x, 0.14, z_axis + edge * curb_offset), curb, true)
 			for dash_index in range(8):
 				var dash_x: float = float(side) * (116.0 + float(dash_index) * 12.0)
 				_add_city_box(Vector3(6.0, 0.035, 0.22), Vector3(dash_x, 0.105, z_axis), marking)
@@ -1487,14 +1490,16 @@ func _build_roundabout(center: Vector3, island_radius: float, outer_radius: floa
 	ring_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var ring := MeshInstance3D.new()
 	ring.mesh = ring_mesh
-	var road_material := StandardMaterial3D.new()
-	# The roundabout uses a neutral, matte asphalt tone. The old triplanar colour map
-	# sampled darker texels on this annular mesh and made it visibly darker than the streets.
-	road_material.albedo_color = Color(0.43, 0.45, 0.44)
-	road_material.normal_enabled = false
-	road_material.ao_enabled = false
+	# Reuse the exact asphalt material used by the straight roads so the ring
+	# no longer reads as a separate pale/flat patch at each roundabout.
+	var road_material: StandardMaterial3D
+	if road_pbr_material != null:
+		road_material = road_pbr_material.duplicate() as StandardMaterial3D
+	else:
+		road_material = StandardMaterial3D.new()
+		road_material.albedo_color = ROAD_ASPHALT_COLOR
+		road_material.roughness = 0.98
 	road_material.metallic = 0.0
-	road_material.roughness = 0.98
 	road_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	ring.material_override = road_material
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1615,8 +1620,8 @@ func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, m
 
 	# Straight kerbs and pavements use exactly the same offsets as the adjoining streets.
 	var road_half_width := 6.0
-	var curb_center := road_half_width + 0.28
-	var sidewalk_center := road_half_width + width * 0.5 + 0.52
+	var curb_center := road_half_width + 0.13
+	var sidewalk_center := curb_center + 0.13 + width * 0.5
 	var curb_start := sqrt(14.0 * 14.0 - curb_center * curb_center)
 	var sidewalk_start := sqrt(outer_radius * outer_radius - sidewalk_center * sidewalk_center)
 	var approach_end := 18.0
@@ -1632,7 +1637,7 @@ func _build_roundabout_sidewalks(center: Vector3, radius: float, width: float, m
 
 func _add_curved_road(start_point: Vector3, control_point: Vector3, end_point: Vector3, road_width: float) -> void:
 	# The same Bézier centerline drives asphalt, raised curbs, sidewalks and low-cost segmented collision.
-	_add_curved_strip(start_point, control_point, end_point, road_width, 0.0, 0.10, Color(0.075, 0.085, 0.10))
+	_add_curved_strip(start_point, control_point, end_point, road_width, 0.0, 0.10, ROAD_ASPHALT_COLOR)
 	_add_curved_road_collision(start_point, control_point, end_point, road_width)
 	for side in [-1.0, 1.0]:
 		_add_curved_strip(start_point, control_point, end_point, 0.26, side * (road_width * 0.5 + 0.13), 0.14, Color(0.62, 0.65, 0.62))
@@ -1710,7 +1715,7 @@ func _add_curved_strip(start_point: Vector3, control_point: Vector3, end_point: 
 	material.albedo_color = color
 	material.roughness = 0.98
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	if color.is_equal_approx(Color(0.075, 0.085, 0.10)) and road_pbr_material != null:
+	if color.is_equal_approx(ROAD_ASPHALT_COLOR) and road_pbr_material != null:
 		material = road_pbr_material.duplicate() as StandardMaterial3D
 	elif color.is_equal_approx(Color(0.31, 0.33, 0.32)) and sidewalk_pbr_material != null:
 		material = sidewalk_pbr_material.duplicate() as StandardMaterial3D
@@ -1721,7 +1726,7 @@ func _add_curved_strip(start_point: Vector3, control_point: Vector3, end_point: 
 	# Curved asphalt must have its own static collision surface. The flat world
 	# ground remains below it, but without this mesh collision a raised/graded
 	# curve can let the vehicle sink through or lose contact at the seam.
-	if color.is_equal_approx(Color(0.075, 0.085, 0.10)) and is_zero_approx(lateral_offset):
+	if color.is_equal_approx(ROAD_ASPHALT_COLOR) and is_zero_approx(lateral_offset):
 		var road_body := StaticBody3D.new()
 		road_body.name = "CurvedRoadCollision"
 		var road_collision := CollisionShape3D.new()
@@ -2278,7 +2283,7 @@ func _build_northeast_block_park() -> void:
 
 func _build_mountain_route() -> void:
 	# Mountain route, drivable creek bridge and open-ended tunnel.
-	var road := Color(0.075, 0.085, 0.10)
+	var road := ROAD_ASPHALT_COLOR
 	_add_city_box(Vector3(12.0, 0.10, 160.0), Vector3(0.0, 0.05, -300.0), road)
 	_add_road_collision_box(Vector3(12.0, 0.10, 160.0), Vector3(0.0, 0.05, -300.0), "MountainApproachRoadCollision")
 	_add_city_box(Vector3(0.24, 0.035, 150.0), Vector3(0.0, 0.12, -300.0), Color(0.96, 0.91, 0.72))
@@ -2986,7 +2991,7 @@ func _add_city_box(box_size: Vector3, box_position: Vector3, color: Color, add_c
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
 	material.roughness = 0.9
-	if (color.is_equal_approx(Color(0.075, 0.085, 0.10)) or color.is_equal_approx(Color(0.065, 0.075, 0.085))) and road_pbr_material != null:
+	if (color.is_equal_approx(ROAD_ASPHALT_COLOR) or color.is_equal_approx(Color(0.065, 0.075, 0.085))) and road_pbr_material != null:
 		material = road_pbr_material
 	elif color.is_equal_approx(Color(0.31, 0.33, 0.32)) and sidewalk_pbr_material != null:
 		material = sidewalk_pbr_material
