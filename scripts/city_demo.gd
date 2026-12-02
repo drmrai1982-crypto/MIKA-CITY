@@ -3397,6 +3397,36 @@ func _add_real_street_spotlight(light_position: Vector3, roadward: Vector3) -> v
 	night_accent_lights.append(street_light)
 
 
+func _add_street_lamp_pole(position: Vector3, roadward: Vector3, realtime_light: bool) -> void:
+	# Reuse the same compact metal lamp design on the outer city roads.
+	_add_city_box(Vector3(0.16, 4.2, 0.16), position + Vector3(0.0, 2.1, 0.0), Color(0.13, 0.16, 0.18))
+	var arm_size := Vector3(1.0, 0.13, 0.30) if absf(roadward.x) > 0.5 else Vector3(0.30, 0.13, 1.0)
+	_add_city_box(arm_size, position + Vector3(roadward.x * 0.38, 4.15, roadward.z * 0.38), Color(0.34, 0.38, 0.39))
+	var head_pos := position + Vector3(roadward.x * 0.72, 4.05, roadward.z * 0.72)
+	_add_night_lamp_bulb(head_pos, Vector3(0.30, 0.13, 0.30))
+	if realtime_light:
+		_add_real_street_spotlight(head_pos + Vector3(0.0, -0.08, 0.0), roadward)
+
+
+func _add_street_lamp_line(start_point: Vector3, end_point: Vector3, roadward: Vector3, staggered: bool = false) -> void:
+	# Stagger the live lights on opposite sidewalks: their combined pools are
+	# spaced evenly without doubling the number of realtime lights.
+	var line_vector := end_point - start_point
+	var line_length := line_vector.length()
+	if line_length < 6.0:
+		return
+	var direction := line_vector / line_length
+	var spacing := 38.0
+	var first_offset := spacing * 0.5 if staggered else 0.0
+	var lamp_index := 0
+	var distance := first_offset
+	while distance <= line_length - 3.0:
+		var lamp_position := start_point + direction * distance
+		_add_street_lamp_pole(lamp_position, roadward, lamp_index % 2 == 0)
+		lamp_index += 1
+		distance += spacing
+
+
 func _build_street_lights() -> void:
 	# Detailed metal poles and inward-facing lamp heads. Only alternate poles
 	# receive realtime spotlights to keep the mid-range mobile GPU load controlled.
@@ -3423,6 +3453,83 @@ func _build_street_lights() -> void:
 				_add_night_lamp_bulb(head_pos, Vector3(0.30, 0.13, 0.30))
 				if road_index % 2 == 0:
 					_add_real_street_spotlight(head_pos + Vector3(0.0, -0.08, 0.0), Vector3(0.0, 0.0, -side))
+
+	# Inner and outer collector belts: illuminate the full northern loop and both
+	# long side approaches, not only the central 3 x 3 street grid.
+	for collector_z in [-220.0, -320.0]:
+		for side in [-1.0, 1.0]:
+			_add_street_lamp_line(
+				Vector3(-184.0, 0.0, collector_z + side * 7.36),
+				Vector3(184.0, 0.0, collector_z + side * 7.36),
+				Vector3(0.0, 0.0, -side),
+				side > 0.0
+			)
+	for collector_x in [-320.0, -220.0, 220.0, 320.0]:
+		for side in [-1.0, 1.0]:
+			_add_street_lamp_line(
+				Vector3(collector_x + side * 7.36, 0.0, -184.0),
+				Vector3(collector_x + side * 7.36, 0.0, 112.0),
+				Vector3(-side, 0.0, 0.0),
+				side > 0.0
+			)
+
+	# North avenues joining downtown to the mountain and northern collectors.
+	for avenue_x in [-60.0, 0.0, 60.0]:
+		for side in [-1.0, 1.0]:
+			_add_street_lamp_line(
+				Vector3(avenue_x + side * 7.36, 0.0, -112.0),
+				Vector3(avenue_x + side * 7.36, 0.0, -206.0),
+				Vector3(-side, 0.0, 0.0),
+				side > 0.0
+			)
+
+	# Southern coastal boulevard across the full waterfront edge of the city.
+	for side in [-1.0, 1.0]:
+		_add_street_lamp_line(
+			Vector3(-310.0, 0.0, 120.0 + side * 8.36),
+			Vector3(310.0, 0.0, 120.0 + side * 8.36),
+			Vector3(0.0, 0.0, -side),
+			side > 0.0
+		)
+
+	# Harbour customs access spur and the road toward the container terminal.
+	for side in [-1.0, 1.0]:
+		_add_street_lamp_line(
+			Vector3(-76.0 + side * 7.36, 0.0, 128.0),
+			Vector3(-76.0 + side * 7.36, 0.0, 184.0),
+			Vector3(-side, 0.0, 0.0),
+			side > 0.0
+		)
+
+	# Mountain approach and creek bridge; keep lamps outside the clear vehicle path.
+	for side in [-1.0, 1.0]:
+		_add_street_lamp_line(
+			Vector3(side * 7.36, 0.0, -226.0),
+			Vector3(side * 7.36, 0.0, -366.0),
+			Vector3(-side, 0.0, 0.0),
+			side > 0.0
+		)
+		_add_street_lamp_line(
+			Vector3(16.0, 0.0, -300.0 + side * 7.36),
+			Vector3(154.0, 0.0, -300.0 + side * 7.36),
+			Vector3(0.0, 0.0, -side),
+			side > 0.0
+		)
+
+	# Airport access road: lamps follow its straight approach and final north-south leg.
+	for side in [-1.0, 1.0]:
+		_add_street_lamp_line(
+			Vector3(330.0, 0.0, -220.0 + side * 7.36),
+			Vector3(360.0, 0.0, -220.0 + side * 7.36),
+			Vector3(0.0, 0.0, -side),
+			side > 0.0
+		)
+		_add_street_lamp_line(
+			Vector3(370.0 + side * 7.36, 0.0, -252.0),
+			Vector3(370.0 + side * 7.36, 0.0, -386.0),
+			Vector3(-side, 0.0, 0.0),
+			side > 0.0
+		)
 
 
 func _build_ambient_traffic() -> void:
