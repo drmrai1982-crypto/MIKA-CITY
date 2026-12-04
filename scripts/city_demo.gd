@@ -3378,7 +3378,7 @@ func _add_night_lamp_bulb(bulb_position: Vector3, bulb_size: Vector3) -> void:
 	var bulb_material := StandardMaterial3D.new()
 	bulb_material.albedo_color = Color(1.0, 0.78, 0.42)
 	bulb_material.emission_enabled = true
-	bulb_material.emission = Color(1.0, 0.62, 0.28) * 5.0
+	bulb_material.emission = Color(1.0, 0.66, 0.34) * 6.0
 	bulb_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	bulb.material_override = bulb_material
 	bulb.visible = false
@@ -3403,8 +3403,8 @@ void fragment() {
 	float glow = max(falloff, 0.0);
 	vec3 warm_amber = vec3(1.0, 0.62, 0.30);
 	ALBEDO = warm_amber;
-	EMISSION = warm_amber * glow * 0.68;
-	ALPHA = glow * 0.23;
+	EMISSION = warm_amber * glow * 0.82;
+	ALPHA = glow * 0.27;
 }
 """
 		street_light_pool_material = ShaderMaterial.new()
@@ -3412,11 +3412,11 @@ void fragment() {
 	return street_light_pool_material
 
 
-func _add_street_light_pool(lamp_position: Vector3, roadward: Vector3) -> void:
-	# Retain the original per-lamp glow batch for compatibility; the dedicated
-	# road-wash strips below provide the controlled, continuous asphalt lighting.
-	var pool_center := lamp_position + roadward * 6.55 + Vector3(0.0, 0.075, 0.0)
-	var pool_yaw := PI * 0.5 if absf(roadward.z) > 0.5 else 0.0
+func _add_street_light_pool(lamp_position: Vector3, roadward: Vector3, road_tangent: Vector3 = Vector3.ZERO, inward_offset: float = 6.55) -> void:
+	# Pool meshes follow the road tangent on curved approaches; straight corridors
+	# retain their original axis alignment.
+	var pool_center := lamp_position + roadward * inward_offset + Vector3(0.0, 0.075, 0.0)
+	var pool_yaw := atan2(road_tangent.x, road_tangent.z) if road_tangent.length_squared() > 0.01 else (PI * 0.5 if absf(roadward.z) > 0.5 else 0.0)
 	var pool_basis := Basis(Vector3.UP, pool_yaw) * Basis(Vector3.RIGHT, -PI * 0.5)
 	street_light_pool_transforms.append(Transform3D(pool_basis, pool_center))
 	night_street_pool_count += 1
@@ -3462,8 +3462,8 @@ void fragment() {
 	float glow = width_fade * end_fade;
 	vec3 warm = vec3(1.0, 0.70, 0.43);
 	ALBEDO = warm;
-	EMISSION = warm * glow * 0.34;
-	ALPHA = glow * 0.105;
+	EMISSION = warm * glow * 0.48;
+	ALPHA = glow * 0.13;
 }
 """
 		var material := ShaderMaterial.new()
@@ -3476,7 +3476,7 @@ func _flush_street_light_pools() -> void:
 	if street_light_pool_transforms.is_empty():
 		return
 	var pool_mesh := QuadMesh.new()
-	pool_mesh.size = Vector2(18.0, 50.0)
+	pool_mesh.size = Vector2(13.0, 34.0)
 	var pool_instances := MultiMesh.new()
 	pool_instances.transform_format = MultiMesh.TRANSFORM_3D
 	pool_instances.mesh = pool_mesh
@@ -3497,25 +3497,32 @@ func _flush_street_light_pools() -> void:
 	add_child(night_street_glow_batch)
 
 
-func _add_real_street_spotlight(light_position: Vector3, roadward: Vector3) -> void:
-	# Keep real light sources for nearby cars and surrounding geometry. The
-	# ground-glow meshes provide continuous visible coverage between them.
+func _add_real_street_spotlight(light_position: Vector3, roadward: Vector3, inward_offset: float = 5.1) -> void:
+	# Brighter non-shadowing OmniLights make the lamp heads visibly illuminate
+	# nearby asphalt in the Compatibility renderer without expensive shadows.
 	var street_light := OmniLight3D.new()
 	street_light.name = "RealStreetLampLight"
-	street_light.position = light_position + roadward * 5.1 + Vector3(0.0, -0.95, 0.0)
-	street_light.light_color = Color(1.0, 0.74, 0.46)
-	street_light.light_energy = 3.2
-	street_light.omni_range = 12.0
-	street_light.omni_attenuation = 1.35
-	street_light.light_indirect_energy = 0.28
+	street_light.position = light_position + roadward * inward_offset + Vector3(0.0, -0.48, 0.0)
+	street_light.light_color = Color(1.0, 0.76, 0.50)
+	street_light.light_energy = 5.4
+	street_light.omni_range = 15.5
+	street_light.omni_attenuation = 1.1
+	street_light.light_indirect_energy = 0.34
 	street_light.shadow_enabled = false
 	street_light.visible = false
 	add_child(street_light)
 	night_accent_lights.append(street_light)
 
 
-func _add_street_lamp_pole(position: Vector3, roadward: Vector3, realtime_light: bool) -> void:
-	# Reuse the same compact metal lamp design on the outer city roads.
+func _add_street_lamp_pole(
+	position: Vector3,
+	roadward: Vector3,
+	realtime_light: bool,
+	road_tangent: Vector3 = Vector3.ZERO,
+	pool_inward_offset: float = 6.55,
+	light_inward_offset: float = 5.1
+) -> void:
+	# Reuse one efficient lamp model on straight and curved roads.
 	night_street_lamp_count += 1
 	night_street_lamp_zone_counts[street_lamp_build_zone] = int(night_street_lamp_zone_counts.get(street_lamp_build_zone, 0)) + 1
 	_add_city_box(Vector3(0.16, 4.2, 0.16), position + Vector3(0.0, 2.1, 0.0), Color(0.13, 0.16, 0.18))
@@ -3523,161 +3530,252 @@ func _add_street_lamp_pole(position: Vector3, roadward: Vector3, realtime_light:
 	_add_city_box(arm_size, position + Vector3(roadward.x * 0.38, 4.15, roadward.z * 0.38), Color(0.34, 0.38, 0.39))
 	var head_pos := position + Vector3(roadward.x * 0.72, 4.05, roadward.z * 0.72)
 	_add_night_lamp_bulb(head_pos, Vector3(0.30, 0.13, 0.30))
-	_add_street_light_pool(position, roadward)
+	_add_street_light_pool(position, roadward, road_tangent, pool_inward_offset)
 	if realtime_light:
-		_add_real_street_spotlight(head_pos + Vector3(0.0, -0.08, 0.0), roadward)
+		_add_real_street_spotlight(head_pos + Vector3(0.0, -0.08, 0.0), roadward, light_inward_offset)
 
 
-func _add_street_lamp_line(start_point: Vector3, end_point: Vector3, roadward: Vector3, staggered: bool = false) -> void:
-	# Stagger the live lights on opposite sidewalks: their combined pools are
-	# spaced evenly without doubling the number of realtime lights.
+func _add_street_lamp_line(
+	start_point: Vector3,
+	end_point: Vector3,
+	roadward: Vector3,
+	staggered: bool = false,
+	realtime_stride: int = 2
+) -> void:
+	# Stagger opposite sidewalks and keep realtime lighting sparse enough for phones.
 	var line_vector := end_point - start_point
 	var line_length := line_vector.length()
 	if line_length < 6.0:
 		return
 	var direction := line_vector / line_length
 	_add_street_road_wash(start_point, end_point, roadward)
-	# Denser but efficient coverage: add poles every 16 m and a real light on
-	# alternating poles. Opposite sidewalks are staggered for even coverage.
 	var spacing := 16.0
 	var first_offset := spacing * 0.5 if staggered else 0.0
+	var safe_stride := maxi(1, realtime_stride)
 	var lamp_index := 0
 	var distance := first_offset
 	while distance <= line_length - 3.0:
 		var lamp_position := start_point + direction * distance
-		_add_street_lamp_pole(lamp_position, roadward, lamp_index % 2 == 0)
+		_add_street_lamp_pole(lamp_position, roadward, lamp_index % safe_stride == 0)
 		lamp_index += 1
 		distance += spacing
 
 
+func _add_street_lamp_corridor(
+	start_value: float,
+	end_value: float,
+	horizontal: bool,
+	fixed_position: float,
+	intersections: Array,
+	wide_intersections: Array = [],
+	road_width: float = CITY_ROAD_WIDTH,
+	realtime_stride: int = 2
+) -> void:
+	# Split every straight lighting run at crossings. This leaves clear junction
+	# mouths and keeps each pole on the centre of its actual sidewalk.
+	if end_value <= start_value:
+		return
+	var sorted_intersections: Array = intersections.duplicate()
+	sorted_intersections.sort()
+	var sidewalk_offset := road_width * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH * 0.5
+	for side in [-1.0, 1.0]:
+		var cursor := start_value + 12.0
+		for junction_value in sorted_intersections:
+			var junction := float(junction_value)
+			if junction <= start_value or junction >= end_value:
+				continue
+			var junction_clearance := 24.0 if wide_intersections.has(junction) else 18.0
+			var segment_end := junction - junction_clearance - 4.0
+			if segment_end - cursor >= 8.0:
+				if horizontal:
+					_add_street_lamp_line(
+						Vector3(cursor, 0.0, fixed_position + side * sidewalk_offset),
+						Vector3(segment_end, 0.0, fixed_position + side * sidewalk_offset),
+						Vector3(0.0, 0.0, -side), side > 0.0, realtime_stride
+					)
+				else:
+					_add_street_lamp_line(
+						Vector3(fixed_position + side * sidewalk_offset, 0.0, cursor),
+						Vector3(fixed_position + side * sidewalk_offset, 0.0, segment_end),
+						Vector3(-side, 0.0, 0.0), side > 0.0, realtime_stride
+					)
+			cursor = maxf(cursor, junction + junction_clearance + 4.0)
+		var segment_end := end_value - 12.0
+		if segment_end - cursor >= 8.0:
+			if horizontal:
+				_add_street_lamp_line(
+					Vector3(cursor, 0.0, fixed_position + side * sidewalk_offset),
+					Vector3(segment_end, 0.0, fixed_position + side * sidewalk_offset),
+					Vector3(0.0, 0.0, -side), side > 0.0, realtime_stride
+				)
+			else:
+				_add_street_lamp_line(
+					Vector3(fixed_position + side * sidewalk_offset, 0.0, cursor),
+					Vector3(fixed_position + side * sidewalk_offset, 0.0, segment_end),
+					Vector3(-side, 0.0, 0.0), side > 0.0, realtime_stride
+				)
+
+
+func _add_street_lamps_on_curve(
+	start_point: Vector3,
+	control_a: Vector3,
+	control_b: Vector3,
+	end_point: Vector3,
+	road_width: float,
+	skip_start: float = 16.0,
+	skip_end: float = 16.0,
+	spacing: float = 20.0,
+	realtime_stride: int = 2
+) -> void:
+	# Follow the exact Bézier centreline used by the road mesh. Both rows stay on
+	# its real sidewalks, rather than approximating a curved road with straight lines.
+	var points := PackedVector3Array()
+	var cumulative_lengths: Array[float] = [0.0]
+	for sample_index in range(65):
+		var t := float(sample_index) / 64.0
+		var one_minus := 1.0 - t
+		var point := (
+			one_minus * one_minus * one_minus * start_point
+			+ 3.0 * one_minus * one_minus * t * control_a
+			+ 3.0 * one_minus * t * t * control_b
+			+ t * t * t * end_point
+		)
+		points.append(point)
+		if sample_index > 0:
+			cumulative_lengths.append(cumulative_lengths[sample_index - 1] + points[sample_index - 1].distance_to(point))
+	var total_length: float = cumulative_lengths[cumulative_lengths.size() - 1]
+	var sidewalk_offset := road_width * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH * 0.5
+	var pool_inward_offset := maxf(0.5, road_width * 0.5 + 0.2)
+	var light_inward_offset := maxf(0.5, road_width * 0.5 - 0.9)
+	for side in [-1.0, 1.0]:
+		var target_distance := skip_start + (spacing * 0.5 if side > 0.0 else 0.0)
+		var lamp_index := 0
+		while target_distance <= total_length - skip_end:
+			var segment_index := 0
+			while segment_index < cumulative_lengths.size() - 2 and cumulative_lengths[segment_index + 1] < target_distance:
+				segment_index += 1
+			var segment_length := maxf(0.001, cumulative_lengths[segment_index + 1] - cumulative_lengths[segment_index])
+			var segment_t := clampf((target_distance - cumulative_lengths[segment_index]) / segment_length, 0.0, 1.0)
+			var centre_point := points[segment_index].lerp(points[segment_index + 1], segment_t)
+			var tangent := (points[segment_index + 1] - points[segment_index]).normalized()
+			var normal := Vector3(-tangent.z, 0.0, tangent.x).normalized()
+			var roadward := -normal * side
+			var lamp_position := centre_point + normal * side * sidewalk_offset
+			lamp_position.y = 0.0
+			_add_street_lamp_pole(
+				lamp_position, roadward, lamp_index % maxi(1, realtime_stride) == 0,
+				tangent, pool_inward_offset, light_inward_offset
+			)
+			lamp_index += 1
+			target_distance += spacing
+
+
 func _build_street_lights() -> void:
-	# Detailed metal poles and inward-facing lamp heads. Only alternate poles
-	# receive realtime spotlights to keep the mid-range mobile GPU load controlled.
-	# Inner and outer collector belts: illuminate the full northern loop and both
-	# long side approaches, not only the central 3 x 3 street grid.
+	# Lighting is laid out against the road geometry, not approximate parallel
+	# lines. Every straight corridor is split around crossings before poles spawn.
+
+	var grid_centres: Array[float] = [-60.0, 0.0, 60.0]
+	var roundabout_nodes: Array[Vector2] = [
+		Vector2(0.0, 0.0), Vector2(-60.0, 60.0), Vector2(60.0, -60.0)
+	]
+
+	# Northern inner and outer collectors, including every intersection with
+	# the three north avenues. Keep poles out of all four-way junction mouths.
 	street_lamp_build_zone = "perimeter_collectors"
-	for collector_z in [-220.0, -320.0]:
-		var collector_half_span := 284.0 if collector_z < -250.0 else 184.0
-		for side in [-1.0, 1.0]:
-			_add_street_lamp_line(
-				Vector3(-collector_half_span, 0.0, collector_z + side * 7.36),
-				Vector3(collector_half_span, 0.0, collector_z + side * 7.36),
-				Vector3(0.0, 0.0, -side),
-				side > 0.0
-			)
-	for collector_x in [-320.0, -220.0, 220.0, 320.0]:
-		var collector_north_start := -282.0 if absf(collector_x) > 250.0 else -184.0
-		for side in [-1.0, 1.0]:
-			_add_street_lamp_line(
-				Vector3(collector_x + side * 7.36, 0.0, collector_north_start),
-				Vector3(collector_x + side * 7.36, 0.0, 112.0),
-				Vector3(-side, 0.0, 0.0),
-				side > 0.0
-			)
+	_add_street_lamp_corridor(-186.0, 186.0, true, -220.0, [-60.0, 0.0, 60.0], [], CITY_ROAD_WIDTH, 2)
+	_add_street_lamp_corridor(-286.0, 286.0, true, -320.0, [-60.0, 0.0, 60.0], [], CITY_ROAD_WIDTH, 2)
+	for collector_x in [-220.0, 220.0]:
+		_add_street_lamp_corridor(-186.0, 126.0, false, collector_x, [-60.0, 0.0, 60.0, 120.0], [], CITY_ROAD_WIDTH, 2)
+	for collector_x in [-320.0, 320.0]:
+		var collector_crossings: Array[float] = [0.0, 120.0]
+		var wide_crossings: Array[float] = []
+		if collector_x > 0.0:
+			collector_crossings.append(-220.0)
+			wide_crossings.append(-220.0)
+		_add_street_lamp_corridor(-286.0, 126.0, false, collector_x, collector_crossings, wide_crossings, CITY_ROAD_WIDTH, 2)
+	# East/west outer links were previously missing from the lighting layout.
+	_add_street_lamp_corridor(220.0, 320.0, true, 0.0, [220.0, 320.0], [], CITY_ROAD_WIDTH, 2)
+	_add_street_lamp_corridor(-320.0, -220.0, true, 0.0, [-320.0, -220.0], [], CITY_ROAD_WIDTH, 2)
 
-	# North avenues joining downtown to the mountain and northern collectors.
+	# North avenues and the central mountain approach, with the crossing at Z=-220 clear.
 	street_lamp_build_zone = "north_avenues"
-	for avenue_x in [-60.0, 0.0, 60.0]:
-		for side in [-1.0, 1.0]:
-			_add_street_lamp_line(
-				Vector3(avenue_x + side * 7.36, 0.0, -112.0),
-				Vector3(avenue_x + side * 7.36, 0.0, -206.0),
-				Vector3(-side, 0.0, 0.0),
-				side > 0.0
-			)
+	_add_street_lamp_corridor(-320.0, -108.0, false, -60.0, [-220.0], [], CITY_ROAD_WIDTH, 2)
+	_add_street_lamp_corridor(-320.0, -108.0, false, 60.0, [-220.0], [], CITY_ROAD_WIDTH, 2)
+	_add_street_lamp_corridor(-366.0, -108.0, false, 0.0, [-320.0, -220.0], [], CITY_ROAD_WIDTH, 2)
+	# Short bridge connector across the creek remains illuminated on both verges.
+	_add_street_lamp_corridor(16.0, 154.0, true, -300.0, [], [], CITY_ROAD_WIDTH, 2)
 
-	# Southern coastal boulevard across the full waterfront edge of the city.
+	# Coastal boulevard: cover its full length while leaving all feeder-road crossings open.
 	street_lamp_build_zone = "coastal_boulevard"
-	for side in [-1.0, 1.0]:
-		_add_street_lamp_line(
-			Vector3(-310.0, 0.0, 120.0 + side * 8.36),
-			Vector3(310.0, 0.0, 120.0 + side * 8.36),
-			Vector3(0.0, 0.0, -side),
-			side > 0.0
-		)
+	_add_street_lamp_corridor(-310.0, 310.0, true, 120.0, [-220.0, -76.0, -60.0, 0.0, 60.0, 220.0], [], 14.0, 2)
 
-	# Harbour customs access spur and the road toward the container terminal.
+	# Harbour customs access is a separate narrow spur with clear terminal entry space.
 	street_lamp_build_zone = "harbour_access"
-	for side in [-1.0, 1.0]:
-		_add_street_lamp_line(
-			Vector3(-76.0 + side * 7.36, 0.0, 128.0),
-			Vector3(-76.0 + side * 7.36, 0.0, 184.0),
-			Vector3(-side, 0.0, 0.0),
-			side > 0.0
-		)
+	_add_street_lamp_corridor(128.0, 184.0, false, -76.0, [], [], CITY_ROAD_WIDTH, 2)
 
-	# Mountain approach and creek bridge; keep lamps outside the clear vehicle path.
-	street_lamp_build_zone = "mountain_approach_bridge"
-	for side in [-1.0, 1.0]:
-		_add_street_lamp_line(
-			Vector3(side * 7.36, 0.0, -226.0),
-			Vector3(side * 7.36, 0.0, -366.0),
-			Vector3(-side, 0.0, 0.0),
-			side > 0.0
-		)
-		_add_street_lamp_line(
-			Vector3(16.0, 0.0, -300.0 + side * 7.36),
-			Vector3(154.0, 0.0, -300.0 + side * 7.36),
-			Vector3(0.0, 0.0, -side),
-			side > 0.0
-		)
-
-	# Airport access road: keep every pole outside the wide junction apron and
-	# beyond the asphalt edge. The former x=330..360 row sat inside the apron
-	# and looked like poles planted in the carriageway.
+	# Airport access is a Bézier curve, not a straight T or a pair of straight lamp rows.
+	# Skip the junction apron and terminal end; place both rows on the actual curved sidewalks.
 	street_lamp_build_zone = "airport_access"
-	for side in [-1.0, 1.0]:
-		_add_street_lamp_line(
-			Vector3(344.0, 0.0, -220.0 + side * 8.4),
-			Vector3(386.0, 0.0, -220.0 + side * 8.4),
-			Vector3(0.0, 0.0, -side),
-			side > 0.0
+	_add_street_lamps_on_curve(
+		Vector3(320.0, 0.10, -220.0),
+		Vector3(390.0, 0.10, -220.0),
+		Vector3(370.0, 0.10, -330.0),
+		Vector3(370.0, 0.10, -400.0),
+		24.0, 38.0, 24.0, 18.0, 2
+	)
+
+	# The four perimeter bends use their exact road Bézier geometry and remain
+	# illuminated without placing poles at their connecting junctions.
+	street_lamp_build_zone = "perimeter_turns"
+	var collector_edges: Array[float] = [220.0, 320.0]
+	var corner_radius := 34.0
+	for edge_value in collector_edges:
+		var edge := float(edge_value)
+		var start_x := edge - corner_radius
+		var handle := corner_radius * 0.55228475
+		_add_street_lamps_on_curve(
+			Vector3(-start_x, 0.10, -edge),
+			Vector3(-start_x - handle, 0.10, -edge),
+			Vector3(-edge, 0.10, -start_x - handle),
+			Vector3(-edge, 0.10, -start_x),
+			CITY_ROAD_WIDTH, 14.0, 14.0, 22.0, 2
 		)
-		_add_street_lamp_line(
-			Vector3(370.0 + side * 8.4, 0.0, -246.0),
-			Vector3(370.0 + side * 8.4, 0.0, -386.0),
-			Vector3(-side, 0.0, 0.0),
-			side > 0.0
+		_add_street_lamps_on_curve(
+			Vector3(start_x, 0.10, -edge),
+			Vector3(start_x + handle, 0.10, -edge),
+			Vector3(edge, 0.10, -start_x - handle),
+			Vector3(edge, 0.10, -start_x),
+			CITY_ROAD_WIDTH, 14.0, 14.0, 22.0, 2
 		)
 
-	# Keep every original downtown lamp and realtime pool. Add this block last
-	# so the central grid retains priority in constrained mobile renderers.
+	# Downtown: each of the six main corridors now receives continuous lamps on
+	# both sidewalks between intersections. The denser bulb/pool visuals remain;
+	# only one in three poles has a realtime light to protect mobile performance.
 	street_lamp_build_zone = "downtown_grid"
-	# Keep poles away from intersection corners: the inner pair is moved outward
-	# to 24/36 m offsets so poles and lamp arms never intrude into junction mouths.
-	var road_positions := [-96.0, -78.0, -36.0, -24.0, 24.0, 36.0, 78.0, 96.0]
-	for road_index in range(road_positions.size()):
-		var road_pos: float = road_positions[road_index]
-		for street_center in [-60.0, 0.0, 60.0]:
-			for side in [-1.0, 1.0]:
-				var position := Vector3(street_center + side * 7.36, 0.0, road_pos)
-				_add_city_box(Vector3(0.16, 4.2, 0.16), position + Vector3(0.0, 2.1, 0.0), Color(0.13, 0.16, 0.18))
-				_add_city_box(Vector3(1.0, 0.13, 0.30), position + Vector3(-side * 0.38, 4.15, 0.0), Color(0.34, 0.38, 0.39))
-				var head_pos := position + Vector3(-side * 0.72, 4.05, 0.0)
-				_add_night_lamp_bulb(head_pos, Vector3(0.30, 0.13, 0.30))
-				night_street_lamp_count += 1
-				night_street_lamp_zone_counts[street_lamp_build_zone] = int(night_street_lamp_zone_counts.get(street_lamp_build_zone, 0)) + 1
-				_add_street_light_pool(position, Vector3(-side, 0.0, 0.0))
-				if road_index % 2 == 0:
-					_add_real_street_spotlight(head_pos + Vector3(0.0, -0.08, 0.0), Vector3(-side, 0.0, 0.0))
-	for road_index in range(road_positions.size()):
-		var road_pos: float = road_positions[road_index]
-		for street_center in [-60.0, 0.0, 60.0]:
-			for side in [-1.0, 1.0]:
-				var position := Vector3(road_pos, 0.0, street_center + side * 7.36)
-				_add_city_box(Vector3(0.16, 4.2, 0.16), position + Vector3(0.0, 2.1, 0.0), Color(0.13, 0.16, 0.18))
-				_add_city_box(Vector3(0.30, 0.13, 1.0), position + Vector3(0.0, 4.15, -side * 0.38), Color(0.34, 0.38, 0.39))
-				var head_pos := position + Vector3(0.0, 4.05, -side * 0.72)
-				_add_night_lamp_bulb(head_pos, Vector3(0.30, 0.13, 0.30))
-				night_street_lamp_count += 1
-				night_street_lamp_zone_counts[street_lamp_build_zone] = int(night_street_lamp_zone_counts.get(street_lamp_build_zone, 0)) + 1
-				_add_street_light_pool(position, Vector3(0.0, 0.0, -side))
-				if road_index % 2 == 0:
-					_add_real_street_spotlight(head_pos + Vector3(0.0, -0.08, 0.0), Vector3(0.0, 0.0, -side))
+	for road_z in grid_centres:
+		var wide_x: Array[float] = []
+		for junction_x in grid_centres:
+			if roundabout_nodes.has(Vector2(junction_x, road_z)):
+				wide_x.append(junction_x)
+		_add_street_lamp_corridor(-108.0, 108.0, true, road_z, grid_centres, wide_x, CITY_ROAD_WIDTH, 3)
+	for road_x in grid_centres:
+		var wide_z: Array[float] = []
+		for junction_z in grid_centres:
+			if roundabout_nodes.has(Vector2(road_x, junction_z)):
+				wide_z.append(junction_z)
+		_add_street_lamp_corridor(-108.0, 126.0, false, road_x, [-60.0, 0.0, 60.0, 120.0], wide_z, CITY_ROAD_WIDTH, 3)
+
+	# Fill all three east/west street links from downtown to the perimeter,
+	# which were the major unlit gaps reported on the eastern and western sides.
+	street_lamp_build_zone = "middle_connectors"
+	for road_z in grid_centres:
+		_add_street_lamp_corridor(-220.0, -108.0, true, road_z, [-220.0], [], CITY_ROAD_WIDTH, 2)
+		_add_street_lamp_corridor(108.0, 220.0, true, road_z, [220.0], [], CITY_ROAD_WIDTH, 2)
 
 	_flush_street_light_pools()
 	print("STREET_LIGHTING_BUILT: poles=%d ground_pools=%d realtime_lights=%d" % [night_street_lamp_count, night_street_pool_count, night_accent_lights.size()])
 	print("STREET_LIGHTING_ZONE_COUNTS: " + JSON.stringify(night_street_lamp_zone_counts))
+
 
 func _build_ambient_traffic() -> void:
 	# Use imported low-cost LOD2 traffic vehicles; keep primitive fallback for resilience.
@@ -5324,13 +5422,14 @@ func _toggle_night_mode() -> void:
 func _set_night_mode(enabled: bool) -> void:
 	night_mode = enabled
 	if city_environment != null:
-		# Keep the night sky dark enough for lamp pools to read clearly.
-		city_environment.ambient_light_color = Color(0.12, 0.16, 0.27) if enabled else Color(0.72, 0.76, 0.82)
-		city_environment.ambient_light_energy = 0.22 if enabled else 0.78
-		city_environment.background_energy_multiplier = 0.24 if enabled else 1.0
+		# A brighter blue-hour balance keeps the city readable while street lamps
+		# still define the warm pools of light across the roads.
+		city_environment.ambient_light_color = Color(0.17, 0.20, 0.30) if enabled else Color(0.72, 0.76, 0.82)
+		city_environment.ambient_light_energy = 0.31 if enabled else 0.78
+		city_environment.background_energy_multiplier = 0.34 if enabled else 1.0
 	if city_sun != null:
-		city_sun.light_energy = 0.015 if enabled else 1.12
-		city_sun.light_color = Color(0.16, 0.21, 0.36) if enabled else Color(1.0, 0.94, 0.84)
+		city_sun.light_energy = 0.035 if enabled else 1.12
+		city_sun.light_color = Color(0.22, 0.27, 0.40) if enabled else Color(1.0, 0.94, 0.84)
 	for accent_light in night_accent_lights:
 		if is_instance_valid(accent_light):
 			accent_light.visible = enabled
