@@ -4116,7 +4116,8 @@ func _scatter_northeast_park_woodland(park_center: Vector3, target_count: int) -
 
 
 func _register_park_night_materials(root: Node3D) -> void:
-	# Subtle material-only fill brightens foliage at night without adding lamps.
+	# Keep the original albedo/texture intact; a restrained warm emission prevents
+	# foliage from turning slate-grey under the blue-hour environment.
 	# Duplicate per instance so imported assets elsewhere remain unchanged.
 	for mesh_node in root.find_children("*", "MeshInstance3D", true, false):
 		var mesh_instance := mesh_node as MeshInstance3D
@@ -4126,11 +4127,12 @@ func _register_park_night_materials(root: Node3D) -> void:
 			var source_material := mesh_instance.get_active_material(surface_index)
 			if not source_material is StandardMaterial3D:
 				continue
-			var foliage_material := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
-			foliage_material.emission_enabled = night_mode
-			foliage_material.emission = foliage_material.albedo_color * 0.10 if night_mode else Color.BLACK
-			mesh_instance.set_surface_override_material(surface_index, foliage_material)
-			park_night_materials.append(foliage_material)
+			var night_material := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
+			night_material.emission_enabled = night_mode
+			night_material.emission = night_material.albedo_color * 0.16 if night_mode else Color.BLACK
+			night_material.emission_energy_multiplier = 1.0
+			mesh_instance.set_surface_override_material(surface_index, night_material)
+			park_night_materials.append(night_material)
 
 
 func _add_park_asset(asset_path: String, asset_position: Vector3, visual_scale: Vector3 = Vector3.ONE) -> void:
@@ -4152,10 +4154,12 @@ func _add_park_asset(asset_path: String, asset_position: Vector3, visual_scale: 
 	visual.name = asset_path.get_file().get_basename().replace("-", "_")
 	visual.scale = visual_scale
 	_disable_shadows_recursive(visual)
-	_register_park_night_materials(visual)
 	var is_tree := asset_path.contains("tree") or asset_path.contains("aspen") or asset_path.contains("spruce") or asset_path.contains("cypress") or asset_path.contains("chestnut") or asset_path.contains("bamboo") or asset_path.contains("palm") or asset_path.contains("mangrove") or asset_path.contains("autumn-trees/") or asset_path.contains("screw-pine")
+	# Apply the autumn tint first; night materials must be cloned from the final
+	# visible materials, otherwise their references become stale after tinting.
 	if asset_path.contains("aspen_lod1"):
 		_apply_autumn_foliage_tint(visual)
+	_register_park_night_materials(visual)
 	if is_tree:
 		var tree_body := StaticBody3D.new()
 		tree_body.name = visual.name + "_Collision"
@@ -4256,6 +4260,8 @@ func _add_autumn_park_tree(tree_position: Vector3, visual_scale: float = 1.0) ->
 	trunk_collision.shape = trunk_shape
 	trunk_collision.position.y = 2.0 * visual_scale
 	tree_body.add_child(trunk_collision)
+	# Include the procedural autumn crowns in the same day/night material system.
+	_register_park_night_materials(tree_body)
 	add_child(tree_body, true)
 
 
@@ -5409,19 +5415,21 @@ func _set_night_mode(enabled: bool) -> void:
 	if city_environment != null:
 		# A brighter blue-hour balance keeps the city readable while street lamps
 		# still define the warm pools of light across the roads.
-		city_environment.ambient_light_color = Color(0.24, 0.29, 0.42) if enabled else Color(0.72, 0.76, 0.82)
-		city_environment.ambient_light_energy = 0.43 if enabled else 0.78
+		# Neutral-warm twilight keeps greens and autumn oranges saturated instead
+		# of washing them into cold grey, while remaining visibly nighttime.
+		city_environment.ambient_light_color = Color(0.43, 0.46, 0.40) if enabled else Color(0.72, 0.76, 0.82)
+		city_environment.ambient_light_energy = 0.58 if enabled else 0.78
 		city_environment.background_energy_multiplier = 0.46 if enabled else 1.0
 	if city_sun != null:
-		city_sun.light_energy = 0.035 if enabled else 1.12
-		city_sun.light_color = Color(0.22, 0.27, 0.40) if enabled else Color(1.0, 0.94, 0.84)
+		city_sun.light_energy = 0.055 if enabled else 1.12
+		city_sun.light_color = Color(0.38, 0.40, 0.48) if enabled else Color(1.0, 0.94, 0.84)
 	for accent_light in night_accent_lights:
 		if is_instance_valid(accent_light):
 			accent_light.visible = false
 	for foliage_material in park_night_materials:
 		if is_instance_valid(foliage_material):
 			foliage_material.emission_enabled = enabled
-			foliage_material.emission = foliage_material.albedo_color * 0.24 if enabled else Color.BLACK
+			foliage_material.emission = foliage_material.albedo_color * 0.16 if enabled else Color.BLACK
 	if is_instance_valid(night_street_glow_batch):
 		night_street_glow_batch.visible = false
 	for candidate in find_children("*", "MeshInstance3D", true, false):
