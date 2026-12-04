@@ -335,6 +335,7 @@ func _build_world() -> void:
 	_build_traffic_signs()
 	_build_street_lights()
 	_build_city_night_lighting()
+	_build_night_visibility_fill_lights()
 	_set_night_mode(false)
 
 
@@ -5373,14 +5374,44 @@ func _toggle_night_mode() -> void:
 	_set_night_mode(not night_mode)
 
 
+func _build_night_visibility_fill_lights() -> void:
+	# Soft, fixture-free fill lighting improves visibility at the park, three
+	# roundabouts and the four main perimeter bends. These share the existing
+	# six-light mobile budget and create no extra lamp poles or shadows.
+	var fill_points: Array[Vector3] = [
+		Vector3(112.0, 4.0, -112.0),
+		Vector3(0.0, 3.2, 0.0),
+		Vector3(-60.0, 3.2, 60.0),
+		Vector3(60.0, 3.2, -60.0),
+		Vector3(-203.0, 3.0, -203.0),
+		Vector3(203.0, 3.0, -203.0),
+		Vector3(-203.0, 3.0, 203.0),
+		Vector3(203.0, 3.0, 203.0)
+	]
+	for index in range(fill_points.size()):
+		var fill_light := OmniLight3D.new()
+		fill_light.name = "NightVisibilityFill_%02d" % index
+		fill_light.position = fill_points[index]
+		fill_light.light_color = Color(0.78, 0.86, 1.0) if index == 0 else Color(1.0, 0.78, 0.55)
+		fill_light.light_energy = 4.2 if index == 0 else 3.6
+		fill_light.omni_range = 28.0 if index == 0 else 22.0
+		fill_light.omni_attenuation = 1.0
+		fill_light.light_indirect_energy = 0.45
+		fill_light.shadow_enabled = false
+		fill_light.visible = false
+		add_child(fill_light)
+		night_accent_lights.append(fill_light)
+		street_light_world_positions.append(fill_light.global_position)
+
+
 func _set_night_mode(enabled: bool) -> void:
 	night_mode = enabled
 	if city_environment != null:
 		# A brighter blue-hour balance keeps the city readable while street lamps
 		# still define the warm pools of light across the roads.
-		city_environment.ambient_light_color = Color(0.17, 0.20, 0.30) if enabled else Color(0.72, 0.76, 0.82)
-		city_environment.ambient_light_energy = 0.31 if enabled else 0.78
-		city_environment.background_energy_multiplier = 0.34 if enabled else 1.0
+		city_environment.ambient_light_color = Color(0.24, 0.29, 0.42) if enabled else Color(0.72, 0.76, 0.82)
+		city_environment.ambient_light_energy = 0.43 if enabled else 0.78
+		city_environment.background_energy_multiplier = 0.46 if enabled else 1.0
 	if city_sun != null:
 		city_sun.light_energy = 0.035 if enabled else 1.12
 		city_sun.light_color = Color(0.22, 0.27, 0.40) if enabled else Color(1.0, 0.94, 0.84)
@@ -5390,7 +5421,7 @@ func _set_night_mode(enabled: bool) -> void:
 	for foliage_material in park_night_materials:
 		if is_instance_valid(foliage_material):
 			foliage_material.emission_enabled = enabled
-			foliage_material.emission = foliage_material.albedo_color * 0.10 if enabled else Color.BLACK
+			foliage_material.emission = foliage_material.albedo_color * 0.24 if enabled else Color.BLACK
 	if is_instance_valid(night_street_glow_batch):
 		night_street_glow_batch.visible = false
 	for candidate in find_children("*", "MeshInstance3D", true, false):
