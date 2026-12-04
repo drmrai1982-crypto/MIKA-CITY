@@ -3397,8 +3397,8 @@ render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
 void fragment() {
 	vec2 centered_uv = (UV - vec2(0.5)) * 2.0;
 	float radius = length(centered_uv);
-	# Hold a broad central plateau and fade only near the pool edge.
-	# This overlaps consecutive lamps into a continuous warm lane wash.
+	// Hold a broad central plateau and fade only near the pool edge.
+	// This overlaps consecutive lamps into a continuous warm lane wash.
 	float falloff = 1.0 - smoothstep(0.58, 1.0, radius);
 	float glow = max(falloff, 0.0);
 	vec3 warm_amber = vec3(1.0, 0.62, 0.30);
