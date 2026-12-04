@@ -144,6 +144,27 @@ func _capture_city() -> void:
 				quit(1)
 				return
 
+			# Dedicated east/west middle-link views verify the formerly sparse lamp runs.
+			early_overview_camera.global_position = Vector3(150.0, 9.0, 0.0)
+			early_overview_camera.look_at(Vector3(190.0, 0.0, 0.0), Vector3.UP)
+			early_overview_camera.fov = 66.0
+			await create_timer(0.7).timeout
+			var night_east_middle_link := root.get_texture().get_image()
+			if night_east_middle_link.save_png(early_output_dir.path_join("night-east-middle-connector.png")) != OK:
+				push_error("Could not save east middle connector night view.")
+				quit(1)
+				return
+
+			early_overview_camera.global_position = Vector3(-150.0, 9.0, 0.0)
+			early_overview_camera.look_at(Vector3(-190.0, 0.0, 0.0), Vector3.UP)
+			early_overview_camera.fov = 66.0
+			await create_timer(0.7).timeout
+			var night_west_middle_link := root.get_texture().get_image()
+			if night_west_middle_link.save_png(early_output_dir.path_join("night-west-middle-connector.png")) != OK:
+				push_error("Could not save west middle connector night view.")
+				quit(1)
+				return
+
 			# Route-level night views make it possible to verify the perimeter,
 			# harbour, mountain and airport approaches rather than judging only downtown.
 			early_overview_camera.global_position = Vector3(245.0, 10.0, -224.0)
