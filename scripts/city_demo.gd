@@ -3659,8 +3659,9 @@ func _add_street_lamps_on_curve(
 			var centre_point := points[segment_index].lerp(points[segment_index + 1], segment_t)
 			var tangent := (points[segment_index + 1] - points[segment_index]).normalized()
 			var normal := Vector3(-tangent.z, 0.0, tangent.x).normalized()
-			var roadward := -normal * side
-			var lamp_position := centre_point + normal * side * sidewalk_offset
+			var side_sign := float(side)
+			var roadward: Vector3 = -normal * side_sign
+			var lamp_position: Vector3 = centre_point + normal * side_sign * sidewalk_offset
 			lamp_position.y = 0.0
 			_add_street_lamp_pole(
 				lamp_position, roadward, lamp_index % maxi(1, realtime_stride) == 0,
