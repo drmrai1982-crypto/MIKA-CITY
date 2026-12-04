@@ -3,13 +3,14 @@ name: Import Tevy CC0 city assets
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [fix/harbour-roads-vehicle-grounding]
     paths:
       - docs/TEVY_ASSET_IMPORT.md
       - .github/workflows/import-tevy-assets.yml
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: tevy-asset-import
@@ -22,14 +23,19 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.ref }}
           fetch-depth: 0
 
       - name: Download and validate pinned GLB assets
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p assets/tevy/airport assets/tevy/city assets/tevy/harbour assets/tevy/people assets/tevy/vehicles assets/tevy/park assets/tevy/civic assets/tevy/roadside
+          mkdir -p assets/tevy/airport assets/tevy/city assets/tevy/harbour assets/tevy/people assets/tevy/vehicles assets/tevy/park assets/tevy/civic assets/tevy/roadside assets/tevy/landscape assets/tevy/road assets/tevy/rocks assets/tevy/landmarks assets/tevy/props
+          mkdir -p assets/fonts
+          curl --fail --location --retry 3 "https://raw.githubusercontent.com/google/fonts/main/ofl/vazirmatn/Vazirmatn%5Bwght%5D.ttf" --output assets/fonts/Vazirmatn.ttf
+          curl --fail --location --retry 3 "https://raw.githubusercontent.com/google/fonts/main/ofl/vazirmatn/OFL.txt" --output assets/fonts/OFL-Vazirmatn.txt
+          test -s assets/fonts/Vazirmatn.ttf
+          test -s assets/fonts/OFL-Vazirmatn.txt
 
           # Godot 4.4.1 cannot import the Tevy meshopt/quantized GLBs directly.
           # Use the official meshoptimizer gltfpack release to decode and emit
@@ -48,6 +54,7 @@ jobs:
           download_model() {
             local slug="$1" version="$2" lod="$3" output="$4"
             local url="https://tevy.dev/models/${slug}/${version}/lod${lod}.glb"
+            mkdir -p "$(dirname "$output")"
             echo "Downloading ${slug} LOD${lod} from ${url}"
             curl --fail --location --retry 3 --retry-delay 2 --connect-timeout 20 --max-time 180 \
               --user-agent "MIKA-CITY-asset-import/1.0" "$url" --output "$output"
@@ -113,6 +120,62 @@ jobs:
           # Player hero vehicle: LOD1 balances close-up detail and mobile performance.
           download_model supercar v2 1 assets/tevy/vehicles/mid-engine-supercar_lod1.glb
 
+          # Three additional high-detail player supercars by vinish.dev.
+          # Original designs with full interiors and separate steering/wheel nodes.
+          # CC BY 4.0: retain the attribution in the game's credits.
+          download_external_model() {
+            local slug="$1" url="$2" output="$3"
+            mkdir -p "$(dirname "$output")"
+            echo "Downloading ${slug} from ${url}"
+            curl --fail --location --retry 3 --retry-delay 2 --connect-timeout 20 --max-time 180 \
+              --user-agent "MIKA-CITY-asset-import/1.0" "$url" --output "$output"
+            test -s "$output"
+            local converted="${output%.glb}.godot.glb"
+            "$GLTFPACK" -i "$output" -o "$converted" -noq -kn -km
+            test -s "$converted"
+            mv "$converted" "$output"
+            python3 - "$output" <<'PY'
+          import json, pathlib, struct, sys
+          p = pathlib.Path(sys.argv[1])
+          data = p.read_bytes()
+          if data[:4] != b"glTF":
+              raise SystemExit(f"Invalid GLB header in {p}")
+          offset = 12
+          doc = None
+          while offset + 8 <= len(data):
+              size, kind = struct.unpack_from("<I4s", data, offset)
+              offset += 8
+              chunk = data[offset:offset + size]
+              offset += size
+              if kind == b"JSON":
+                  doc = json.loads(chunk.rstrip(b" \\t\\r\\n\\0"))
+                  break
+          if doc is None:
+              raise SystemExit(f"Missing JSON chunk in {p}")
+          extensions = set(doc.get("extensionsRequired", []))
+          unsupported = extensions.intersection({"EXT_meshopt_compression", "KHR_mesh_quantization"})
+          if unsupported:
+              raise SystemExit(f"Godot-incompatible extensions remain in {p}: {sorted(unsupported)}")
+          print(f"Godot-ready {p}: {p.stat().st_size:,} bytes")
+          PY
+            sha256sum "$output"
+          }
+
+          download_external_model wedge-supercar https://vinish-models.pages.dev/supercars/wedge-supercar.glb assets/tevy/vehicles/wedge-supercar.glb
+          download_external_model gt-race-supercar https://vinish-models.pages.dev/supercars/gt-race-supercar.glb assets/tevy/vehicles/gt-race-supercar.glb
+          download_external_model electric-hypercar https://vinish-models.pages.dev/supercars/electric-hypercar.glb assets/tevy/vehicles/electric-hypercar.glb
+          download_external_model electric-super-gt https://vinish-models.pages.dev/supercars/electric-super-gt.glb assets/tevy/vehicles/electric-super-gt.glb
+          download_external_model v12-grand-tourer https://vinish-models.pages.dev/supercars/v12-grand-tourer.glb assets/tevy/vehicles/v12-grand-tourer.glb
+          download_external_model front-engine-track-supercar https://vinish-models.pages.dev/supercars/front-engine-track-supercar.glb assets/tevy/vehicles/front-engine-track-supercar.glb
+          download_external_model american-v8-supercar https://vinish-models.pages.dev/supercars/american-v8-supercar.glb assets/tevy/vehicles/american-v8-supercar.glb
+          download_external_model four-door-super-saloon https://vinish-models.pages.dev/supercars/four-door-super-saloon.glb assets/tevy/vehicles/four-door-super-saloon.glb
+          download_external_model rallycross-car https://vinish-models.pages.dev/touring-and-stock-racers/rallycross-car.glb assets/tevy/vehicles/rallycross-car.glb
+          download_external_model rally-raid-pickup https://vinish-models.pages.dev/touring-and-stock-racers/rally-raid-pickup.glb assets/tevy/vehicles/rally-raid-pickup.glb
+          download_external_model gt-endurance-car https://vinish-models.pages.dev/touring-and-stock-racers/gt-endurance-car.glb assets/tevy/vehicles/gt-endurance-car.glb
+          download_external_model touring-race-car https://vinish-models.pages.dev/touring-and-stock-racers/touring-race-car.glb assets/tevy/vehicles/touring-race-car.glb
+          download_external_model touring-race-sedan https://vinish-models.pages.dev/touring-and-stock-racers/touring-race-sedan.glb assets/tevy/vehicles/touring-race-sedan.glb
+          download_external_model oval-stock-car https://vinish-models.pages.dev/touring-and-stock-racers/oval-stock-car.glb assets/tevy/vehicles/oval-stock-car.glb
+
           # Player-selectable cars: LOD1 for close-up player vehicles, with LOD2 reserved for future distant traffic.
           download_model family-sedan v1 1 assets/tevy/vehicles/family-sedan_lod1.glb
           download_model muscle-car v1 1 assets/tevy/vehicles/muscle-car_lod1.glb
@@ -123,6 +186,13 @@ jobs:
           download_model dirt-bike v1 1 assets/tevy/vehicles/dirt-bike_lod1.glb
           download_model cruiser-motorcycle v1 1 assets/tevy/vehicles/cruiser-motorcycle_lod1.glb
           download_model sport-motorcycle v1 1 assets/tevy/vehicles/sport-motorcycle_lod1.glb
+
+          # Scenic mountain route, tunnel portals and a low-poly stone bridge.
+          # All are LOD2 to keep the Android asset budget modest.
+          download_model mountain-ridge v1 2 assets/tevy/landscape/mountain-ridge_lod2.glb
+          download_model tunnel-portal v1 2 assets/tevy/road/tunnel-portal_lod2.glb
+          download_model stone-arch-bridge v1 2 assets/tevy/road/stone-arch-bridge_lod2.glb
+          download_model road-cutting v1 2 assets/tevy/landscape/road-cutting_lod2.glb
 
           # Harbour: use LOD1 for the control office and LOD2 for large distant vessels.
           download_model rowboat v1 2 assets/tevy/harbour/rowboat_lod2.glb
@@ -143,6 +213,23 @@ jobs:
           download_model plane-tree v1 2 assets/tevy/park/plane-tree_lod2.glb
           download_model young-spruce v1 2 assets/tevy/park/young-spruce_lod2.glb
           download_model split-leaf-monstera v1 2 assets/tevy/park/split-leaf-monstera_lod2.glb
+
+          # Additional reviewed city, park and mountain assets (mobile-friendly LOD2).
+          download_model town-hall v1 2 assets/tevy/civic/town-hall_lod2.glb
+          download_model public-housing-slab v1 2 assets/tevy/city/public-housing-slab_lod2.glb
+          download_model hazel-shrub v1 2 assets/tevy/park/hazel-shrub_lod2.glb
+          download_model lawn-tufts v1 2 assets/tevy/park/lawn-tufts_lod2.glb
+          download_model road-cutting v1 2 assets/tevy/landscape/road-cutting_lod2.glb
+
+          # New coastal geology, city skyline landmark, amusement park and micro-planters.
+          # LOD2 keeps the large natural forms and tower inexpensive; the Ferris wheel uses LOD1 for a clean park focal point.
+          download_model rock-outcrop v1 2 assets/tevy/rocks/rock-outcrop_lod2.glb
+          download_model red-sandstone-mesa v1 2 assets/tevy/rocks/red-sandstone-mesa_lod2.glb
+          download_model red-sandstone-hoodoo v1 2 assets/tevy/rocks/red-sandstone-hoodoo_lod2.glb
+          download_model red-sandstone-arch v1 2 assets/tevy/rocks/red-sandstone-arch_lod2.glb
+          download_model lattice-tv-tower v1 2 assets/tevy/landmarks/lattice-tv-tower_lod2.glb
+          download_model ferris-wheel v2 1 assets/tevy/landmarks/ferris-wheel_lod1.glb
+          download_model foam-box-herb-planter v1 2 assets/tevy/props/foam-box-herb-planter_lod2.glb
 
           # Pedestrian: one animated character prototype, not a full crowd.
           download_model casual-walker v1 1 assets/tevy/people/casual-walker_lod1.glb
@@ -211,6 +298,23 @@ jobs:
           - Young Norway Spruce v1 LOD2 (532 triangles; lightweight accent planting)
           - Split Leaf Monstera v1 LOD2 (382 triangles; tropical accent planting)
 
+          ## Newly reviewed assets (2026-11-30)
+          - Town Hall v1 LOD2 (1,531 triangles; civic landmark)
+          - Public Housing Slab v1 LOD2 (1,205 triangles; use sparingly on large plots)
+          - Hazel Shrub v1 LOD2 (1,070 triangles; park/roadside shrub)
+          - Lawn Grass Tufts v1 LOD2 (256 triangles; ground cover)
+          - Blasted Road Cutting v1 LOD2 (1,799 triangles; mountain road scenery)
+
+          ## Coastal rocks, city landmark and park/street props (2026-12-01)
+          - Mossy Granite Outcrop v1 LOD2 (900 triangles; 242 KB)
+          - Red Sandstone Mesa v1 LOD2 (900 triangles; 233 KB)
+          - Red Sandstone Hoodoo v1 LOD2 (399 triangles; 66 KB)
+          - Red Sandstone Arch v1 LOD2 (599 triangles; 137 KB)
+          - Lattice TV Tower v1 LOD2 (6,290 triangles; 139 KB)
+          - Ferris Wheel v2 LOD1 (23,676 triangles; 639 KB; 24 independently pivoted gondolas)
+          - Foam Box of Herbs v1 LOD2 (48 triangles; 31 KB)
+          All seven assets are CC0 1.0. Coastal rocks are placed only on the dry harbour/beach rim; the TV tower is a skyline landmark, the Ferris wheel occupies a cleared park pocket, and compact planters are placed at street-facing block edges.
+
           ## People and race staff
           - Casual Walker v1 LOD1 (8,999 triangles; near player) and LOD2 (1,799 triangles; distant pedestrians)
           - Dog Walker v1 LOD2 (1,800 triangles; dog is not included in this model)
@@ -233,10 +337,18 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/tevy
+          git add assets/tevy assets/fonts
           if git diff --cached --quiet; then
             echo "No asset changes to commit."
             exit 0
           fi
           git commit -m "Add validated Tevy CC0 airport city and harbour assets"
-          git push origin HEAD:main
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Trigger Godot validation on imported assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh workflow run validate-godot.yml --ref "${GITHUB_REF_NAME}"

@@ -52,6 +52,23 @@ These are pinned CC0 GLB assets converted with the official meshoptimizer gltfpa
 - Young Norway Spruce v1 LOD2 (532 triangles; lightweight accent planting)
 - Split Leaf Monstera v1 LOD2 (382 triangles; tropical accent planting)
 
+## Newly reviewed assets (2026-11-30)
+- Town Hall v1 LOD2 (1,531 triangles; civic landmark)
+- Public Housing Slab v1 LOD2 (1,205 triangles; use sparingly on large plots)
+- Hazel Shrub v1 LOD2 (1,070 triangles; park/roadside shrub)
+- Lawn Grass Tufts v1 LOD2 (256 triangles; ground cover)
+- Blasted Road Cutting v1 LOD2 (1,799 triangles; mountain road scenery)
+
+## Coastal rocks, city landmark and park/street props (2026-12-01)
+- Mossy Granite Outcrop v1 LOD2 (900 triangles; 242 KB)
+- Red Sandstone Mesa v1 LOD2 (900 triangles; 233 KB)
+- Red Sandstone Hoodoo v1 LOD2 (399 triangles; 66 KB)
+- Red Sandstone Arch v1 LOD2 (599 triangles; 137 KB)
+- Lattice TV Tower v1 LOD2 (6,290 triangles; 139 KB)
+- Ferris Wheel v2 LOD1 (23,676 triangles; 639 KB; 24 independently pivoted gondolas)
+- Foam Box of Herbs v1 LOD2 (48 triangles; 31 KB)
+All seven assets are CC0 1.0. Coastal rocks are placed only on the dry harbour/beach rim; the TV tower is a skyline landmark, the Ferris wheel occupies a cleared park pocket, and compact planters are placed at street-facing block edges.
+
 ## People and race staff
 - Casual Walker v1 LOD1 (8,999 triangles; near player) and LOD2 (1,799 triangles; distant pedestrians)
 - Dog Walker v1 LOD2 (1,800 triangles; dog is not included in this model)

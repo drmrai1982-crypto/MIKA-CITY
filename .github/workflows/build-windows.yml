@@ -1,0 +1,100 @@
+name: Build and audit MIKA CITY for Windows
+
+on:
+  push:
+    branches:
+      - 'rebuild/**'
+    paths:
+      - 'scripts/**'
+      - 'scenes/**'
+      - 'assets/**'
+      - 'tools/lamp_audit.gd'
+      - 'project.godot'
+      - 'export_presets.cfg'
+      - '.github/workflows/build-windows.yml'
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+
+      - name: Download Godot 4.4.1 and export templates
+        shell: pwsh
+        run: |
+          $version = "4.4.1"
+          Invoke-WebRequest "https://github.com/godotengine/godot/releases/download/$version-stable/Godot_v$version-stable_win64.exe.zip" -OutFile godot.zip
+          Expand-Archive godot.zip -DestinationPath godot-bin
+          $consoleGodot = "godot-bin/Godot_v$version-stable_win64_console.exe"
+          if (!(Test-Path -LiteralPath $consoleGodot -PathType Leaf)) { throw "Godot console binary is missing from the official Windows archive" }
+          $godot = (Resolve-Path $consoleGodot).Path
+          "GODOT_EXE=$godot" | Out-File -FilePath $env:GITHUB_ENV -Append
+          Invoke-WebRequest "https://github.com/godotengine/godot/releases/download/$version-stable/Godot_v$version-stable_export_templates.tpz" -OutFile templates.tpz
+          $templateDir = Join-Path $env:APPDATA "Godot/export_templates/$version.stable"
+          New-Item -ItemType Directory -Force -Path $templateDir | Out-Null
+          Expand-Archive templates.tpz -DestinationPath template-unpacked
+          $inner = Join-Path (Get-Location) "template-unpacked/templates"
+          Copy-Item "$inner/*" $templateDir -Recurse -Force
+          if (!(Test-Path (Join-Path $templateDir "windows_release_x86_64.exe"))) { throw "Windows export template was not installed" }
+
+      - name: Ensure Persian signage font
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force assets/fonts | Out-Null
+          Invoke-WebRequest "https://raw.githubusercontent.com/google/fonts/main/ofl/vazirmatn/Vazirmatn%5Bwght%5D.ttf" -OutFile assets/fonts/Vazirmatn.ttf
+          Invoke-WebRequest "https://raw.githubusercontent.com/google/fonts/main/ofl/vazirmatn/OFL.txt" -OutFile assets/fonts/OFL-Vazirmatn.txt
+
+      - name: Import project resources
+        shell: pwsh
+        run: |
+          & $env:GODOT_EXE --headless --editor --import --path . --quit
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Audit actual night-mode lamps in gameplay scene
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          & $env:GODOT_EXE --headless --path . --script res://tools/lamp_audit.gd 2>&1 | Tee-Object -FilePath dist/lamp-audit.log
+          $auditExit = $LASTEXITCODE
+          Write-Host "Godot lamp audit exit code: $auditExit"
+          if ($null -eq $auditExit -or $auditExit -ne 0) { throw "Runtime lamp audit failed with exit code $auditExit" }
+          if (!(Test-Path -LiteralPath dist/lamp-audit.json -PathType Leaf)) { throw "Lamp audit JSON was not produced" }
+
+      - name: Export Windows executable
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          $exePath = Join-Path $env:GITHUB_WORKSPACE "dist/MIKA_CITY.exe"
+          & $env:GODOT_EXE --headless --path . --export-release "Windows Desktop" $exePath
+          $exportExit = $LASTEXITCODE
+          Write-Host "Godot Windows export exit code: $exportExit"
+          if ($null -eq $exportExit -or $exportExit -ne 0) { throw "Godot Windows export failed with exit code $exportExit" }
+          if (!(Test-Path -LiteralPath $exePath -PathType Leaf)) {
+            Write-Host "Files found in the workspace:"
+            Get-ChildItem -Force -Recurse | Select-Object -First 100 FullName,Length
+            throw "Windows executable was not created as a file at $exePath"
+          }
+          $exeInfo = Get-Item -LiteralPath $exePath
+          Write-Host "Created executable: $($exeInfo.FullName), $($exeInfo.Length) bytes"
+          if ($exeInfo.Length -lt 1000000) { throw "Windows executable is unexpectedly small" }
+
+      - name: Smoke-test exported Windows executable
+        shell: pwsh
+        run: |
+          $exePath = Join-Path $env:GITHUB_WORKSPACE "dist/MIKA_CITY.exe"
+          $runtime = Start-Process -FilePath $exePath -ArgumentList @("--headless", "--quit-after", "3") -Wait -PassThru -NoNewWindow
+          Write-Host "Windows executable exit code: $($runtime.ExitCode)"
+          if ($runtime.ExitCode -ne 0) { throw "Exported Windows executable did not start cleanly" }
+
+      - name: Upload Windows executable and audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: MIKA-CITY-Windows
+          path: |
+            dist/MIKA_CITY.exe
+            dist/lamp-audit.json
+            dist/lamp-audit.log
+          if-no-files-found: error
+          retention-days: 7

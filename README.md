@@ -7,6 +7,7 @@ An original Android open-world driving and motorcycle game.
 - Local multiplayer target: 2–16 players over Wi-Fi / mobile hotspot, without internet.
 - First-person and third-person camera modes.
 - 3D visuals optimized for mid-range Android devices.
+- Player-selectable vehicles include a CC0 hero supercar and three detailed CC BY 4.0 supercars with full interiors.
 - Original or properly licensed characters, vehicles, environments, sounds, and UI.
 
 ## Technology
@@ -16,7 +17,7 @@ An original Android open-world driving and motorcycle game.
 - GitHub Actions for automated project validation
 
 ## Current status
-**Prototype milestone — playable foundation in progress.** The project currently includes a Persian main menu, a separate gameplay scene, a small procedural starter district, a drivable car, a switchable motorcycle prototype, touch controls, first-/third-person cameras, an aerial overview camera, a short checkpoint race, and a basic on-foot mode with enter/exit vehicle interaction. Vehicle handling and the city environment are still being developed. A larger world, a controllable on-foot character, LAN multiplayer, Android export, and real-device testing remain future milestones.
+**Prototype milestone — playable foundation in progress.** The project currently includes a Persian main menu, a separate gameplay scene, an expanded connected city district with a perimeter loop road, a drivable car, a switchable motorcycle prototype, touch controls, first-/third-person cameras, an aerial overview camera, a short checkpoint race, and a basic on-foot mode with enter/exit vehicle interaction. Vehicle handling and the city environment are still being developed. A larger world, a controllable on-foot character, LAN multiplayer, Android export, and real-device testing remain future milestones.
 
 ## Open the project
 Open this folder in Godot Engine 4.x and run the project (F6/F5). The main scene opens the menu; select «شروع بازی» to load the gameplay scene.
