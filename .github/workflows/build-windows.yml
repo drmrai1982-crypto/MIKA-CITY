@@ -1,17 +1,7 @@
 name: Build and audit MIKA CITY for Windows
 
+# Windows game builds are intentionally disabled; MIKA CITY targets Android only.
 on:
-  push:
-    branches:
-      - 'rebuild/**'
-    paths:
-      - 'scripts/**'
-      - 'scenes/**'
-      - 'assets/**'
-      - 'tools/lamp_audit.gd'
-      - 'project.godot'
-      - 'export_presets.cfg'
-      - '.github/workflows/build-windows.yml'
   workflow_dispatch:
 
 jobs:
