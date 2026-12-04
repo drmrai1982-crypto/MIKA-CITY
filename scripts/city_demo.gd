@@ -3383,6 +3383,7 @@ func _add_night_lamp_bulb(bulb_position: Vector3, bulb_size: Vector3) -> void:
 	bulb.material_override = bulb_material
 	bulb.visible = false
 	bulb.set_meta("mika_night_emissive", true)
+	bulb.set_meta("mika_night_emissive_type", "bulb")
 	add_child(bulb)
 
 
@@ -3443,6 +3444,7 @@ func _add_street_road_wash(start_point: Vector3, end_point: Vector3, roadward: V
 	road_wash.visible = false
 	add_child(road_wash)
 	road_wash.set_meta("mika_night_emissive", true)
+	road_wash.set_meta("mika_night_emissive_type", "road_wash")
 
 
 func _get_street_road_wash_material() -> ShaderMaterial:
