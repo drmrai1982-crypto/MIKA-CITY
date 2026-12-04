@@ -87,6 +87,9 @@ var night_street_lamp_zone_counts: Dictionary = {}
 var street_lamp_build_zone := "unassigned"
 var street_light_pool_transforms: Array[Transform3D] = []
 var night_street_glow_batch: MultiMeshInstance3D
+var street_light_world_positions: Array[Vector3] = []
+var street_light_update_timer := 0.0
+const MAX_ACTIVE_STREET_LIGHTS := 6
 const PLAYER_CARS := [
 	{"name": "سوپرکار", "path": "res://assets/tevy/vehicles/mid-engine-supercar_lod1.glb"},
 	{"name": "سدان خانوادگی", "path": "res://assets/tevy/vehicles/family-sedan_lod1.glb"},
@@ -3520,9 +3523,11 @@ func _add_real_street_spotlight(light_position: Vector3, roadward: Vector3, inwa
 	street_light.omni_attenuation = 1.1
 	street_light.light_indirect_energy = 0.34
 	street_light.shadow_enabled = false
+	street_light.light_specular = 1.0
 	street_light.visible = false
 	add_child(street_light)
 	night_accent_lights.append(street_light)
+	street_light_world_positions.append(street_light.global_position)
 
 
 func _add_street_lamp_pole(
@@ -3541,9 +3546,9 @@ func _add_street_lamp_pole(
 	_add_city_box(arm_size, position + Vector3(roadward.x * 0.38, 4.15, roadward.z * 0.38), Color(0.34, 0.38, 0.39))
 	var head_pos := position + Vector3(roadward.x * 0.72, 4.05, roadward.z * 0.72)
 	_add_night_lamp_bulb(head_pos, Vector3(0.30, 0.13, 0.30))
-	_add_street_light_pool(position, roadward, road_tangent, pool_inward_offset)
-	if realtime_light:
-		_add_real_street_spotlight(head_pos + Vector3(0.0, -0.08, 0.0), roadward, light_inward_offset)
+	# Every visible lamp gets a genuine OmniLight3D. A nearby-light budget
+	# enables only the six closest sources around the player for mobile performance.
+	_add_real_street_spotlight(head_pos + Vector3(0.0, -0.08, 0.0), roadward, light_inward_offset)
 
 
 func _add_street_lamp_line(
@@ -3559,7 +3564,7 @@ func _add_street_lamp_line(
 	if line_length < 6.0:
 		return
 	var direction := line_vector / line_length
-	_add_street_road_wash(start_point, end_point, roadward)
+	# No emissive ground strip: illumination must come from the physical lamp sources.
 	var spacing := 16.0
 	var first_offset := spacing * 0.5 if staggered else 0.0
 	var safe_stride := maxi(1, realtime_stride)
@@ -3567,7 +3572,7 @@ func _add_street_lamp_line(
 	var distance := first_offset
 	while distance <= line_length - 3.0:
 		var lamp_position := start_point + direction * distance
-		_add_street_lamp_pole(lamp_position, roadward, lamp_index % safe_stride == 0)
+		_add_street_lamp_pole(lamp_position, roadward, true)
 		lamp_index += 1
 		distance += spacing
 
@@ -3699,7 +3704,7 @@ func _add_street_lamps_on_curve(
 		if sample_index > 0:
 			cumulative_lengths.append(cumulative_lengths[sample_index - 1] + points[sample_index - 1].distance_to(point))
 	var total_length: float = cumulative_lengths[cumulative_lengths.size() - 1]
-	_add_curved_street_road_wash(points, maxf(1.0, road_width - 0.9))
+	# Curved roads use the same physical lamp lighting; no fake emissive asphalt.
 	var sidewalk_offset := road_width * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH * 0.5
 	var pool_inward_offset := maxf(0.5, road_width * 0.5 + 0.2)
 	var light_inward_offset := maxf(0.5, road_width * 0.5 - 0.9)
@@ -3720,7 +3725,7 @@ func _add_street_lamps_on_curve(
 			var lamp_position: Vector3 = centre_point + normal * side_sign * sidewalk_offset
 			lamp_position.y = 0.0
 			_add_street_lamp_pole(
-				lamp_position, roadward, lamp_index % maxi(1, realtime_stride) == 0,
+				lamp_position, roadward, true,
 				tangent, pool_inward_offset, light_inward_offset
 			)
 			lamp_index += 1
@@ -3845,8 +3850,7 @@ func _build_street_lights() -> void:
 		_add_street_lamp_corridor(-220.0, -108.0, true, road_z, [-220.0], [], CITY_ROAD_WIDTH, 2)
 		_add_street_lamp_corridor(108.0, 220.0, true, road_z, [220.0], [], CITY_ROAD_WIDTH, 2)
 
-	_flush_street_light_pools()
-	print("STREET_LIGHTING_BUILT: poles=%d ground_pools=%d realtime_lights=%d" % [night_street_lamp_count, night_street_pool_count, night_accent_lights.size()])
+	print("STREET_LIGHTING_BUILT: poles=%d physical_omni_lights=%d (max active nearby=%d)" % [night_street_lamp_count, night_accent_lights.size(), MAX_ACTIVE_STREET_LIGHTS])
 	print("STREET_LIGHTING_ZONE_COUNTS: " + JSON.stringify(night_street_lamp_zone_counts))
 
 
@@ -5505,9 +5509,9 @@ func _set_night_mode(enabled: bool) -> void:
 		city_sun.light_color = Color(0.22, 0.27, 0.40) if enabled else Color(1.0, 0.94, 0.84)
 	for accent_light in night_accent_lights:
 		if is_instance_valid(accent_light):
-			accent_light.visible = enabled
+			accent_light.visible = false
 	if is_instance_valid(night_street_glow_batch):
-		night_street_glow_batch.visible = enabled
+		night_street_glow_batch.visible = false
 	for candidate in find_children("*", "MeshInstance3D", true, false):
 		if candidate.has_meta("mika_night_emissive"):
 			(candidate as MeshInstance3D).visible = enabled
@@ -5519,6 +5523,54 @@ func _set_night_mode(enabled: bool) -> void:
 		night_touch_button.text = "روز/شب" if enabled else "شب/روز"
 
 
+
+func _update_nearest_street_lights(delta: float) -> void:
+	# Godot Compatibility has a small per-object light budget. Keep every lamp
+	# physically real, but enable only the six closest to the active player.
+	street_light_update_timer += delta
+	if street_light_update_timer < 0.20:
+		return
+	street_light_update_timer = 0.0
+	if street_light_world_positions.is_empty():
+		return
+
+	var focus := Vector3.ZERO
+	if is_instance_valid(vehicle) and not on_foot:
+		focus = vehicle.global_position
+	elif is_instance_valid(pedestrian) and on_foot:
+		focus = pedestrian.global_position
+	else:
+		for light_node in night_accent_lights:
+			if is_instance_valid(light_node):
+				light_node.visible = false
+		return
+
+	var selected: Array[int] = []
+	for light_node in night_accent_lights:
+		if is_instance_valid(light_node):
+			light_node.visible = false
+	if not night_mode:
+		return
+
+	for slot in range(mini(MAX_ACTIVE_STREET_LIGHTS, night_accent_lights.size())):
+		var best_index := -1
+		var best_distance := INF
+		for light_index in range(night_accent_lights.size()):
+			if selected.has(light_index):
+				continue
+			var distance := focus.distance_squared_to(street_light_world_positions[light_index])
+			if distance < best_distance:
+				best_distance = distance
+				best_index = light_index
+		if best_index < 0:
+			break
+		selected.append(best_index)
+		if best_distance <= 24.0 * 24.0:
+			var lamp := night_accent_lights[best_index] as OmniLight3D
+			if is_instance_valid(lamp):
+				lamp.visible = true
+
+
 func _build_city_night_lighting() -> void:
 	# Real per-lamp SpotLight3D nodes are created alongside the street lamps.
 	# This hook is kept for compatibility with the world-build sequence.
@@ -5526,6 +5578,7 @@ func _build_city_night_lighting() -> void:
 
 
 func _process(delta: float) -> void:
+	_update_nearest_street_lights(delta)
 	if race_active:
 		race_elapsed += delta
 		race_time_label.text = "زمان: %.2f ثانیه" % race_elapsed
