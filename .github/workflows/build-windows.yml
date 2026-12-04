@@ -27,7 +27,9 @@ jobs:
           $version = "4.4.1"
           Invoke-WebRequest "https://github.com/godotengine/godot/releases/download/$version-stable/Godot_v$version-stable_win64.exe.zip" -OutFile godot.zip
           Expand-Archive godot.zip -DestinationPath godot-bin
-          $godot = (Resolve-Path "godot-bin/Godot_v$version-stable_win64.exe").Path
+          $consoleGodot = "godot-bin/Godot_v$version-stable_win64_console.exe"
+          if (!(Test-Path -LiteralPath $consoleGodot -PathType Leaf)) { throw "Godot console binary is missing from the official Windows archive" }
+          $godot = (Resolve-Path $consoleGodot).Path
           "GODOT_EXE=$godot" | Out-File -FilePath $env:GITHUB_ENV -Append
           Invoke-WebRequest "https://github.com/godotengine/godot/releases/download/$version-stable/Godot_v$version-stable_export_templates.tpz" -OutFile templates.tpz
           $templateDir = Join-Path $env:APPDATA "Godot/export_templates/$version.stable"
@@ -65,10 +67,10 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
           $exePath = Join-Path $env:GITHUB_WORKSPACE "dist/MIKA_CITY.exe"
-          $exportArgs = '--headless --path . --export-release "Windows Desktop" "' + $exePath + '"'
-          $exportProcess = Start-Process -FilePath $env:GODOT_EXE -ArgumentList $exportArgs -WorkingDirectory $env:GITHUB_WORKSPACE -Wait -PassThru -NoNewWindow
-          Write-Host "Godot Windows export exit code: $($exportProcess.ExitCode)"
-          if ($exportProcess.ExitCode -ne 0) { throw "Godot Windows export failed with exit code $($exportProcess.ExitCode)" }
+          & $env:GODOT_EXE --headless --path . --export-release "Windows Desktop" $exePath
+          $exportExit = $LASTEXITCODE
+          Write-Host "Godot Windows export exit code: $exportExit"
+          if ($null -eq $exportExit -or $exportExit -ne 0) { throw "Godot Windows export failed with exit code $exportExit" }
           if (!(Test-Path -LiteralPath $exePath -PathType Leaf)) {
             Write-Host "Files found in the workspace:"
             Get-ChildItem -Force -Recurse | Select-Object -First 100 FullName,Length
