@@ -2486,8 +2486,6 @@ func _build_mountain_route() -> void:
 	for side in [-1.0, 1.0]:
 		for z_pos in range(-350, -245, 12):
 			_add_city_box(Vector3(0.12, 0.72, 9.0), Vector3(side * 7.2, 0.72, float(z_pos)), Color(0.46, 0.49, 0.50))
-	_add_landmark_sign(Vector3(10.0, 0.0, -350.0), "مسیر کوهستان و تونل", "↑", 0.0)
-	_add_landmark_sign(Vector3(90.0, 0.0, -250.0), "پل سنگی", "→", 0.0)
 
 func _build_stone_bridge_details() -> void:
 	var bridge_detail := Node3D.new()
@@ -3003,7 +3001,6 @@ func _build_mountain_meadow() -> void:
 	lodge_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(lodge_label)
 
-	_add_landmark_sign(Vector3(0.0, 0.0, -390.0), "تفرجگاه کوهستان", "↑", 0.0)
 
 
 func _add_road_collision_box(box_size: Vector3, box_position: Vector3, body_name: String) -> void:
@@ -5426,11 +5423,7 @@ func _update_nearest_street_lights(delta: float) -> void:
 		if is_instance_valid(street_light):
 			all_lights.append(street_light)
 			all_positions.append(street_light_world_positions[index])
-	for index in range(park_light_nodes.size()):
-		var park_light := park_light_nodes[index]
-		if is_instance_valid(park_light):
-			all_lights.append(park_light)
-			all_positions.append(park_light_world_positions[index])
+	# Park foliage uses low-intensity material emission only; no extra park lamps.
 
 	for light in all_lights:
 		light.visible = false
