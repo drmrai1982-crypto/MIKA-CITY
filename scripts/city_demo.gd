@@ -3462,8 +3462,8 @@ void fragment() {
 	float glow = width_fade * end_fade;
 	vec3 warm = vec3(1.0, 0.70, 0.43);
 	ALBEDO = warm;
-	EMISSION = warm * glow * 0.20;
-	ALPHA = glow * 0.075;
+	EMISSION = warm * glow * 0.34;
+	ALPHA = glow * 0.105;
 }
 """
 		var material := ShaderMaterial.new()
@@ -3622,18 +3622,20 @@ func _build_street_lights() -> void:
 			side > 0.0
 		)
 
-	# Airport access road: lamps follow its straight approach and final north-south leg.
+	# Airport access road: keep every pole outside the wide junction apron and
+	# beyond the asphalt edge. The former x=330..360 row sat inside the apron
+	# and looked like poles planted in the carriageway.
 	street_lamp_build_zone = "airport_access"
 	for side in [-1.0, 1.0]:
 		_add_street_lamp_line(
-			Vector3(330.0, 0.0, -220.0 + side * 7.36),
-			Vector3(360.0, 0.0, -220.0 + side * 7.36),
+			Vector3(344.0, 0.0, -220.0 + side * 8.4),
+			Vector3(386.0, 0.0, -220.0 + side * 8.4),
 			Vector3(0.0, 0.0, -side),
 			side > 0.0
 		)
 		_add_street_lamp_line(
-			Vector3(370.0 + side * 7.36, 0.0, -252.0),
-			Vector3(370.0 + side * 7.36, 0.0, -386.0),
+			Vector3(370.0 + side * 8.4, 0.0, -246.0),
+			Vector3(370.0 + side * 8.4, 0.0, -386.0),
 			Vector3(-side, 0.0, 0.0),
 			side > 0.0
 		)
