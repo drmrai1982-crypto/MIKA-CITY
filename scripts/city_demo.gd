@@ -3415,7 +3415,7 @@ void fragment() {
 func _add_street_light_pool(lamp_position: Vector3, roadward: Vector3, road_tangent: Vector3 = Vector3.ZERO, inward_offset: float = 6.55) -> void:
 	# Pool meshes follow the road tangent on curved approaches; straight corridors
 	# retain their original axis alignment.
-	var pool_center := lamp_position + roadward * inward_offset + Vector3(0.0, 0.075, 0.0)
+	var pool_center := lamp_position + roadward * inward_offset + Vector3(0.0, 0.095, 0.0)
 	var pool_yaw := atan2(road_tangent.x, road_tangent.z) if road_tangent.length_squared() > 0.01 else (PI * 0.5 if absf(roadward.z) > 0.5 else 0.0)
 	var pool_basis := Basis(Vector3.UP, pool_yaw) * Basis(Vector3.RIGHT, -PI * 0.5)
 	street_light_pool_transforms.append(Transform3D(pool_basis, pool_center))
@@ -3438,7 +3438,7 @@ func _add_street_road_wash(start_point: Vector3, end_point: Vector3, roadward: V
 	var road_wash := MeshInstance3D.new()
 	road_wash.name = "StreetAsphaltNightWash"
 	road_wash.mesh = road_mesh
-	road_wash.transform = Transform3D(road_basis, road_center + Vector3(0.0, 0.045, 0.0))
+	road_wash.transform = Transform3D(road_basis, road_center + Vector3(0.0, 0.095, 0.0))
 	road_wash.material_override = _get_street_road_wash_material()
 	road_wash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	road_wash.visible = false
@@ -3616,6 +3616,50 @@ func _add_street_lamp_corridor(
 				)
 
 
+func _add_curved_street_road_wash(points: PackedVector3Array, road_width: float) -> void:
+	# One emissive UV-mapped strip follows a curved asphalt surface without
+	# placing dozens of individual glow quads or adding shadow/physics cost.
+	if points.size() < 2:
+		return
+	var vertices := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var indices := PackedInt32Array()
+	for point_index in range(points.size()):
+		var tangent: Vector3
+		if point_index == 0:
+			tangent = (points[1] - points[0]).normalized()
+		elif point_index == points.size() - 1:
+			tangent = (points[point_index] - points[point_index - 1]).normalized()
+		else:
+			tangent = (points[point_index + 1] - points[point_index - 1]).normalized()
+		var lateral: Vector3 = Vector3(-tangent.z, 0.0, tangent.x).normalized()
+		var center: Vector3 = points[point_index] + Vector3(0.0, -0.002, 0.0)
+		var half_width: Vector3 = lateral * road_width * 0.5
+		vertices.append(center + half_width)
+		vertices.append(center - half_width)
+		var along: float = float(point_index) / float(points.size() - 1)
+		uvs.append(Vector2(0.0, along))
+		uvs.append(Vector2(1.0, along))
+	for point_index in range(points.size() - 1):
+		var base: int = point_index * 2
+		indices.append_array(PackedInt32Array([base, base + 1, base + 2, base + 1, base + 3, base + 2]))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var wash_mesh := ArrayMesh.new()
+	wash_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var wash := MeshInstance3D.new()
+	wash.name = "CurvedStreetAsphaltNightWash"
+	wash.mesh = wash_mesh
+	wash.material_override = _get_street_road_wash_material()
+	wash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	wash.visible = false
+	add_child(wash)
+	wash.set_meta("mika_night_emissive", true)
+	wash.set_meta("mika_night_emissive_type", "road_wash")
+
 func _add_street_lamps_on_curve(
 	start_point: Vector3,
 	control_a: Vector3,
@@ -3644,6 +3688,7 @@ func _add_street_lamps_on_curve(
 		if sample_index > 0:
 			cumulative_lengths.append(cumulative_lengths[sample_index - 1] + points[sample_index - 1].distance_to(point))
 	var total_length: float = cumulative_lengths[cumulative_lengths.size() - 1]
+	_add_curved_street_road_wash(points, maxf(1.0, road_width - 0.9))
 	var sidewalk_offset := road_width * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH * 0.5
 	var pool_inward_offset := maxf(0.5, road_width * 0.5 + 0.2)
 	var light_inward_offset := maxf(0.5, road_width * 0.5 - 0.9)
