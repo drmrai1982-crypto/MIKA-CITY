@@ -332,8 +332,6 @@ func _build_world() -> void:
 	_build_playable_boundaries()
 	# Add roadside equipment after road geometry; existing roundabouts are left unchanged.
 	_build_traffic_signals()
-	_build_landmark_signs()
-	_build_city_service_signs()
 	_build_traffic_signs()
 	_build_street_lights()
 	_build_city_night_lighting()
@@ -2049,16 +2047,6 @@ func _build_traffic_signals() -> void:
 			add_child(signal_root)
 
 
-func _build_landmark_signs() -> void:
-	# City-wide wayfinding signs; each is beside an approach road, never in the lane.
-	_add_landmark_sign(Vector3(184.0, 0.0, -116.0), "فرودگاه شهر میکا", "←", -0.48)
-	_add_landmark_sign(Vector3(-76.0, 0.0, 116.0), "بندر شهر میکا", "←", 2.66)
-	_add_landmark_sign(Vector3(48.0, 0.0, -25.0), "پارک شهر میکا", "↑", 0.0)
-	_add_landmark_sign(Vector3(-77.0, 0.0, 30.0), "پیتزا میکا", "←", 1.5708)
-	_add_landmark_sign(Vector3(11.5, 0.0, -48.0), "مرکز شهر میکا", "↑", 0.0)
-	_add_landmark_sign(Vector3(-30.0, 0.0, 8.8), "پارکینگ عمومی", "P", 1.5708)
-
-
 func _configure_persian_sign_label(label: Label3D, size: int, pixel_size: float = 0.0065) -> void:
 	# Vazirmatn supplies Persian glyph coverage; Godot's Advanced TextServer
 	# performs contextual shaping and the Unicode BiDi algorithm (RTL).
@@ -2074,119 +2062,6 @@ func _configure_persian_sign_label(label: Label3D, size: int, pixel_size: float 
 	label.outline_size = 5
 	label.outline_modulate = Color(0.025, 0.055, 0.065)
 	label.set_meta("mika_persian_sign", true)
-
-
-func _add_landmark_sign(sign_position: Vector3, caption: String, direction: String, facing_y: float) -> void:
-	var sign_root := Node3D.new()
-	sign_root.name = "LandmarkSign_" + caption.replace(" ", "_")
-	sign_root.set_meta("mika_landmark_sign", true)
-	sign_root.position = sign_position
-	sign_root.rotation.y = facing_y
-	sign_root.set_meta("mika_landmark_sign", true)
-
-	var post_material := StandardMaterial3D.new()
-	post_material.albedo_color = Color(0.20, 0.23, 0.24)
-	post_material.roughness = 0.82
-	var board_material := StandardMaterial3D.new()
-	board_material.albedo_color = Color(0.055, 0.20, 0.24)
-	board_material.roughness = 0.72
-
-	var board_width := clampf(float(caption.length()) * 0.24 + 2.4, 4.5, 8.4)
-	for post_x in [-board_width * 0.42, board_width * 0.42]:
-		var post := MeshInstance3D.new()
-		var post_mesh := BoxMesh.new()
-		post_mesh.size = Vector3(0.13, 3.0, 0.13)
-		post.name = "SupportPost"
-		post.mesh = post_mesh
-		post.position = Vector3(post_x, 1.5, 0.0)
-		post.material_override = post_material
-		sign_root.add_child(post)
-
-	var board := MeshInstance3D.new()
-	var board_mesh := BoxMesh.new()
-	board_mesh.size = Vector3(board_width, 1.5, 0.16)
-	board.mesh = board_mesh
-	board.position = Vector3(0.0, 3.0, 0.0)
-	board.material_override = board_material
-	sign_root.add_child(board)
-
-	for side in [0, 1]:
-		var label := Label3D.new()
-		label.text = caption + "   " + direction
-		label.position = Vector3(0.0, 3.0, -0.091 if side == 0 else 0.091)
-		label.rotation.y = PI if side == 1 else 0.0
-		_configure_persian_sign_label(label, 38 if caption.length() > 18 else 48, 0.006)
-		label.width = 1300.0
-		label.modulate = Color(0.96, 0.93, 0.78)
-		sign_root.add_child(label)
-
-	add_child(sign_root)
-
-
-func _build_city_service_signs() -> void:
-	# Seven named municipal destinations. Sign roots carry IDs for the release
-	# test, and every board shows Persian text plus the MIKA CITY identity.
-	_add_city_facility_sign("hospital", Vector3(76.0, 0.0, -184.0), "بیمارستان بزرگ", 0.0, Color(0.20, 0.50, 0.58))
-	_add_city_facility_sign("fire", Vector3(-76.0, 0.0, -180.0), "آتش‌نشانی", PI, Color(0.72, 0.22, 0.16))
-	_add_city_facility_sign("police", Vector3(246.0, 0.0, 252.0), "اداره پلیس", 0.0, Color(0.12, 0.28, 0.52))
-	_add_city_facility_sign("fuel", Vector3(246.0, 0.0, -180.0), "پمپ بنزین", PI, Color(0.80, 0.58, 0.14))
-	_add_city_facility_sign("resort", Vector3(194.0, 0.0, -112.0), "تفرجگاه", PI * 0.5, Color(0.20, 0.48, 0.30))
-	_add_city_facility_sign("town_hall", Vector3(-210.0, 0.0, -30.0), "شهرداری", PI * 0.5, Color(0.42, 0.43, 0.38))
-	_add_city_facility_sign("school", Vector3(246.0, 0.0, -252.0), "مدرسه", 0.0, Color(0.78, 0.62, 0.16))
-
-
-func _add_city_facility_sign(sign_id: String, sign_position: Vector3, title: String, facing_y: float, accent: Color) -> void:
-	var sign_root := Node3D.new()
-	sign_root.name = "CityFacilitySign_" + sign_id
-	sign_root.position = sign_position
-	sign_root.rotation.y = facing_y
-	sign_root.set_meta("mika_facility_sign_id", sign_id)
-
-	var post_material := StandardMaterial3D.new()
-	post_material.albedo_color = Color(0.16, 0.20, 0.21)
-	post_material.roughness = 0.85
-	for post_x in [-3.15, 3.15]:
-		var post := MeshInstance3D.new()
-		var post_mesh := BoxMesh.new()
-		post_mesh.size = Vector3(0.16, 3.1, 0.16)
-		post.mesh = post_mesh
-		post.position = Vector3(post_x, 1.55, 0.0)
-		post.material_override = post_material
-		sign_root.add_child(post)
-
-	var board := MeshInstance3D.new()
-	var board_mesh := BoxMesh.new()
-	board_mesh.size = Vector3(7.2, 1.75, 0.20)
-	board.mesh = board_mesh
-	board.position = Vector3(0.0, 3.15, 0.0)
-	var board_material := StandardMaterial3D.new()
-	board_material.albedo_color = Color(0.035, 0.15, 0.19)
-	board_material.roughness = 0.72
-	board.material_override = board_material
-	sign_root.add_child(board)
-
-	var accent_bar := MeshInstance3D.new()
-	var accent_mesh := BoxMesh.new()
-	accent_mesh.size = Vector3(7.18, 0.12, 0.025)
-	accent_bar.mesh = accent_mesh
-	accent_bar.position = Vector3(0.0, 4.0, -0.115)
-	var accent_material := StandardMaterial3D.new()
-	accent_material.albedo_color = accent
-	accent_material.roughness = 0.8
-	accent_bar.material_override = accent_material
-	sign_root.add_child(accent_bar)
-
-	for side in [0, 1]:
-		var label := Label3D.new()
-		label.text = title + "\nشهر میکا"
-		label.position = Vector3(0.0, 3.15, -0.116 if side == 0 else 0.116)
-		label.rotation.y = PI if side == 1 else 0.0
-		_configure_persian_sign_label(label, 48, 0.0055)
-		label.width = 1200.0
-		label.modulate = Color(0.98, 0.96, 0.86)
-		sign_root.add_child(label)
-
-	add_child(sign_root)
 
 
 func _build_traffic_signs() -> void:
