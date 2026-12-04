@@ -54,10 +54,10 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          $auditOutput = & $env:GODOT_EXE --headless --path . --script res://tools/lamp_audit.gd 2>&1
+          & $env:GODOT_EXE --headless --path . --script res://tools/lamp_audit.gd 2>&1 | Tee-Object -FilePath dist/lamp-audit.log
           $auditExit = $LASTEXITCODE
-          $auditOutput | Tee-Object -FilePath dist/lamp-audit.log
-          if ($auditExit -ne 0) { throw "Runtime lamp audit failed with exit code $auditExit" }
+          Write-Host "Godot lamp audit exit code: $auditExit"
+          if ($null -eq $auditExit -or $auditExit -ne 0) { throw "Runtime lamp audit failed with exit code $auditExit" }
           if (!(Test-Path -LiteralPath dist/lamp-audit.json -PathType Leaf)) { throw "Lamp audit JSON was not produced" }
 
       - name: Export Windows executable
