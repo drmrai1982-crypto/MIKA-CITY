@@ -83,6 +83,8 @@ var night_accent_lights: Array[Light3D] = []
 var street_light_pool_material: ShaderMaterial
 var night_street_pool_count := 0
 var night_street_lamp_count := 0
+var night_street_lamp_zone_counts: Dictionary = {}
+var street_lamp_build_zone := "unassigned"
 var street_light_pool_transforms: Array[Transform3D] = []
 var night_street_glow_batch: MultiMeshInstance3D
 const PLAYER_CARS := [
@@ -3513,6 +3515,7 @@ func _add_real_street_spotlight(light_position: Vector3, roadward: Vector3) -> v
 func _add_street_lamp_pole(position: Vector3, roadward: Vector3, realtime_light: bool) -> void:
 	# Reuse the same compact metal lamp design on the outer city roads.
 	night_street_lamp_count += 1
+	night_street_lamp_zone_counts[street_lamp_build_zone] = int(night_street_lamp_zone_counts.get(street_lamp_build_zone, 0)) + 1
 	_add_city_box(Vector3(0.16, 4.2, 0.16), position + Vector3(0.0, 2.1, 0.0), Color(0.13, 0.16, 0.18))
 	var arm_size := Vector3(1.0, 0.13, 0.30) if absf(roadward.x) > 0.5 else Vector3(0.30, 0.13, 1.0)
 	_add_city_box(arm_size, position + Vector3(roadward.x * 0.38, 4.15, roadward.z * 0.38), Color(0.34, 0.38, 0.39))
@@ -3550,6 +3553,7 @@ func _build_street_lights() -> void:
 	# receive realtime spotlights to keep the mid-range mobile GPU load controlled.
 	# Inner and outer collector belts: illuminate the full northern loop and both
 	# long side approaches, not only the central 3 x 3 street grid.
+	street_lamp_build_zone = "perimeter_collectors"
 	for collector_z in [-220.0, -320.0]:
 		var collector_half_span := 284.0 if collector_z < -250.0 else 184.0
 		for side in [-1.0, 1.0]:
@@ -3570,6 +3574,7 @@ func _build_street_lights() -> void:
 			)
 
 	# North avenues joining downtown to the mountain and northern collectors.
+	street_lamp_build_zone = "north_avenues"
 	for avenue_x in [-60.0, 0.0, 60.0]:
 		for side in [-1.0, 1.0]:
 			_add_street_lamp_line(
@@ -3580,6 +3585,7 @@ func _build_street_lights() -> void:
 			)
 
 	# Southern coastal boulevard across the full waterfront edge of the city.
+	street_lamp_build_zone = "coastal_boulevard"
 	for side in [-1.0, 1.0]:
 		_add_street_lamp_line(
 			Vector3(-310.0, 0.0, 120.0 + side * 8.36),
@@ -3589,6 +3595,7 @@ func _build_street_lights() -> void:
 		)
 
 	# Harbour customs access spur and the road toward the container terminal.
+	street_lamp_build_zone = "harbour_access"
 	for side in [-1.0, 1.0]:
 		_add_street_lamp_line(
 			Vector3(-76.0 + side * 7.36, 0.0, 128.0),
@@ -3598,6 +3605,7 @@ func _build_street_lights() -> void:
 		)
 
 	# Mountain approach and creek bridge; keep lamps outside the clear vehicle path.
+	street_lamp_build_zone = "mountain_approach_bridge"
 	for side in [-1.0, 1.0]:
 		_add_street_lamp_line(
 			Vector3(side * 7.36, 0.0, -226.0),
@@ -3613,6 +3621,7 @@ func _build_street_lights() -> void:
 		)
 
 	# Airport access road: lamps follow its straight approach and final north-south leg.
+	street_lamp_build_zone = "airport_access"
 	for side in [-1.0, 1.0]:
 		_add_street_lamp_line(
 			Vector3(330.0, 0.0, -220.0 + side * 7.36),
@@ -3629,6 +3638,7 @@ func _build_street_lights() -> void:
 
 	# Keep every original downtown lamp and realtime pool. Add this block last
 	# so the central grid retains priority in constrained mobile renderers.
+	street_lamp_build_zone = "downtown_grid"
 	var road_positions := [-96.0, -78.0, -42.0, -18.0, 18.0, 42.0, 78.0, 96.0]
 	for road_index in range(road_positions.size()):
 		var road_pos: float = road_positions[road_index]
@@ -3640,6 +3650,7 @@ func _build_street_lights() -> void:
 				var head_pos := position + Vector3(-side * 0.72, 4.05, 0.0)
 				_add_night_lamp_bulb(head_pos, Vector3(0.30, 0.13, 0.30))
 				night_street_lamp_count += 1
+				night_street_lamp_zone_counts[street_lamp_build_zone] = int(night_street_lamp_zone_counts.get(street_lamp_build_zone, 0)) + 1
 				_add_street_light_pool(position, Vector3(-side, 0.0, 0.0))
 				if road_index % 2 == 0:
 					_add_real_street_spotlight(head_pos + Vector3(0.0, -0.08, 0.0), Vector3(-side, 0.0, 0.0))
@@ -3653,12 +3664,14 @@ func _build_street_lights() -> void:
 				var head_pos := position + Vector3(0.0, 4.05, -side * 0.72)
 				_add_night_lamp_bulb(head_pos, Vector3(0.30, 0.13, 0.30))
 				night_street_lamp_count += 1
+				night_street_lamp_zone_counts[street_lamp_build_zone] = int(night_street_lamp_zone_counts.get(street_lamp_build_zone, 0)) + 1
 				_add_street_light_pool(position, Vector3(0.0, 0.0, -side))
 				if road_index % 2 == 0:
 					_add_real_street_spotlight(head_pos + Vector3(0.0, -0.08, 0.0), Vector3(0.0, 0.0, -side))
 
 	_flush_street_light_pools()
 	print("STREET_LIGHTING_BUILT: poles=%d ground_pools=%d realtime_lights=%d" % [night_street_lamp_count, night_street_pool_count, night_accent_lights.size()])
+	print("STREET_LIGHTING_ZONE_COUNTS: " + JSON.stringify(night_street_lamp_zone_counts))
 
 func _build_ambient_traffic() -> void:
 	# Use imported low-cost LOD2 traffic vehicles; keep primitive fallback for resilience.
