@@ -38,9 +38,10 @@ func _run_lamp_audit() -> void:
 		if not mesh_node.has_meta("mika_night_emissive") or not mesh_node.visible:
 			continue
 		emissive_meshes += 1
-		if mesh_node.name.begins_with("StreetLampEmissiveBulb"):
+		var emissive_type := String(mesh_node.get_meta("mika_night_emissive_type", ""))
+		if emissive_type == "bulb":
 			visible_bulbs += 1
-		elif mesh_node.name.begins_with("StreetAsphaltNightWash"):
+		elif emissive_type == "road_wash":
 			visible_road_washes += 1
 
 	var pool_batch := gameplay.get("night_street_glow_batch") as MultiMeshInstance3D
