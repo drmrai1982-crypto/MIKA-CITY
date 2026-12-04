@@ -3827,21 +3827,6 @@ func _build_street_lights() -> void:
 			for side in [-1.0, 1.0]:
 				var east_west_pole: Vector3 = Vector3(road_pos, 0.0, street_center + side * 7.36)
 				_add_street_lamp_pole(east_west_pole, Vector3(0.0, 0.0, -side), road_index % 3 == 0)
-	# Keep uninterrupted but narrow asphalt illumination between the pole pools.
-	for road_z in grid_centres:
-		for side in [-1.0, 1.0]:
-			_add_street_road_wash(
-				Vector3(-108.0, 0.0, road_z + side * 7.36),
-				Vector3(108.0, 0.0, road_z + side * 7.36),
-				Vector3(0.0, 0.0, -side)
-			)
-	for road_x in grid_centres:
-		for side in [-1.0, 1.0]:
-			_add_street_road_wash(
-				Vector3(road_x + side * 7.36, 0.0, -108.0),
-				Vector3(road_x + side * 7.36, 0.0, 126.0),
-				Vector3(-side, 0.0, 0.0)
-			)
 
 	# Fill all three east/west street links from downtown to the perimeter,
 	# which were the major unlit gaps reported on the eastern and western sides.
@@ -5513,8 +5498,12 @@ func _set_night_mode(enabled: bool) -> void:
 	if is_instance_valid(night_street_glow_batch):
 		night_street_glow_batch.visible = false
 	for candidate in find_children("*", "MeshInstance3D", true, false):
-		if candidate.has_meta("mika_night_emissive"):
-			(candidate as MeshInstance3D).visible = enabled
+		if not candidate.has_meta("mika_night_emissive"):
+			continue
+		var emissive_type := String(candidate.get_meta("mika_night_emissive_type", ""))
+		# Only the lamp bulb itself glows. Road-wash meshes recreate the
+		# artificial asphalt-only lighting that this pass is removing.
+		(candidate as MeshInstance3D).visible = enabled and emissive_type == "bulb"
 	var night_button := find_child("NightModeButton", true, false) as Button
 	if night_button != null:
 		night_button.text = "مد شب: روشن" if enabled else "مد شب: خاموش"
