@@ -143,6 +143,48 @@ func _capture_city() -> void:
 				push_error("Could not save night street-lighting close-up.")
 				quit(1)
 				return
+
+			# Route-level night views make it possible to verify the perimeter,
+			# harbour, mountain and airport approaches rather than judging only downtown.
+			early_overview_camera.global_position = Vector3(245.0, 10.0, -224.0)
+			early_overview_camera.look_at(Vector3(270.0, 0.0, -220.0), Vector3.UP)
+			early_overview_camera.fov = 66.0
+			await create_timer(0.7).timeout
+			var night_east_collector := root.get_texture().get_image()
+			if night_east_collector.save_png(early_output_dir.path_join("night-east-collector-road.png")) != OK:
+				push_error("Could not save east collector night view.")
+				quit(1)
+				return
+
+			early_overview_camera.global_position = Vector3(-76.0, 11.0, 145.0)
+			early_overview_camera.look_at(Vector3(-76.0, 0.0, 174.0), Vector3.UP)
+			early_overview_camera.fov = 66.0
+			await create_timer(0.7).timeout
+			var night_harbour_access := root.get_texture().get_image()
+			if night_harbour_access.save_png(early_output_dir.path_join("night-harbour-access-road.png")) != OK:
+				push_error("Could not save harbour access night view.")
+				quit(1)
+				return
+
+			early_overview_camera.global_position = Vector3(105.0, 12.0, -305.0)
+			early_overview_camera.look_at(Vector3(128.0, 0.0, -300.0), Vector3.UP)
+			early_overview_camera.fov = 66.0
+			await create_timer(0.7).timeout
+			var night_mountain_road := root.get_texture().get_image()
+			if night_mountain_road.save_png(early_output_dir.path_join("night-mountain-approach.png")) != OK:
+				push_error("Could not save mountain approach night view.")
+				quit(1)
+				return
+
+			early_overview_camera.global_position = Vector3(365.0, 12.0, -270.0)
+			early_overview_camera.look_at(Vector3(370.0, 0.0, -300.0), Vector3.UP)
+			early_overview_camera.fov = 66.0
+			await create_timer(0.7).timeout
+			var night_airport_access := root.get_texture().get_image()
+			if night_airport_access.save_png(early_output_dir.path_join("night-airport-access-road.png")) != OK:
+				push_error("Could not save airport access night view.")
+				quit(1)
+				return
 			early_overview_camera.global_position = Vector3(0.0, 185.0, 0.0)
 			early_overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 			early_overview_camera.fov = 72.0
