@@ -242,6 +242,23 @@ func _capture_city() -> void:
 		quit(1)
 		return
 
+	# Dedicated night-light verification: place the player vehicle in the
+	# center of the avenue beneath a real curb-side lamp, then assert nearby
+	# OmniLight3D sources are actually enabled before capturing the car.
+	var street_light_vehicle := gameplay.get_node("PlayerVehicle") as CharacterBody3D
+	street_light_vehicle.global_position = Vector3(-1.5, 0.73, -18.0)
+	await create_timer(0.5).timeout
+	var active_street_lamps := 0
+	var street_lamp_nodes := gameplay.get("street_lights") as Array
+	for lamp_node in street_lamp_nodes:
+		if is_instance_valid(lamp_node) and (lamp_node as OmniLight3D).visible:
+			active_street_lamps += 1
+	print("ACTIVE_NEARBY_STREET_OMNI_LIGHTS=", active_street_lamps)
+	if active_street_lamps == 0:
+		push_error("No real street OmniLight3D is active around the player vehicle.")
+		quit(1)
+		return
+
 	# First capture: the normal third-person gameplay camera.
 	var street_camera := gameplay.get_node_or_null("PlayerVehicle/ThirdPersonCamera") as Camera3D
 	if street_camera == null:
@@ -251,12 +268,12 @@ func _capture_city() -> void:
 	street_camera.current = true
 	# Frame the player car and the avenue ahead instead of the nearby facade.
 	var player_vehicle := gameplay.get_node("PlayerVehicle") as Node3D
-	street_camera.global_position = player_vehicle.global_position + Vector3(0.8, 4.6, 10.5)
-	street_camera.look_at(player_vehicle.global_position + Vector3(0.0, 1.0, -12.0), Vector3.UP)
-	street_camera.fov = 62.0
+	street_camera.global_position = player_vehicle.global_position + Vector3(5.0, 4.0, 8.0)
+	street_camera.look_at(player_vehicle.global_position + Vector3(0.0, 0.9, -1.0), Vector3.UP)
+	street_camera.fov = 58.0
 	await create_timer(1.0).timeout
 	var street_image := root.get_texture().get_image()
-	var street_error := street_image.save_png(output_dir.path_join("mika-city-street-level.png"))
+	var street_error := street_image.save_png(output_dir.path_join("mika-city-street-lamp-vehicle-test.png"))
 	if street_error != OK:
 		push_error("Could not save street-level preview: %s" % street_error)
 		quit(1)
