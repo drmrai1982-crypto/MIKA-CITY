@@ -3643,7 +3643,9 @@ func _build_street_lights() -> void:
 	# Keep every original downtown lamp and realtime pool. Add this block last
 	# so the central grid retains priority in constrained mobile renderers.
 	street_lamp_build_zone = "downtown_grid"
-	var road_positions := [-96.0, -78.0, -42.0, -18.0, 18.0, 42.0, 78.0, 96.0]
+	# Keep poles away from intersection corners: the inner pair is moved outward
+	# to 24/36 m offsets so poles and lamp arms never intrude into junction mouths.
+	var road_positions := [-96.0, -78.0, -36.0, -24.0, 24.0, 36.0, 78.0, 96.0]
 	for road_index in range(road_positions.size()):
 		var road_pos: float = road_positions[road_index]
 		for street_center in [-60.0, 0.0, 60.0]:
