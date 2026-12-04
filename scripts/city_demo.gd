@@ -2295,18 +2295,26 @@ func _build_northeast_block_park() -> void:
 	# A complete 84 x 84 m public park sits inside the road/sidewalk envelope.
 	# Its edges stop short of the avenue sidewalks on all four sides.
 	var center := Vector3(112.0, 0.0, -112.0)
-	_add_city_box(Vector3(84.0, 0.14, 84.0), center + Vector3(0.0, 0.07, 0.0), Color(0.12, 0.31, 0.17))
+	var park_lawn_color := Color(0.12, 0.31, 0.17)
+	var park_lawn := _add_city_box(Vector3(84.0, 0.14, 84.0), center + Vector3(0.0, 0.07, 0.0), park_lawn_color)
+	_set_park_surface_night_material(park_lawn, park_lawn_color, 0.42)
 	var path_color := Color(0.68, 0.63, 0.52)
-	_add_city_box(Vector3(2.8, 0.09, 78.0), center + Vector3(0.0, 0.18, 0.0), path_color)
-	_add_city_box(Vector3(78.0, 0.09, 2.8), center + Vector3(0.0, 0.18, 0.0), path_color)
+	var vertical_park_path := _add_city_box(Vector3(2.8, 0.09, 78.0), center + Vector3(0.0, 0.18, 0.0), path_color)
+	_set_park_surface_night_material(vertical_park_path, path_color, 0.22)
+	var horizontal_park_path := _add_city_box(Vector3(78.0, 0.09, 2.8), center + Vector3(0.0, 0.18, 0.0), path_color)
+	_set_park_surface_night_material(horizontal_park_path, path_color, 0.22)
 	for diagonal in [-1.0, 1.0]:
 		var diagonal_path := _add_city_box(Vector3(2.0, 0.08, 23.0), center + Vector3(diagonal * 16.0, 0.19, diagonal * 16.0), path_color)
+		_set_park_surface_night_material(diagonal_path, path_color, 0.22)
 		diagonal_path.rotation.y = diagonal * deg_to_rad(42.0)
 		var crossing_path := _add_city_box(Vector3(2.0, 0.08, 23.0), center + Vector3(-diagonal * 16.0, 0.19, diagonal * 16.0), path_color)
+		_set_park_surface_night_material(crossing_path, path_color, 0.22)
 		crossing_path.rotation.y = -diagonal * deg_to_rad(42.0)
 
 	# Central fountain plaza and four quiet seating pockets.
-	_add_city_box(Vector3(13.0, 0.12, 13.0), center + Vector3(0.0, 0.22, 0.0), Color(0.49, 0.50, 0.44))
+	var plaza_color := Color(0.49, 0.50, 0.44)
+	var park_plaza := _add_city_box(Vector3(13.0, 0.12, 13.0), center + Vector3(0.0, 0.22, 0.0), plaza_color)
+	_set_park_surface_night_material(park_plaza, plaza_color, 0.16)
 	var fountain := MeshInstance3D.new()
 	var fountain_mesh := CylinderMesh.new()
 	fountain_mesh.top_radius = 2.4
@@ -4116,9 +4124,10 @@ func _scatter_northeast_park_woodland(park_center: Vector3, target_count: int) -
 
 
 func _register_park_night_materials(root: Node3D) -> void:
-	# Keep the original albedo/texture intact; a restrained warm emission prevents
-	# foliage from turning slate-grey under the blue-hour environment.
-	# Duplicate per instance so imported assets elsewhere remain unchanged.
+	# GLB foliage stores its real green/orange colour in albedo_texture; albedo_color
+	# is often plain white. Reuse the albedo texture for emission so night lighting
+	# keeps the leaf colours instead of producing a grey/white canopy.
+	# Materials are duplicated per instance; source assets and non-park scenes stay untouched.
 	for mesh_node in root.find_children("*", "MeshInstance3D", true, false):
 		var mesh_instance := mesh_node as MeshInstance3D
 		if mesh_instance.mesh == null:
@@ -4128,11 +4137,28 @@ func _register_park_night_materials(root: Node3D) -> void:
 			if not source_material is StandardMaterial3D:
 				continue
 			var night_material := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
+			var has_albedo_texture := night_material.albedo_texture != null
+			night_material.emission_texture = night_material.albedo_texture
 			night_material.emission_enabled = night_mode
-			night_material.emission = night_material.albedo_color * 0.16 if night_mode else Color.BLACK
-			night_material.emission_energy_multiplier = 1.0
+			night_material.emission = Color.WHITE if has_albedo_texture else night_material.albedo_color
+			night_material.set_meta("mika_night_emission_strength", 0.34 if has_albedo_texture else 0.24)
+			night_material.emission_energy_multiplier = float(night_material.get_meta("mika_night_emission_strength", 0.24))
 			mesh_instance.set_surface_override_material(surface_index, night_material)
 			park_night_materials.append(night_material)
+
+
+func _set_park_surface_night_material(mesh_instance: MeshInstance3D, surface_color: Color, night_strength: float) -> void:
+	# Local material emission brightens park lawns and paths without adding realtime
+	# lights, lamp poles, shadows or changing the lighting of the surrounding roads.
+	var park_material := StandardMaterial3D.new()
+	park_material.albedo_color = surface_color
+	park_material.roughness = 0.96
+	park_material.emission_enabled = night_mode
+	park_material.emission = surface_color
+	park_material.set_meta("mika_night_emission_strength", night_strength)
+	park_material.emission_energy_multiplier = night_strength
+	mesh_instance.material_override = park_material
+	park_night_materials.append(park_material)
 
 
 func _add_park_asset(asset_path: String, asset_position: Vector3, visual_scale: Vector3 = Vector3.ONE) -> void:
@@ -5428,8 +5454,10 @@ func _set_night_mode(enabled: bool) -> void:
 			accent_light.visible = false
 	for foliage_material in park_night_materials:
 		if is_instance_valid(foliage_material):
+			var has_emission_texture := foliage_material.emission_texture != null
 			foliage_material.emission_enabled = enabled
-			foliage_material.emission = foliage_material.albedo_color * 0.16 if enabled else Color.BLACK
+			foliage_material.emission = Color.WHITE if has_emission_texture else foliage_material.albedo_color
+			foliage_material.emission_energy_multiplier = float(foliage_material.get_meta("mika_night_emission_strength", 0.24))
 	if is_instance_valid(night_street_glow_batch):
 		night_street_glow_batch.visible = false
 	for candidate in find_children("*", "MeshInstance3D", true, false):
