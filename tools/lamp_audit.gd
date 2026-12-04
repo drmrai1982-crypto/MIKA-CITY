@@ -1,5 +1,6 @@
 extends SceneTree
-## Runs the real gameplay scene, enables night mode, and counts the visible lamp objects.
+## Runs the real gameplay scene, enables night mode near a real street lamp,
+## and verifies that physical lights (not fake asphalt glow) are active.
 
 func _initialize() -> void:
 	call_deferred("_run_lamp_audit")
@@ -17,7 +18,20 @@ func _run_lamp_audit() -> void:
 	await process_frame
 	await process_frame
 
+	var player_vehicle := gameplay.get_node_or_null("PlayerVehicle") as Node3D
+	var lamp_positions: Array = gameplay.get("street_light_world_positions")
+	if player_vehicle == null or lamp_positions.is_empty():
+		push_error("LAMP_AUDIT_FAILED: player vehicle or physical lamp positions are missing")
+		quit(1)
+		return
+
+	# Put the audit vehicle beside a real lamp so the nearby-light selector is
+	# tested deterministically, regardless of the gameplay spawn location.
+	player_vehicle.global_position = lamp_positions[0]
+	gameplay.set("vehicle", player_vehicle)
+	gameplay.set("on_foot", false)
 	gameplay.call("_set_night_mode", true)
+	gameplay.call("_update_nearest_street_lights", 0.21)
 	await process_frame
 
 	var registered_poles := int(gameplay.get("night_street_lamp_count"))
@@ -56,7 +70,7 @@ func _run_lamp_audit() -> void:
 	var report := {
 		"registered_pole_count": registered_poles,
 		"visible_emissive_bulbs_in_night_mode": visible_bulbs,
-		"enabled_realtime_3d_lights": enabled_realtime,
+		"enabled_realtime_3d_lights_near_audit_vehicle": enabled_realtime,
 		"registered_realtime_3d_lights": realtime_nodes.size(),
 		"ground_glow_pool_count": ground_pools,
 		"visible_multimesh_pool_instances": rendered_pool_instances,
@@ -80,13 +94,16 @@ func _run_lamp_audit() -> void:
 	var passed := (
 		registered_poles > 0
 		and visible_bulbs == registered_poles
-		and ground_pools == registered_poles
-		and rendered_pool_instances == registered_poles
+		and ground_pools == 0
+		and rendered_pool_instances == 0
+		and visible_road_washes == 0
 		and zone_total == registered_poles
-		and enabled_realtime == realtime_nodes.size()
+		and realtime_nodes.size() == registered_poles
+		and enabled_realtime > 0
+		and enabled_realtime <= 6
 	)
 	if not passed:
-		push_error("LAMP_AUDIT_FAILED: registered, visible or route-level counts do not match")
+		push_error("LAMP_AUDIT_FAILED: physical light activation or no-fake-glow checks did not pass")
 		quit(1)
 		return
 
