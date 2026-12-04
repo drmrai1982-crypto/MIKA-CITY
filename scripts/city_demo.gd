@@ -3423,13 +3423,24 @@ func _add_street_light_pool(lamp_position: Vector3, roadward: Vector3, road_tang
 
 
 func _add_street_road_wash(start_point: Vector3, end_point: Vector3, roadward: Vector3) -> void:
-	# A single narrow, low-intensity strip per road edge illuminates asphalt
-	# continuously without spilling across sidewalks or lighting whole blocks.
+	# Both sidewalk rows point the wash toward the same asphalt centreline.
+	# Register the target strip so the opposite verge cannot draw an identical
+	# additive mesh on top of it (which would overexpose the road to white).
 	var line_vector := end_point - start_point
 	var line_length := line_vector.length()
 	if line_length < 6.0:
 		return
 	var direction := line_vector / line_length
+	var road_start: Vector3 = start_point + roadward * 7.36
+	var road_end: Vector3 = end_point + roadward * 7.36
+	if not has_meta("mika_street_road_wash_registry"):
+		set_meta("mika_street_road_wash_registry", {})
+	var wash_registry: Dictionary = get_meta("mika_street_road_wash_registry")
+	var wash_key := str(road_start.snapped(Vector3(0.1, 0.1, 0.1))) + ">" + str(road_end.snapped(Vector3(0.1, 0.1, 0.1)))
+	if wash_registry.has(wash_key):
+		return
+	wash_registry[wash_key] = true
+	set_meta("mika_street_road_wash_registry", wash_registry)
 	var road_center := (start_point + end_point) * 0.5 + roadward * 7.36
 	var road_yaw := PI * 0.5 if absf(roadward.z) > 0.5 else 0.0
 	var road_basis := Basis(Vector3.UP, road_yaw) * Basis(Vector3.RIGHT, -PI * 0.5)
