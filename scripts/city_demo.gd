@@ -169,8 +169,8 @@ func _build_world() -> void:
 	sky.sky_material = sky_material
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.38, 0.46, 0.61)
-	environment.ambient_light_energy = 0.58
+	environment.ambient_light_color = Color(0.48, 0.54, 0.66)
+	environment.ambient_light_energy = 0.70
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	world_environment.environment = environment
@@ -1211,9 +1211,10 @@ func _add_street_lamp_source(lamp_position: Vector3) -> void:
 	lamp.name = "StreetLamp_OmniLight"
 	lamp.position = lamp_position + Vector3(0.0, -0.10, 0.0)
 	lamp.light_color = Color(1.0, 0.78, 0.53)
-	lamp.light_energy = 1.35
-	lamp.light_specular = 0.85
-	lamp.omni_range = 15.0
+	lamp.light_energy = 1.55
+	lamp.light_specular = 1.0
+	# The nearest curb-side lamps must reach the road center and vehicle roof.
+	lamp.omni_range = 26.0
 	lamp.omni_attenuation = 1.15
 	lamp.shadow_enabled = false
 	lamp.visible = false
@@ -1255,7 +1256,7 @@ func _update_street_lights(delta: float) -> void:
 				best_index = lamp_index
 		if best_index >= 0:
 			selected.append(best_index)
-			street_lights[best_index].visible = best_distance <= 24.0 * 24.0
+			street_lights[best_index].visible = best_distance <= 36.0 * 36.0
 
 
 func _build_ambient_traffic() -> void:
