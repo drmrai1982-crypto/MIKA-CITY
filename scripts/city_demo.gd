@@ -3600,18 +3600,18 @@ func _add_street_lamp_corridor(
 						Vector3(-side, 0.0, 0.0), side > 0.0, realtime_stride
 					)
 			cursor = maxf(cursor, junction + junction_clearance + 4.0)
-		var segment_end := end_value - 12.0
-		if segment_end - cursor >= 8.0:
+		var trailing_segment_end := end_value - 12.0
+		if trailing_segment_end - cursor >= 8.0:
 			if horizontal:
 				_add_street_lamp_line(
 					Vector3(cursor, 0.0, fixed_position + side * sidewalk_offset),
-					Vector3(segment_end, 0.0, fixed_position + side * sidewalk_offset),
+					Vector3(trailing_segment_end, 0.0, fixed_position + side * sidewalk_offset),
 					Vector3(0.0, 0.0, -side), side > 0.0, realtime_stride
 				)
 			else:
 				_add_street_lamp_line(
 					Vector3(fixed_position + side * sidewalk_offset, 0.0, cursor),
-					Vector3(fixed_position + side * sidewalk_offset, 0.0, segment_end),
+					Vector3(fixed_position + side * sidewalk_offset, 0.0, trailing_segment_end),
 					Vector3(-side, 0.0, 0.0), side > 0.0, realtime_stride
 				)
 
