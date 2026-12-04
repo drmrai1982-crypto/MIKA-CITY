@@ -3749,22 +3749,38 @@ func _build_street_lights() -> void:
 			CITY_ROAD_WIDTH, 14.0, 14.0, 22.0, 2
 		)
 
-	# Downtown: each of the six main corridors now receives continuous lamps on
-	# both sidewalks between intersections. The denser bulb/pool visuals remain;
-	# only one in three poles has a realtime light to protect mobile performance.
+	# Downtown: preserve the complete 96-pole arrangement from the earlier city build.
+	# These eight longitudinal positions are outside each junction throat and keep
+	# the original lamp count on both sidewalks of all six central streets.
 	street_lamp_build_zone = "downtown_grid"
+	var downtown_lamp_positions: Array[float] = [-96.0, -78.0, -36.0, -24.0, 24.0, 36.0, 78.0, 96.0]
+	for road_index in range(downtown_lamp_positions.size()):
+		var road_pos: float = downtown_lamp_positions[road_index]
+		for street_center in grid_centres:
+			for side in [-1.0, 1.0]:
+				var north_south_pole: Vector3 = Vector3(street_center + side * 7.36, 0.0, road_pos)
+				_add_street_lamp_pole(north_south_pole, Vector3(-side, 0.0, 0.0), road_index % 3 == 0)
+	for road_index in range(downtown_lamp_positions.size()):
+		var road_pos: float = downtown_lamp_positions[road_index]
+		for street_center in grid_centres:
+			for side in [-1.0, 1.0]:
+				var east_west_pole: Vector3 = Vector3(road_pos, 0.0, street_center + side * 7.36)
+				_add_street_lamp_pole(east_west_pole, Vector3(0.0, 0.0, -side), road_index % 3 == 0)
+	# Keep uninterrupted but narrow asphalt illumination between the pole pools.
 	for road_z in grid_centres:
-		var wide_x: Array[float] = []
-		for junction_x in grid_centres:
-			if roundabout_nodes.has(Vector2(junction_x, road_z)):
-				wide_x.append(junction_x)
-		_add_street_lamp_corridor(-108.0, 108.0, true, road_z, grid_centres, wide_x, CITY_ROAD_WIDTH, 3)
+		for side in [-1.0, 1.0]:
+			_add_street_road_wash(
+				Vector3(-108.0, 0.0, road_z + side * 7.36),
+				Vector3(108.0, 0.0, road_z + side * 7.36),
+				Vector3(0.0, 0.0, -side)
+			)
 	for road_x in grid_centres:
-		var wide_z: Array[float] = []
-		for junction_z in grid_centres:
-			if roundabout_nodes.has(Vector2(road_x, junction_z)):
-				wide_z.append(junction_z)
-		_add_street_lamp_corridor(-108.0, 126.0, false, road_x, [-60.0, 0.0, 60.0, 120.0], wide_z, CITY_ROAD_WIDTH, 3)
+		for side in [-1.0, 1.0]:
+			_add_street_road_wash(
+				Vector3(road_x + side * 7.36, 0.0, -108.0),
+				Vector3(road_x + side * 7.36, 0.0, 126.0),
+				Vector3(-side, 0.0, 0.0)
+			)
 
 	# Fill all three east/west street links from downtown to the perimeter,
 	# which were the major unlit gaps reported on the eastern and western sides.
