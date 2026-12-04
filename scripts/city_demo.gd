@@ -80,6 +80,8 @@ var city_environment: Environment
 var city_sun: DirectionalLight3D
 var night_mode := false
 var night_accent_lights: Array[Light3D] = []
+var park_light_nodes: Array[OmniLight3D] = []
+var park_light_world_positions: Array[Vector3] = []
 var street_light_pool_material: ShaderMaterial
 var night_street_pool_count := 0
 var night_street_lamp_count := 0
@@ -325,6 +327,7 @@ func _build_world() -> void:
 	# Road-rebuild phase: keep the central park, mountain route/meadow and playable boundary.
 	# City-building placement, traffic and decorative street furniture remain deferred.
 	_build_northeast_block_park()
+	_build_park_lighting()
 	_build_middle_street_connectors()
 	_build_mountain_route()
 	_build_mountain_meadow()
@@ -2539,6 +2542,94 @@ func _build_northeast_block_park() -> void:
 	print("MIKA CITY: northeast landmark park woodland scatter placed %d additional trees." % park_scatter_count)
 	_add_terminal_asset("res://assets/tevy/landmarks/ferris-wheel_lod1.glb", center + Vector3(28.0, 0.0, -28.0), Vector3(0.62, 0.62, 0.62), -0.18)
 	print("MIKA CITY: installed Ferris wheel in the cleared southeast park pocket.")
+
+
+func _build_park_lighting() -> void:
+	# Warm, low-height bollards make the four main walking paths legible.
+	# Four restrained uplights add depth to the tree groups without lighting the whole lawn.
+	var park_center := Vector3(112.0, 0.0, -112.0)
+	var bollard_offsets: Array[Vector2] = [
+		Vector2(0.0, -32.0), Vector2(0.0, 32.0),
+		Vector2(-32.0, 0.0), Vector2(32.0, 0.0),
+		Vector2(-22.0, -22.0), Vector2(22.0, -22.0),
+		Vector2(-22.0, 22.0), Vector2(22.0, 22.0)
+	]
+	for index in range(bollard_offsets.size()):
+		var offset: Vector2 = bollard_offsets[index]
+		_add_park_bollard(park_center + Vector3(offset.x, 0.0, offset.y), index)
+
+	var grove_offsets: Array[Vector2] = [
+		Vector2(-23.0, -23.0), Vector2(23.0, -23.0),
+		Vector2(-23.0, 23.0), Vector2(23.0, 23.0)
+	]
+	for index in range(grove_offsets.size()):
+		var offset: Vector2 = grove_offsets[index]
+		var uplight := OmniLight3D.new()
+		uplight.name = "ParkTreeUplight_%02d" % index
+		uplight.position = park_center + Vector3(offset.x, 0.45, offset.y)
+		uplight.light_color = Color(1.0, 0.72, 0.43)
+		uplight.light_energy = 1.15
+		uplight.omni_range = 9.0
+		uplight.omni_attenuation = 1.35
+		uplight.light_indirect_energy = 0.22
+		uplight.shadow_enabled = false
+		uplight.visible = false
+		add_child(uplight)
+		park_light_nodes.append(uplight)
+		park_light_world_positions.append(uplight.global_position)
+	print("MIKA_PARK_LIGHTING_BUILT: bollards=%d tree_uplights=%d total_real_lights=%d" % [bollard_offsets.size(), grove_offsets.size(), park_light_nodes.size()])
+
+
+func _add_park_bollard(world_position: Vector3, index: int) -> void:
+	var bollard := Node3D.new()
+	bollard.name = "ParkPathBollard_%02d" % index
+	bollard.position = world_position
+	var body := MeshInstance3D.new()
+	var body_mesh := CylinderMesh.new()
+	body_mesh.top_radius = 0.14
+	body_mesh.bottom_radius = 0.18
+	body_mesh.height = 1.15
+	body.mesh = body_mesh
+	body.position.y = 0.575
+	var body_material := StandardMaterial3D.new()
+	body_material.albedo_color = Color(0.12, 0.18, 0.17)
+	body_material.metallic = 0.42
+	body_material.roughness = 0.48
+	body.material_override = body_material
+	bollard.add_child(body)
+
+	var cap := MeshInstance3D.new()
+	var cap_mesh := CylinderMesh.new()
+	cap_mesh.top_radius = 0.19
+	cap_mesh.bottom_radius = 0.15
+	cap_mesh.height = 0.12
+	cap.mesh = cap_mesh
+	cap.position.y = 1.17
+	var cap_material := StandardMaterial3D.new()
+	cap_material.albedo_color = Color(1.0, 0.76, 0.48)
+	cap_material.emission_enabled = true
+	cap_material.emission = Color(1.0, 0.56, 0.25) * 2.4
+	cap_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	cap.material_override = cap_material
+	cap.visible = false
+	cap.set_meta("mika_night_emissive", true)
+	cap.set_meta("mika_night_emissive_type", "bulb")
+	bollard.add_child(cap)
+	add_child(bollard)
+
+	var light := OmniLight3D.new()
+	light.name = "ParkPathBollardLight_%02d" % index
+	light.position = world_position + Vector3(0.0, 1.08, 0.0)
+	light.light_color = Color(1.0, 0.76, 0.52)
+	light.light_energy = 1.55
+	light.omni_range = 8.0
+	light.omni_attenuation = 1.25
+	light.light_indirect_energy = 0.20
+	light.shadow_enabled = false
+	light.visible = false
+	add_child(light)
+	park_light_nodes.append(light)
+	park_light_world_positions.append(light.global_position)
 
 
 func _build_mountain_route() -> void:
@@ -5495,6 +5586,9 @@ func _set_night_mode(enabled: bool) -> void:
 	for accent_light in night_accent_lights:
 		if is_instance_valid(accent_light):
 			accent_light.visible = false
+	for park_light in park_light_nodes:
+		if is_instance_valid(park_light):
+			park_light.visible = false
 	if is_instance_valid(night_street_glow_batch):
 		night_street_glow_batch.visible = false
 	for candidate in find_children("*", "MeshInstance3D", true, false):
@@ -5514,13 +5608,28 @@ func _set_night_mode(enabled: bool) -> void:
 
 
 func _update_nearest_street_lights(delta: float) -> void:
-	# Godot Compatibility has a small per-object light budget. Keep every lamp
-	# physically real, but enable only the six closest to the active player.
+	# Share one six-light realtime budget between street lamps and park fixtures.
 	street_light_update_timer += delta
 	if street_light_update_timer < 0.20:
 		return
 	street_light_update_timer = 0.0
-	if street_light_world_positions.is_empty():
+
+	var all_lights: Array[OmniLight3D] = []
+	var all_positions: Array[Vector3] = []
+	for index in range(night_accent_lights.size()):
+		var street_light := night_accent_lights[index] as OmniLight3D
+		if is_instance_valid(street_light):
+			all_lights.append(street_light)
+			all_positions.append(street_light_world_positions[index])
+	for index in range(park_light_nodes.size()):
+		var park_light := park_light_nodes[index]
+		if is_instance_valid(park_light):
+			all_lights.append(park_light)
+			all_positions.append(park_light_world_positions[index])
+
+	for light in all_lights:
+		light.visible = false
+	if not night_mode or all_lights.is_empty():
 		return
 
 	var focus := Vector3.ZERO
@@ -5529,25 +5638,16 @@ func _update_nearest_street_lights(delta: float) -> void:
 	elif is_instance_valid(pedestrian) and on_foot:
 		focus = pedestrian.global_position
 	else:
-		for light_node in night_accent_lights:
-			if is_instance_valid(light_node):
-				light_node.visible = false
 		return
 
 	var selected: Array[int] = []
-	for light_node in night_accent_lights:
-		if is_instance_valid(light_node):
-			light_node.visible = false
-	if not night_mode:
-		return
-
-	for slot in range(mini(MAX_ACTIVE_STREET_LIGHTS, night_accent_lights.size())):
+	for slot in range(mini(MAX_ACTIVE_STREET_LIGHTS, all_lights.size())):
 		var best_index := -1
 		var best_distance := INF
-		for light_index in range(night_accent_lights.size()):
+		for light_index in range(all_lights.size()):
 			if selected.has(light_index):
 				continue
-			var distance := focus.distance_squared_to(street_light_world_positions[light_index])
+			var distance := focus.distance_squared_to(all_positions[light_index])
 			if distance < best_distance:
 				best_distance = distance
 				best_index = light_index
@@ -5555,10 +5655,7 @@ func _update_nearest_street_lights(delta: float) -> void:
 			break
 		selected.append(best_index)
 		if best_distance <= 24.0 * 24.0:
-			var lamp := night_accent_lights[best_index] as OmniLight3D
-			if is_instance_valid(lamp):
-				lamp.visible = true
-
+			all_lights[best_index].visible = true
 
 func _build_city_night_lighting() -> void:
 	# Real per-lamp SpotLight3D nodes are created alongside the street lamps.
