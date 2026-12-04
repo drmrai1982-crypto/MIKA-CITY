@@ -47,6 +47,10 @@ var selected_car_index := 0
 var selected_bike_index := 0
 var car_selector: OptionButton
 var bike_selector: OptionButton
+var street_lights: Array[OmniLight3D] = []
+var street_light_world_positions: Array[Vector3] = []
+var street_light_update_timer := 0.0
+const MAX_ACTIVE_STREET_LIGHTS := 6
 const PLAYER_CARS := [
 	{"name": "سوپرکار", "path": "res://assets/tevy/vehicles/mid-engine-supercar_lod1.glb"},
 	{"name": "سدان خانوادگی", "path": "res://assets/tevy/vehicles/family-sedan_lod1.glb"},
@@ -155,25 +159,27 @@ func _build_world() -> void:
 	var sky_material := ProceduralSkyMaterial.new()
 	# Brighter natural daylight keeps imported GLB materials readable on
 	# Compatibility renderer and mid-range Android GPUs.
-	sky_material.sky_top_color = Color(0.26, 0.43, 0.62)
-	sky_material.sky_horizon_color = Color(0.64, 0.73, 0.82)
-	sky_material.ground_bottom_color = Color(0.20, 0.25, 0.24)
-	sky_material.ground_horizon_color = Color(0.58, 0.63, 0.62)
+	# MIKA CITY blue-hour/night balance: keep the city readable, but let
+	# warm street lamps remain the dominant local light sources.
+	sky_material.sky_top_color = Color(0.035, 0.070, 0.145)
+	sky_material.sky_horizon_color = Color(0.16, 0.205, 0.29)
+	sky_material.ground_bottom_color = Color(0.025, 0.035, 0.052)
+	sky_material.ground_horizon_color = Color(0.075, 0.105, 0.15)
 	sky_material.sun_angle_max = 18.0
 	sky.sky_material = sky_material
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.72, 0.76, 0.82)
-	environment.ambient_light_energy = 0.78
+	environment.ambient_light_color = Color(0.38, 0.46, 0.61)
+	environment.ambient_light_energy = 0.58
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	world_environment.environment = environment
 	add_child(world_environment)
 
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
-	sun.light_color = Color(1.0, 0.94, 0.84)
-	sun.light_energy = 1.12
+	sun.rotation_degrees = Vector3(-10.0, -28.0, 0.0)
+	sun.light_color = Color(0.48, 0.57, 0.78)
+	sun.light_energy = 0.22
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 65.0
 	add_child(sun)
@@ -563,8 +569,6 @@ func _build_roundabout(center: Vector3, island_radius: float, outer_radius: floa
 	var road_material := StandardMaterial3D.new()
 	road_material.albedo_color = Color(0.28, 0.30, 0.32)
 	road_material.roughness = 0.98
-	# Keep the ring visually consistent with the lit straight asphalt on all renderers.
-	road_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	road_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	ring.material_override = road_material
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1166,19 +1170,92 @@ func _add_building(building_position: Vector3, building_size: Vector3, color: Co
 
 
 func _build_street_lights() -> void:
-	# Evenly spaced lights on each corridor; no realtime point lights are used.
+	# Real warm OmniLight3D sources are attached to the lamp heads. Only the
+	# six nearest lamps are enabled around the player to respect Compatibility
+	# renderer limits and keep each vehicle mesh below the 8-light ceiling.
 	for road_pos in [-96.0, -78.0, -42.0, -18.0, 18.0, 42.0, 78.0, 96.0]:
 		for street_center in [-60.0, 0.0, 60.0]:
 			for side in [-1.0, 1.0]:
 				var position := Vector3(street_center + side * 8.8, 0.0, road_pos)
 				_add_city_box(Vector3(0.18, 4.2, 0.18), position + Vector3(0.0, 2.1, 0.0), Color(0.20, 0.24, 0.27))
 				_add_city_box(Vector3(1.0, 0.14, 0.35), position + Vector3(side * 0.38, 4.15, 0.0), Color(0.72, 0.76, 0.72))
+				_add_street_lamp_source(position + Vector3(side * 0.62, 4.02, 0.0))
 	for road_pos in [-96.0, -78.0, -42.0, -18.0, 18.0, 42.0, 78.0, 96.0]:
 		for street_center in [-60.0, 0.0, 60.0]:
 			for side in [-1.0, 1.0]:
 				var position := Vector3(road_pos, 0.0, street_center + side * 8.8)
 				_add_city_box(Vector3(0.18, 4.2, 0.18), position + Vector3(0.0, 2.1, 0.0), Color(0.20, 0.24, 0.27))
 				_add_city_box(Vector3(0.35, 0.14, 1.0), position + Vector3(0.0, 4.15, side * 0.38), Color(0.72, 0.76, 0.72))
+				_add_street_lamp_source(position + Vector3(0.0, 4.02, side * 0.62))
+
+
+func _add_street_lamp_source(lamp_position: Vector3) -> void:
+	# Visible warm LED bulb plus a genuine point light. Emission is only the
+	# glowing bulb; it does not paint a fake flat pool onto the asphalt.
+	var bulb := MeshInstance3D.new()
+	var bulb_mesh := SphereMesh.new()
+	bulb_mesh.radius = 0.105
+	bulb_mesh.height = 0.21
+	bulb.mesh = bulb_mesh
+	bulb.position = lamp_position
+	var bulb_material := StandardMaterial3D.new()
+	bulb_material.albedo_color = Color(1.0, 0.78, 0.48)
+	bulb_material.emission_enabled = true
+	bulb_material.emission = Color(1.0, 0.64, 0.30)
+	bulb_material.emission_energy_multiplier = 1.6
+	bulb_material.roughness = 0.35
+	bulb.material_override = bulb_material
+	add_child(bulb)
+
+	var lamp := OmniLight3D.new()
+	lamp.name = "StreetLamp_OmniLight"
+	lamp.position = lamp_position + Vector3(0.0, -0.10, 0.0)
+	lamp.light_color = Color(1.0, 0.78, 0.53)
+	lamp.light_energy = 1.35
+	lamp.light_specular = 0.85
+	lamp.omni_range = 15.0
+	lamp.omni_attenuation = 1.15
+	lamp.shadow_enabled = false
+	lamp.visible = false
+	add_child(lamp)
+	street_lights.append(lamp)
+	street_light_world_positions.append(lamp.global_position)
+
+
+func _update_street_lights(delta: float) -> void:
+	street_light_update_timer += delta
+	if street_light_update_timer < 0.20:
+		return
+	street_light_update_timer = 0.0
+	if street_lights.is_empty():
+		return
+
+	var focus := Vector3.ZERO
+	if is_instance_valid(vehicle):
+		focus = vehicle.global_position
+	elif is_instance_valid(pedestrian):
+		focus = pedestrian.global_position
+	else:
+		return
+
+	# Pick the closest six lamps. Disabled lights still retain their visible
+	# emissive bulbs, while only nearby OmniLights contribute dynamic lighting.
+	var selected: Array[int] = []
+	for lamp_index in range(street_lights.size()):
+		street_lights[lamp_index].visible = false
+	for slot in range(mini(MAX_ACTIVE_STREET_LIGHTS, street_lights.size())):
+		var best_index := -1
+		var best_distance := INF
+		for lamp_index in range(street_lights.size()):
+			if selected.has(lamp_index):
+				continue
+			var distance := focus.distance_squared_to(street_light_world_positions[lamp_index])
+			if distance < best_distance:
+				best_distance = distance
+				best_index = lamp_index
+		if best_index >= 0:
+			selected.append(best_index)
+			street_lights[best_index].visible = best_distance <= 24.0 * 24.0
 
 
 func _build_ambient_traffic() -> void:
@@ -2372,6 +2449,7 @@ func _set_camera_mode(mode: String) -> void:
 
 func _process(delta: float) -> void:
 	_update_ambient_traffic(delta)
+	_update_street_lights(delta)
 	if race_active:
 		race_elapsed += delta
 		race_time_label.text = "زمان: %.2f ثانیه" % race_elapsed
