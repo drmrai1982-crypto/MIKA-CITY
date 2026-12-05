@@ -326,6 +326,7 @@ func _build_world() -> void:
 	# Road-rebuild phase: keep the central park, mountain route/meadow and playable boundary.
 	# City-building placement, traffic and decorative street furniture remain deferred.
 	_build_northeast_block_park()
+	_build_northwest_apartment_block()
 	_build_middle_street_connectors()
 	_build_mountain_route()
 	_build_mountain_meadow()
@@ -2295,6 +2296,29 @@ func _build_street_furniture() -> void:
 	]:
 		_add_city_box(Vector3(0.62, 0.9, 0.62), prop_position + Vector3(0.0, 0.45, 0.0), Color(0.18, 0.24, 0.23))
 		_add_city_box(Vector3(0.72, 0.12, 0.72), prop_position + Vector3(0.0, 0.93, 0.0), Color(0.34, 0.39, 0.34))
+
+
+func _build_northwest_apartment_block() -> void:
+	# NW residential block: preserve the imported GLB's authored transform exactly.
+	# Do not assign scale, rotation, or modify child mesh transforms/materials.
+	var asset_path := "res://assets/tevy/city/korean-apartment-tower_lod2.glb"
+	if not ResourceLoader.exists(asset_path):
+		push_warning("MIKA CITY: Korean apartment tower LOD2 is missing; NW block remains empty.")
+		return
+	var packed_scene := load(asset_path) as PackedScene
+	if packed_scene == null:
+		push_warning("MIKA CITY: Korean apartment tower LOD2 could not be loaded; NW block remains empty.")
+		return
+	var apartment := packed_scene.instantiate() as Node3D
+	if apartment == null:
+		push_warning("MIKA CITY: Korean apartment tower root is not Node3D; NW block remains empty.")
+		return
+	apartment.name = "Northwest_KoreanApartmentTower_LOD2"
+	# The northwest block is centered between the western and middle streets,
+	# north of the upper horizontal street. Keep the model at its native scale.
+	apartment.position = Vector3(-112.0, 0.0, -112.0)
+	add_child(apartment, true)
+	print("MIKA CITY: placed Korean apartment tower LOD2 in northwest block at native model scale.")
 
 
 func _build_northeast_block_park() -> void:
