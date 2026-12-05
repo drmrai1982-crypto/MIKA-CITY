@@ -326,6 +326,7 @@ func _build_world() -> void:
 	# Road-rebuild phase: keep the central park, mountain route/meadow and playable boundary.
 	# City-building placement, traffic and decorative street furniture remain deferred.
 	_build_northeast_block_park()
+	_build_northwest_reverse_l_block()
 	_build_middle_street_connectors()
 	_build_mountain_route()
 	_build_mountain_meadow()
@@ -2295,6 +2296,53 @@ func _build_street_furniture() -> void:
 	]:
 		_add_city_box(Vector3(0.62, 0.9, 0.62), prop_position + Vector3(0.0, 0.45, 0.0), Color(0.18, 0.24, 0.23))
 		_add_city_box(Vector3(0.72, 0.12, 0.72), prop_position + Vector3(0.0, 0.93, 0.0), Color(0.34, 0.39, 0.34))
+
+
+func _build_northwest_reverse_l_block() -> void:
+	# Northwest reverse-L block. Its measured plot envelope is approximately
+	# X/Z=-308.26..-231.46; the southwest corner-turn remains clear.
+	# Layout: a 2x3 upper section plus a seven-building vertical leg on the left.
+	# Repeated LOD2 assets share cached resources and use simple box colliders.
+	var building_specs: Array[Dictionary] = []
+	var left_leg_z: Array[float] = [-299.0, -290.0, -281.0, -272.0, -263.0, -254.0, -245.0]
+	for row_index in range(left_leg_z.size()):
+		building_specs.append({
+			"asset": "res://assets/tevy/city/korean-villa-block_lod2.glb" if row_index % 2 == 0 else "res://assets/tevy/city/public-housing-slab_lod2.glb",
+			"position": Vector3(-299.0, 0.0, left_leg_z[row_index]),
+			"size": Vector3(11.0, 13.0, 8.0),
+			"color": Color(0.58, 0.52, 0.43)
+		})
+	var upper_columns: Array[float] = [-280.0, -261.0, -242.0]
+	var upper_rows: Array[float] = [-299.0, -281.0]
+	for row_index in range(upper_rows.size()):
+		for column_index in range(upper_columns.size()):
+			var asset_path := "res://assets/tevy/city/corner-shop-block_lod2.glb"
+			if (row_index + column_index) % 2 == 1:
+				asset_path = "res://assets/tevy/city/korean-villa-block_lod2.glb"
+			building_specs.append({
+				"asset": asset_path,
+				"position": Vector3(upper_columns[column_index], 0.0, upper_rows[row_index]),
+				"size": Vector3(11.0, 12.0 if column_index != 1 else 15.0, 8.0),
+				"color": Color(0.52, 0.55, 0.56)
+			})
+
+	var placed_count := 0
+	for spec in building_specs:
+		var footprint: Vector3 = spec["size"]
+		var position: Vector3 = spec["position"]
+		var asset_path: String = spec["asset"]
+		_add_tevy_building(
+			asset_path,
+			position,
+			footprint,
+			spec["color"],
+			Vector3.ONE,
+			9.5
+		)
+		# Count only plots which pass the same road/sidewalk and harbour checks.
+		if not _city_building_overlaps_road_corridor(position, footprint, 9.5) and not _is_harbour_reserved_position(position):
+			placed_count += 1
+	print("MIKA CITY: Northwest reverse-L block requested 13 low-cost buildings; %d plots passed placement clearance." % placed_count)
 
 
 func _build_northeast_block_park() -> void:
