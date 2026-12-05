@@ -326,7 +326,6 @@ func _build_world() -> void:
 	# Road-rebuild phase: keep the central park, mountain route/meadow and playable boundary.
 	# City-building placement, traffic and decorative street furniture remain deferred.
 	_build_northeast_block_park()
-	_build_northwest_apartment_block()
 	_build_middle_street_connectors()
 	_build_mountain_route()
 	_build_mountain_meadow()
@@ -900,7 +899,7 @@ func _build_harbour_terminal(center: Vector3) -> void:
 
 	# Ship-to-shore gantry cranes make the north quay read as a working commercial port.
 	_build_harbour_gantry_cranes(center)
-	_build_harbour_warehouse(center)
+	# Legacy harbour warehouse placement removed; harbour block will be rebuilt block-by-block.
 
 	# Keep the cargo ship in the deeper central water, farther from the beach and small boats.
 	_add_terminal_asset("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(-8.0, 0.18, 4.0), Vector3(0.85, 0.85, 0.85), PI * 0.5)
@@ -2298,52 +2297,6 @@ func _build_street_furniture() -> void:
 		_add_city_box(Vector3(0.72, 0.12, 0.72), prop_position + Vector3(0.0, 0.93, 0.0), Color(0.34, 0.39, 0.34))
 
 
-func _build_northwest_apartment_block() -> void:
-	# Place two native-scale towers in the outermost north-west block.
-	# Road geometry: the block lies between collector sidewalks at X/Z=-308.26
-	# and X/Z=-231.46. The outer corner curve occupies only its southwest quadrant;
-	# these two footprints stay east/north of that curve and clear the inner roads.
-	var asset_path := "res://assets/tevy/city/korean-apartment-tower_lod2.glb"
-	if not ResourceLoader.exists(asset_path):
-		push_warning("MIKA CITY: Korean apartment tower LOD2 is missing; NW block remains empty.")
-		return
-	var packed_scene := load(asset_path) as PackedScene
-	if packed_scene == null:
-		push_warning("MIKA CITY: Korean apartment tower LOD2 could not be loaded; NW block remains empty.")
-		return
-
-	# GLB geometry bounds at authored scale: approx. 42.2 W x 63.2 H x 17.2 D.
-	# Three copies fit in the 76.8 m block with clear gaps and road-side clearance.
-	var tower_positions: Array[Vector3] = [
-		Vector3(-260.0, 0.0, -294.0),
-		Vector3(-260.0, 0.0, -271.0),
-		Vector3(-260.0, 0.0, -248.0)
-	]
-	for tower_index in range(tower_positions.size()):
-		var apartment := packed_scene.instantiate() as Node3D
-		if apartment == null:
-			push_warning("MIKA CITY: Korean apartment tower instance %d is not Node3D." % tower_index)
-			continue
-
-		var building_body := StaticBody3D.new()
-		building_body.name = "Northwest_KoreanApartmentTower_%02d" % (tower_index + 1)
-		building_body.position = tower_positions[tower_index]
-		apartment.name = "NativeScaleVisual"
-		# Preserve the GLB's authored root/mesh transforms; do not resize or rotate it.
-		building_body.add_child(apartment)
-
-		# Simple low-cost box collision matches the inspected GLB bounds.
-		var collision := CollisionShape3D.new()
-		var shape := BoxShape3D.new()
-		shape.size = Vector3(42.2, 63.2, 17.2)
-		collision.shape = shape
-		collision.position = Vector3(0.0, 31.6, 0.0)
-		building_body.add_child(collision)
-		add_child(building_body, true)
-
-	print("MIKA CITY: placed three Korean apartment towers at native scale in the outer north-west block.")
-
-
 func _build_northeast_block_park() -> void:
 	# A complete 84 x 84 m public park sits inside the road/sidewalk envelope.
 	# Its edges stop short of the avenue sidewalks on all four sides.
@@ -3052,21 +3005,13 @@ func _build_mountain_meadow() -> void:
 
 	# A compact mountain guesthouse and a lookout deck form a recognisable
 	# recreation destination at the eastern edge of the meadow.
-	_add_tevy_building("res://assets/tevy/roadside/roadside-motel_lod2.glb", Vector3(230.0, 0.0, -452.0), Vector3(30.0, 18.0, 22.0), Color(0.55, 0.43, 0.33), Vector3(0.88, 1.0, 0.88))
+	# Legacy mountain guesthouse placement removed; this area remains clear for a later reviewed block build.
 	_add_city_box(Vector3(42.0, 0.08, 16.0), Vector3(185.0, 0.04, -452.0), Color(0.23, 0.25, 0.24))
 	_add_city_box(Vector3(26.0, 0.16, 10.0), Vector3(70.0, 0.08, -458.0), Color(0.43, 0.38, 0.30))
 	for side in [-1.0, 1.0]:
 		_add_city_box(Vector3(26.0, 0.75, 0.22), Vector3(70.0, 0.58, -458.0 + side * 4.8), Color(0.29, 0.25, 0.20))
 	_add_park_bench(Vector3(62.0, 0.0, -455.0))
 	_add_park_bench(Vector3(78.0, 0.0, -455.0))
-	var lodge_label := Label3D.new()
-	lodge_label.text = "کلبه تفرجگاه کوهستان"
-	lodge_label.position = Vector3(230.0, 13.0, -452.0)
-	lodge_label.font_size = 56
-	lodge_label.pixel_size = 0.012
-	lodge_label.modulate = Color(0.96, 0.86, 0.62)
-	lodge_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	add_child(lodge_label)
 
 
 
