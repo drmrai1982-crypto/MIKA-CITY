@@ -4135,9 +4135,9 @@ func _scatter_northeast_park_woodland(park_center: Vector3, target_count: int) -
 
 
 func _register_park_night_materials(root: Node3D) -> void:
-	# GLB foliage stores its real green/orange colour in albedo_texture; albedo_color
-	# is often plain white. Reuse the albedo texture for emission so night lighting
-	# keeps the leaf colours instead of producing a grey/white canopy.
+	# Keep imported foliage albedo textures as the only source of leaf colour.
+	# Emission was washing the canopies toward grey/white in night mode, so
+	# foliage now receives a small albedo lift while remaining normally lit.
 	# Materials are duplicated per instance; source assets and non-park scenes stay untouched.
 	for mesh_node in root.find_children("*", "MeshInstance3D", true, false):
 		var mesh_instance := mesh_node as MeshInstance3D
@@ -4148,13 +4148,10 @@ func _register_park_night_materials(root: Node3D) -> void:
 			if not source_material is StandardMaterial3D:
 				continue
 			var night_material := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
-			var has_albedo_texture := night_material.albedo_texture != null
-			night_material.emission_texture = night_material.albedo_texture
-			night_material.emission_enabled = night_mode
-			night_material.emission = Color.WHITE if has_albedo_texture else night_material.albedo_color
-			# Raise only vegetation emission so leaf colours remain visible at night.
-			night_material.set_meta("mika_night_emission_strength", 0.58 if has_albedo_texture else 0.42)
-			night_material.emission_energy_multiplier = float(night_material.get_meta("mika_night_emission_strength", 0.24))
+			night_material.emission_enabled = false
+			night_material.emission_texture = null
+			night_material.set_meta("mika_foliage_base_albedo", night_material.albedo_color)
+			night_material.set_meta("mika_foliage_night_material", true)
 			mesh_instance.set_surface_override_material(surface_index, night_material)
 			park_night_materials.append(night_material)
 
