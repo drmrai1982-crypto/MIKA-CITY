@@ -2304,7 +2304,7 @@ func _build_northwest_reverse_l_block() -> void:
 	# Layout: a 2x3 upper section plus a seven-building vertical leg on the left.
 	# Repeated LOD2 assets share cached resources and use simple box colliders.
 	var building_specs: Array[Dictionary] = []
-	var left_leg_z: Array[float] = [-299.0, -290.0, -281.0, -272.0, -263.0, -254.0, -245.0]
+	var left_leg_z: Array[float] = [-299.0, -289.0, -279.0, -269.0, -259.0, -249.0, -239.0]
 	for row_index in range(left_leg_z.size()):
 		building_specs.append({
 			"asset": "res://assets/tevy/city/korean-apartment-tower_lod2.glb",
