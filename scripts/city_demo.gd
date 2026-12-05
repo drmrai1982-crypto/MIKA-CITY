@@ -4497,12 +4497,16 @@ func _build_vehicle() -> void:
 	camera_first.current = false
 	vehicle.add_child(camera_first)
 
-	# Lightweight fixed aerial camera for quickly inspecting the starter district.
+	# Orthographic inspection camera: F2 frames the complete playable city,
+	# while F5 frames the northern blocks and mountain recreation area.
 	overview_camera = Camera3D.new()
 	overview_camera.name = "CityOverviewCamera"
-	overview_camera.position = Vector3(0.0, 235.0, 0.0)
+	overview_camera.position = Vector3(0.0, 900.0, -97.5)
 	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-	overview_camera.fov = 72.0
+	overview_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	overview_camera.size = 1150.0
+	overview_camera.near = 0.1
+	overview_camera.far = 2000.0
 	overview_camera.current = false
 	add_child(overview_camera)
 	last_safe_vehicle_transform = vehicle.global_transform
@@ -5442,15 +5446,24 @@ func _toggle_overview_camera() -> void:
 
 
 func _set_camera_mode(mode: String) -> void:
-	overview_mode = mode == "overview"
+	var is_full_overview := mode == "overview"
+	var is_north_overview := mode == "north_overview"
+	overview_mode = is_full_overview or is_north_overview
 	first_person = mode == "first"
 	camera_first.current = first_person
 	camera_third.current = mode == "third"
-	overview_camera.current = overview_mode
+	if overview_mode:
+		overview_camera.position = Vector3(0.0, 900.0, -97.5) if is_full_overview else Vector3(0.0, 620.0, -405.0)
+		overview_camera.size = 1150.0 if is_full_overview else 560.0
+		overview_camera.current = true
+	else:
+		overview_camera.current = false
 	if is_instance_valid(cockpit_visual):
 		cockpit_visual.visible = first_person and not motorcycle_mode
-	if mode == "overview":
-		mode_label.text = "دوربین: نمای شهر"
+	if is_full_overview:
+		mode_label.text = "دوربین: نمای هوایی کل شهر"
+	elif is_north_overview:
+		mode_label.text = "دوربین: بلوک‌های شمالی و کوهستان"
 	elif first_person:
 		mode_label.text = "دوربین: اول‌شخص"
 	else:
@@ -5700,6 +5713,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_set_camera_mode("overview")
 			KEY_F3:
 				_set_camera_mode("first")
+			KEY_F5:
+				_set_camera_mode("north_overview")
 			KEY_N:
 				_toggle_night_mode()
 			KEY_R:
