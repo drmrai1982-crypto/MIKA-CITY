@@ -2313,8 +2313,9 @@ func _build_northwest_apartment_block() -> void:
 		return
 
 	# GLB geometry bounds at authored scale: approx. 42.2 W x 63.2 H x 17.2 D.
-	# Two copies fit in the 76.8 m block, with a 5 m gap and road-side clearance.
+	# Three copies fit in the 76.8 m block with clear gaps and road-side clearance.
 	var tower_positions: Array[Vector3] = [
+		Vector3(-260.0, 0.0, -294.0),
 		Vector3(-260.0, 0.0, -271.0),
 		Vector3(-260.0, 0.0, -248.0)
 	]
@@ -2340,7 +2341,7 @@ func _build_northwest_apartment_block() -> void:
 		building_body.add_child(collision)
 		add_child(building_body, true)
 
-	print("MIKA CITY: placed two Korean apartment towers at native scale in the outer north-west block.")
+	print("MIKA CITY: placed three Korean apartment towers at native scale in the outer north-west block.")
 
 
 func _build_northeast_block_park() -> void:
