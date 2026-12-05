@@ -2785,6 +2785,11 @@ func _build_mountain_meadow() -> void:
 	var meadow_material := StandardMaterial3D.new()
 	meadow_material.albedo_color = Color(0.25, 0.39, 0.22)
 	meadow_material.roughness = 1.0
+	meadow_material.emission_enabled = night_mode
+	meadow_material.emission = meadow_material.albedo_color
+	meadow_material.set_meta("mika_night_emission_strength", 0.38)
+	meadow_material.emission_energy_multiplier = 0.38
+	park_night_materials.append(meadow_material)
 	# One continuous northern picnic meadow replaces the three isolated green islands.
 	_add_irregular_ground_patch(Vector3(0.0, 0.035, -420.0), 282.0, 82.0, meadow_material, 17)
 
@@ -2792,6 +2797,11 @@ func _build_mountain_meadow() -> void:
 	var path_material := StandardMaterial3D.new()
 	path_material.albedo_color = Color(0.48, 0.39, 0.27)
 	path_material.roughness = 1.0
+	path_material.emission_enabled = night_mode
+	path_material.emission = path_material.albedo_color
+	path_material.set_meta("mika_night_emission_strength", 0.20)
+	path_material.emission_energy_multiplier = 0.20
+	park_night_materials.append(path_material)
 	_add_curved_strip(Vector3(-205.0, 0.0, -430.0), Vector3(-160.0, 0.0, -402.0), Vector3(-105.0, 0.0, -430.0), 2.8, 0.0, 0.085, path_material.albedo_color)
 	_add_curved_strip(Vector3(-60.0, 0.0, -430.0), Vector3(-10.0, 0.0, -402.0), Vector3(45.0, 0.0, -430.0), 2.8, 0.0, 0.085, path_material.albedo_color)
 	_add_curved_strip(Vector3(90.0, 0.0, -430.0), Vector3(140.0, 0.0, -402.0), Vector3(205.0, 0.0, -430.0), 2.8, 0.0, 0.085, path_material.albedo_color)
@@ -4141,7 +4151,8 @@ func _register_park_night_materials(root: Node3D) -> void:
 			night_material.emission_texture = night_material.albedo_texture
 			night_material.emission_enabled = night_mode
 			night_material.emission = Color.WHITE if has_albedo_texture else night_material.albedo_color
-			night_material.set_meta("mika_night_emission_strength", 0.34 if has_albedo_texture else 0.24)
+			# Raise only vegetation emission so leaf colours remain visible at night.
+			night_material.set_meta("mika_night_emission_strength", 0.58 if has_albedo_texture else 0.42)
 			night_material.emission_energy_multiplier = float(night_material.get_meta("mika_night_emission_strength", 0.24))
 			mesh_instance.set_surface_override_material(surface_index, night_material)
 			park_night_materials.append(night_material)
@@ -5407,33 +5418,22 @@ func _toggle_night_mode() -> void:
 
 
 func _build_night_visibility_fill_lights() -> void:
-	# Soft, fixture-free fill lighting improves visibility at the park, three
-	# roundabouts and the four main perimeter bends. These share the existing
-	# six-light mobile budget and create no extra lamp poles or shadows.
-	var fill_points: Array[Vector3] = [
-		Vector3(112.0, 4.0, -112.0),
-		Vector3(0.0, 3.2, 0.0),
-		Vector3(-60.0, 3.2, 60.0),
-		Vector3(60.0, 3.2, -60.0),
-		Vector3(-203.0, 3.0, -203.0),
-		Vector3(203.0, 3.0, -203.0),
-		Vector3(-203.0, 3.0, 203.0),
-		Vector3(203.0, 3.0, 203.0)
-	]
-	for index in range(fill_points.size()):
-		var fill_light := OmniLight3D.new()
-		fill_light.name = "NightVisibilityFill_%02d" % index
-		fill_light.position = fill_points[index]
-		fill_light.light_color = Color(0.78, 0.86, 1.0) if index == 0 else Color(1.0, 0.78, 0.55)
-		fill_light.light_energy = 4.2 if index == 0 else 3.6
-		fill_light.omni_range = 28.0 if index == 0 else 22.0
-		fill_light.omni_attenuation = 1.0
-		fill_light.light_indirect_energy = 0.45
-		fill_light.shadow_enabled = false
-		fill_light.visible = false
-		add_child(fill_light)
-		night_accent_lights.append(fill_light)
-		street_light_world_positions.append(fill_light.global_position)
+	# One soft fill light is restricted to the central park only.
+	# Other green surfaces use low-cost material emission; no road/junction
+	# or street-light placement and behavior is changed in this function.
+	var park_fill := OmniLight3D.new()
+	park_fill.name = "ParkNightVisibilityFill"
+	park_fill.position = Vector3(112.0, 5.0, -112.0)
+	park_fill.light_color = Color(0.82, 0.94, 0.72)
+	park_fill.light_energy = 4.8
+	park_fill.omni_range = 22.0
+	park_fill.omni_attenuation = 1.0
+	park_fill.light_indirect_energy = 0.35
+	park_fill.shadow_enabled = false
+	park_fill.visible = false
+	add_child(park_fill)
+	night_accent_lights.append(park_fill)
+	street_light_world_positions.append(park_fill.global_position)
 
 
 func _set_night_mode(enabled: bool) -> void:
