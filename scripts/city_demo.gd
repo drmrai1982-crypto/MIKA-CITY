@@ -2331,11 +2331,12 @@ func _build_northwest_reverse_l_block() -> void:
 		var footprint: Vector3 = spec["size"]
 		var position: Vector3 = spec["position"]
 		var asset_path: String = spec["asset"]
+		var fallback_color: Color = spec["color"]
 		_add_tevy_building(
 			asset_path,
 			position,
 			footprint,
-			spec["color"],
+			fallback_color,
 			Vector3.ONE,
 			9.5
 		)
