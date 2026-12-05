@@ -1922,16 +1922,16 @@ func _add_curved_road(start_point: Vector3, control_point: Vector3, end_point: V
 		dash.rotation.y = atan2(-tangent.z, tangent.x)
 
 
-func _add_curved_strip(start_point: Vector3, control_point: Vector3, end_point: Vector3, strip_width: float, lateral_offset: float, height: float, color: Color) -> void:
+func _add_curved_strip(start_point: Vector3, control_point: Vector3, end_point: Vector3, strip_width: float, lateral_offset: float, height: float, color: Color, night_emission_strength: float = 0.0) -> void:
 	var points := PackedVector3Array()
 	for i in range(65):
 		var t := float(i) / 64.0
 		var one_minus := 1.0 - t
 		points.append(one_minus * one_minus * start_point + 2.0 * one_minus * t * control_point + t * t * end_point)
-	_add_curved_strip_points(points, strip_width, lateral_offset, height, color)
+	_add_curved_strip_points(points, strip_width, lateral_offset, height, color, night_emission_strength)
 
 
-func _add_curved_strip_points(points: PackedVector3Array, strip_width: float, lateral_offset: float, height: float, color: Color) -> void:
+func _add_curved_strip_points(points: PackedVector3Array, strip_width: float, lateral_offset: float, height: float, color: Color, night_emission_strength: float = 0.0) -> void:
 	if points.size() < 2:
 		return
 	var vertices := PackedVector3Array()
@@ -1979,6 +1979,12 @@ func _add_curved_strip_points(points: PackedVector3Array, strip_width: float, la
 		material = StandardMaterial3D.new()
 		material.albedo_color = color
 		material.roughness = 0.98
+		if night_emission_strength > 0.0:
+			material.emission_enabled = night_mode
+			material.emission = color
+			material.set_meta("mika_night_emission_strength", night_emission_strength)
+			material.emission_energy_multiplier = night_emission_strength
+			park_night_materials.append(material)
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	strip.material_override = material
 	strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -2797,16 +2803,11 @@ func _build_mountain_meadow() -> void:
 	var path_material := StandardMaterial3D.new()
 	path_material.albedo_color = Color(0.48, 0.39, 0.27)
 	path_material.roughness = 1.0
-	path_material.emission_enabled = night_mode
-	path_material.emission = path_material.albedo_color
-	path_material.set_meta("mika_night_emission_strength", 0.20)
-	path_material.emission_energy_multiplier = 0.20
-	park_night_materials.append(path_material)
-	_add_curved_strip(Vector3(-205.0, 0.0, -430.0), Vector3(-160.0, 0.0, -402.0), Vector3(-105.0, 0.0, -430.0), 2.8, 0.0, 0.085, path_material.albedo_color)
-	_add_curved_strip(Vector3(-60.0, 0.0, -430.0), Vector3(-10.0, 0.0, -402.0), Vector3(45.0, 0.0, -430.0), 2.8, 0.0, 0.085, path_material.albedo_color)
-	_add_curved_strip(Vector3(90.0, 0.0, -430.0), Vector3(140.0, 0.0, -402.0), Vector3(205.0, 0.0, -430.0), 2.8, 0.0, 0.085, path_material.albedo_color)
+	_add_curved_strip(Vector3(-205.0, 0.0, -430.0), Vector3(-160.0, 0.0, -402.0), Vector3(-105.0, 0.0, -430.0), 2.8, 0.0, 0.085, path_material.albedo_color, 0.20)
+	_add_curved_strip(Vector3(-60.0, 0.0, -430.0), Vector3(-10.0, 0.0, -402.0), Vector3(45.0, 0.0, -430.0), 2.8, 0.0, 0.085, path_material.albedo_color, 0.20)
+	_add_curved_strip(Vector3(90.0, 0.0, -430.0), Vector3(140.0, 0.0, -402.0), Vector3(205.0, 0.0, -430.0), 2.8, 0.0, 0.085, path_material.albedo_color, 0.20)
 	# Connect the meadow footpaths to the end of the mountain approach road.
-	_add_curved_strip(Vector3(0.0, 0.0, -378.0), Vector3(4.0, 0.0, -394.0), Vector3(0.0, 0.0, -410.0), 3.0, 0.0, 0.085, path_material.albedo_color)
+	_add_curved_strip(Vector3(0.0, 0.0, -378.0), Vector3(4.0, 0.0, -394.0), Vector3(0.0, 0.0, -410.0), 3.0, 0.0, 0.085, path_material.albedo_color, 0.20)
 
 	# Reuse the project's lightweight LOD2 vegetation assets; trees retain trunk collision.
 	var tree_positions: Array[Vector3] = [
