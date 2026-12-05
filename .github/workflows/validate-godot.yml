@@ -109,7 +109,7 @@ jobs:
           xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT_BIN" --rendering-method gl_compatibility --audio-driver Dummy --path . --script res://tools/capture_city.gd
 
       - name: Upload real gameplay screenshots
-        if: always()
+        if: always() && github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
           name: mika-city-real-game-preview
