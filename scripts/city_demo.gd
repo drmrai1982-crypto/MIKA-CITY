@@ -2307,7 +2307,7 @@ func _build_northwest_reverse_l_block() -> void:
 	var left_leg_z: Array[float] = [-299.0, -290.0, -281.0, -272.0, -263.0, -254.0, -245.0]
 	for row_index in range(left_leg_z.size()):
 		building_specs.append({
-			"asset": "res://assets/tevy/city/korean-villa-block_lod2.glb" if row_index % 2 == 0 else "res://assets/tevy/city/public-housing-slab_lod2.glb",
+			"asset": "res://assets/tevy/city/korean-apartment-tower_lod2.glb",
 			"position": Vector3(-299.0, 0.0, left_leg_z[row_index]),
 			"size": Vector3(11.0, 13.0, 8.0),
 			"color": Color(0.58, 0.52, 0.43)
@@ -2316,9 +2316,9 @@ func _build_northwest_reverse_l_block() -> void:
 	var upper_rows: Array[float] = [-299.0, -281.0]
 	for row_index in range(upper_rows.size()):
 		for column_index in range(upper_columns.size()):
-			var asset_path := "res://assets/tevy/city/corner-shop-block_lod2.glb"
+			var asset_path := "res://assets/tevy/city/korean-apartment-tower_lod2.glb"
 			if (row_index + column_index) % 2 == 1:
-				asset_path = "res://assets/tevy/city/korean-villa-block_lod2.glb"
+				asset_path = "res://assets/tevy/city/korean-apartment-tower_lod2.glb"
 			building_specs.append({
 				"asset": asset_path,
 				"position": Vector3(upper_columns[column_index], 0.0, upper_rows[row_index]),
