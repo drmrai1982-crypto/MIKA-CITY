@@ -2299,51 +2299,111 @@ func _build_street_furniture() -> void:
 
 
 func _build_northwest_reverse_l_block() -> void:
-	# Northwest reverse-L block. Its measured plot envelope is approximately
-	# X/Z=-308.26..-231.46; the southwest corner-turn remains clear.
-	# Layout: a 2x3 upper section plus a seven-building vertical leg on the left.
-	# Repeated LOD2 assets share cached resources and use simple box colliders.
-	var building_specs: Array[Dictionary] = []
-	var left_leg_z: Array[float] = [-299.0, -289.0, -279.0, -269.0, -259.0, -249.0, -239.0]
-	for row_index in range(left_leg_z.size()):
-		building_specs.append({
-			"asset": "res://assets/tevy/city/korean-apartment-tower_lod2.glb",
-			"position": Vector3(-299.0, 0.0, left_leg_z[row_index]),
-			"size": Vector3(11.0, 13.0, 8.0),
-			"color": Color(0.58, 0.52, 0.43)
-		})
-	var upper_columns: Array[float] = [-280.0, -261.0, -242.0]
-	var upper_rows: Array[float] = [-299.0, -281.0]
-	for row_index in range(upper_rows.size()):
-		for column_index in range(upper_columns.size()):
-			var asset_path := "res://assets/tevy/city/korean-apartment-tower_lod2.glb"
-			if (row_index + column_index) % 2 == 1:
-				asset_path = "res://assets/tevy/city/korean-apartment-tower_lod2.glb"
-			building_specs.append({
-				"asset": asset_path,
-				"position": Vector3(upper_columns[column_index], 0.0, upper_rows[row_index]),
-				"size": Vector3(11.0, 12.0 if column_index != 1 else 15.0, 8.0),
-				"color": Color(0.52, 0.55, 0.56)
-			})
-
+	# Three identical Korean apartment towers, uniformly scaled to 85%.
+	# Two occupy the upper bar; one is rotated into the narrow left leg.
+	# Dimensions come from the imported GLB bounds, not the old 11 x 8 m proxy.
+	const APARTMENT_PATH := "res://assets/tevy/city/korean-apartment-tower_lod2.glb"
+	const APARTMENT_SCALE := 0.85
+	var native_size := Vector3(42.2, 63.2, 17.2)
+	var scaled_size := native_size * APARTMENT_SCALE
+	var placements: Array[Dictionary] = [
+		{"position": Vector3(-288.86, 0.0, -291.0), "rotated": false},
+		{"position": Vector3(-250.86, 0.0, -291.0), "rotated": false},
+		{"position": Vector3(-299.0, 0.0, -250.0), "rotated": true}
+	]
+	var placed_rects: Array[Dictionary] = []
 	var placed_count := 0
-	for spec in building_specs:
-		var footprint: Vector3 = spec["size"]
+	for index in range(placements.size()):
+		var spec: Dictionary = placements[index]
 		var position: Vector3 = spec["position"]
-		var asset_path: String = spec["asset"]
-		var fallback_color: Color = spec["color"]
-		_add_tevy_building(
-			asset_path,
-			position,
-			footprint,
-			fallback_color,
-			Vector3.ONE,
-			9.5
-		)
-		# Count only plots which pass the same road/sidewalk and harbour checks.
-		if not _city_building_overlaps_road_corridor(position, footprint, 9.5) and not _is_harbour_reserved_position(position):
-			placed_count += 1
-	print("MIKA CITY: Northwest reverse-L block requested 13 low-cost buildings; %d plots passed placement clearance." % placed_count)
+		var rotated: bool = spec["rotated"]
+		var footprint := Vector3(scaled_size.x, scaled_size.y, scaled_size.z)
+		if rotated:
+			footprint = Vector3(scaled_size.z, scaled_size.y, scaled_size.x)
+		if not _northwest_apartment_has_clearance(position, footprint):
+			push_warning("MIKA CITY: skipped northwest apartment %d; measured road/curve clearance failed." % (index + 1))
+			continue
+		var overlaps_existing := false
+		for previous in placed_rects:
+			var previous_position: Vector3 = previous["position"]
+			var previous_size: Vector3 = previous["size"]
+			if absf(position.x - previous_position.x) < (footprint.x + previous_size.x) * 0.5 + 0.6 and absf(position.z - previous_position.z) < (footprint.z + previous_size.z) * 0.5 + 0.6:
+				overlaps_existing = true
+				break
+		if overlaps_existing:
+			push_warning("MIKA CITY: skipped northwest apartment %d; it overlaps another apartment." % (index + 1))
+			continue
+		_add_northwest_korean_apartment(APARTMENT_PATH, position, rotated, APARTMENT_SCALE)
+		placed_rects.append({"position": position, "size": footprint})
+		placed_count += 1
+	print("MIKA CITY: Northwest reverse-L block placed %d of 3 Korean apartment towers at 85%% uniform scale." % placed_count)
+
+
+func _northwest_apartment_has_clearance(position: Vector3, footprint: Vector3) -> bool:
+	# Keep the full collider margin outside the two bounding collector roads.
+	var half_x := footprint.x * 0.5 + 0.3
+	var half_z := footprint.z * 0.5 + 0.3
+	var road_edge_clearance := CITY_ROAD_WIDTH * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH
+	for road_x in [-320.0, -220.0]:
+		if absf(position.x - road_x) < road_edge_clearance + half_x:
+			return false
+	for road_z in [-320.0, -220.0]:
+		if absf(position.z - road_z) < road_edge_clearance + half_z:
+			return false
+
+	# The northwest outer collector has a cubic 34 m corner. Test the actual
+	# sampled centreline against each apartment rectangle, including sidewalk width.
+	var p0 := Vector3(-286.0, 0.0, -320.0)
+	var p1 := Vector3(-304.7777, 0.0, -320.0)
+	var p2 := Vector3(-320.0, 0.0, -304.7777)
+	var p3 := Vector3(-320.0, 0.0, -286.0)
+	var nearest_curve_distance := INF
+	for sample_index in range(65):
+		var t := float(sample_index) / 64.0
+		var one_minus := 1.0 - t
+		var point := one_minus * one_minus * one_minus * p0 + 3.0 * one_minus * one_minus * t * p1 + 3.0 * one_minus * t * t * p2 + t * t * t * p3
+		var dx := maxf(maxf(position.x - half_x - point.x, 0.0), point.x - (position.x + half_x))
+		var dz := maxf(maxf(position.z - half_z - point.z, 0.0), point.z - (position.z + half_z))
+		nearest_curve_distance = minf(nearest_curve_distance, Vector2(dx, dz).length())
+	return nearest_curve_distance >= road_edge_clearance + 0.3
+
+
+func _add_northwest_korean_apartment(asset_path: String, building_position: Vector3, rotated: bool, uniform_scale: float) -> void:
+	var packed_scene := load(asset_path) as PackedScene
+	if packed_scene == null:
+		push_warning("MIKA CITY: Korean apartment GLB could not be loaded: " + asset_path)
+		return
+	var building := StaticBody3D.new()
+	building.name = "NW_KoreanApartment"
+	building.position = building_position
+	if rotated:
+		building.rotation.y = PI * 0.5
+	var visual := packed_scene.instantiate() as Node3D
+	if visual == null:
+		building.queue_free()
+		push_warning("MIKA CITY: Korean apartment root is not Node3D.")
+		return
+	visual.scale = Vector3.ONE * uniform_scale
+	var bounds_result := _get_model_local_mesh_bounds(visual)
+	if bool(bounds_result["valid"]):
+		var bounds: AABB = bounds_result["bounds"]
+		visual.position.x -= bounds.get_center().x * uniform_scale
+		visual.position.z -= bounds.get_center().z * uniform_scale
+	_disable_shadows_recursive(visual)
+	building.add_child(visual)
+
+	# The collider follows the real scaled GLB footprint with only 0.3 m clearance.
+	var native_bounds: AABB = bounds_result["bounds"] if bool(bounds_result["valid"]) else AABB(Vector3.ZERO, Vector3(42.2, 63.2, 17.2))
+	var scaled_bounds := native_bounds.size * uniform_scale
+	if rotated:
+		scaled_bounds = Vector3(scaled_bounds.z, scaled_bounds.y, scaled_bounds.x)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(scaled_bounds.x + 0.6, scaled_bounds.y, scaled_bounds.z + 0.6)
+	collision.shape = shape
+	collision.position.y = scaled_bounds.y * 0.5
+	building.add_child(collision)
+	add_child(building, true)
 
 
 func _build_northeast_block_park() -> void:
