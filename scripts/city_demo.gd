@@ -2303,24 +2303,24 @@ func _build_northeast_block_park() -> void:
 	var center := Vector3(112.0, 0.0, -112.0)
 	var park_lawn_color := Color(0.12, 0.31, 0.17)
 	var park_lawn := _add_city_box(Vector3(84.0, 0.14, 84.0), center + Vector3(0.0, 0.07, 0.0), park_lawn_color)
-	_set_park_surface_night_material(park_lawn, park_lawn_color, 0.42)
+	_set_park_surface_night_material(park_lawn, park_lawn_color, 0.48)
 	var path_color := Color(0.68, 0.63, 0.52)
 	var vertical_park_path := _add_city_box(Vector3(2.8, 0.09, 78.0), center + Vector3(0.0, 0.18, 0.0), path_color)
-	_set_park_surface_night_material(vertical_park_path, path_color, 0.22)
+	_set_park_surface_night_material(vertical_park_path, path_color, 0.25)
 	var horizontal_park_path := _add_city_box(Vector3(78.0, 0.09, 2.8), center + Vector3(0.0, 0.18, 0.0), path_color)
-	_set_park_surface_night_material(horizontal_park_path, path_color, 0.22)
+	_set_park_surface_night_material(horizontal_park_path, path_color, 0.25)
 	for diagonal in [-1.0, 1.0]:
 		var diagonal_path := _add_city_box(Vector3(2.0, 0.08, 23.0), center + Vector3(diagonal * 16.0, 0.19, diagonal * 16.0), path_color)
-		_set_park_surface_night_material(diagonal_path, path_color, 0.22)
+		_set_park_surface_night_material(diagonal_path, path_color, 0.25)
 		diagonal_path.rotation.y = diagonal * deg_to_rad(42.0)
 		var crossing_path := _add_city_box(Vector3(2.0, 0.08, 23.0), center + Vector3(-diagonal * 16.0, 0.19, diagonal * 16.0), path_color)
-		_set_park_surface_night_material(crossing_path, path_color, 0.22)
+		_set_park_surface_night_material(crossing_path, path_color, 0.25)
 		crossing_path.rotation.y = -diagonal * deg_to_rad(42.0)
 
 	# Central fountain plaza and four quiet seating pockets.
 	var plaza_color := Color(0.49, 0.50, 0.44)
 	var park_plaza := _add_city_box(Vector3(13.0, 0.12, 13.0), center + Vector3(0.0, 0.22, 0.0), plaza_color)
-	_set_park_surface_night_material(park_plaza, plaza_color, 0.16)
+	_set_park_surface_night_material(park_plaza, plaza_color, 0.19)
 	var fountain := MeshInstance3D.new()
 	var fountain_mesh := CylinderMesh.new()
 	fountain_mesh.top_radius = 2.4
@@ -2793,8 +2793,8 @@ func _build_mountain_meadow() -> void:
 	meadow_material.roughness = 1.0
 	meadow_material.emission_enabled = night_mode
 	meadow_material.emission = meadow_material.albedo_color
-	meadow_material.set_meta("mika_night_emission_strength", 0.38)
-	meadow_material.emission_energy_multiplier = 0.38
+	meadow_material.set_meta("mika_night_emission_strength", 0.42)
+	meadow_material.emission_energy_multiplier = 0.42
 	park_night_materials.append(meadow_material)
 	# One continuous northern picnic meadow replaces the three isolated green islands.
 	_add_irregular_ground_patch(Vector3(0.0, 0.035, -420.0), 282.0, 82.0, meadow_material, 17)
@@ -2803,11 +2803,11 @@ func _build_mountain_meadow() -> void:
 	var path_material := StandardMaterial3D.new()
 	path_material.albedo_color = Color(0.48, 0.39, 0.27)
 	path_material.roughness = 1.0
-	_add_curved_strip(Vector3(-205.0, 0.0, -430.0), Vector3(-160.0, 0.0, -402.0), Vector3(-105.0, 0.0, -430.0), 2.8, 0.0, 0.085, path_material.albedo_color, 0.20)
-	_add_curved_strip(Vector3(-60.0, 0.0, -430.0), Vector3(-10.0, 0.0, -402.0), Vector3(45.0, 0.0, -430.0), 2.8, 0.0, 0.085, path_material.albedo_color, 0.20)
-	_add_curved_strip(Vector3(90.0, 0.0, -430.0), Vector3(140.0, 0.0, -402.0), Vector3(205.0, 0.0, -430.0), 2.8, 0.0, 0.085, path_material.albedo_color, 0.20)
+	_add_curved_strip(Vector3(-205.0, 0.0, -430.0), Vector3(-160.0, 0.0, -402.0), Vector3(-105.0, 0.0, -430.0), 2.8, 0.0, 0.085, path_material.albedo_color, 0.23)
+	_add_curved_strip(Vector3(-60.0, 0.0, -430.0), Vector3(-10.0, 0.0, -402.0), Vector3(45.0, 0.0, -430.0), 2.8, 0.0, 0.085, path_material.albedo_color, 0.23)
+	_add_curved_strip(Vector3(90.0, 0.0, -430.0), Vector3(140.0, 0.0, -402.0), Vector3(205.0, 0.0, -430.0), 2.8, 0.0, 0.085, path_material.albedo_color, 0.23)
 	# Connect the meadow footpaths to the end of the mountain approach road.
-	_add_curved_strip(Vector3(0.0, 0.0, -378.0), Vector3(4.0, 0.0, -394.0), Vector3(0.0, 0.0, -410.0), 3.0, 0.0, 0.085, path_material.albedo_color, 0.20)
+	_add_curved_strip(Vector3(0.0, 0.0, -378.0), Vector3(4.0, 0.0, -394.0), Vector3(0.0, 0.0, -410.0), 3.0, 0.0, 0.085, path_material.albedo_color, 0.23)
 
 	# Reuse the project's lightweight LOD2 vegetation assets; trees retain trunk collision.
 	var tree_positions: Array[Vector3] = [
@@ -5458,7 +5458,7 @@ func _set_night_mode(enabled: bool) -> void:
 			# slightly at night. No self-illumination is applied to tree canopies.
 			var base_albedo: Color = foliage_material.get_meta("mika_foliage_base_albedo", Color.WHITE)
 			foliage_material.emission_enabled = false
-			foliage_material.albedo_color = base_albedo * (Color(1.16, 1.16, 1.10, 1.0) if enabled else Color.WHITE)
+			foliage_material.albedo_color = base_albedo * (Color(1.21, 1.21, 1.14, 1.0) if enabled else Color.WHITE)
 		else:
 			# Low-cost emission remains limited to park lawn, paths and meadow ground.
 			var has_emission_texture := foliage_material.emission_texture != null
