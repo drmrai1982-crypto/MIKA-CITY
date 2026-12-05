@@ -2299,8 +2299,10 @@ func _build_street_furniture() -> void:
 
 
 func _build_northwest_apartment_block() -> void:
-	# NW residential block: preserve the imported GLB's authored transform exactly.
-	# Do not assign scale, rotation, or modify child mesh transforms/materials.
+	# Place two native-scale towers in the outermost north-west block.
+	# Road geometry: the block lies between collector sidewalks at X/Z=-308.26
+	# and X/Z=-231.46. The outer corner curve occupies only its southwest quadrant;
+	# these two footprints stay east/north of that curve and clear the inner roads.
 	var asset_path := "res://assets/tevy/city/korean-apartment-tower_lod2.glb"
 	if not ResourceLoader.exists(asset_path):
 		push_warning("MIKA CITY: Korean apartment tower LOD2 is missing; NW block remains empty.")
@@ -2309,16 +2311,36 @@ func _build_northwest_apartment_block() -> void:
 	if packed_scene == null:
 		push_warning("MIKA CITY: Korean apartment tower LOD2 could not be loaded; NW block remains empty.")
 		return
-	var apartment := packed_scene.instantiate() as Node3D
-	if apartment == null:
-		push_warning("MIKA CITY: Korean apartment tower root is not Node3D; NW block remains empty.")
-		return
-	apartment.name = "Northwest_KoreanApartmentTower_LOD2"
-	# The northwest block is centered between the western and middle streets,
-	# north of the middle horizontal street. Keep the model at its native scale.
-	apartment.position = Vector3(-30.0, 0.0, -30.0)
-	add_child(apartment, true)
-	print("MIKA CITY: placed Korean apartment tower LOD2 in northwest block at native model scale.")
+
+	# GLB geometry bounds at authored scale: approx. 42.2 W x 63.2 H x 17.2 D.
+	# Two copies fit in the 76.8 m block, with a 5 m gap and road-side clearance.
+	var tower_positions: Array[Vector3] = [
+		Vector3(-260.0, 0.0, -271.0),
+		Vector3(-260.0, 0.0, -248.0)
+	]
+	for tower_index in range(tower_positions.size()):
+		var apartment := packed_scene.instantiate() as Node3D
+		if apartment == null:
+			push_warning("MIKA CITY: Korean apartment tower instance %d is not Node3D." % tower_index)
+			continue
+
+		var building_body := StaticBody3D.new()
+		building_body.name = "Northwest_KoreanApartmentTower_%02d" % (tower_index + 1)
+		building_body.position = tower_positions[tower_index]
+		apartment.name = "NativeScaleVisual"
+		# Preserve the GLB's authored root/mesh transforms; do not resize or rotate it.
+		building_body.add_child(apartment)
+
+		# Simple low-cost box collision matches the inspected GLB bounds.
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(42.2, 63.2, 17.2)
+		collision.shape = shape
+		collision.position = Vector3(0.0, 31.6, 0.0)
+		building_body.add_child(collision)
+		add_child(building_body, true)
+
+	print("MIKA CITY: placed two Korean apartment towers at native scale in the outer north-west block.")
 
 
 func _build_northeast_block_park() -> void:
