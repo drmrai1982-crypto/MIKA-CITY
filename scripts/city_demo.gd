@@ -2315,8 +2315,8 @@ func _build_northwest_apartment_block() -> void:
 		return
 	apartment.name = "Northwest_KoreanApartmentTower_LOD2"
 	# The northwest block is centered between the western and middle streets,
-	# north of the upper horizontal street. Keep the model at its native scale.
-	apartment.position = Vector3(-112.0, 0.0, -112.0)
+	# north of the middle horizontal street. Keep the model at its native scale.
+	apartment.position = Vector3(-30.0, 0.0, -30.0)
 	add_child(apartment, true)
 	print("MIKA CITY: placed Korean apartment tower LOD2 in northwest block at native model scale.")
 
