@@ -5451,7 +5451,16 @@ func _set_night_mode(enabled: bool) -> void:
 		if is_instance_valid(accent_light):
 			accent_light.visible = false
 	for foliage_material in park_night_materials:
-		if is_instance_valid(foliage_material):
+		if not is_instance_valid(foliage_material):
+			continue
+		if bool(foliage_material.get_meta("mika_foliage_night_material", false)):
+			# Preserve the original leaf texture and hue; only lift its base tint
+			# slightly at night. No self-illumination is applied to tree canopies.
+			var base_albedo: Color = foliage_material.get_meta("mika_foliage_base_albedo", Color.WHITE)
+			foliage_material.emission_enabled = false
+			foliage_material.albedo_color = base_albedo * (Color(1.16, 1.16, 1.10, 1.0) if enabled else Color.WHITE)
+		else:
+			# Low-cost emission remains limited to park lawn, paths and meadow ground.
 			var has_emission_texture := foliage_material.emission_texture != null
 			foliage_material.emission_enabled = enabled
 			foliage_material.emission = Color.WHITE if has_emission_texture else foliage_material.albedo_color
