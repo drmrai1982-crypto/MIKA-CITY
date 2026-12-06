@@ -320,11 +320,12 @@ func _build_world() -> void:
 	add_child(ground)
 
 	_build_road()
-	# Restore the harbour district first; the airport remains deferred until the harbour is tested.
+	# Restore the harbour south of the coastal boulevard and the airport beyond the north-east perimeter.
 	_build_terminal_marker(Vector3(-128.0, 0.0, 300.0), "بندر")
 	# Restore the missing road-only perimeter collectors. This rebuild contains no
 	# building placement calls, so the cleaned city-block system stays isolated.
 	_build_outer_road_network()
+	_build_terminal_marker(Vector3(220.0, 0.0, -500.0), "فرودگاه")
 	# Road-rebuild phase: keep the central park, mountain route/meadow and playable boundary.
 	# City-building placement, traffic and decorative street furniture remain deferred.
 	_build_northeast_block_park()
@@ -508,18 +509,17 @@ func _build_road() -> void:
 				break
 		if not near_south_crossing:
 			_add_city_box(Vector3(6.5, 0.035, 0.30), Vector3(float(mark_x), 0.098, 120.0), ROAD_MARKING_COLOR)
-	# Airport exit approaches the outer-east collector at a wide mid-block T-junction,
-	# well clear of the northeast perimeter bend and its turning envelope.
-	_add_cubic_curved_road(Vector3(320.0, 0.10, -220.0), Vector3(390.0, 0.10, -220.0), Vector3(370.0, 0.10, -330.0), Vector3(370.0, 0.10, -400.0), CITY_ROAD_WIDTH, 24.0, 0.0)
+	# Airport access leaves the outer-east collector, sweeps north-east, then
+	# returns west into the passenger-terminal forecourt with a broad turning radius.
+	_add_cubic_curved_road(Vector3(320.0, 0.10, -220.0), Vector3(390.0, 0.10, -220.0), Vector3(350.0, 0.10, -330.0), Vector3(286.0, 0.10, -350.0), CITY_ROAD_WIDTH, 24.0, 0.0)
 	# The customs spur is the only road leaving the city to enter the harbour terminal.
 	# Customs access continues south from the city boulevard (Z=120) to the relocated harbour gate (Z=162).
 	_add_city_box(Vector3(12.0, 0.08, 42.0), Vector3(-76.0, 0.04, 141.0), south_asphalt)
 	_add_road_collision_box(Vector3(12.0, 0.08, 42.0), Vector3(-76.0, 0.04, 141.0), "HarbourCustomsAccessCollision")
 	for mark_z in [126.0, 138.0, 150.0]:
 		_add_city_box(Vector3(0.30, 0.035, 6.5), Vector3(-76.0, 0.098, mark_z), ROAD_MARKING_COLOR)
-	# The airport is beyond the north-east perimeter loop, clear of downtown roads,
-	# the mountain recreation meadow and the coastal harbour district.
-	# Airport and harbour terminal markers remain deferred with the wider district/signage phase.
+	# The airport terminal marker and complete district are restored in _build_world
+	# beyond the north-east perimeter; the access curve above meets its forecourt.
 	# Street furniture, lights and signs are intentionally deferred until road geometry is approved.
 
 
@@ -764,10 +764,12 @@ func _build_airport_terminal(center: Vector3) -> void:
 	# Passenger terminal and parking sit east of the helicopter stands, outside
 	# the runway/taxiway envelope and clear of the north-side city perimeter.
 	_build_airport_passenger_terminal(center + Vector3(66.0, 0.0, 120.0))
+	# Internal passenger access follows the eastern edge of the apron and stays
+	# east of both helicopter pads before reaching the terminal's south entrance.
 	_add_curved_road(
-		center + Vector3(0.0, 0.10, 50.0),
-		center + Vector3(80.0, 0.10, 42.0),
-		center + Vector3(66.0, 0.10, 105.0),
+		center + Vector3(64.0, 0.10, 50.0),
+		center + Vector3(82.0, 0.10, 92.0),
+		center + Vector3(66.0, 0.10, 140.0),
 		10.0
 	)
 
@@ -3671,8 +3673,8 @@ func _build_street_lights() -> void:
 	_add_street_lamps_on_curve(
 		Vector3(320.0, 0.10, -220.0),
 		Vector3(390.0, 0.10, -220.0),
-		Vector3(370.0, 0.10, -330.0),
-		Vector3(370.0, 0.10, -400.0),
+		Vector3(350.0, 0.10, -330.0),
+		Vector3(286.0, 0.10, -350.0),
 		24.0, 38.0, 24.0, 18.0, 2
 	)
 
