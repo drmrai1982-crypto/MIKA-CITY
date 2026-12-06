@@ -916,17 +916,17 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	# Legacy harbour warehouse placement removed; harbour block will be rebuilt block-by-block.
 
 	# Keep the cargo ship in the deeper central water, farther from the beach and small boats.
-	_add_terminal_asset("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(-8.0, 0.18, 4.0), Vector3(0.85, 0.85, 0.85), PI * 0.5)
+	_add_terminal_asset("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(-8.0, 0.18, 4.0), Vector3.ONE, PI * 0.5)
 
 	# Five larger small craft are spread in a near-shore line inside the bay, clearly visible from the promenade.
-	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-128.0, 0.20, -62.0), Vector3(2.05, 2.05, 2.05), 0.18)
-	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(-72.0, 0.20, -66.0), Vector3(2.35, 2.35, 2.35), -0.55)
-	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-16.0, 0.20, -64.0), Vector3(2.05, 2.05, 2.05), 0.42)
-	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(48.0, 0.20, -66.0), Vector3(2.35, 2.35, 2.35), -0.32)
-	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(112.0, 0.20, -62.0), Vector3(2.05, 2.05, 2.05), 0.08)
+	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-128.0, 0.20, -62.0), Vector3.ONE, 0.18)
+	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(-72.0, 0.20, -66.0), Vector3.ONE, -0.55)
+	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-16.0, 0.20, -64.0), Vector3.ONE, 0.42)
+	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(48.0, 0.20, -66.0), Vector3.ONE, -0.32)
+	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(112.0, 0.20, -62.0), Vector3.ONE, 0.08)
 
 	# Dedicated customs and container terminal on dry land beyond the north-eastern beach.
-	_add_terminal_building_asset("res://assets/tevy/harbour/harbour-office_lod1.glb", center + Vector3(100.0, 0.0, -112.0), Vector3(0.72, 0.72, 0.72), 0.0, Vector3(20.0, 9.0, 15.0))
+	_add_terminal_building_asset("res://assets/tevy/harbour/harbour-office_lod1.glb", center + Vector3(100.0, 0.0, -112.0), Vector3.ONE, 0.0, Vector3(20.0, 9.0, 15.0))
 	# Two organized container lanes, each stack is a three-high LOD2 asset.
 	for stack_x in [22.0, 42.0, 62.0, 82.0]:
 		for stack_z in [-126.0, -106.0]:
@@ -1001,14 +1001,14 @@ func _build_coastal_rock_landmarks(center: Vector3) -> void:
 	# Place the formations just inside the bay waterline. Their lower 0.5–0.7 m
 	# is below the water plane, so they read as natural rocky islets, not beach props.
 	var rock_specs: Array[Dictionary] = [
-		{"asset":"res://assets/tevy/rocks/red-sandstone-mesa_lod2.glb","offset":Vector3(-148.0,-0.62,-16.0),"scale":0.82,"rotation":-0.18},
-		{"asset":"res://assets/tevy/rocks/red-sandstone-mesa_lod2.glb","offset":Vector3(142.0,-0.58,-2.0),"scale":0.72,"rotation":0.32},
-		{"asset":"res://assets/tevy/rocks/red-sandstone-arch_lod2.glb","offset":Vector3(-40.0,-0.46,65.0),"scale":0.96,"rotation":PI * 0.5},
-		{"asset":"res://assets/tevy/rocks/red-sandstone-hoodoo_lod2.glb","offset":Vector3(-156.0,-0.50,18.0),"scale":1.12,"rotation":0.12},
-		{"asset":"res://assets/tevy/rocks/red-sandstone-hoodoo_lod2.glb","offset":Vector3(154.0,-0.48,35.0),"scale":1.06,"rotation":-0.24},
-		{"asset":"res://assets/tevy/rocks/rock-outcrop_lod2.glb","offset":Vector3(-112.0,-0.38,68.0),"scale":1.24,"rotation":0.20},
-		{"asset":"res://assets/tevy/rocks/rock-outcrop_lod2.glb","offset":Vector3(112.0,-0.38,68.0),"scale":1.20,"rotation":-0.35},
-		{"asset":"res://assets/tevy/rocks/rock-outcrop_lod2.glb","offset":Vector3(-185.0,-0.36,112.0),"scale":1.05,"rotation":0.70},
+		{"asset":"res://assets/tevy/rocks/red-sandstone-mesa_lod2.glb","offset":Vector3(-148.0,-0.62,-16.0),"scale":1.0,"rotation":-0.18},
+		{"asset":"res://assets/tevy/rocks/red-sandstone-mesa_lod2.glb","offset":Vector3(142.0,-0.58,-2.0),"scale":1.0,"rotation":0.32},
+		{"asset":"res://assets/tevy/rocks/red-sandstone-arch_lod2.glb","offset":Vector3(-40.0,-0.46,65.0),"scale":1.0,"rotation":PI * 0.5},
+		{"asset":"res://assets/tevy/rocks/red-sandstone-hoodoo_lod2.glb","offset":Vector3(-156.0,-0.50,18.0),"scale":1.0,"rotation":0.12},
+		{"asset":"res://assets/tevy/rocks/red-sandstone-hoodoo_lod2.glb","offset":Vector3(154.0,-0.48,35.0),"scale":1.0,"rotation":-0.24},
+		{"asset":"res://assets/tevy/rocks/rock-outcrop_lod2.glb","offset":Vector3(-112.0,-0.38,68.0),"scale":1.0,"rotation":0.20},
+		{"asset":"res://assets/tevy/rocks/rock-outcrop_lod2.glb","offset":Vector3(112.0,-0.38,68.0),"scale":1.0,"rotation":-0.35},
+		{"asset":"res://assets/tevy/rocks/rock-outcrop_lod2.glb","offset":Vector3(-185.0,-0.36,112.0),"scale":1.0,"rotation":0.70},
 		{"asset":"res://assets/tevy/rocks/rock-outcrop_lod2.glb","offset":Vector3(185.0,-0.36,112.0),"scale":1.05,"rotation":-0.70}
 	]
 	for rock_spec in rock_specs:
@@ -1532,8 +1532,8 @@ func _add_terminal_building_asset(asset_path: String, asset_position: Vector3, a
 		var visual := packed_scene.instantiate()
 		if visual is Node3D:
 			visual.scale = asset_scale
-			# Preserve source dimensions for airport assets; harbour buildings retain plot fitting.
-			if asset_path.to_lower().contains("harbour"):
+			# Preserve source dimensions for imported airport and harbour assets.
+			if not asset_path.to_lower().contains("harbour"):
 				_fit_city_building_visual(visual, collider_size)
 			_disable_shadows_recursive(visual)
 			building.add_child(visual)
