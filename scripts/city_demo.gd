@@ -1542,8 +1542,6 @@ func _add_harbour_vessel(asset_path: String, waterline_position: Vector3, rotati
 			visual.set_meta("mika_harbour_authored_scale", visual.scale)
 			_disable_shadows_recursive(visual)
 			vessel_root.add_child(visual)
-		else:
-			visual.queue_free()
 	if vessel_root.get_child_count() == 0 and fallback_dimensions != Vector3.ZERO:
 		# Visible low-cost passenger-ferry fallback if an imported GLB fails to load.
 		var hull := MeshInstance3D.new()
