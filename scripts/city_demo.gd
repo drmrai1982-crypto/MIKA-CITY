@@ -923,11 +923,11 @@ func _build_harbour_terminal(center: Vector3) -> void:
 
 	# Small craft retain authored dimensions. Speedboats sit higher, like planing craft;
 	# rowboats keep their previously approved draft unchanged.
-	_add_harbour_vessel("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-42.0, 0.18, -54.0), 0.18, 0.12)
+	_add_harbour_vessel("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-42.0, 0.18, -68.0), 0.18, 0.12)
 	_add_harbour_vessel("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(-20.0, 0.18, -62.0), -0.55, 0.06)
-	_add_harbour_vessel("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(0.0, 0.18, -54.0), 0.42, 0.12)
+	_add_harbour_vessel("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(0.0, 0.18, -68.0), 0.42, 0.12)
 	_add_harbour_vessel("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(22.0, 0.18, -62.0), -0.32, 0.06)
-	_add_harbour_vessel("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(44.0, 0.18, -54.0), 0.08, 0.12)
+	_add_harbour_vessel("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(44.0, 0.18, -68.0), 0.08, 0.12)
 
 	# Dedicated customs and container terminal on dry land beyond the north-eastern beach.
 	_add_terminal_building_asset("res://assets/tevy/harbour/harbour-office_lod1.glb", center + Vector3(100.0, 0.0, -112.0), Vector3.ONE, 0.0, Vector3(20.0, 24.0, 15.0))
