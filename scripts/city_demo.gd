@@ -931,12 +931,17 @@ func _build_harbour_terminal(center: Vector3) -> void:
 
 	# Dedicated customs and container terminal on dry land beyond the north-eastern beach.
 	_add_terminal_building_asset("res://assets/tevy/harbour/harbour-office_lod1.glb", center + Vector3(100.0, 0.0, -112.0), Vector3.ONE, 0.0, Vector3(20.0, 24.0, 15.0))
-	# Two organized container lanes, each stack is a three-high LOD2 asset.
+	# Two organized container lanes. Build each stack as three separate standard-height containers.
 	for stack_x in [22.0, 42.0, 62.0, 82.0]:
 		for stack_z in [-126.0, -106.0]:
-			# Lightweight cargo-container volumes; use built-in geometry because the referenced LOD asset is absent.
-			var container_color: Color = Color(0.48, 0.20, 0.13) if int(stack_x) % 2 == 0 else Color(0.20, 0.34, 0.38)
-			_add_city_box(Vector3(6.0, 8.0, 2.6), center + Vector3(stack_x, 4.0, stack_z), container_color)
+			var base_container_color: Color = Color(0.48, 0.20, 0.13) if int(stack_x) % 2 == 0 else Color(0.20, 0.34, 0.38)
+			for level in range(3):
+				var container_color := base_container_color.lightened(float(level) * 0.035)
+				_add_city_box(
+					Vector3(6.0, 2.58, 2.6),
+					center + Vector3(stack_x, 1.29 + float(level) * 2.64, stack_z),
+					container_color
+				)
 	# Customs yard perimeter, loading apron and a clear vehicle gate.
 	_add_city_box(Vector3(74.0, 0.08, 46.0), center + Vector3(52.0, 0.04, -111.0), Color(0.20, 0.23, 0.24))
 	_add_road_collision_box(Vector3(74.0, 0.08, 46.0), center + Vector3(52.0, 0.04, -111.0), "HarbourCargoApronCollision")
