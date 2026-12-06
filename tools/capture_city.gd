@@ -59,6 +59,332 @@ func _capture_city() -> void:
 			push_warning("Could not save early city aerial view: %s" % early_aerial_error)
 	await process_frame
 
+	# Phase 1 has its own focused validation and preview set. Do not run
+	# later-phase checks for traffic, signage, landmarks, planters or density.
+	var legacy_building_placement_removed := bool(gameplay.get_meta("legacy_building_placement_removed", false))
+	if legacy_building_placement_removed:
+		var reusable_building_paths: Array[String] = [
+			"res://assets/tevy/city/apartment-block_lod1.glb",
+			"res://assets/tevy/city/office-tower_lod1.glb",
+			"res://assets/tevy/city/corner-shop-block_lod1.glb",
+			"res://assets/tevy/city/hospital-building_lod1.glb",
+			"res://assets/tevy/city/fire-station_lod1.glb",
+			"res://assets/tevy/city/fuel-station_lod1.glb"
+		]
+		for reusable_path in reusable_building_paths:
+			if not ResourceLoader.exists(reusable_path):
+				push_error("Reusable building source asset is missing: " + reusable_path)
+				quit(1)
+				return
+		print("Legacy city-block placement generators removed; reusable building models retained.")
+		if early_overview_camera != null:
+			early_overview_camera.global_position = Vector3(0.0, 660.0, 0.0)
+			early_overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+			early_overview_camera.fov = 72.0
+			await create_timer(0.6).timeout
+			var phase1_aerial := root.get_texture().get_image()
+			if phase1_aerial.save_png(early_output_dir.path_join("phase1-city-aerial.png")) != OK:
+				push_error("Could not save phase 1 aerial preview.")
+				quit(1)
+				return
+
+			# One true full-map frame, wide enough to include the city, harbour,
+			# airport approaches and northern recreation/mountain edge together.
+			early_overview_camera.global_position = Vector3(70.0, 900.0, 110.0)
+			early_overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+			early_overview_camera.fov = 84.0
+			await create_timer(0.8).timeout
+			var whole_city_day := root.get_texture().get_image()
+			if whole_city_day.save_png(early_output_dir.path_join("whole-city-overview.png")) != OK:
+				push_error("Could not save whole-city overview.")
+				quit(1)
+				return
+			early_overview_camera.global_position = Vector3(30.0, 78.0, 30.0)
+			early_overview_camera.fov = 42.0
+			await create_timer(0.6).timeout
+			var phase1_park := root.get_texture().get_image()
+			if phase1_park.save_png(early_output_dir.path_join("phase1-park-area.png")) != OK:
+				push_error("Could not save phase 1 park preview.")
+				quit(1)
+				return
+			# Road-focused captures make curb/sidewalk continuity and roundabout geometry
+			# reviewable without reactivating any legacy building placement code.
+			early_overview_camera.global_position = Vector3(8.0, 115.0, 34.0)
+			early_overview_camera.look_at(Vector3(0.0, 0.0, 22.0), Vector3.UP)
+			early_overview_camera.fov = 58.0
+			await create_timer(0.6).timeout
+			var phase1_roads := root.get_texture().get_image()
+			if phase1_roads.save_png(early_output_dir.path_join("phase1-road-network.png")) != OK:
+				push_error("Could not save phase 1 road network preview.")
+				quit(1)
+				return
+			early_overview_camera.global_position = Vector3(20.0, 34.0, 26.0)
+			early_overview_camera.look_at(Vector3(0.0, 0.0, 0.0), Vector3.UP)
+			early_overview_camera.fov = 54.0
+			await create_timer(0.6).timeout
+			var phase1_roundabout := root.get_texture().get_image()
+			if phase1_roundabout.save_png(early_output_dir.path_join("phase1-roundabout-detail.png")) != OK:
+				push_error("Could not save phase 1 roundabout detail preview.")
+				quit(1)
+				return
+
+		# Capture real night-mode street lighting at road level and from above.
+		# This makes lamp direction, bulb visibility and the actual road illumination
+		# easy to review without changing the saved daytime environment.
+		if gameplay.has_method("_set_night_mode"):
+			gameplay.call("_set_night_mode", true)
+			await create_timer(0.8).timeout
+			early_overview_camera.global_position = Vector3(-39.0, 7.5, -46.0)
+			early_overview_camera.look_at(Vector3(-60.0, 1.0, -60.0), Vector3.UP)
+			early_overview_camera.fov = 68.0
+			await create_timer(0.8).timeout
+			var night_street_image := root.get_texture().get_image()
+			if night_street_image.save_png(early_output_dir.path_join("night-street-lighting-closeup.png")) != OK:
+				push_error("Could not save night street-lighting close-up.")
+				quit(1)
+				return
+
+			# Dedicated east/west middle-link views verify the formerly sparse lamp runs.
+			early_overview_camera.global_position = Vector3(150.0, 9.0, 0.0)
+			early_overview_camera.look_at(Vector3(190.0, 0.0, 0.0), Vector3.UP)
+			early_overview_camera.fov = 66.0
+			await create_timer(0.7).timeout
+			var night_east_middle_link := root.get_texture().get_image()
+			if night_east_middle_link.save_png(early_output_dir.path_join("night-east-middle-connector.png")) != OK:
+				push_error("Could not save east middle connector night view.")
+				quit(1)
+				return
+
+			early_overview_camera.global_position = Vector3(-150.0, 9.0, 0.0)
+			early_overview_camera.look_at(Vector3(-190.0, 0.0, 0.0), Vector3.UP)
+			early_overview_camera.fov = 66.0
+			await create_timer(0.7).timeout
+			var night_west_middle_link := root.get_texture().get_image()
+			if night_west_middle_link.save_png(early_output_dir.path_join("night-west-middle-connector.png")) != OK:
+				push_error("Could not save west middle connector night view.")
+				quit(1)
+				return
+
+			# Route-level night views make it possible to verify the perimeter,
+			# harbour, mountain and airport approaches rather than judging only downtown.
+			early_overview_camera.global_position = Vector3(245.0, 10.0, -224.0)
+			early_overview_camera.look_at(Vector3(270.0, 0.0, -220.0), Vector3.UP)
+			early_overview_camera.fov = 66.0
+			await create_timer(0.7).timeout
+			var night_east_collector := root.get_texture().get_image()
+			if night_east_collector.save_png(early_output_dir.path_join("night-east-collector-road.png")) != OK:
+				push_error("Could not save east collector night view.")
+				quit(1)
+				return
+
+			early_overview_camera.global_position = Vector3(-76.0, 11.0, 145.0)
+			early_overview_camera.look_at(Vector3(-76.0, 0.0, 174.0), Vector3.UP)
+			early_overview_camera.fov = 66.0
+			await create_timer(0.7).timeout
+			var night_harbour_access := root.get_texture().get_image()
+			if night_harbour_access.save_png(early_output_dir.path_join("night-harbour-access-road.png")) != OK:
+				push_error("Could not save harbour access night view.")
+				quit(1)
+				return
+
+			early_overview_camera.global_position = Vector3(105.0, 12.0, -305.0)
+			early_overview_camera.look_at(Vector3(128.0, 0.0, -300.0), Vector3.UP)
+			early_overview_camera.fov = 66.0
+			await create_timer(0.7).timeout
+			var night_mountain_road := root.get_texture().get_image()
+			if night_mountain_road.save_png(early_output_dir.path_join("night-mountain-approach.png")) != OK:
+				push_error("Could not save mountain approach night view.")
+				quit(1)
+				return
+
+			early_overview_camera.global_position = Vector3(365.0, 12.0, -270.0)
+			early_overview_camera.look_at(Vector3(370.0, 0.0, -300.0), Vector3.UP)
+			early_overview_camera.fov = 66.0
+			await create_timer(0.7).timeout
+			var night_airport_access := root.get_texture().get_image()
+			if night_airport_access.save_png(early_output_dir.path_join("night-airport-access-road.png")) != OK:
+				push_error("Could not save airport access night view.")
+				quit(1)
+				return
+			early_overview_camera.global_position = Vector3(0.0, 185.0, 0.0)
+			early_overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+			early_overview_camera.fov = 72.0
+			await create_timer(0.8).timeout
+			var night_aerial_image := root.get_texture().get_image()
+			if night_aerial_image.save_png(early_output_dir.path_join("night-city-lighting-aerial.png")) != OK:
+				push_error("Could not save night city-lighting aerial preview.")
+				quit(1)
+				return
+
+			# Matching full-map night frame for inspection of perimeter lamp coverage.
+			early_overview_camera.global_position = Vector3(70.0, 900.0, 110.0)
+			early_overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+			early_overview_camera.fov = 84.0
+			await create_timer(0.8).timeout
+			var whole_city_night := root.get_texture().get_image()
+			if whole_city_night.save_png(early_output_dir.path_join("whole-city-night-overview.png")) != OK:
+				push_error("Could not save whole-city night overview.")
+				quit(1)
+				return
+			gameplay.call("_set_night_mode", false)
+		else:
+			push_error("Night-mode control is missing; cannot capture night lighting.")
+			quit(1)
+			return
+
+		# Real vehicle-collider driveability tests must run in this early phase too.
+		# The old later-phase validation is intentionally skipped while legacy
+		# building placement is disabled; do not let that skip the road tests.
+		var player_body := gameplay.get_node_or_null("PlayerVehicle") as CharacterBody3D
+		if player_body == null:
+			push_error("Player vehicle is missing; cannot run curve clearance tests.")
+			quit(1)
+			return
+		var saved_mask := player_body.collision_mask
+		player_body.collision_mask = 1
+		var route_failure := ""
+		var tested_samples := 0
+
+		# Four north-perimeter cubic quarter-turns.
+		for edge_value in [220.0, 320.0]:
+			var edge: float = float(edge_value)
+			var radius := 34.0
+			var start_x := edge - radius
+			var handle := radius * 0.55228475
+			for corner_side in [-1.0, 1.0]:
+				var p0 := Vector3(corner_side * start_x, 0.10, -edge)
+				var p1 := Vector3(corner_side * (start_x + handle), 0.10, -edge)
+				var p2 := Vector3(corner_side * edge, 0.10, -start_x - handle)
+				var p3 := Vector3(corner_side * edge, 0.10, -start_x)
+				var route_points := PackedVector3Array()
+				for sample_index in range(65):
+					var t := float(sample_index) / 64.0
+					var one_minus := 1.0 - t
+					route_points.append(
+						one_minus * one_minus * one_minus * p0
+						+ 3.0 * one_minus * one_minus * t * p1
+						+ 3.0 * one_minus * t * t * p2
+						+ t * t * t * p3
+					)
+				var route_result := _sweep_vehicle_route(player_body, route_points)
+				if not route_result.is_empty():
+					route_failure = "perimeter edge=%d side=%d %s" % [int(edge), int(corner_side), route_result]
+					break
+				tested_samples += route_points.size() - 1
+			if not route_failure.is_empty():
+				break
+
+		# Airport-to-city S-curve: both ends are tangent to the northbound road axis.
+		if route_failure.is_empty():
+			var airport_p0 := Vector3(320.0, 0.10, -220.0)
+			var airport_p1 := Vector3(390.0, 0.10, -220.0)
+			var airport_p2 := Vector3(370.0, 0.10, -330.0)
+			var airport_p3 := Vector3(370.0, 0.10, -400.0)
+			var airport_points := PackedVector3Array()
+			for sample_index in range(65):
+				var t := float(sample_index) / 64.0
+				var one_minus := 1.0 - t
+				airport_points.append(
+					one_minus * one_minus * one_minus * airport_p0
+					+ 3.0 * one_minus * one_minus * t * airport_p1
+					+ 3.0 * one_minus * t * t * airport_p2
+					+ t * t * t * airport_p3
+				)
+			var airport_result := _sweep_vehicle_route(player_body, airport_points)
+			if not airport_result.is_empty():
+				route_failure = "airport access " + airport_result
+			else:
+				tested_samples += airport_points.size() - 1
+
+		# Airport-to-city merge turn: westbound approach arcs south into the
+		# north/south collector inside the 36 m asphalt apron.
+		if route_failure.is_empty():
+			var merge_p0 := Vector3(336.0, 0.10, -220.0)
+			var merge_p1 := Vector3(327.163, 0.10, -220.0)
+			var merge_p2 := Vector3(320.0, 0.10, -212.837)
+			var merge_p3 := Vector3(320.0, 0.10, -204.0)
+			var merge_points := PackedVector3Array()
+			for sample_index in range(65):
+				var t := float(sample_index) / 64.0
+				var one_minus := 1.0 - t
+				merge_points.append(
+					one_minus * one_minus * one_minus * merge_p0
+					+ 3.0 * one_minus * one_minus * t * merge_p1
+					+ 3.0 * one_minus * t * t * merge_p2
+					+ t * t * t * merge_p3
+				)
+			var merge_result := _sweep_vehicle_route(player_body, merge_points)
+			if not merge_result.is_empty():
+				route_failure = "airport-to-city right turn " + merge_result
+			else:
+				tested_samples += merge_points.size() - 1
+
+		# Sweep a full-size player vehicle around every roundabout lane. This
+		# catches island/kerb intrusions and missing collision on diagonal arcs.
+		if route_failure.is_empty():
+			var roundabout_centres: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(-60.0, 60.0), Vector2(60.0, -60.0)]
+			var roundabout_lane_radius := (7.2 + 13.8) * 0.5
+			for roundabout_center in roundabout_centres:
+				var ring_points := PackedVector3Array()
+				for sample_index in range(65):
+					var angle := TAU * float(sample_index) / 64.0
+					ring_points.append(Vector3(
+						roundabout_center.x + cos(angle) * roundabout_lane_radius,
+						0.10,
+						roundabout_center.y + sin(angle) * roundabout_lane_radius
+					))
+				var ring_result := _sweep_vehicle_route(player_body, ring_points)
+				if not ring_result.is_empty():
+					route_failure = "roundabout centre=%s %s" % [str(roundabout_center), ring_result]
+					break
+				tested_samples += ring_points.size() - 1
+
+		player_body.collision_mask = saved_mask
+		if not route_failure.is_empty():
+			push_error("Driveability test failed: player-car collider contacts world geometry: " + route_failure)
+			quit(1)
+			return
+		print("DRIVEABILITY_CLEARANCE_OK: %d car-sized sweep samples across four perimeter turns, three roundabouts and airport access." % tested_samples)
+
+		# Capture each perimeter corner and the airport access bend only after
+		# all full-size vehicle collision sweeps have passed.
+		if early_overview_camera == null:
+			push_error("City overview camera is missing for corner/airport screenshots.")
+			quit(1)
+			return
+		var corner_checks: Array[Dictionary] = [
+			{"name": "inner-west", "position": Vector3(-203.0, 86.0, -203.0)},
+			{"name": "inner-east", "position": Vector3(203.0, 86.0, -203.0)},
+			{"name": "outer-west", "position": Vector3(-303.0, 100.0, -303.0)},
+			{"name": "outer-east", "position": Vector3(303.0, 100.0, -303.0)}
+		]
+		for corner_check in corner_checks:
+			var corner_position: Vector3 = corner_check["position"]
+			early_overview_camera.global_position = corner_position
+			early_overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+			early_overview_camera.fov = 46.0
+			await create_timer(0.6).timeout
+			var corner_image := root.get_texture().get_image()
+			var corner_error := corner_image.save_png(early_output_dir.path_join("perimeter-corner-" + str(corner_check["name"]) + ".png"))
+			if corner_error != OK:
+				push_error("Could not save perimeter corner preview: " + str(corner_check["name"]))
+				quit(1)
+				return
+
+		early_overview_camera.global_position = Vector3(355.0, 210.0, -310.0)
+		early_overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+		early_overview_camera.fov = 50.0
+		await create_timer(0.6).timeout
+		var airport_turn_image := root.get_texture().get_image()
+		if airport_turn_image.save_png(early_output_dir.path_join("airport-access-junction.png")) != OK:
+			push_error("Could not save airport access turn preview.")
+			quit(1)
+			return
+
+		print("Post-cleanup city preview captures and driveability tests saved.")
+		quit()
+		return
+
 	# Asset integration is part of validation: fail instead of silently
 	# accepting primitive fallbacks when imported GLB models are missing.
 	var car_visual := gameplay.get_node_or_null("PlayerVehicle/CarVisual") as Node3D
@@ -226,49 +552,61 @@ func _capture_city() -> void:
 	var vehicle_body := gameplay.get_node("PlayerVehicle") as CharacterBody3D
 	print("PLAYER_VEHICLE_INITIAL_Y=", vehicle_body.global_position.y, " COLLIDER_SIZE=(2.0, 1.3, 4.0); ROAD_TOP_Y=0.08; GROUND_COLLISION_TOP_Y=0.08")
 
-	var expected_buildings := [
-		"apartment_block_lod1",
-		"office_tower_lod1",
-		"corner_shop_block_lod1",
-		"hospital_building_lod1",
-		"fire_station_lod1",
-		"fuel_station_lod1"
+	var building_placement_enabled := bool(gameplay.get_meta("city_building_placement_enabled", true))
+	var expected_building_assets := [
+		"res://assets/tevy/city/apartment-block_lod1.glb",
+		"res://assets/tevy/city/office-tower_lod1.glb",
+		"res://assets/tevy/city/corner-shop-block_lod1.glb",
+		"res://assets/tevy/city/hospital-building_lod1.glb",
+		"res://assets/tevy/city/fire-station_lod1.glb",
+		"res://assets/tevy/city/fuel-station_lod1.glb"
 	]
-	for building_name in expected_buildings:
-		if gameplay.get_node_or_null(building_name) == null:
-			push_error("Imported city building is missing: " + building_name)
+	for asset_path in expected_building_assets:
+		if not ResourceLoader.exists(asset_path):
+			push_error("Reusable city building source asset is missing: " + asset_path)
 			quit(1)
 			return
+	if building_placement_enabled:
+		for asset_path in expected_building_assets:
+			var building_name: String = asset_path.get_file().get_basename()
+			if gameplay.get_node_or_null(building_name) == null:
+				push_error("Imported city building is missing: " + building_name)
+				quit(1)
+				return
+		print("Verified selected player car GLB, reusable building assets and six placed Tevy city buildings.")
+	else:
+		print("PHASE 1 RESET: verified reusable building source assets remain available; city building instances are intentionally disabled.")
 
-	print("Verified selected player car GLB and all six Tevy city buildings.")
-
-	# The nine user-marked parcels are a release gate: fail the preview if any parcel remains sparse.
-	var marked_block_checks: Array[Dictionary] = [
-		{"name":"north-west-wide","bounds":Rect2(Vector2(-220.0,-60.0),Vector2(160.0,60.0)),"minimum":36},
-		{"name":"north-inner-west","bounds":Rect2(Vector2(-60.0,-60.0),Vector2(60.0,60.0)),"minimum":16},
-		{"name":"north-inner-east","bounds":Rect2(Vector2(0.0,-60.0),Vector2(60.0,60.0)),"minimum":12},
-		{"name":"north-east-wide","bounds":Rect2(Vector2(60.0,-60.0),Vector2(160.0,60.0)),"minimum":36},
-		{"name":"middle-west-wide","bounds":Rect2(Vector2(-220.0,0.0),Vector2(160.0,60.0)),"minimum":34},
-		{"name":"middle-inner-west","bounds":Rect2(Vector2(-60.0,0.0),Vector2(60.0,60.0)),"minimum":12},
-		{"name":"middle-east-wide","bounds":Rect2(Vector2(60.0,0.0),Vector2(160.0,60.0)),"minimum":31},
-		{"name":"south-inner-west","bounds":Rect2(Vector2(-60.0,60.0),Vector2(60.0,60.0)),"minimum":11},
-		{"name":"south-inner-east","bounds":Rect2(Vector2(0.0,60.0),Vector2(60.0,60.0)),"minimum":10}
-	]
-	for block_check in marked_block_checks:
-		var parcel_bounds: Rect2 = block_check["bounds"]
-		var parcel_count := 0
-		for candidate in gameplay.find_children("*", "StaticBody3D", true, false):
-			var building := candidate as StaticBody3D
-			if not String(building.name).to_lower().contains("_lod"):
-				continue
-			if parcel_bounds.has_point(Vector2(building.global_position.x, building.global_position.z)):
-				parcel_count += 1
-		print("MARKED_PARCEL_DIAGNOSTIC name=%s buildings=%d minimum=%d" % [str(block_check["name"]), parcel_count, int(block_check["minimum"])])
-		if parcel_count < int(block_check["minimum"]):
-			push_error("Red-marked parcel is still underfilled: %s (%d/%d buildings)." % [str(block_check["name"]), parcel_count, int(block_check["minimum"])])
-			quit(1)
-			return
-	print("Verified all nine red-marked city parcels meet their minimum building counts.")
+	# Parcel-density gates apply only after block-by-block rebuilding is enabled.
+	if building_placement_enabled:
+		var marked_block_checks: Array[Dictionary] = [
+			{"name":"north-west-wide","bounds":Rect2(Vector2(-220.0,-60.0),Vector2(160.0,60.0)),"minimum":36},
+			{"name":"north-inner-west","bounds":Rect2(Vector2(-60.0,-60.0),Vector2(60.0,60.0)),"minimum":16},
+			{"name":"north-inner-east","bounds":Rect2(Vector2(0.0,-60.0),Vector2(60.0,60.0)),"minimum":12},
+			{"name":"north-east-wide","bounds":Rect2(Vector2(60.0,-60.0),Vector2(160.0,60.0)),"minimum":36},
+			{"name":"middle-west-wide","bounds":Rect2(Vector2(-220.0,0.0),Vector2(160.0,60.0)),"minimum":34},
+			{"name":"middle-inner-west","bounds":Rect2(Vector2(-60.0,0.0),Vector2(60.0,60.0)),"minimum":12},
+			{"name":"middle-east-wide","bounds":Rect2(Vector2(60.0,0.0),Vector2(160.0,60.0)),"minimum":31},
+			{"name":"middle-west-wide","bounds":Rect2(Vector2(-220.0,0.0),Vector2(160.0,60.0)),"minimum":34},
+			{"name":"middle-east-wide","bounds":Rect2(Vector2(60.0,0.0),Vector2(160.0,60.0)),"minimum":31},
+			{"name":"south-inner-west","bounds":Rect2(Vector2(-60.0,60.0),Vector2(60.0,60.0)),"minimum":11},
+			{"name":"south-inner-east","bounds":Rect2(Vector2(0.0,60.0),Vector2(60.0,60.0)),"minimum":10}
+		]
+		for block_check in marked_block_checks:
+			var parcel_bounds: Rect2 = block_check["bounds"]
+			var parcel_count := 0
+			for candidate in gameplay.find_children("*", "StaticBody3D", true, false):
+				var building := candidate as StaticBody3D
+				if not String(building.name).to_lower().contains("_lod"):
+					continue
+				if parcel_bounds.has_point(Vector2(building.global_position.x, building.global_position.z)):
+					parcel_count += 1
+			print("MARKED_PARCEL_DIAGNOSTIC name=%s buildings=%d minimum=%d" % [str(block_check["name"]), parcel_count, int(block_check["minimum"])])
+			if parcel_count < int(block_check["minimum"]):
+				push_error("Red-marked parcel is still underfilled: %s (%d/%d buildings)." % [str(block_check["name"]), parcel_count, int(block_check["minimum"])])
+				quit(1)
+				return
+		print("Verified all nine red-marked city parcels meet their minimum building counts.")
 
 
 	# Landmark wayfinding must exist in the actual gameplay scene, with readable text.
@@ -576,6 +914,85 @@ func _capture_city() -> void:
 		return
 	print("Verified player-car shape sweep is blocked by park tree trunks.")
 
+	# Driveability regression test: sweep the real player-car box along all four
+	# perimeter bends. The probe follows the cubic centreline and checks every
+	# short segment against world geometry; a curb/sidewalk entering the lane fails.
+	var saved_corner_collision_mask := player_physics_body.collision_mask
+	player_physics_body.collision_mask = 1
+	var corner_failure := ""
+	var corner_test_count := 0
+	for edge_value in [220.0, 320.0]:
+		var edge: float = float(edge_value)
+		var corner_radius := 34.0
+		var start_x := edge - corner_radius
+		var handle := corner_radius * 0.55228475
+		for corner_side in [-1.0, 1.0]:
+			var p0 := Vector3(corner_side * start_x, 0.10, -edge)
+			var p1 := Vector3(corner_side * (start_x + handle), 0.10, -edge)
+			var p3 := Vector3(corner_side * edge, 0.10, -start_x)
+			var p2 := Vector3(corner_side * edge, 0.10, -start_x - handle)
+			var points := PackedVector3Array()
+			for sample_index in range(65):
+				var t := float(sample_index) / 64.0
+				var one_minus := 1.0 - t
+				points.append(
+					one_minus * one_minus * one_minus * p0
+					+ 3.0 * one_minus * one_minus * t * p1
+					+ 3.0 * one_minus * t * t * p2
+					+ t * t * t * p3
+				)
+			for sample_index in range(64):
+				var tangent := (points[sample_index + 1] - points[sample_index]).normalized()
+				var probe_transform := player_physics_body.global_transform
+				probe_transform.origin = points[sample_index] + Vector3.UP * 0.68
+				probe_transform.basis = Basis(Vector3.UP, atan2(-tangent.x, -tangent.z))
+				if player_physics_body.test_move(probe_transform, tangent * 0.65, null, 0.001):
+					corner_failure = "edge=%d side=%d sample=%d point=%s" % [int(edge), int(corner_side), sample_index, str(points[sample_index])]
+					break
+				corner_test_count += 1
+			if not corner_failure.is_empty():
+				break
+		if not corner_failure.is_empty():
+			break
+	player_physics_body.collision_mask = saved_corner_collision_mask
+	if not corner_failure.is_empty():
+		push_error("Player-car collider is blocked on a perimeter turn: " + corner_failure)
+		quit(1)
+		return
+	print("Verified player-car clearance along %d samples across all four perimeter turns." % corner_test_count)
+
+	# The airport exit joins the outer-east collector at its actual tangent point.
+	# Sweep the same full-size player-car collider along this complete access bend.
+	var airport_points := PackedVector3Array()
+	var airport_p0 := Vector3(320.0, 0.10, -286.0)
+	var airport_p1 := Vector3(320.0, 0.10, -322.0)
+	var airport_p2 := Vector3(350.0, 0.10, -364.0)
+	var airport_p3 := Vector3(350.0, 0.10, -400.0)
+	for sample_index in range(65):
+		var t := float(sample_index) / 64.0
+		var one_minus := 1.0 - t
+		airport_points.append(
+			one_minus * one_minus * one_minus * airport_p0
+			+ 3.0 * one_minus * one_minus * t * airport_p1
+			+ 3.0 * one_minus * t * t * airport_p2
+			+ t * t * t * airport_p3
+		)
+	var airport_turn_failure := ""
+	for sample_index in range(64):
+		var tangent := (airport_points[sample_index + 1] - airport_points[sample_index]).normalized()
+		var probe_transform := player_physics_body.global_transform
+		probe_transform.origin = airport_points[sample_index] + Vector3.UP * 0.68
+		probe_transform.basis = Basis(Vector3.UP, atan2(-tangent.x, -tangent.z))
+		if player_physics_body.test_move(probe_transform, tangent * 0.65, null, 0.001):
+			airport_turn_failure = "sample=%d point=%s" % [sample_index, str(airport_points[sample_index])]
+			break
+	player_physics_body.collision_mask = saved_corner_collision_mask
+	if not airport_turn_failure.is_empty():
+		push_error("Player-car collider is blocked on the airport access turn: " + airport_turn_failure)
+		quit(1)
+		return
+	print("Verified player-car clearance along the complete airport access turn.")
+
 	# The harbour is surrounded by a physics-only seawall. Verify every segment
 	# exists, then sweep the player collider from the beach toward open water.
 	var harbour_boundaries: Array[StaticBody3D] = []
@@ -800,6 +1217,18 @@ func _capture_city() -> void:
 		quit(1)
 		return
 
+	# Airport exit bend: inspect the T-junction, outer-edge kerb gap and curved access lane.
+	overview_camera.global_position = Vector3(340.0, 170.0, -343.0)
+	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	overview_camera.fov = 50.0
+	await create_timer(0.6).timeout
+	var airport_turn_image := root.get_texture().get_image()
+	var airport_turn_error := airport_turn_image.save_png(output_dir.path_join("airport-access-turn.png"))
+	if airport_turn_error != OK:
+		push_error("Could not save airport access turn preview: %s" % airport_turn_error)
+		quit(1)
+		return
+
 	# Downtown close-up: city blocks, main roundabouts, park and south boulevard.
 	overview_camera.global_position = Vector3(0.0, 230.0, 0.0)
 	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
@@ -959,6 +1388,25 @@ func _capture_city() -> void:
 		push_error("Could not save roundabout zoom: %s" % roundabout_error)
 		quit(1)
 		return
+
+	# Dedicated top-down checks of each of the four repaired perimeter corners.
+	# These frames expose the asphalt turning lane and the trimmed kerb/sidewalk seams.
+	for corner_check in [
+		{"name": "inner-west", "center": Vector3(-203.0, 86.0, -203.0)},
+		{"name": "inner-east", "center": Vector3(203.0, 86.0, -203.0)},
+		{"name": "outer-west", "center": Vector3(-303.0, 100.0, -303.0)},
+		{"name": "outer-east", "center": Vector3(303.0, 100.0, -303.0)}
+	]:
+		overview_camera.global_position = corner_check["center"]
+		overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+		overview_camera.fov = 46.0
+		await create_timer(0.6).timeout
+		var corner_image := root.get_texture().get_image()
+		var corner_error := corner_image.save_png(output_dir.path_join("perimeter-corner-" + corner_check["name"] + ".png"))
+		if corner_error != OK:
+			push_error("Could not save perimeter corner preview " + corner_check["name"])
+			quit(1)
+			return
 
 	# New sandstone formations are deliberately partly submerged along the harbour's shallow-water edge.
 	overview_camera.global_position = Vector3(-430.0, 160.0, 205.0)
@@ -1132,3 +1580,29 @@ func _capture_city() -> void:
 
 	print("MIKA CITY preview captures saved: ", output_dir)
 	quit()
+
+
+func _sweep_vehicle_route(player_body: CharacterBody3D, route_points: PackedVector3Array) -> String:
+	if route_points.size() < 2:
+		return "route has fewer than two samples"
+	for sample_index in range(route_points.size() - 1):
+		var tangent := (route_points[sample_index + 1] - route_points[sample_index]).normalized()
+		var probe_transform := player_body.global_transform
+		# The real player collider is 2.0 x 1.3 x 4.0 m. Raise it 5 cm above
+		# the ground plane so floor contact is not mistaken for a curb impact.
+		probe_transform.origin = route_points[sample_index] + Vector3.UP * 0.68
+		probe_transform.basis = Basis(Vector3.UP, atan2(-tangent.x, -tangent.z))
+		var collision_info := KinematicCollision3D.new()
+		if player_body.test_move(probe_transform, tangent * 0.65, collision_info, 0.001):
+			var collider_name := "unknown"
+			var collider_object := collision_info.get_collider()
+			if collider_object is Node:
+				collider_name = (collider_object as Node).name
+			return "sample=%d point=%s collider=%s contact=%s normal=%s" % [
+				sample_index,
+				str(route_points[sample_index]),
+				collider_name,
+				str(collision_info.get_position()),
+				str(collision_info.get_normal())
+			]
+	return ""
