@@ -745,30 +745,30 @@ func _build_airport_terminal(center: Vector3) -> void:
 		_add_city_box(Vector3(0.22, 0.035, 22.0), center + Vector3(stand_x, 0.12, 25.0), Color(0.94, 0.82, 0.38))
 		_add_city_box(Vector3(12.0, 0.035, 0.22), center + Vector3(stand_x + 6.0, 0.12, 14.0), Color(0.94, 0.82, 0.38))
 
-	_add_terminal_building_asset("res://assets/tevy/airport/control-tower_lod1.glb", center + Vector3(48.0, 0.0, 32.0), Vector3(0.72, 0.72, 0.72), 0.0, Vector3(12.0, 24.0, 12.0))
-	_add_terminal_building_asset("res://assets/tevy/airport/aircraft-hangar_lod2.glb", center + Vector3(-60.0, 0.0, 62.0), Vector3(0.62, 0.62, 0.62), 0.0, Vector3(24.0, 10.0, 19.0))
+	_add_terminal_building_asset("res://assets/tevy/airport/control-tower_lod1.glb", center + Vector3(48.0, 0.0, 32.0), Vector3.ONE, 0.0, Vector3(12.0, 24.0, 12.0))
+	_add_terminal_building_asset("res://assets/tevy/airport/aircraft-hangar_lod2.glb", center + Vector3(-60.0, 0.0, 62.0), Vector3.ONE, 0.0, Vector3(24.0, 10.0, 19.0))
 	# Three passenger aircraft occupy separate marked apron stands; keep the runway clear.
 	for aircraft_x in [-34.0, -8.0, 18.0]:
-		_add_terminal_asset("res://assets/tevy/airport/narrowbody-airliner_lod1.glb", center + Vector3(aircraft_x, 0.0, 25.0), Vector3(0.58, 0.58, 0.58), 0.0)
+		_add_terminal_asset("res://assets/tevy/airport/narrowbody-airliner_lod1.glb", center + Vector3(aircraft_x, 0.0, 25.0), Vector3.ONE, 0.0)
 
 	# Three separate helicopter pads: utility, light helicopter and tandem-rotor.
 	_add_city_box(Vector3(30.0, 0.18, 24.0), center + Vector3(-60.0, 0.10, 82.0), Color(0.29, 0.31, 0.32))
 	_add_road_collision_box(Vector3(30.0, 0.24, 24.0), center + Vector3(-60.0, 0.10, 82.0), "AirportHelipadWestCollision")
 	_add_city_box(Vector3(14.0, 0.035, 0.24), center + Vector3(-60.0, 0.21, 82.0), Color(0.92, 0.92, 0.86))
-	_add_terminal_asset("res://assets/tevy/airport/utility-helicopter_lod2.glb", center + Vector3(-60.0, 0.65, 82.0), Vector3(0.82, 0.82, 0.82), 0.0)
+	_add_terminal_asset("res://assets/tevy/airport/utility-helicopter_lod2.glb", center + Vector3(-60.0, 0.65, 82.0), Vector3.ONE, 0.0)
 	_add_city_box(Vector3(36.0, 0.18, 30.0), center + Vector3(38.0, 0.10, 82.0), Color(0.29, 0.31, 0.32))
 	_add_road_collision_box(Vector3(36.0, 0.24, 30.0), center + Vector3(38.0, 0.10, 82.0), "AirportHelipadEastCollision")
 	_add_city_box(Vector3(20.0, 0.035, 0.24), center + Vector3(38.0, 0.21, 82.0), Color(0.92, 0.92, 0.86))
 	_add_city_box(Vector3(0.24, 0.035, 14.0), center + Vector3(38.0, 0.21, 82.0), Color(0.92, 0.92, 0.86))
 
-	_add_terminal_asset("res://assets/tevy/airport/tandem-rotor-helicopter_lod2.glb", center + Vector3(38.0, 0.65, 82.0), Vector3(0.72, 0.72, 0.72), 0.0)
+	_add_terminal_asset("res://assets/tevy/airport/tandem-rotor-helicopter_lod2.glb", center + Vector3(38.0, 0.65, 82.0), Vector3.ONE, 0.0)
 
 	# Third independent pad uses the lighter LOD1 helicopter already present in the repository.
 	_add_city_box(Vector3(32.0, 0.18, 26.0), center + Vector3(-10.0, 0.10, 82.0), Color(0.29, 0.31, 0.32))
 	_add_road_collision_box(Vector3(32.0, 0.24, 26.0), center + Vector3(-10.0, 0.10, 82.0), "AirportHelipadCenterCollision")
 	_add_city_box(Vector3(18.0, 0.035, 0.24), center + Vector3(-10.0, 0.21, 82.0), Color(0.92, 0.92, 0.86))
 	_add_city_box(Vector3(0.24, 0.035, 14.0), center + Vector3(-10.0, 0.21, 82.0), Color(0.92, 0.92, 0.86))
-	_add_terminal_asset("res://assets/tevy/airport/light-helicopter_lod1.glb", center + Vector3(-10.0, 0.65, 82.0), Vector3(0.72, 0.72, 0.72), 0.0)
+	_add_terminal_asset("res://assets/tevy/airport/light-helicopter_lod1.glb", center + Vector3(-10.0, 0.65, 82.0), Vector3.ONE, 0.0)
 
 	# Passenger terminal and parking sit east of the helicopter stands, outside
 	# the runway/taxiway envelope and clear of the north-side city perimeter.
@@ -1532,7 +1532,9 @@ func _add_terminal_building_asset(asset_path: String, asset_position: Vector3, a
 		var visual := packed_scene.instantiate()
 		if visual is Node3D:
 			visual.scale = asset_scale
-			_fit_city_building_visual(visual, collider_size)
+			# Preserve source dimensions for airport assets; harbour buildings retain plot fitting.
+			if asset_path.to_lower().contains("harbour"):
+				_fit_city_building_visual(visual, collider_size)
 			_disable_shadows_recursive(visual)
 			building.add_child(visual)
 		else:
