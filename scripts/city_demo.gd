@@ -919,7 +919,9 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	# Two organized container lanes, each stack is a three-high LOD2 asset.
 	for stack_x in [22.0, 42.0, 62.0, 82.0]:
 		for stack_z in [-126.0, -106.0]:
-			_add_terminal_building_asset("res://assets/tevy/harbour/container-stack-20-ft-three-high_lod2.glb", center + Vector3(stack_x, 0.0, stack_z), Vector3(0.9, 0.9, 0.9), 0.0, Vector3(6.0, 8.0, 2.6))
+			# Lightweight cargo-container volumes; use built-in geometry because the referenced LOD asset is absent.
+			var container_color: Color = Color(0.48, 0.20, 0.13) if int(stack_x) % 2 == 0 else Color(0.20, 0.34, 0.38)
+			_add_city_box(Vector3(6.0, 8.0, 2.6), center + Vector3(stack_x, 4.0, stack_z), container_color)
 	# Customs yard perimeter, loading apron and a clear vehicle gate.
 	_add_city_box(Vector3(74.0, 0.08, 46.0), center + Vector3(52.0, 0.04, -111.0), Color(0.20, 0.23, 0.24))
 	_add_road_collision_box(Vector3(74.0, 0.08, 46.0), center + Vector3(52.0, 0.04, -111.0), "HarbourCargoApronCollision")
