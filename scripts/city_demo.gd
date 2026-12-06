@@ -926,7 +926,7 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(112.0, 0.20, -62.0), Vector3.ONE, 0.08)
 
 	# Dedicated customs and container terminal on dry land beyond the north-eastern beach.
-	_add_terminal_building_asset("res://assets/tevy/harbour/harbour-office_lod1.glb", center + Vector3(100.0, 0.0, -112.0), Vector3.ONE, 0.0, Vector3(20.0, 9.0, 15.0))
+	_add_terminal_building_asset("res://assets/tevy/harbour/harbour-office_lod1.glb", center + Vector3(100.0, 0.0, -112.0), Vector3.ONE, 0.0, Vector3(20.0, 24.0, 15.0))
 	# Two organized container lanes, each stack is a three-high LOD2 asset.
 	for stack_x in [22.0, 42.0, 62.0, 82.0]:
 		for stack_z in [-126.0, -106.0]:
