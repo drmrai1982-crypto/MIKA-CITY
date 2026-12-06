@@ -776,9 +776,9 @@ func _build_airport_terminal(center: Vector3) -> void:
 	# Internal passenger access follows the eastern edge of the apron and stays
 	# east of both helicopter pads before reaching the terminal's south entrance.
 	_add_curved_road(
-		center + Vector3(64.0, 0.10, 50.0),
-		center + Vector3(82.0, 0.10, 92.0),
-		center + Vector3(66.0, 0.10, 140.0),
+		center + Vector3(110.0, 0.10, 55.0),
+		center + Vector3(130.0, 0.10, 150.0),
+		center + Vector3(66.0, 0.10, 150.0),
 		10.0
 	)
 
