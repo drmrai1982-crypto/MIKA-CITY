@@ -915,21 +915,20 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	_build_harbour_gantry_cranes(center)
 	# Legacy harbour warehouse placement removed; harbour block will be rebuilt block-by-block.
 
-	# Keep the cargo ship in the deeper central water, farther from the beach and small boats.
-	_add_terminal_asset("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(-8.0, 0.18, 4.0), Vector3.ONE, PI * 0.5)
+	# Full-size cargo vessel in the central deep-water lane.
+	_add_harbour_vessel("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(-18.0, 0.18, 2.0), PI * 0.5, 2.0)
 
-	# Passenger ferry: the source GLB measures about 92 m long, 20 m wide and 28 m tall.
-	# It sits in the eastern deep-water lane, parallel to the cargo ship and clear of the shore boats.
-	_add_terminal_asset("res://assets/tevy/harbour/car-ferry_lod2.glb", center + Vector3(82.0, 0.20, 36.0), Vector3.ONE, PI * 0.5)
+	# Passenger ferry is placed in a separate eastern lane with a clear water gap
+	# from the cargo vessel. The source asset is kept at its authored real-world scale.
+	_add_harbour_vessel("res://assets/tevy/harbour/car-ferry_lod2.glb", center + Vector3(76.0, 0.18, 52.0), PI * 0.5, 1.8, Vector3(20.0, 8.0, 92.0))
 
-	# Five small craft are moored together in the north side of the bay.
-	# Source GLB dimensions at scale 1: rowboat 3.83 x 1.81 x 0.80 m;
-	# speedboat 9.00 x 2.61 x 2.53 m. Keep original scale and waterline.
-	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-36.0, 0.18, -60.0), Vector3.ONE, 0.18)
-	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(-18.0, 0.18, -66.0), Vector3.ONE, -0.55)
-	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(0.0, 0.18, -60.0), Vector3.ONE, 0.42)
-	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(18.0, 0.18, -66.0), Vector3.ONE, -0.32)
-	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(36.0, 0.18, -60.0), Vector3.ONE, 0.08)
+	# Five small craft use their authored dimensions (rowboat ~3.83 m, speedboat ~9 m).
+	# Centering the imported roots and lowering their hulls to the waterline keeps them visible.
+	_add_harbour_vessel("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-42.0, 0.18, -54.0), 0.18, 0.12)
+	_add_harbour_vessel("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(-20.0, 0.18, -62.0), -0.55, 0.28)
+	_add_harbour_vessel("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(0.0, 0.18, -54.0), 0.42, 0.12)
+	_add_harbour_vessel("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(22.0, 0.18, -62.0), -0.32, 0.28)
+	_add_harbour_vessel("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(44.0, 0.18, -54.0), 0.08, 0.12)
 
 	# Dedicated customs and container terminal on dry land beyond the north-eastern beach.
 	_add_terminal_building_asset("res://assets/tevy/harbour/harbour-office_lod1.glb", center + Vector3(100.0, 0.0, -112.0), Vector3.ONE, 0.0, Vector3(20.0, 24.0, 15.0))
@@ -1510,6 +1509,80 @@ func _add_harbour_open_sea(center: Vector3) -> void:
 	shore_collision.shape = shore_shape
 	shore_wall.add_child(shore_collision)
 	add_child(shore_wall)
+
+
+func _add_harbour_vessel(asset_path: String, waterline_position: Vector3, rotation_y: float, draft: float, fallback_dimensions: Vector3 = Vector3.ZERO) -> void:
+	# Imported vessel roots are not guaranteed to sit at their geometric centre or keel.
+	# Wrap each model so the complete hull is centred in its berth and its keel is
+	# consistently submerged by the requested draft. Asset scale remains unchanged.
+	var vessel_root := Node3D.new()
+	vessel_root.name = asset_path.get_file().get_basename().replace("-", "_") + "_Berth"
+	vessel_root.position = waterline_position
+	vessel_root.rotation.y = rotation_y
+
+	var packed_scene := load(asset_path) as PackedScene if ResourceLoader.exists(asset_path) else null
+	if packed_scene != null:
+		var visual := packed_scene.instantiate() as Node3D
+		if visual != null:
+			visual.name = "VesselVisual"
+			var bounds_result := _get_model_local_mesh_bounds(visual)
+			if bool(bounds_result["valid"]):
+				var bounds: AABB = bounds_result["bounds"]
+				visual.position = Vector3(
+					-bounds.get_center().x,
+					-bounds.position.y - draft,
+					-bounds.get_center().z
+				)
+				print("HARBOUR_VESSEL_DIAGNOSTIC asset=", asset_path.get_file(),
+					" source_dimensions_m=", bounds.size,
+					" berth=", waterline_position,
+					" draft_m=", draft)
+			else:
+				visual.position.y = -draft
+			visual.set_meta("mika_harbour_authored_scale", visual.scale)
+			_disable_shadows_recursive(visual)
+			vessel_root.add_child(visual)
+		else:
+			visual.queue_free()
+	if vessel_root.get_child_count() == 0 and fallback_dimensions != Vector3.ZERO:
+		# Visible low-cost passenger-ferry fallback if an imported GLB fails to load.
+		var hull := MeshInstance3D.new()
+		hull.name = "PassengerFerryFallbackHull"
+		var hull_mesh := BoxMesh.new()
+		hull_mesh.size = Vector3(fallback_dimensions.x, fallback_dimensions.y * 0.42, fallback_dimensions.z)
+		hull.mesh = hull_mesh
+		hull.position.y = fallback_dimensions.y * 0.21 - draft
+		var hull_material := StandardMaterial3D.new()
+		hull_material.albedo_color = Color(0.78, 0.80, 0.82)
+		hull_material.metallic = 0.22
+		hull_material.roughness = 0.42
+		hull.material_override = hull_material
+		vessel_root.add_child(hull)
+		var deck := MeshInstance3D.new()
+		deck.name = "PassengerFerryFallbackDeck"
+		var deck_mesh := BoxMesh.new()
+		deck_mesh.size = Vector3(fallback_dimensions.x * 0.72, fallback_dimensions.y * 0.30, fallback_dimensions.z * 0.72)
+		deck.mesh = deck_mesh
+		deck.position.y = fallback_dimensions.y * 0.56 - draft
+		var deck_material := StandardMaterial3D.new()
+		deck_material.albedo_color = Color(0.86, 0.86, 0.82)
+		deck_material.roughness = 0.68
+		deck.material_override = deck_material
+		vessel_root.add_child(deck)
+		var bridge := MeshInstance3D.new()
+		bridge.name = "PassengerFerryFallbackBridge"
+		var bridge_mesh := BoxMesh.new()
+		bridge_mesh.size = Vector3(fallback_dimensions.x * 0.42, fallback_dimensions.y * 0.26, fallback_dimensions.z * 0.18)
+		bridge.mesh = bridge_mesh
+		bridge.position = Vector3(0.0, fallback_dimensions.y * 0.84 - draft, -fallback_dimensions.z * 0.20)
+		bridge.material_override = deck_material
+		vessel_root.add_child(bridge)
+		push_warning("MIKA CITY: Passenger ferry GLB unavailable; visible low-poly fallback spawned.")
+	elif vessel_root.get_child_count() == 0:
+		push_warning("MIKA CITY: Harbour vessel could not be loaded: " + asset_path)
+		vessel_root.queue_free()
+		return
+	add_child(vessel_root)
 
 
 func _add_terminal_asset(asset_path: String, asset_position: Vector3, asset_scale: Vector3, rotation_y: float) -> void:
@@ -4504,6 +4577,7 @@ func _load_player_car(index: int) -> void:
 		if model != null:
 			model.name = str(spec["name"])
 			model.rotation.y = PI
+			_normalize_player_car_real_scale(model)
 			vehicle_visual.add_child(model)
 			_align_player_car_model_to_collision_floor(model)
 			_build_first_person_cockpit()
@@ -4590,6 +4664,35 @@ func _build_first_person_cockpit() -> void:
 	lower_spoke.position.z = 0.12
 	lower_spoke.material_override = wheel_material
 	steering_root.add_child(lower_spoke)
+
+
+func _normalize_player_car_real_scale(model: Node3D) -> void:
+	# Normalize all selectable player cars to a consistent, believable passenger-car
+	# envelope while preserving each source model's proportions. Units are metres.
+	var result := _get_model_local_mesh_bounds(model)
+	if not bool(result["valid"]):
+		push_warning("MIKA CITY: Could not measure player car model: " + model.name)
+		return
+	var bounds: AABB = result["bounds"]
+	if bounds.size.x <= 0.01 or bounds.size.y <= 0.01 or bounds.size.z <= 0.01:
+		push_warning("MIKA CITY: Invalid player car bounds: " + model.name)
+		return
+	const REAL_CAR_MAX_WIDTH := 2.30
+	const REAL_CAR_MAX_HEIGHT := 1.60
+	const REAL_CAR_MAX_LENGTH := 4.90
+	var fit_factor := minf(
+		REAL_CAR_MAX_WIDTH / bounds.size.x,
+		minf(REAL_CAR_MAX_HEIGHT / bounds.size.y, REAL_CAR_MAX_LENGTH / bounds.size.z)
+	)
+	fit_factor = clampf(fit_factor, 0.05, 20.0)
+	model.scale *= Vector3.ONE * fit_factor
+	model.position.x -= bounds.get_center().x * fit_factor
+	model.position.z -= bounds.get_center().z * fit_factor
+	model.set_meta("mika_real_scale_dimensions", bounds.size * fit_factor)
+	print("PLAYER_CAR_SCALE_DIAGNOSTIC model=", model.name,
+		" source_dimensions_m=", bounds.size,
+		" normalized_dimensions_m=", bounds.size * fit_factor,
+		" scale_factor=", fit_factor)
 
 
 func _align_player_car_model_to_collision_floor(model: Node3D) -> void:
