@@ -918,6 +918,10 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	# Keep the cargo ship in the deeper central water, farther from the beach and small boats.
 	_add_terminal_asset("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(-8.0, 0.18, 4.0), Vector3.ONE, PI * 0.5)
 
+	# Passenger ferry: the source GLB measures about 92 m long, 20 m wide and 28 m tall.
+	# It sits in the eastern deep-water lane, parallel to the cargo ship and clear of the shore boats.
+	_add_terminal_asset("res://assets/tevy/harbour/car-ferry_lod2.glb", center + Vector3(82.0, 0.20, 36.0), Vector3.ONE, PI * 0.5)
+
 	# Five larger small craft are spread in a near-shore line inside the bay, clearly visible from the promenade.
 	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-128.0, 0.20, -62.0), Vector3.ONE, 0.18)
 	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(-72.0, 0.20, -66.0), Vector3.ONE, -0.55)
