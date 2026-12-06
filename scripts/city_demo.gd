@@ -320,6 +320,8 @@ func _build_world() -> void:
 	add_child(ground)
 
 	_build_road()
+	# Restore the harbour district first; the airport remains deferred until the harbour is tested.
+	_build_terminal_marker(Vector3(-128.0, 0.0, 150.0), "بندر")
 	# Restore the missing road-only perimeter collectors. This rebuild contains no
 	# building placement calls, so the cleaned city-block system stays isolated.
 	_build_outer_road_network()
@@ -510,9 +512,10 @@ func _build_road() -> void:
 	# well clear of the northeast perimeter bend and its turning envelope.
 	_add_cubic_curved_road(Vector3(320.0, 0.10, -220.0), Vector3(390.0, 0.10, -220.0), Vector3(370.0, 0.10, -330.0), Vector3(370.0, 0.10, -400.0), CITY_ROAD_WIDTH, 24.0, 0.0)
 	# The customs spur is the only road leaving the city to enter the harbour terminal.
-	_add_city_box(Vector3(12.0, 0.08, 70.0), Vector3(-76.0, 0.04, 155.0), south_asphalt)
-	_add_road_collision_box(Vector3(12.0, 0.08, 70.0), Vector3(-76.0, 0.04, 155.0), "HarbourCustomsAccessCollision")
-	for mark_z in [128.0, 140.0, 152.0, 164.0, 176.0]:
+	# Continuous 12 m customs access lane from the south boulevard (Z=120) to the customs gate (Z=12).
+	_add_city_box(Vector3(12.0, 0.08, 104.0), Vector3(-76.0, 0.04, 68.0), south_asphalt)
+	_add_road_collision_box(Vector3(12.0, 0.08, 104.0), Vector3(-76.0, 0.04, 68.0), "HarbourCustomsAccessCollision")
+	for mark_z in [24.0, 36.0, 48.0, 60.0, 72.0, 84.0, 96.0, 108.0]:
 		_add_city_box(Vector3(0.30, 0.035, 6.5), Vector3(-76.0, 0.098, mark_z), ROAD_MARKING_COLOR)
 	# The airport is beyond the north-east perimeter loop, clear of downtown roads,
 	# the mountain recreation meadow and the coastal harbour district.
