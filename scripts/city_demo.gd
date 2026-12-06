@@ -2297,7 +2297,7 @@ func _build_street_furniture() -> void:
 		_add_city_box(Vector3(0.72, 0.12, 0.72), prop_position + Vector3(0.0, 0.93, 0.0), Color(0.34, 0.39, 0.34))
 
 
-func _build_northwest_reverse_l_bloc> void:
+func _build_northeast_block_park() -> void:
 	# A complete 84 x 84 m public park sits inside the road/sidewalk envelope.
 	# Its edges stop short of the avenue sidewalks on all four sides.
 	var center := Vector3(112.0, 0.0, -112.0)
