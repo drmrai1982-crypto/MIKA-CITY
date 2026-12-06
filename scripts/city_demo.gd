@@ -921,7 +921,7 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	# Passenger ferry remains at authored scale; its reduced draft keeps the hull visible above the waterline.
 	_add_harbour_vessel("res://assets/tevy/harbour/car-ferry_lod2.glb", center + Vector3(76.0, 0.18, 52.0), PI * 0.5, 0.02, Vector3(20.0, 8.0, 92.0))
 
-	# Small craft retain authored dimensions. Speedboats sit higher, like planing craft;
+	# Small craft retain authored dimensions. Speedboats are submerged more than before;
 	# rowboats keep their previously approved draft unchanged.
 	_add_harbour_vessel("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-42.0, 0.18, -68.0), 0.18, 0.12)
 	_add_harbour_vessel("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(-20.0, 0.18, -62.0), -0.55, 0.32)
