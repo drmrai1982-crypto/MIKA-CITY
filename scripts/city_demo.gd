@@ -922,12 +922,14 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	# It sits in the eastern deep-water lane, parallel to the cargo ship and clear of the shore boats.
 	_add_terminal_asset("res://assets/tevy/harbour/car-ferry_lod2.glb", center + Vector3(82.0, 0.20, 36.0), Vector3.ONE, PI * 0.5)
 
-	# Five larger small craft are spread in a near-shore line inside the bay, clearly visible from the promenade.
-	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-128.0, 0.20, -62.0), Vector3.ONE, 0.18)
-	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(-72.0, 0.20, -66.0), Vector3.ONE, -0.55)
-	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-16.0, 0.20, -64.0), Vector3.ONE, 0.42)
-	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(48.0, 0.20, -66.0), Vector3.ONE, -0.32)
-	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(112.0, 0.20, -62.0), Vector3.ONE, 0.08)
+	# Five small craft are moored together in the north side of the bay.
+	# Source GLB dimensions at scale 1: rowboat 3.83 x 1.81 x 0.80 m;
+	# speedboat 9.00 x 2.61 x 2.53 m. Keep original scale and waterline.
+	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-36.0, 0.18, -60.0), Vector3.ONE, 0.18)
+	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(-18.0, 0.18, -66.0), Vector3.ONE, -0.55)
+	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(0.0, 0.18, -60.0), Vector3.ONE, 0.42)
+	_add_terminal_asset("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(18.0, 0.18, -66.0), Vector3.ONE, -0.32)
+	_add_terminal_asset("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(36.0, 0.18, -60.0), Vector3.ONE, 0.08)
 
 	# Dedicated customs and container terminal on dry land beyond the north-eastern beach.
 	_add_terminal_building_asset("res://assets/tevy/harbour/harbour-office_lod1.glb", center + Vector3(100.0, 0.0, -112.0), Vector3.ONE, 0.0, Vector3(20.0, 24.0, 15.0))
@@ -4447,8 +4449,11 @@ func _build_vehicle() -> void:
 
 	var collision := CollisionShape3D.new()
 	var collision_shape := BoxShape3D.new()
-	collision_shape.size = Vector3(2.0, 1.3, 4.0)
+	# Fit the largest of the five real-scale player cars (max about 2.32 W x 1.45 H x 4.91 L).
+	# The small Y offset keeps the collider bottom on the road while covering the full body.
+	collision_shape.size = Vector3(2.45, 1.55, 5.05)
 	collision.shape = collision_shape
+	collision.position.y = 0.125
 	vehicle.add_child(collision)
 
 	camera_third = Camera3D.new()
