@@ -325,7 +325,7 @@ func _build_world() -> void:
 	# Restore the missing road-only perimeter collectors. This rebuild contains no
 	# building placement calls, so the cleaned city-block system stays isolated.
 	_build_outer_road_network()
-	_build_terminal_marker(Vector3(220.0, 0.0, -500.0), "فرودگاه")
+	_build_terminal_marker(Vector3(340.0, 0.0, -520.0), "فرودگاه")
 	# Road-rebuild phase: keep the central park, mountain route/meadow and playable boundary.
 	# City-building placement, traffic and decorative street furniture remain deferred.
 	_build_northeast_block_park()
@@ -511,7 +511,7 @@ func _build_road() -> void:
 			_add_city_box(Vector3(6.5, 0.035, 0.30), Vector3(float(mark_x), 0.098, 120.0), ROAD_MARKING_COLOR)
 	# Airport access leaves the outer-east collector, sweeps north-east, then
 	# returns west into the passenger-terminal forecourt with a broad turning radius.
-	_add_cubic_curved_road(Vector3(320.0, 0.10, -220.0), Vector3(390.0, 0.10, -220.0), Vector3(350.0, 0.10, -330.0), Vector3(286.0, 0.10, -350.0), CITY_ROAD_WIDTH, 24.0, 0.0)
+	_add_cubic_curved_road(Vector3(320.0, 0.10, -220.0), Vector3(390.0, 0.10, -220.0), Vector3(430.0, 0.10, -330.0), Vector3(406.0, 0.10, -370.0), CITY_ROAD_WIDTH, 24.0, 0.0)
 	# The customs spur is the only road leaving the city to enter the harbour terminal.
 	# Customs access continues south from the city boulevard (Z=120) to the relocated harbour gate (Z=162).
 	_add_city_box(Vector3(12.0, 0.08, 42.0), Vector3(-76.0, 0.04, 141.0), south_asphalt)
@@ -746,7 +746,7 @@ func _build_airport_terminal(center: Vector3) -> void:
 		_add_city_box(Vector3(12.0, 0.035, 0.22), center + Vector3(stand_x + 6.0, 0.12, 14.0), Color(0.94, 0.82, 0.38))
 
 	_add_terminal_building_asset("res://assets/tevy/airport/control-tower_lod1.glb", center + Vector3(48.0, 0.0, 32.0), Vector3(0.72, 0.72, 0.72), 0.0, Vector3(12.0, 24.0, 12.0))
-	_add_terminal_building_asset("res://assets/tevy/airport/aircraft-hangar_lod2.glb", center + Vector3(-100.0, 0.0, 62.0), Vector3(0.62, 0.62, 0.62), 0.0, Vector3(24.0, 10.0, 19.0))
+	_add_terminal_building_asset("res://assets/tevy/airport/aircraft-hangar_lod2.glb", center + Vector3(-60.0, 0.0, 62.0), Vector3(0.62, 0.62, 0.62), 0.0, Vector3(24.0, 10.0, 19.0))
 	# Three passenger aircraft occupy separate marked apron stands; keep the runway clear.
 	for aircraft_x in [-34.0, -8.0, 18.0]:
 		_add_terminal_asset("res://assets/tevy/airport/narrowbody-airliner_lod1.glb", center + Vector3(aircraft_x, 0.0, 25.0), Vector3(0.58, 0.58, 0.58), 0.0)
@@ -3682,8 +3682,8 @@ func _build_street_lights() -> void:
 	_add_street_lamps_on_curve(
 		Vector3(320.0, 0.10, -220.0),
 		Vector3(390.0, 0.10, -220.0),
-		Vector3(350.0, 0.10, -330.0),
-		Vector3(286.0, 0.10, -350.0),
+		Vector3(430.0, 0.10, -330.0),
+		Vector3(406.0, 0.10, -370.0),
 		24.0, 38.0, 24.0, 18.0, 2
 	)
 
