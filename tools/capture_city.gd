@@ -278,8 +278,8 @@ func _capture_city() -> void:
 		if route_failure.is_empty():
 			var airport_p0 := Vector3(320.0, 0.10, -220.0)
 			var airport_p1 := Vector3(390.0, 0.10, -220.0)
-			var airport_p2 := Vector3(370.0, 0.10, -330.0)
-			var airport_p3 := Vector3(370.0, 0.10, -400.0)
+			var airport_p2 := Vector3(430.0, 0.10, -330.0)
+			var airport_p3 := Vector3(406.0, 0.10, -370.0)
 			var airport_points := PackedVector3Array()
 			for sample_index in range(65):
 				var t := float(sample_index) / 64.0
