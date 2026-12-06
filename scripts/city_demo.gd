@@ -915,19 +915,18 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	_build_harbour_gantry_cranes(center)
 	# Legacy harbour warehouse placement removed; harbour block will be rebuilt block-by-block.
 
-	# Full-size cargo vessel in the central deep-water lane.
-	_add_harbour_vessel("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(-18.0, 0.18, 2.0), PI * 0.5, 2.0)
+	# Cargo vessel: keep the keel safely submerged, but expose enough hull for the third-person camera.
+	_add_harbour_vessel("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(-18.0, 0.18, 2.0), PI * 0.5, 0.65)
 
-	# Passenger ferry is placed in a separate eastern lane with a clear water gap
-	# from the cargo vessel. The source asset is kept at its authored real-world scale.
-	_add_harbour_vessel("res://assets/tevy/harbour/car-ferry_lod2.glb", center + Vector3(76.0, 0.18, 52.0), PI * 0.5, 1.8, Vector3(20.0, 8.0, 92.0))
+	# Passenger ferry remains at authored scale; its reduced draft keeps the hull visible above the waterline.
+	_add_harbour_vessel("res://assets/tevy/harbour/car-ferry_lod2.glb", center + Vector3(76.0, 0.18, 52.0), PI * 0.5, 0.55, Vector3(20.0, 8.0, 92.0))
 
-	# Five small craft use their authored dimensions (rowboat ~3.83 m, speedboat ~9 m).
-	# Centering the imported roots and lowering their hulls to the waterline keeps them visible.
+	# Small craft retain authored dimensions. Speedboats sit higher, like planing craft;
+	# rowboats keep their previously approved draft unchanged.
 	_add_harbour_vessel("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-42.0, 0.18, -54.0), 0.18, 0.12)
-	_add_harbour_vessel("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(-20.0, 0.18, -62.0), -0.55, 0.28)
+	_add_harbour_vessel("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(-20.0, 0.18, -62.0), -0.55, 0.06)
 	_add_harbour_vessel("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(0.0, 0.18, -54.0), 0.42, 0.12)
-	_add_harbour_vessel("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(22.0, 0.18, -62.0), -0.32, 0.28)
+	_add_harbour_vessel("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(22.0, 0.18, -62.0), -0.32, 0.06)
 	_add_harbour_vessel("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(44.0, 0.18, -54.0), 0.08, 0.12)
 
 	# Dedicated customs and container terminal on dry land beyond the north-eastern beach.
