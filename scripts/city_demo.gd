@@ -916,18 +916,18 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	_build_harbour_gantry_cranes(center)
 	# Legacy harbour warehouse placement removed; harbour block will be rebuilt block-by-block.
 
-	# Cargo vessel: keep the keel safely submerged, but expose enough hull for the third-person camera.
-	_add_harbour_vessel("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(-18.0, 0.18, 2.0), PI * 0.5, 0.02, Vector3(23.1, 37.0, 145.1))
+	# Move the long cargo hull inward so its full 145 m length stays inside the bay water polygon.
+	_add_harbour_vessel("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(27.0, 0.18, 2.0), PI * 0.5, 2.0, Vector3(23.1, 37.0, 145.1))
 
-	# Passenger ferry remains at authored scale; its reduced draft keeps the hull visible above the waterline.
-	_add_harbour_vessel("res://assets/tevy/harbour/car-ferry_lod2.glb", center + Vector3(76.0, 0.18, 52.0), PI * 0.5, 0.02, Vector3(20.1, 28.2, 92.0))
+	# Passenger ferry uses its hull keel as the waterline reference at realistic draft.
+	_add_harbour_vessel("res://assets/tevy/harbour/car-ferry_lod2.glb", center + Vector3(76.0, 0.18, 52.0), PI * 0.5, 1.5, Vector3(20.1, 28.2, 92.0))
 
-	# Small craft retain authored dimensions. Speedboats are submerged more than before;
-	# rowboats keep their previously approved draft unchanged.
+	# Small craft retain authored dimensions. Speedboat draft is measured from the hull,
+	# not from the lower outboard motors, so the hull sits correctly at the waterline.
 	_add_harbour_vessel("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-42.0, 0.18, -68.0), 0.18, 0.12)
-	_add_harbour_vessel("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(-20.0, 0.18, -62.0), -0.55, 0.85)
+	_add_harbour_vessel("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(-20.0, 0.18, -62.0), -0.55, 0.18)
 	_add_harbour_vessel("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(0.0, 0.18, -68.0), 0.42, 0.12)
-	_add_harbour_vessel("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(22.0, 0.18, -62.0), -0.32, 0.85)
+	_add_harbour_vessel("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(22.0, 0.18, -62.0), -0.32, 0.18)
 	_add_harbour_vessel("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(44.0, 0.18, -68.0), 0.08, 0.12)
 
 	# Dedicated customs and container terminal on dry land beyond the north-eastern beach.
@@ -1528,7 +1528,12 @@ func _add_harbour_vessel(asset_path: String, waterline_position: Vector3, rotati
 		var visual := packed_scene.instantiate() as Node3D
 		if visual != null:
 			visual.name = "VesselVisual"
-			var bounds_result := _get_model_local_mesh_bounds(visual)
+			# Align the actual hull mesh (node named "body"), not the lowest propeller,
+			# rudder or decorative fitting. Using the full assembly bounds made small
+			# craft float too high even when their overall model bounds were submerged.
+			var bounds_result := _get_harbour_hull_bounds(visual)
+			if not bool(bounds_result["valid"]):
+				bounds_result = _get_model_local_mesh_bounds(visual)
 			if bool(bounds_result["valid"]):
 				var bounds: AABB = bounds_result["bounds"]
 				visual.position = Vector3(
@@ -1536,10 +1541,11 @@ func _add_harbour_vessel(asset_path: String, waterline_position: Vector3, rotati
 					-bounds.position.y - draft,
 					-bounds.get_center().z
 				)
-				print("HARBOUR_VESSEL_DIAGNOSTIC asset=", asset_path.get_file(),
-					" source_dimensions_m=", bounds.size,
+				print("HARBOUR_HULL_WATERLINE asset=", asset_path.get_file(),
+					" hull_dimensions_m=", bounds.size,
+					" hull_keel_local_y=", bounds.position.y,
 					" berth=", waterline_position,
-					" draft_m=", draft)
+					" hull_draft_m=", draft)
 			else:
 				visual.position.y = -draft
 			visual.set_meta("mika_harbour_authored_scale", visual.scale)
@@ -1658,6 +1664,26 @@ func _add_terminal_building_asset(asset_path: String, asset_position: Vector3, a
 	add_child(building)
 
 
+
+
+func _get_harbour_hull_bounds(root: Node3D) -> Dictionary:
+	# GLB vessels contain propellers, rudders and fittings below the hull.
+	# Their bounds are not a valid waterline reference. Find the authored hull
+	# mesh named "body" and transform its mesh-local AABB through the node tree.
+	var pending: Array[Dictionary] = [{"node": root, "transform": Transform3D.IDENTITY}]
+	while not pending.is_empty():
+		var entry: Dictionary = pending.pop_back()
+		var current := entry["node"] as Node3D
+		var parent_transform: Transform3D = entry["transform"]
+		var current_transform := parent_transform * current.transform
+		if current is MeshInstance3D and current.name.to_lower() == "body":
+			var hull_mesh := (current as MeshInstance3D).mesh
+			if hull_mesh != null:
+				return {"bounds": hull_mesh.get_aabb() * current_transform, "valid": true}
+		for child in current.get_children():
+			if child is Node3D:
+				pending.append({"node": child, "transform": current_transform})
+	return {"bounds": AABB(), "valid": false}
 
 
 func _get_model_local_mesh_bounds(root: Node3D) -> Dictionary:
