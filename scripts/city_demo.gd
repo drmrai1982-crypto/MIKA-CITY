@@ -1668,22 +1668,22 @@ func _add_terminal_building_asset(asset_path: String, asset_position: Vector3, a
 
 
 func _get_harbour_hull_bounds(root: Node3D) -> Dictionary:
-	# GLB vessels contain propellers, rudders and fittings below the hull.
-	# Their bounds are not a valid waterline reference. Find the authored hull
-	# mesh named "body" and transform its mesh-local AABB through the node tree.
+	# Prefer an explicitly named hull/body mesh. Some imported small craft (notably
+	# the rowboat) have no body node name, so select their largest mesh by transformed
+	# volume instead of falling back to the legacy AABB * Transform3D calculation.
 	var pending: Array[Dictionary] = [{"node": root, "transform": Transform3D.IDENTITY}]
+	var best_bounds := AABB()
+	var best_volume := -1.0
+	var best_node_name := ""
 	while not pending.is_empty():
 		var entry: Dictionary = pending.pop_back()
 		var current := entry["node"] as Node3D
 		var parent_transform: Transform3D = entry["transform"]
 		var current_transform := parent_transform * current.transform
-		if current is MeshInstance3D and current.name.to_lower() == "body":
-			var hull_mesh := (current as MeshInstance3D).mesh
-			if hull_mesh != null:
-				var mesh_local_bounds: AABB = hull_mesh.get_aabb()
-				# Transform each corner as a point. AABB * Transform3D applies
-				# a different multiplication convention and incorrectly scales
-				# the node translation for these imported GLB hulls.
+		if current is MeshInstance3D:
+			var mesh_instance := current as MeshInstance3D
+			if mesh_instance.mesh != null:
+				var mesh_local_bounds: AABB = mesh_instance.mesh.get_aabb()
 				var first_corner := current_transform * mesh_local_bounds.position
 				var transformed_min := first_corner
 				var transformed_max := first_corner
@@ -1695,18 +1695,22 @@ func _get_harbour_hull_bounds(root: Node3D) -> Dictionary:
 							transformed_min = transformed_min.min(world_corner)
 							transformed_max = transformed_max.max(world_corner)
 				var transformed_bounds := AABB(transformed_min, transformed_max - transformed_min)
-				print("HARBOUR_TRANSFORM_DIAGNOSTIC node=", current.name,
-					" root_transform=", root.transform,
-					" body_local_transform=", current.transform,
-					" mesh_local_aabb=", mesh_local_bounds,
-					" composed_transform=", current_transform,
-					" transformed_aabb=", transformed_bounds)
-				return {"bounds": transformed_bounds, "valid": true}
+				var volume := transformed_bounds.size.x * transformed_bounds.size.y * transformed_bounds.size.z
+				var is_named_hull := current.name.to_lower() == "body"
+				if is_named_hull:
+					print("HARBOUR_HULL_MESH_SELECTED node=", current.name, " bounds=", transformed_bounds)
+					return {"bounds": transformed_bounds, "valid": true}
+				if volume > best_volume:
+					best_volume = volume
+					best_bounds = transformed_bounds
+					best_node_name = current.name
 		for child in current.get_children():
 			if child is Node3D:
 				pending.append({"node": child, "transform": current_transform})
+	if best_volume >= 0.0:
+		print("HARBOUR_HULL_MESH_SELECTED node=", best_node_name, " bounds=", best_bounds, " selection=largest_transformed_mesh")
+		return {"bounds": best_bounds, "valid": true}
 	return {"bounds": AABB(), "valid": false}
-
 
 func _get_model_local_mesh_bounds(root: Node3D) -> Dictionary:
 	# Build transforms from local parent-child transforms. Imported scenes are
