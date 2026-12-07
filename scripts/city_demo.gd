@@ -779,7 +779,8 @@ func _build_airport_terminal(center: Vector3) -> void:
 		center + Vector3(110.0, 0.10, 55.0),
 		center + Vector3(130.0, 0.10, 150.0),
 		center + Vector3(66.0, 0.10, 150.0),
-		10.0
+		10.0,
+		28.0
 	)
 
 
@@ -2003,14 +2004,29 @@ func _add_cubic_curved_road(start_point: Vector3, control_a: Vector3, control_b:
 		dash_distance += dash_spacing
 
 
-func _add_curved_road(start_point: Vector3, control_point: Vector3, end_point: Vector3, road_width: float) -> void:
-	# The same Bézier centerline drives asphalt, raised curbs, sidewalks and low-cost segmented collision.
-	# Centerline points are at Y=0.10. Offsets place each visible top exactly
-	# level with the straight-road surfaces: asphalt 0.08, kerb 0.28, paving 0.22.
-	_add_curved_strip(start_point, control_point, end_point, road_width, 0.0, -0.02, ROAD_ASPHALT_COLOR)
-	for side in [-1.0, 1.0]:
-		_add_curved_strip(start_point, control_point, end_point, CITY_CURB_WIDTH, side * (road_width * 0.5 + CITY_CURB_WIDTH * 0.5), 0.18, CITY_CURB_COLOR)
-		_add_curved_strip(start_point, control_point, end_point, CITY_SIDEWALK_WIDTH, side * (road_width * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH * 0.5), 0.12, CITY_SIDEWALK_COLOR)
+func _add_curved_road(start_point: Vector3, control_point: Vector3, end_point: Vector3, road_width: float, pedestrian_end_trim: float = 0.0) -> void:
+	# Keep the asphalt continuous, but stop pedestrian edges before a shared
+	# access-road junction so raised kerbs cannot intrude into turning space.
+	var points := PackedVector3Array()
+	for point_index in range(65):
+		var t := float(point_index) / 64.0
+		var one_minus := 1.0 - t
+		points.append(one_minus * one_minus * start_point + 2.0 * one_minus * t * control_point + t * t * end_point)
+	_add_curved_strip_points(points, road_width, 0.0, -0.02, ROAD_ASPHALT_COLOR)
+	var total_length := 0.0
+	for point_index in range(1, points.size()):
+		total_length += points[point_index - 1].distance_to(points[point_index])
+	var pedestrian_points := PackedVector3Array()
+	var travelled := 0.0
+	for point_index in range(points.size()):
+		if point_index > 0:
+			travelled += points[point_index - 1].distance_to(points[point_index])
+		if travelled <= total_length - pedestrian_end_trim:
+			pedestrian_points.append(points[point_index])
+	if pedestrian_points.size() >= 2:
+		for side in [-1.0, 1.0]:
+			_add_curved_strip_points(pedestrian_points, CITY_CURB_WIDTH, side * (road_width * 0.5 + CITY_CURB_WIDTH * 0.5), 0.18, CITY_CURB_COLOR)
+			_add_curved_strip_points(pedestrian_points, CITY_SIDEWALK_WIDTH, side * (road_width * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH * 0.5), 0.12, CITY_SIDEWALK_COLOR)
 	# Dashed centre markings follow the Bézier tangent, so curved exits remain legible.
 	for mark_index in range(1, 20):
 		var t := float(mark_index) / 20.0
