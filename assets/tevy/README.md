@@ -40,6 +40,7 @@ These are pinned CC0 GLB assets converted with the official meshoptimizer gltfpa
 - Car Ferry v1 LOD2
 - Rowing Boat v1 LOD2
 - Speedboat v1 LOD2 (3,261 triangles; 150 KB)
+- Wooden Lake Jetty v1 LOD2 (CC0 1.0; low-poly shoreline mooring pier)
 
 ## Park vegetation
 - Aspen v1 LOD1 (6,126 triangles)
