@@ -417,6 +417,34 @@ func _capture_city() -> void:
 				" visible_mesh_count=", vessel_visible_meshes)
 		print("HARBOUR_VISIBILITY_AUDIT_SUMMARY roots=", harbour_roots.size(),
 			" visible_roots=", harbour_visible_roots, " total_meshes=", harbour_mesh_total)
+
+		# Measure actual world-space mesh bounds after the vessels are inside the live
+		# scene. This distinguishes a bad waterline from a camera/water occlusion issue.
+		for vessel_candidate in harbour_roots:
+			var vessel := vessel_candidate as Node3D
+			var world_bounds := AABB()
+			var has_world_bounds := false
+			var hull_body_bounds := AABB()
+			var has_hull_body := false
+			for mesh_candidate in vessel.find_children("*", "MeshInstance3D", true, false):
+				var mesh_node := mesh_candidate as MeshInstance3D
+				if mesh_node.mesh == null:
+					continue
+				var mesh_world_bounds: AABB = mesh_node.mesh.get_aabb() * mesh_node.global_transform
+				world_bounds = world_bounds.merge(mesh_world_bounds) if has_world_bounds else mesh_world_bounds
+				has_world_bounds = true
+				if mesh_node.name.to_lower() == "body":
+					hull_body_bounds = mesh_world_bounds
+					has_hull_body = true
+			print("HARBOUR_WORLD_BOUNDS asset=", vessel.get_meta("mika_harbour_vessel"),
+				" all_mesh_bounds=", world_bounds,
+				" body_bounds_valid=", has_hull_body,
+				" body_bounds=", hull_body_bounds,
+				" water_surface_y=0.18")
+		print("HARBOUR_CAMERA_TRANSFORM position=", harbour_third_camera.global_position,
+			" forward=", -harbour_third_camera.global_basis.z,
+			" fov=", harbour_third_camera.fov,
+			" near=", harbour_third_camera.near, " far=", harbour_third_camera.far)
 		if harbour_roots.size() != 7 or harbour_visible_roots != 7:
 			push_error("HARBOUR_CAMERA_TEST_FAILED: expected seven loaded and visible vessel roots; found %d roots and %d visible." % [harbour_roots.size(), harbour_visible_roots])
 			quit(1)
@@ -451,6 +479,51 @@ func _capture_city() -> void:
 		var harbour_low_oblique := root.get_texture().get_image()
 		if harbour_low_oblique.save_png(early_output_dir.path_join("harbour-low-oblique-visibility.png")) != OK:
 			push_error("Could not save low-oblique harbour visibility view.")
+			quit(1)
+			return
+
+		# Repeat the identical view with both opaque water meshes hidden. If ships
+		# become readable here, the water plane/shoreline is the occluder, not their height.
+		var harbour_water := gameplay.get_node_or_null("HarbourWater") as MeshInstance3D
+		var open_sea := gameplay.get_node_or_null("OpenSouthSea") as MeshInstance3D
+		var harbour_water_was_visible := harbour_water.visible if harbour_water != null else false
+		var open_sea_was_visible := open_sea.visible if open_sea != null else false
+		if harbour_water != null:
+			harbour_water.visible = false
+		if open_sea != null:
+			open_sea.visible = false
+		await create_timer(0.7).timeout
+		var harbour_no_water_image := root.get_texture().get_image()
+		if harbour_no_water_image.save_png(early_output_dir.path_join("harbour-third-person-no-water.png")) != OK:
+			push_error("Could not save harbour no-water diagnostic view.")
+			quit(1)
+			return
+		if harbour_water != null:
+			harbour_water.visible = harbour_water_was_visible
+		if open_sea != null:
+			open_sea.visible = open_sea_was_visible
+		await process_frame
+
+		# Raise the same third-person camera while keeping the player and vessel
+		# positions unchanged. This isolates camera sightline from vessel placement.
+		var ferry_root: Node3D = null
+		var cargo_root: Node3D = null
+		for vessel_candidate in harbour_roots:
+			var vessel := vessel_candidate as Node3D
+			var source_path := str(vessel.get_meta("mika_harbour_vessel"))
+			if source_path.contains("car-ferry"):
+				ferry_root = vessel
+			elif source_path.contains("container-ship"):
+				cargo_root = vessel
+		var target_point := Vector3(-101.0, 8.0, 302.0)
+		if ferry_root != null and cargo_root != null:
+			target_point = (ferry_root.global_position + cargo_root.global_position) * 0.5 + Vector3(0.0, 8.0, 0.0)
+		harbour_third_camera.global_position = Vector3(-128.0, 27.0, 405.0)
+		harbour_third_camera.look_at(target_point, Vector3.UP)
+		await create_timer(0.7).timeout
+		var harbour_elevated_camera := root.get_texture().get_image()
+		if harbour_elevated_camera.save_png(early_output_dir.path_join("harbour-third-person-elevated-camera.png")) != OK:
+			push_error("Could not save elevated third-person harbour view.")
 			quit(1)
 			return
 
