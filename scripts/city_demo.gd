@@ -1680,7 +1680,15 @@ func _get_harbour_hull_bounds(root: Node3D) -> Dictionary:
 		if current is MeshInstance3D and current.name.to_lower() == "body":
 			var hull_mesh := (current as MeshInstance3D).mesh
 			if hull_mesh != null:
-				return {"bounds": hull_mesh.get_aabb() * current_transform, "valid": true}
+				var mesh_local_bounds: AABB = hull_mesh.get_aabb()
+				var transformed_bounds: AABB = mesh_local_bounds * current_transform
+				print("HARBOUR_TRANSFORM_DIAGNOSTIC node=", current.name,
+					" root_transform=", root.transform,
+					" body_local_transform=", current.transform,
+					" mesh_local_aabb=", mesh_local_bounds,
+					" composed_transform=", current_transform,
+					" transformed_aabb=", transformed_bounds)
+				return {"bounds": transformed_bounds, "valid": true}
 		for child in current.get_children():
 			if child is Node3D:
 				pending.append({"node": child, "transform": current_transform})
