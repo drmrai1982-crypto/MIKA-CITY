@@ -925,12 +925,12 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	# A small recreational beach occupies the quiet western cove, clear of the
 	# commercial quay, cargo ship, ferry and the rocky islets farther south.
 	# The wooden jetty is approximately 9.7 m long; its long axis follows local Z.
-	_add_terminal_asset("res://assets/tevy/harbour/wooden-jetty_lod2.glb", center + Vector3(-100.0, 0.10, -88.0), Vector3.ONE, 0.0)
+	_add_terminal_asset("res://assets/tevy/harbour/wooden-jetty_lod2.glb", center + Vector3(-100.0, 0.10, -82.0), Vector3.ONE, 0.0)
 	var jetty_collision := StaticBody3D.new()
 	jetty_collision.name = "WoodenJettyDeckCollision"
 	jetty_collision.collision_layer = 1
 	jetty_collision.collision_mask = 0
-	jetty_collision.position = center + Vector3(-100.0, 0.42, -88.0)
+	jetty_collision.position = center + Vector3(-100.0, 0.42, -82.0)
 	var jetty_shape := CollisionShape3D.new()
 	var jetty_box := BoxShape3D.new()
 	jetty_box.size = Vector3(1.75, 0.45, 8.8)
