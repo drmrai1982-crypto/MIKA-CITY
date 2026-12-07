@@ -459,6 +459,36 @@ func _capture_city() -> void:
 		var saved_camera_far: float = harbour_third_camera.far
 		var saved_camera_current: bool = harbour_third_camera.current
 
+		# Dedicated close inspection of the corrected wooden jetty and its two
+		# moored craft. Aim at the deck collider centre so the visual and collision
+		# alignment can be judged together in an actual rendered frame.
+		var jetty_deck := gameplay.find_child("WoodenJettyDeckCollision", true, false) as Node3D
+		if jetty_deck == null:
+			push_error("JETTY_BERTHING_TEST_FAILED: wooden jetty deck/collider is missing.")
+			quit(1)
+			return
+		var jetty_target := jetty_deck.global_position + Vector3(0.0, 0.6, 0.0)
+		var jetty_camera := harbour_third_camera
+		jetty_camera.current = true
+		jetty_camera.global_position = jetty_target + Vector3(13.0, 9.0, 13.0)
+		jetty_camera.look_at(jetty_target, Vector3.UP)
+		jetty_camera.fov = 48.0
+		await create_timer(0.8).timeout
+		var jetty_oblique_image := root.get_texture().get_image()
+		if jetty_oblique_image.save_png(early_output_dir.path_join("harbour-wooden-jetty-berthing-oblique.png")) != OK:
+			push_error("Could not save wooden jetty berthing oblique preview.")
+			quit(1)
+			return
+		jetty_camera.global_position = jetty_target + Vector3(0.0, 18.0, 1.5)
+		jetty_camera.look_at(jetty_target, Vector3.FORWARD)
+		jetty_camera.fov = 42.0
+		await create_timer(0.8).timeout
+		var jetty_topdown_image := root.get_texture().get_image()
+		if jetty_topdown_image.save_png(early_output_dir.path_join("harbour-wooden-jetty-berthing-topdown.png")) != OK:
+			push_error("Could not save wooden jetty berthing top-down preview.")
+			quit(1)
+			return
+
 		# Put the actual player car at the southern beach edge, facing into the bay.
 		# Keep the real third-person camera as a child of the player vehicle.
 		harbour_player.global_position = Vector3(-128.0, 0.73, 420.0)
