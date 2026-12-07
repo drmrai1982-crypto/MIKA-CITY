@@ -450,6 +450,15 @@ func _capture_city() -> void:
 			quit(1)
 			return
 
+		# Snapshot all live gameplay transforms/settings before temporary camera tests.
+		# The capture tool must leave the instantiated scene in its original state.
+		var saved_player_transform: Transform3D = harbour_player.global_transform
+		var saved_camera_transform: Transform3D = harbour_third_camera.global_transform
+		var saved_camera_fov: float = harbour_third_camera.fov
+		var saved_camera_near: float = harbour_third_camera.near
+		var saved_camera_far: float = harbour_third_camera.far
+		var saved_camera_current: bool = harbour_third_camera.current
+
 		# Put the actual player car at the southern beach edge, facing into the bay.
 		# Keep the real third-person camera as a child of the player vehicle.
 		harbour_player.global_position = Vector3(-128.0, 0.73, 420.0)
@@ -620,7 +629,15 @@ func _capture_city() -> void:
 		if diagnostic_open_sea != null:
 			diagnostic_open_sea.material_override = saved_open_sea_override
 		await process_frame
-		print("HARBOUR_TEMP_DIAGNOSTICS: captured high/low top-down views and opaque-water occlusion test; original water materials restored.")
+		# Restore the normal gameplay camera and player state after all diagnostics.
+		harbour_player.global_transform = saved_player_transform
+		harbour_third_camera.global_transform = saved_camera_transform
+		harbour_third_camera.fov = saved_camera_fov
+		harbour_third_camera.near = saved_camera_near
+		harbour_third_camera.far = saved_camera_far
+		harbour_third_camera.current = saved_camera_current
+		await process_frame
+		print("HARBOUR_TEMP_DIAGNOSTICS: captured diagnostic views; original water materials, visibility, player transform and gameplay camera settings restored.")
 
 		print("HARBOUR_CAMERA_TEST: PASS — five vessel roots are loaded and visible; third-person beach views captured.")
 		print("Post-cleanup city preview captures and driveability tests saved.")
