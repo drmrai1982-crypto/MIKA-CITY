@@ -593,7 +593,7 @@ func _capture_city() -> void:
 		opaque_test_material.albedo_color = Color(0.95, 0.08, 0.72, 1.0)
 		opaque_test_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		opaque_test_material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
-		opaque_test_material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE
+		opaque_test_material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
 		opaque_test_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 		var diagnostic_harbour_water := gameplay.get_node_or_null("HarbourWater") as MeshInstance3D
 		var diagnostic_open_sea := gameplay.get_node_or_null("OpenSouthSea") as MeshInstance3D
