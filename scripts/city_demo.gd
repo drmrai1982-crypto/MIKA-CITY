@@ -922,13 +922,30 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	# Passenger ferry uses its hull keel as the waterline reference at realistic draft.
 	_add_harbour_vessel("res://assets/tevy/harbour/car-ferry_lod2.glb", center + Vector3(76.0, 0.18, 52.0), PI * 0.5, 1.5, Vector3(20.1, 28.2, 92.0))
 
-	# Small craft retain authored dimensions. Speedboat draft is measured from the hull,
-	# not from the lower outboard motors, so the hull sits correctly at the waterline.
-	_add_harbour_vessel("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-42.0, 0.18, -68.0), 0.18, 0.12)
+	# A small recreational beach occupies the quiet western cove, well clear of the
+	# commercial quay, cargo ship, ferry and the rocky islets farther south.
+	# The wooden jetty is approximately 9.7 m long; its long axis follows local Z
+	# and its shore end remains on sand while the outer end reaches the bay.
+	_add_terminal_asset("res://assets/tevy/harbour/wooden-jetty_lod2.glb", center + Vector3(-100.0, 0.10, -88.0), Vector3.ONE, 0.0)
+	var jetty_collision := StaticBody3D.new()
+	jetty_collision.name = "WoodenJettyDeckCollision"
+	jetty_collision.collision_layer = 1
+	jetty_collision.collision_mask = 0
+	jetty_collision.position = center + Vector3(-100.0, 0.42, -88.0)
+	var jetty_shape := CollisionShape3D.new()
+	var jetty_box := BoxShape3D.new()
+	jetty_box.size = Vector3(1.75, 0.45, 8.8)
+	jetty_shape.shape = jetty_box
+	jetty_collision.add_child(jetty_shape)
+	add_child(jetty_collision)
+
+	# Moor several small craft beside the jetty, with clear gaps between hulls.
+	# The remaining rowboat and speedboat stay in the open inner bay.
+	_add_harbour_vessel("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-108.0, 0.18, -76.0), PI * 0.5, 0.12)
+	_add_harbour_vessel("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(-91.0, 0.18, -76.0), PI * 0.5, 0.18)
+	_add_harbour_vessel("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-74.0, 0.18, -75.0), PI * 0.5, 0.12)
 	_add_harbour_vessel("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(-20.0, 0.18, -62.0), -0.55, 0.18)
 	_add_harbour_vessel("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(0.0, 0.18, -68.0), 0.42, 0.12)
-	_add_harbour_vessel("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(22.0, 0.18, -62.0), -0.32, 0.18)
-	_add_harbour_vessel("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(44.0, 0.18, -68.0), 0.08, 0.12)
 
 	# Dedicated customs and container terminal on dry land beyond the north-eastern beach.
 	_add_terminal_building_asset("res://assets/tevy/harbour/harbour-office_lod1.glb", center + Vector3(100.0, 0.0, -112.0), Vector3.ONE, 0.0, Vector3(20.0, 24.0, 15.0))
