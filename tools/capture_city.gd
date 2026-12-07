@@ -381,6 +381,73 @@ func _capture_city() -> void:
 			quit(1)
 			return
 
+		# Dedicated harbour gameplay-camera diagnostics. These run in the early
+		# rebuild branch too (the later full-city capture suite is intentionally skipped).
+		var harbour_player := gameplay.get_node_or_null("PlayerVehicle") as Node3D
+		var harbour_third_camera := gameplay.get_node_or_null("PlayerVehicle/ThirdPersonCamera") as Camera3D
+		if harbour_player == null or harbour_third_camera == null:
+			push_error("HARBOUR_CAMERA_TEST_FAILED: player or third-person camera is missing.")
+			quit(1)
+			return
+		var harbour_roots := gameplay.find_children("*_Berth", "Node3D", true, false)
+		var harbour_mesh_total := 0
+		var harbour_visible_roots := 0
+		for vessel_candidate in harbour_roots:
+			var vessel := vessel_candidate as Node3D
+			var vessel_meshes := vessel.find_children("*", "MeshInstance3D", true, false)
+			var vessel_visible_meshes := 0
+			for vessel_mesh_candidate in vessel_meshes:
+				var vessel_mesh := vessel_mesh_candidate as MeshInstance3D
+				if vessel_mesh.is_visible_in_tree():
+					vessel_visible_meshes += 1
+			harbour_mesh_total += vessel_meshes.size()
+			if vessel.is_visible_in_tree() and vessel_visible_meshes > 0:
+				harbour_visible_roots += 1
+			print("HARBOUR_VISIBILITY_AUDIT name=", vessel.name,
+				" global_position=", vessel.global_position,
+				" visible_in_tree=", vessel.is_visible_in_tree(),
+				" mesh_count=", vessel_meshes.size(),
+				" visible_mesh_count=", vessel_visible_meshes)
+		print("HARBOUR_VISIBILITY_AUDIT_SUMMARY roots=", harbour_roots.size(),
+			" visible_roots=", harbour_visible_roots, " total_meshes=", harbour_mesh_total)
+		if harbour_roots.size() < 5 or harbour_visible_roots < 5:
+			push_error("HARBOUR_CAMERA_TEST_FAILED: expected five loaded and visible vessel roots; found %d roots and %d visible." % [harbour_roots.size(), harbour_visible_roots])
+			quit(1)
+			return
+
+		# Put the actual player car at the southern beach edge, facing into the bay.
+		# Keep the real third-person camera as a child of the player vehicle.
+		harbour_player.global_position = Vector3(-128.0, 0.73, 420.0)
+		harbour_player.global_rotation = Vector3(0.0, -0.22, 0.0)
+		harbour_third_camera.current = true
+		harbour_third_camera.far = 1500.0
+		await create_timer(0.9).timeout
+		var harbour_cargo_third_person := root.get_texture().get_image()
+		if harbour_cargo_third_person.save_png(early_output_dir.path_join("harbour-third-person-south-beach.png")) != OK:
+			push_error("Could not save southern-beach third-person harbour view.")
+			quit(1)
+			return
+
+		# Turn the same gameplay camera toward the passenger ferry from the beach.
+		harbour_player.global_rotation = Vector3(0.0, -0.84, 0.0)
+		await create_timer(0.9).timeout
+		var harbour_ferry_third_person := root.get_texture().get_image()
+		if harbour_ferry_third_person.save_png(early_output_dir.path_join("harbour-third-person-ferry-view.png")) != OK:
+			push_error("Could not save passenger-ferry third-person harbour view.")
+			quit(1)
+			return
+
+		# A camera placed just above the waterline isolates occlusion from shoreline geometry.
+		harbour_third_camera.global_position = Vector3(-128.0, 8.0, 405.0)
+		harbour_third_camera.look_at(Vector3(-101.0, 8.0, 302.0), Vector3.UP)
+		await create_timer(0.9).timeout
+		var harbour_low_oblique := root.get_texture().get_image()
+		if harbour_low_oblique.save_png(early_output_dir.path_join("harbour-low-oblique-visibility.png")) != OK:
+			push_error("Could not save low-oblique harbour visibility view.")
+			quit(1)
+			return
+
+		print("HARBOUR_CAMERA_TEST: PASS — five vessel roots are loaded and visible; third-person beach views captured.")
 		print("Post-cleanup city preview captures and driveability tests saved.")
 		quit()
 		return
