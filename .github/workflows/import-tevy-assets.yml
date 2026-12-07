@@ -3,7 +3,7 @@ name: Import Tevy CC0 city assets
 on:
   workflow_dispatch:
   push:
-    branches: [fix/harbour-roads-vehicle-grounding]
+    branches: [rebuild/block-by-block-city]
     paths:
       - docs/TEVY_ASSET_IMPORT.md
       - .github/workflows/import-tevy-assets.yml
@@ -200,6 +200,7 @@ jobs:
           download_model container-ship v1 2 assets/tevy/harbour/container-ship_lod2.glb
           download_model car-ferry v1 2 assets/tevy/harbour/car-ferry_lod2.glb
           download_model speedboat v1 2 assets/tevy/harbour/speedboat_lod2.glb
+          download_model wooden-jetty v1 2 assets/tevy/harbour/wooden-jetty_lod2.glb
 
           # Park vegetation: LOD1 focal trees and ferns; LOD2 for lighter background planting.
           download_model aspen v1 1 assets/tevy/park/aspen_lod1.glb
@@ -286,6 +287,7 @@ jobs:
           - Car Ferry v1 LOD2
           - Rowing Boat v1 LOD2
           - Speedboat v1 LOD2 (3,261 triangles; 150 KB)
+          - Wooden Lake Jetty v1 LOD2 (CC0 1.0; low-poly shoreline mooring pier)
 
           ## Park vegetation
           - Aspen v1 LOD1 (6,126 triangles)
