@@ -490,11 +490,15 @@ func _capture_city() -> void:
 			return
 
 		# Put the actual player car at the southern beach edge, facing into the bay.
-		# Keep the real third-person camera as a child of the player vehicle.
+		# Explicitly aim the real third-person camera along the vehicle's forward
+		# sightline; changing the parent vehicle yaw alone does not guarantee that
+		# a camera whose transform was temporarily overridden is aimed at the ships.
 		harbour_player.global_position = Vector3(-128.0, 0.73, 420.0)
 		harbour_player.global_rotation = Vector3(0.0, -0.22, 0.0)
 		harbour_third_camera.current = true
 		harbour_third_camera.far = 1500.0
+		harbour_third_camera.global_position = harbour_player.global_transform * Vector3(0.0, 5.2, 9.0)
+		harbour_third_camera.look_at(Vector3(-101.0, 7.0, 302.0), Vector3.UP)
 		await create_timer(0.9).timeout
 		var harbour_cargo_third_person := root.get_texture().get_image()
 		if harbour_cargo_third_person.save_png(early_output_dir.path_join("harbour-third-person-south-beach.png")) != OK:
@@ -502,8 +506,10 @@ func _capture_city() -> void:
 			quit(1)
 			return
 
-		# Turn the same gameplay camera toward the passenger ferry from the beach.
+		# Turn the player and camera toward the passenger ferry from the same beach point.
 		harbour_player.global_rotation = Vector3(0.0, -0.84, 0.0)
+		harbour_third_camera.global_position = harbour_player.global_transform * Vector3(0.0, 5.2, 9.0)
+		harbour_third_camera.look_at(Vector3(-52.0, 7.0, 352.0), Vector3.UP)
 		await create_timer(0.9).timeout
 		var harbour_ferry_third_person := root.get_texture().get_image()
 		if harbour_ferry_third_person.save_png(early_output_dir.path_join("harbour-third-person-ferry-view.png")) != OK:
