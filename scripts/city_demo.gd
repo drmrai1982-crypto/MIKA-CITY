@@ -949,10 +949,10 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	_add_harbour_vessel("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(44.0, 0.18, -68.0), 0.08, 0.12)
 
 	# Two separate moored berths, one on each side of the jetty. Their hulls
-	# run parallel to its local-Z long axis; clearances use measured GLB bounds:
+	# run parallel to its local-Z long axis, shifted 6 m into the bay so neither sits on the beach; clearances use measured GLB bounds:
 	# rowboat beam ~1.44 m, speedboat beam ~2.61 m, jetty width ~1.88 m.
-	_add_harbour_vessel("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-102.0, 0.18, -82.0), 0.0, 0.12)
-	_add_harbour_vessel("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(-97.4, 0.18, -82.0), 0.0, 0.18)
+	_add_harbour_vessel("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-102.0, 0.18, -76.0), 0.0, 0.12)
+	_add_harbour_vessel("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(-97.4, 0.18, -76.0), 0.0, 0.18)
 
 	# Dedicated customs and container terminal on dry land beyond the north-eastern beach.
 	_add_terminal_building_asset("res://assets/tevy/harbour/harbour-office_lod1.glb", center + Vector3(100.0, 0.0, -112.0), Vector3.ONE, 0.0, Vector3(20.0, 24.0, 15.0))
