@@ -562,6 +562,66 @@ func _capture_city() -> void:
 			quit(1)
 			return
 
+
+		# Temporary inverse test requested for harbour visibility:
+		# compare a low top-down view with a higher one, without moving any vessel.
+		harbour_third_camera.current = true
+		harbour_third_camera.global_position = Vector3(-128.0, 92.0, 320.0)
+		harbour_third_camera.look_at(Vector3(-128.0, 0.18, 320.0), Vector3.FORWARD)
+		harbour_third_camera.fov = 58.0
+		await create_timer(0.8).timeout
+		var harbour_high_topdown := root.get_texture().get_image()
+		if harbour_high_topdown.save_png(early_output_dir.path_join("harbour-topdown-high-normal-water.png")) != OK:
+			push_error("Could not save high top-down harbour diagnostic.")
+			quit(1)
+			return
+
+		harbour_third_camera.global_position = Vector3(-128.0, 34.0, 320.0)
+		harbour_third_camera.look_at(Vector3(-128.0, 0.18, 320.0), Vector3.FORWARD)
+		harbour_third_camera.fov = 52.0
+		await create_timer(0.8).timeout
+		var harbour_low_topdown := root.get_texture().get_image()
+		if harbour_low_topdown.save_png(early_output_dir.path_join("harbour-topdown-low-normal-water.png")) != OK:
+			push_error("Could not save low top-down harbour diagnostic.")
+			quit(1)
+			return
+
+		# Replace only the two water surfaces' materials for one frame set.
+		# The original material overrides are restored immediately afterwards;
+		# no saved scene/resource or vessel transform is edited by this test.
+		var opaque_test_material := StandardMaterial3D.new()
+		opaque_test_material.albedo_color = Color(0.95, 0.08, 0.72, 1.0)
+		opaque_test_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		opaque_test_material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+		opaque_test_material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE
+		opaque_test_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var diagnostic_harbour_water := gameplay.get_node_or_null("HarbourWater") as MeshInstance3D
+		var diagnostic_open_sea := gameplay.get_node_or_null("OpenSouthSea") as MeshInstance3D
+		var saved_harbour_override: Material = diagnostic_harbour_water.material_override if diagnostic_harbour_water != null else null
+		var saved_open_sea_override: Material = diagnostic_open_sea.material_override if diagnostic_open_sea != null else null
+		if diagnostic_harbour_water != null:
+			diagnostic_harbour_water.material_override = opaque_test_material
+		if diagnostic_open_sea != null:
+			diagnostic_open_sea.material_override = opaque_test_material
+		harbour_third_camera.global_position = Vector3(-128.0, 92.0, 320.0)
+		harbour_third_camera.look_at(Vector3(-128.0, 0.18, 320.0), Vector3.FORWARD)
+		await create_timer(0.8).timeout
+		var harbour_opaque_water_topdown := root.get_texture().get_image()
+		if harbour_opaque_water_topdown.save_png(early_output_dir.path_join("harbour-topdown-opaque-water-test.png")) != OK:
+			push_error("Could not save opaque-water harbour diagnostic.")
+			if diagnostic_harbour_water != null:
+				diagnostic_harbour_water.material_override = saved_harbour_override
+			if diagnostic_open_sea != null:
+				diagnostic_open_sea.material_override = saved_open_sea_override
+			quit(1)
+			return
+		if diagnostic_harbour_water != null:
+			diagnostic_harbour_water.material_override = saved_harbour_override
+		if diagnostic_open_sea != null:
+			diagnostic_open_sea.material_override = saved_open_sea_override
+		await process_frame
+		print("HARBOUR_TEMP_DIAGNOSTICS: captured high/low top-down views and opaque-water occlusion test; original water materials restored.")
+
 		print("HARBOUR_CAMERA_TEST: PASS — five vessel roots are loaded and visible; third-person beach views captured.")
 		print("Post-cleanup city preview captures and driveability tests saved.")
 		quit()
