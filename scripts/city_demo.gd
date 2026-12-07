@@ -924,8 +924,10 @@ func _build_harbour_terminal(center: Vector3) -> void:
 
 	# A small recreational beach occupies the quiet western cove, clear of the
 	# commercial quay, cargo ship, ferry and the rocky islets farther south.
-	# The wooden jetty is approximately 9.7 m long; its long axis follows local Z.
-	_add_terminal_asset("res://assets/tevy/harbour/wooden-jetty_lod2.glb", center + Vector3(-100.0, 0.10, -82.0), Vector3.ONE, PI)
+	# The LOD2 GLB pivot is offset 19.73 m along local -Z. Compensate for
+	# that authored pivot so the visible 9.9 m jetty is centred on the deck collider.
+	# Keep the requested 180-degree orientation; the model's long axis is local Z.
+	_add_terminal_asset("res://assets/tevy/harbour/wooden-jetty_lod2.glb", center + Vector3(-99.57, 0.10, -101.73), Vector3.ONE, PI)
 	var jetty_collision := StaticBody3D.new()
 	jetty_collision.name = "WoodenJettyDeckCollision"
 	jetty_collision.collision_layer = 1
@@ -946,9 +948,11 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	_add_harbour_vessel("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(22.0, 0.18, -62.0), -0.32, 0.18)
 	_add_harbour_vessel("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(44.0, 0.18, -68.0), 0.08, 0.12)
 
-	# Add a separate pair of moored craft to the new recreational jetty.
-	_add_harbour_vessel("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-109.0, 0.18, -76.0), PI * 0.5, 0.12)
-	_add_harbour_vessel("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(-91.0, 0.18, -76.0), PI * 0.5, 0.18)
+	# Two separate moored berths, one on each side of the jetty. Their hulls
+	# run parallel to its local-Z long axis; clearances use measured GLB bounds:
+	# rowboat beam ~1.44 m, speedboat beam ~2.61 m, jetty width ~1.88 m.
+	_add_harbour_vessel("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-102.0, 0.18, -82.0), 0.0, 0.12)
+	_add_harbour_vessel("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(-97.4, 0.18, -82.0), 0.0, 0.18)
 
 	# Dedicated customs and container terminal on dry land beyond the north-eastern beach.
 	_add_terminal_building_asset("res://assets/tevy/harbour/harbour-office_lod1.glb", center + Vector3(100.0, 0.0, -112.0), Vector3.ONE, 0.0, Vector3(20.0, 24.0, 15.0))
