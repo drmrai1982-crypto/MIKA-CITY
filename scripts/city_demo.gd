@@ -1517,6 +1517,7 @@ func _add_harbour_vessel(asset_path: String, waterline_position: Vector3, rotati
 	# consistently submerged by the requested draft. Asset scale remains unchanged.
 	var vessel_root := Node3D.new()
 	vessel_root.name = asset_path.get_file().get_basename().replace("-", "_") + "_Berth"
+	vessel_root.set_meta("mika_harbour_vessel", asset_path)
 	vessel_root.position = waterline_position
 	vessel_root.rotation.y = rotation_y
 
