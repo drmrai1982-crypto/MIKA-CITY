@@ -445,8 +445,8 @@ func _capture_city() -> void:
 			" forward=", -harbour_third_camera.global_basis.z,
 			" fov=", harbour_third_camera.fov,
 			" near=", harbour_third_camera.near, " far=", harbour_third_camera.far)
-		if harbour_roots.size() != 7 or harbour_visible_roots != 7:
-			push_error("HARBOUR_CAMERA_TEST_FAILED: expected seven loaded and visible vessel roots; found %d roots and %d visible." % [harbour_roots.size(), harbour_visible_roots])
+		if harbour_roots.size() != 9 or harbour_visible_roots != 9:
+			push_error("HARBOUR_CAMERA_TEST_FAILED: expected nine loaded and visible vessel roots; found %d roots and %d visible." % [harbour_roots.size(), harbour_visible_roots])
 			quit(1)
 			return
 
@@ -639,7 +639,7 @@ func _capture_city() -> void:
 		await process_frame
 		print("HARBOUR_TEMP_DIAGNOSTICS: captured diagnostic views; original water materials, visibility, player transform and gameplay camera settings restored.")
 
-		print("HARBOUR_CAMERA_TEST: PASS — five vessel roots are loaded and visible; third-person beach views captured.")
+		print("HARBOUR_CAMERA_TEST: PASS — nine vessel roots are loaded and visible; third-person beach views captured.")
 		print("Post-cleanup city preview captures and driveability tests saved.")
 		quit()
 		return
