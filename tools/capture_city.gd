@@ -482,6 +482,41 @@ func _capture_city() -> void:
 			quit(1)
 			return
 
+		# Underwater inspection requested for the harbour vessels. Keep the
+		# camera below the 0.18 m waterline and aim through the basin at the ships.
+		# Capture once with water present, then once with water hidden so the opaque
+		# water surface cannot mask the actual hull elevation.
+		var underwater_camera_position := Vector3(-128.0, -4.0, 405.0)
+		var underwater_look_target := Vector3(-76.0, -2.0, 348.0)
+		harbour_third_camera.global_position = underwater_camera_position
+		harbour_third_camera.look_at(underwater_look_target, Vector3.UP)
+		harbour_third_camera.fov = 68.0
+		await create_timer(0.7).timeout
+		var underwater_with_water := root.get_texture().get_image()
+		if underwater_with_water.save_png(early_output_dir.path_join("harbour-underwater-camera-water-visible.png")) != OK:
+			push_error("Could not save underwater harbour view with water visible.")
+			quit(1)
+			return
+		var underwater_harbour_water := gameplay.get_node_or_null("HarbourWater") as MeshInstance3D
+		var underwater_open_sea := gameplay.get_node_or_null("OpenSouthSea") as MeshInstance3D
+		var underwater_harbour_was_visible := underwater_harbour_water.visible if underwater_harbour_water != null else false
+		var underwater_open_sea_was_visible := underwater_open_sea.visible if underwater_open_sea != null else false
+		if underwater_harbour_water != null:
+			underwater_harbour_water.visible = false
+		if underwater_open_sea != null:
+			underwater_open_sea.visible = false
+		await create_timer(0.7).timeout
+		var underwater_no_water := root.get_texture().get_image()
+		if underwater_no_water.save_png(early_output_dir.path_join("harbour-underwater-camera-water-hidden.png")) != OK:
+			push_error("Could not save underwater harbour view with water hidden.")
+			quit(1)
+			return
+		if underwater_harbour_water != null:
+			underwater_harbour_water.visible = underwater_harbour_was_visible
+		if underwater_open_sea != null:
+			underwater_open_sea.visible = underwater_open_sea_was_visible
+		await process_frame
+
 		# Repeat the identical view with both opaque water meshes hidden. If ships
 		# become readable here, the water plane/shoreline is the occluder, not their height.
 		var harbour_water := gameplay.get_node_or_null("HarbourWater") as MeshInstance3D
