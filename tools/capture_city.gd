@@ -389,7 +389,13 @@ func _capture_city() -> void:
 			push_error("HARBOUR_CAMERA_TEST_FAILED: player or third-person camera is missing.")
 			quit(1)
 			return
-		var harbour_roots := gameplay.find_children("*_Berth", "Node3D", true, false)
+		# Identify vessels by explicit metadata, not by a name suffix. Godot
+		# automatically appends a numeric suffix to repeated sibling names, so
+		# *_Berth silently missed all but the first rowboat and speedboat.
+		var harbour_roots: Array[Node] = []
+		for harbour_node in gameplay.find_children("*", "Node3D", true, false):
+			if harbour_node.has_meta("mika_harbour_vessel"):
+				harbour_roots.append(harbour_node)
 		var harbour_mesh_total := 0
 		var harbour_visible_roots := 0
 		for vessel_candidate in harbour_roots:
@@ -403,15 +409,16 @@ func _capture_city() -> void:
 			harbour_mesh_total += vessel_meshes.size()
 			if vessel.is_visible_in_tree() and vessel_visible_meshes > 0:
 				harbour_visible_roots += 1
-			print("HARBOUR_VISIBILITY_AUDIT name=", vessel.name,
+			print("HARBOUR_VISIBILITY_AUDIT asset=", vessel.get_meta("mika_harbour_vessel"),
+				" name=", vessel.name,
 				" global_position=", vessel.global_position,
 				" visible_in_tree=", vessel.is_visible_in_tree(),
 				" mesh_count=", vessel_meshes.size(),
 				" visible_mesh_count=", vessel_visible_meshes)
 		print("HARBOUR_VISIBILITY_AUDIT_SUMMARY roots=", harbour_roots.size(),
 			" visible_roots=", harbour_visible_roots, " total_meshes=", harbour_mesh_total)
-		if harbour_roots.size() < 5 or harbour_visible_roots < 5:
-			push_error("HARBOUR_CAMERA_TEST_FAILED: expected five loaded and visible vessel roots; found %d roots and %d visible." % [harbour_roots.size(), harbour_visible_roots])
+		if harbour_roots.size() != 7 or harbour_visible_roots != 7:
+			push_error("HARBOUR_CAMERA_TEST_FAILED: expected seven loaded and visible vessel roots; found %d roots and %d visible." % [harbour_roots.size(), harbour_visible_roots])
 			quit(1)
 			return
 
