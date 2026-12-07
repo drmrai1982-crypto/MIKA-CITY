@@ -1681,7 +1681,20 @@ func _get_harbour_hull_bounds(root: Node3D) -> Dictionary:
 			var hull_mesh := (current as MeshInstance3D).mesh
 			if hull_mesh != null:
 				var mesh_local_bounds: AABB = hull_mesh.get_aabb()
-				var transformed_bounds: AABB = mesh_local_bounds * current_transform
+				# Transform each corner as a point. AABB * Transform3D applies
+				# a different multiplication convention and incorrectly scales
+				# the node translation for these imported GLB hulls.
+				var first_corner := current_transform * mesh_local_bounds.position
+				var transformed_min := first_corner
+				var transformed_max := first_corner
+				for x_sign in [0.0, 1.0]:
+					for y_sign in [0.0, 1.0]:
+						for z_sign in [0.0, 1.0]:
+							var corner := mesh_local_bounds.position + mesh_local_bounds.size * Vector3(x_sign, y_sign, z_sign)
+							var world_corner := current_transform * corner
+							transformed_min = transformed_min.min(world_corner)
+							transformed_max = transformed_max.max(world_corner)
+				var transformed_bounds := AABB(transformed_min, transformed_max - transformed_min)
 				print("HARBOUR_TRANSFORM_DIAGNOSTIC node=", current.name,
 					" root_transform=", root.transform,
 					" body_local_transform=", current.transform,
