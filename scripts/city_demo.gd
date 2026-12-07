@@ -917,17 +917,17 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	# Legacy harbour warehouse placement removed; harbour block will be rebuilt block-by-block.
 
 	# Cargo vessel: keep the keel safely submerged, but expose enough hull for the third-person camera.
-	_add_harbour_vessel("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(-18.0, 0.18, 2.0), PI * 0.5, 0.02)
+	_add_harbour_vessel("res://assets/tevy/harbour/container-ship_lod2.glb", center + Vector3(-18.0, 0.18, 2.0), PI * 0.5, 0.02, Vector3(23.1, 37.0, 145.1))
 
 	# Passenger ferry remains at authored scale; its reduced draft keeps the hull visible above the waterline.
-	_add_harbour_vessel("res://assets/tevy/harbour/car-ferry_lod2.glb", center + Vector3(76.0, 0.18, 52.0), PI * 0.5, 0.02, Vector3(20.0, 8.0, 92.0))
+	_add_harbour_vessel("res://assets/tevy/harbour/car-ferry_lod2.glb", center + Vector3(76.0, 0.18, 52.0), PI * 0.5, 0.02, Vector3(20.1, 28.2, 92.0))
 
 	# Small craft retain authored dimensions. Speedboats are submerged more than before;
 	# rowboats keep their previously approved draft unchanged.
 	_add_harbour_vessel("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(-42.0, 0.18, -68.0), 0.18, 0.12)
-	_add_harbour_vessel("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(-20.0, 0.18, -62.0), -0.55, 0.32)
+	_add_harbour_vessel("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(-20.0, 0.18, -62.0), -0.55, 0.85)
 	_add_harbour_vessel("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(0.0, 0.18, -68.0), 0.42, 0.12)
-	_add_harbour_vessel("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(22.0, 0.18, -62.0), -0.32, 0.32)
+	_add_harbour_vessel("res://assets/tevy/harbour/speedboat_lod2.glb", center + Vector3(22.0, 0.18, -62.0), -0.32, 0.85)
 	_add_harbour_vessel("res://assets/tevy/harbour/rowboat_lod2.glb", center + Vector3(44.0, 0.18, -68.0), 0.08, 0.12)
 
 	# Dedicated customs and container terminal on dry land beyond the north-eastern beach.
@@ -1520,7 +1520,10 @@ func _add_harbour_vessel(asset_path: String, waterline_position: Vector3, rotati
 	vessel_root.position = waterline_position
 	vessel_root.rotation.y = rotation_y
 
-	var packed_scene := load(asset_path) as PackedScene if ResourceLoader.exists(asset_path) else null
+	var asset_exists := ResourceLoader.exists(asset_path)
+	var packed_scene := load(asset_path) as PackedScene if asset_exists else null
+	if packed_scene == null:
+		push_warning("MIKA CITY: Harbour vessel GLB could not be loaded (exists=%s): %s" % [str(asset_exists), asset_path])
 	if packed_scene != null:
 		var visual := packed_scene.instantiate() as Node3D
 		if visual != null:
@@ -1575,7 +1578,28 @@ func _add_harbour_vessel(asset_path: String, waterline_position: Vector3, rotati
 		bridge.position = Vector3(0.0, fallback_dimensions.y * 0.84 - draft, -fallback_dimensions.z * 0.20)
 		bridge.material_override = deck_material
 		vessel_root.add_child(bridge)
-		push_warning("MIKA CITY: Passenger ferry GLB unavailable; visible low-poly fallback spawned.")
+		if asset_path.to_lower().contains("container-ship"):
+			# Lightweight cargo stacks: two rows of five containers, two tiers.
+			var cargo_materials: Array[Color] = [Color(0.66, 0.24, 0.15), Color(0.16, 0.36, 0.48), Color(0.72, 0.53, 0.19)]
+			for row in range(2):
+				for bay in range(5):
+					for tier in range(2):
+						var cargo := MeshInstance3D.new()
+						cargo.name = "FallbackCargo_%d_%d_%d" % [row, bay, tier]
+						var cargo_mesh := BoxMesh.new()
+						cargo_mesh.size = Vector3(fallback_dimensions.x * 0.30, 5.2, 13.0)
+						cargo.mesh = cargo_mesh
+						cargo.position = Vector3(
+							(-1.0 if row == 0 else 1.0) * fallback_dimensions.x * 0.19,
+						fallback_dimensions.y * 0.38 + float(tier) * 5.35 - draft,
+						-30.0 + float(bay) * 15.0
+						)
+						var cargo_material := StandardMaterial3D.new()
+						cargo_material.albedo_color = cargo_materials[(row + bay + tier) % cargo_materials.size()]
+						cargo_material.roughness = 0.88
+						cargo.material_override = cargo_material
+						vessel_root.add_child(cargo)
+		print("HARBOUR_VESSEL_FALLBACK_VISIBLE asset=", asset_path.get_file(), " dimensions_m=", fallback_dimensions, " berth=", waterline_position)
 	elif vessel_root.get_child_count() == 0:
 		push_warning("MIKA CITY: Harbour vessel could not be loaded: " + asset_path)
 		vessel_root.queue_free()
