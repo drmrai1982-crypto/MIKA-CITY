@@ -4724,24 +4724,31 @@ func _build_first_person_cockpit() -> void:
 	dash_material.albedo_color = Color(0.018, 0.022, 0.026)
 	dash_material.roughness = 0.82
 	dash_material.metallic = 0.08
+	# A low, softly sculpted dashboard top replaces the old flat rectangular slab.
+	# The rounded shell is deliberately kept below the windshield sightline.
 	var dash_top := MeshInstance3D.new()
 	dash_top.name = "DashboardTop"
-	var dash_mesh := BoxMesh.new()
-	dash_mesh.size = Vector3(1.48, 0.095, 0.32)
+	var dash_mesh := SphereMesh.new()
+	dash_mesh.radial_segments = 32
+	dash_mesh.rings = 12
+	dash_mesh.radius = 1.0
 	dash_top.mesh = dash_mesh
-	dash_top.position = Vector3(-0.04, 0.55, -0.20)
-	dash_top.rotation.x = deg_to_rad(-4.0)
+	dash_top.scale = Vector3(0.86, 0.105, 0.245)
+	dash_top.position = Vector3(-0.04, 0.555, -0.20)
 	dash_top.material_override = dash_material
 	cockpit_visual.add_child(dash_top)
 
-	# The instrument pod now sits visibly on the dashboard rather than floating
-	# above the bonnet line. Its satin-black housing frames both primary dials.
+	# Rounded instrument hood: no rectangular binnacle and no decorative
+	# half-circle overlays. Both primary gauges sit directly behind the wheel.
 	var binnacle := MeshInstance3D.new()
 	binnacle.name = "InstrumentBinnacle"
-	var binnacle_mesh := BoxMesh.new()
-	binnacle_mesh.size = Vector3(0.90, 0.39, 0.075)
+	var binnacle_mesh := SphereMesh.new()
+	binnacle_mesh.radial_segments = 32
+	binnacle_mesh.rings = 12
+	binnacle_mesh.radius = 1.0
 	binnacle.mesh = binnacle_mesh
-	binnacle.position = Vector3(-0.495, 0.685, -0.405)
+	binnacle.scale = Vector3(0.43, 0.205, 0.070)
+	binnacle.position = Vector3(-0.50, 0.715, -0.435)
 	binnacle.material_override = dash_material
 	cockpit_visual.add_child(binnacle)
 
@@ -4763,9 +4770,9 @@ func _build_first_person_cockpit() -> void:
 	needle_material.emission = Color(0.22, 0.025, 0.008)
 	needle_material.emission_energy_multiplier = 0.22
 
-	dashboard_speed_needle = _create_dashboard_dial("Speedometer", Vector3(-0.695, 0.765, -0.365), 240, "km/h", dial_face_material, dial_ring_material, tick_material, needle_material)
+	dashboard_speed_needle = _create_dashboard_dial("Speedometer", Vector3(-0.675, 0.735, -0.335), 240, "km/h", dial_face_material, dial_ring_material, tick_material, needle_material)
 	dashboard_speed_needle.get_parent().scale = Vector3.ONE * 1.30
-	dashboard_rpm_needle = _create_dashboard_dial("Tachometer", Vector3(-0.295, 0.765, -0.365), 8, "x1000", dial_face_material, dial_ring_material, tick_material, needle_material)
+	dashboard_rpm_needle = _create_dashboard_dial("Tachometer", Vector3(-0.325, 0.735, -0.335), 8, "x1000", dial_face_material, dial_ring_material, tick_material, needle_material)
 	dashboard_rpm_needle.get_parent().scale = Vector3.ONE * 1.30
 
 	# A separate lower digital strip avoids the old overlap between the dial
@@ -4775,7 +4782,7 @@ func _build_first_person_cockpit() -> void:
 	var screen_mesh := BoxMesh.new()
 	screen_mesh.size = Vector3(0.12, 0.15, 0.014)
 	center_screen.mesh = screen_mesh
-	center_screen.position = Vector3(-0.495, 0.765, -0.335)
+	center_screen.position = Vector3(-0.50, 0.735, -0.305)
 	var screen_material := StandardMaterial3D.new()
 	screen_material.albedo_color = Color(0.004, 0.012, 0.016)
 	screen_material.emission_enabled = true
@@ -4787,7 +4794,7 @@ func _build_first_person_cockpit() -> void:
 	dashboard_speed_label = Label3D.new()
 	dashboard_speed_label.name = "SpeedReadout"
 	dashboard_speed_label.text = "0"
-	dashboard_speed_label.position = Vector3(-0.495, 0.795, -0.314)
+	dashboard_speed_label.position = Vector3(-0.50, 0.765, -0.284)
 	dashboard_speed_label.font_size = 16
 	dashboard_speed_label.modulate = Color(0.62, 0.84, 0.82)
 	dashboard_speed_label.outline_size = 1
@@ -4797,7 +4804,7 @@ func _build_first_person_cockpit() -> void:
 	dashboard_gear_label = Label3D.new()
 	dashboard_gear_label.name = "AutomaticGear"
 	dashboard_gear_label.text = "D"
-	dashboard_gear_label.position = Vector3(-0.495, 0.735, -0.314)
+	dashboard_gear_label.position = Vector3(-0.50, 0.705, -0.284)
 	dashboard_gear_label.font_size = 10
 	dashboard_gear_label.modulate = Color(0.92, 0.72, 0.30)
 	dashboard_gear_label.outline_size = 1
