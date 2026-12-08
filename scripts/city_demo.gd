@@ -925,9 +925,9 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	# A small recreational beach occupies the quiet western cove, clear of the
 	# commercial quay, cargo ship, ferry and the rocky islets farther south.
 	# The LOD2 GLB pivot is offset 19.73 m along local -Z. Compensate for
-	# that authored pivot so the visible 9.9 m jetty is centred on the deck collider, extending from the beach across the shoreline into the bay.
-	# Keep the requested 180-degree orientation; the model's long axis is local Z.
-	_add_terminal_asset("res://assets/tevy/harbour/wooden-jetty_lod2.glb", center + Vector3(-99.57, 0.10, -89.73), Vector3.ONE, PI)
+	# that authored pivot, then shift the visible 9.9 m jetty 6 m farther toward
+	# the moored boats/water. Keep the requested 180-degree orientation.
+	_add_terminal_asset("res://assets/tevy/harbour/wooden-jetty_lod2.glb", center + Vector3(-99.57, 0.10, -83.73), Vector3.ONE, PI)
 	var jetty_collision := StaticBody3D.new()
 	jetty_collision.name = "WoodenJettyDeckCollision"
 	jetty_collision.collision_layer = 1
