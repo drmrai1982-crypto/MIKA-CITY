@@ -932,7 +932,7 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	jetty_collision.name = "WoodenJettyDeckCollision"
 	jetty_collision.collision_layer = 1
 	jetty_collision.collision_mask = 0
-	jetty_collision.position = center + Vector3(-100.0, 0.42, -70.0)
+	jetty_collision.position = center + Vector3(-100.0, 0.42, -64.0)
 	jetty_collision.rotation.y = PI
 	var jetty_shape := CollisionShape3D.new()
 	var jetty_box := BoxShape3D.new()
