@@ -47,7 +47,8 @@ func _capture_city() -> void:
 		var early_street_error := early_street_image.save_png(early_output_dir.path_join("diagnostic-car-grounding.png"))
 		if early_street_error != OK:
 			push_warning("Could not save early car diagnostic view: %s" % early_street_error)
-	# Dedicated first-person cockpit capture: use the real gameplay camera and
+	# Driver cockpit review capture (current first-person camera and real dashboard).
+# Dedicated first-person cockpit capture: use the real gameplay camera and
 	# the live dashboard, not a mock-up or an editor viewport.
 	if early_player_vehicle != null and gameplay.has_method("_set_camera_mode"):
 		gameplay.call("_set_camera_mode", "first")
