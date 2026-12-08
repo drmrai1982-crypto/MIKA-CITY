@@ -4738,7 +4738,7 @@ func _build_first_person_cockpit() -> void:
 	var binnacle_mesh := BoxMesh.new()
 	binnacle_mesh.size = Vector3(1.08, 0.30, 0.12)
 	binnacle.mesh = binnacle_mesh
-	binnacle.position = Vector3(0.0, 1.015, -0.19)
+	binnacle.position = Vector3(0.0, 1.015, -0.39)
 	binnacle.material_override = dash_material
 	cockpit_visual.add_child(binnacle)
 
@@ -4777,7 +4777,7 @@ func _build_first_person_cockpit() -> void:
 	dashboard_speed_label = Label3D.new()
 	dashboard_speed_label.name = "SpeedReadout"
 	dashboard_speed_label.text = "0"
-	dashboard_speed_label.position = Vector3(0.0, 1.055, -0.296)
+	dashboard_speed_label.position = Vector3(0.0, 1.055, -0.238)
 	dashboard_speed_label.font_size = 30
 	dashboard_speed_label.modulate = Color(0.45, 0.94, 1.0)
 	dashboard_speed_label.outline_size = 2
@@ -4787,7 +4787,7 @@ func _build_first_person_cockpit() -> void:
 	dashboard_gear_label = Label3D.new()
 	dashboard_gear_label.name = "AutomaticGear"
 	dashboard_gear_label.text = "D"
-	dashboard_gear_label.position = Vector3(0.0, 0.965, -0.297)
+	dashboard_gear_label.position = Vector3(0.0, 0.965, -0.238)
 	dashboard_gear_label.font_size = 20
 	dashboard_gear_label.modulate = Color(0.95, 0.78, 0.32)
 	dashboard_gear_label.outline_size = 2
@@ -4857,7 +4857,7 @@ func _create_dashboard_dial(dial_name: String, dial_position: Vector3, face_mate
 	var needle_mesh := BoxMesh.new()
 	needle_mesh.size = Vector3(0.012, 0.155, 0.012)
 	needle.mesh = needle_mesh
-	needle.position = Vector3(0.0, 0.075, -0.018)
+	needle.position = Vector3(0.0, 0.075, 0.018)
 	needle.material_override = needle_material
 	dial_root.add_child(needle)
 	return dial_root
