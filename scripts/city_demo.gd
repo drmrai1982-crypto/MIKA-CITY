@@ -4935,6 +4935,11 @@ func _build_first_person_cockpit() -> void:
 		spoke_root.add_child(spoke)
 
 func _create_dashboard_dial(dial_name: String, dial_position: Vector3, maximum: int, unit_text: String, face_material: StandardMaterial3D, ring_material: StandardMaterial3D, tick_material: StandardMaterial3D, needle_material: StandardMaterial3D) -> Node3D:
+	var red_tick_material := StandardMaterial3D.new()
+	red_tick_material.albedo_color = Color(0.72, 0.075, 0.035)
+	red_tick_material.emission_enabled = true
+	red_tick_material.emission = Color(0.12, 0.012, 0.004)
+	red_tick_material.emission_energy_multiplier = 0.24
 	var dial_root := Node3D.new()
 	dial_root.name = dial_name
 	dial_root.position = dial_position
