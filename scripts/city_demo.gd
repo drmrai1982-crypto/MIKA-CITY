@@ -4763,9 +4763,9 @@ func _build_first_person_cockpit() -> void:
 	needle_material.emission = Color(0.22, 0.025, 0.008)
 	needle_material.emission_energy_multiplier = 0.22
 
-	dashboard_speed_needle = _create_dashboard_dial("Speedometer", Vector3(-0.695, 0.735, -0.365), 240, "km/h", dial_face_material, dial_ring_material, tick_material, needle_material)
+	dashboard_speed_needle = _create_dashboard_dial("Speedometer", Vector3(-0.695, 0.765, -0.365), 240, "km/h", dial_face_material, dial_ring_material, tick_material, needle_material)
 	dashboard_speed_needle.get_parent().scale = Vector3.ONE * 1.30
-	dashboard_rpm_needle = _create_dashboard_dial("Tachometer", Vector3(-0.295, 0.735, -0.365), 8, "x1000", dial_face_material, dial_ring_material, tick_material, needle_material)
+	dashboard_rpm_needle = _create_dashboard_dial("Tachometer", Vector3(-0.295, 0.765, -0.365), 8, "x1000", dial_face_material, dial_ring_material, tick_material, needle_material)
 	dashboard_rpm_needle.get_parent().scale = Vector3.ONE * 1.30
 
 	# A separate lower digital strip avoids the old overlap between the dial
@@ -4775,7 +4775,7 @@ func _build_first_person_cockpit() -> void:
 	var screen_mesh := BoxMesh.new()
 	screen_mesh.size = Vector3(0.34, 0.085, 0.012)
 	center_screen.mesh = screen_mesh
-	center_screen.position = Vector3(-0.495, 0.485, -0.355)
+	center_screen.position = Vector3(-0.495, 0.545, -0.355)
 	var screen_material := StandardMaterial3D.new()
 	screen_material.albedo_color = Color(0.004, 0.012, 0.016)
 	screen_material.emission_enabled = true
@@ -4787,7 +4787,7 @@ func _build_first_person_cockpit() -> void:
 	dashboard_speed_label = Label3D.new()
 	dashboard_speed_label.name = "SpeedReadout"
 	dashboard_speed_label.text = "0"
-	dashboard_speed_label.position = Vector3(-0.495, 0.498, -0.338)
+	dashboard_speed_label.position = Vector3(-0.495, 0.558, -0.338)
 	dashboard_speed_label.font_size = 18
 	dashboard_speed_label.modulate = Color(0.62, 0.84, 0.82)
 	dashboard_speed_label.outline_size = 1
@@ -4797,7 +4797,7 @@ func _build_first_person_cockpit() -> void:
 	dashboard_gear_label = Label3D.new()
 	dashboard_gear_label.name = "AutomaticGear"
 	dashboard_gear_label.text = "D"
-	dashboard_gear_label.position = Vector3(-0.495, 0.462, -0.338)
+	dashboard_gear_label.position = Vector3(-0.495, 0.520, -0.338)
 	dashboard_gear_label.font_size = 10
 	dashboard_gear_label.modulate = Color(0.92, 0.72, 0.30)
 	dashboard_gear_label.outline_size = 1
@@ -4807,7 +4807,7 @@ func _build_first_person_cockpit() -> void:
 	# Only the upper arc and hub of the steering wheel should enter the frame.
 	var steering_root := Node3D.new()
 	steering_root.name = "SteeringWheel"
-	steering_root.position = Vector3(-0.50, 0.60, -0.08)
+	steering_root.position = Vector3(-0.50, 0.53, -0.08)
 	steering_root.rotation_degrees.x = 90.0
 	cockpit_visual.add_child(steering_root)
 	var wheel_material := StandardMaterial3D.new()
@@ -4843,8 +4843,6 @@ func _create_dashboard_dial(dial_name: String, dial_position: Vector3, maximum: 
 	dial_root.position = dial_position
 	cockpit_visual.add_child(dial_root)
 
-	# Layered, restrained instrument bezel: satin metal outer lip and a deep,
-	# matte dial face instead of a bright toy-like neon ring.
 	var outer_bezel := MeshInstance3D.new()
 	var bezel_mesh := TorusMesh.new()
 	bezel_mesh.inner_radius = 0.119
@@ -4854,17 +4852,6 @@ func _create_dashboard_dial(dial_name: String, dial_position: Vector3, maximum: 
 	outer_bezel.mesh = bezel_mesh
 	outer_bezel.material_override = ring_material
 	dial_root.add_child(outer_bezel)
-
-	var inner_lip := MeshInstance3D.new()
-	var lip_mesh := TorusMesh.new()
-	lip_mesh.inner_radius = 0.112
-	lip_mesh.outer_radius = 0.115
-	lip_mesh.rings = 28
-	lip_mesh.ring_segments = 10
-	inner_lip.mesh = lip_mesh
-	inner_lip.position.z = 0.003
-	inner_lip.material_override = tick_material
-	dial_root.add_child(inner_lip)
 
 	var face := MeshInstance3D.new()
 	var face_mesh := CylinderMesh.new()
@@ -4877,45 +4864,45 @@ func _create_dashboard_dial(dial_name: String, dial_position: Vector3, maximum: 
 	face.material_override = face_material
 	dial_root.add_child(face)
 
-	# Fine minor graduations and longer major marks around a calibrated arc.
-	for mark_index in range(25):
-		var angle := deg_to_rad(-132.0 + float(mark_index) * 11.0)
-		var major_mark := mark_index % 4 == 0
+	# Twenty-one evenly spaced marks, with five large calibration values.
+	for mark_index in range(21):
+		var angle := deg_to_rad(-132.0 + float(mark_index) * 13.2)
+		var major_mark := mark_index % 5 == 0
 		var mark := MeshInstance3D.new()
 		var mark_mesh := BoxMesh.new()
-		mark_mesh.size = Vector3(0.0028 if not major_mark else 0.0045, 0.010 if not major_mark else 0.018, 0.002)
+		mark_mesh.size = Vector3(0.0025 if not major_mark else 0.004, 0.009 if not major_mark else 0.017, 0.002)
 		mark.mesh = mark_mesh
 		mark.position = Vector3(sin(angle) * 0.096, cos(angle) * 0.096, 0.012)
 		mark.rotation.z = -angle
 		mark.material_override = tick_material
 		dial_root.add_child(mark)
 
-	for value_index in range(7):
-		var angle := deg_to_rad(-132.0 + float(value_index) * 44.0)
+	for value_index in range(5):
+		var angle := deg_to_rad(-110.0 + float(value_index) * 55.0)
 		var value_label := Label3D.new()
-		value_label.font_size = 9
+		value_label.font_size = 6
 		value_label.outline_size = 1
-		value_label.modulate = Color(0.88, 0.89, 0.84)
+		value_label.modulate = Color(0.84, 0.87, 0.84)
 		value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		value_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		var value := int(round(float(maximum) * float(value_index) / 6.0))
+		var value := int(round(float(maximum) * float(value_index) / 4.0))
 		value_label.text = str(value)
-		value_label.position = Vector3(sin(angle) * 0.075, cos(angle) * 0.075, 0.014)
+		value_label.position = Vector3(sin(angle) * 0.080, cos(angle) * 0.080, 0.014)
 		dial_root.add_child(value_label)
 
 	var unit_label := Label3D.new()
 	unit_label.text = unit_text
-	unit_label.font_size = 8
+	unit_label.font_size = 6
 	unit_label.outline_size = 1
 	unit_label.modulate = Color(0.66, 0.73, 0.72)
 	unit_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	unit_label.position = Vector3(0.0, -0.050, 0.015)
+	unit_label.position = Vector3(0.0, -0.055, 0.015)
 	dial_root.add_child(unit_label)
 
 	var needle := MeshInstance3D.new()
 	needle.name = "Needle"
 	var needle_mesh := BoxMesh.new()
-	needle_mesh.size = Vector3(0.004, 0.078, 0.003)
+	needle_mesh.size = Vector3(0.0035, 0.078, 0.003)
 	needle.mesh = needle_mesh
 	needle.position = Vector3(0.0, 0.039, 0.020)
 	needle.material_override = needle_material
