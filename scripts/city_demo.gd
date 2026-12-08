@@ -4860,7 +4860,7 @@ func _create_dashboard_dial(dial_name: String, dial_position: Vector3, face_mate
 	needle.position = Vector3(0.0, 0.075, 0.018)
 	needle.material_override = needle_material
 	dial_root.add_child(needle)
-	return dial_root
+	return needle
 
 
 func _update_cockpit_instruments() -> void:
