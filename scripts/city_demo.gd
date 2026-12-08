@@ -39,6 +39,8 @@ var motorcycle_rider_root: Node3D
 var motorcycle_mode := false
 var motorcycle_wheel_nodes: Array[Node3D] = []
 var cockpit_visual: Node3D
+var gameplay_debug_panel: Control
+var gameplay_help_label: Label
 var dashboard_speed_label: Label3D
 var dashboard_gear_label: Label3D
 var dashboard_speed_needle: Node3D
@@ -4725,9 +4727,9 @@ func _build_first_person_cockpit() -> void:
 	var dash_top := MeshInstance3D.new()
 	dash_top.name = "DashboardTop"
 	var dash_mesh := BoxMesh.new()
-	dash_mesh.size = Vector3(1.58, 0.105, 0.38)
+	dash_mesh.size = Vector3(1.48, 0.095, 0.32)
 	dash_top.mesh = dash_mesh
-	dash_top.position = Vector3(-0.04, 0.59, 0.06)
+	dash_top.position = Vector3(-0.04, 0.59, -0.28)
 	dash_top.rotation.x = deg_to_rad(-4.0)
 	dash_top.material_override = dash_material
 	cockpit_visual.add_child(dash_top)
@@ -4737,9 +4739,9 @@ func _build_first_person_cockpit() -> void:
 	var binnacle := MeshInstance3D.new()
 	binnacle.name = "InstrumentBinnacle"
 	var binnacle_mesh := BoxMesh.new()
-	binnacle_mesh.size = Vector3(0.72, 0.245, 0.075)
+	binnacle_mesh.size = Vector3(0.62, 0.205, 0.065)
 	binnacle.mesh = binnacle_mesh
-	binnacle.position = Vector3(-0.49, 0.765, -0.255)
+	binnacle.position = Vector3(-0.49, 0.745, -0.66)
 	binnacle.material_override = dash_material
 	cockpit_visual.add_child(binnacle)
 
@@ -4760,15 +4762,15 @@ func _build_first_person_cockpit() -> void:
 	needle_material.emission_enabled = true
 	needle_material.emission = Color(0.30, 0.035, 0.012)
 	needle_material.emission_energy_multiplier = 0.35
-	dashboard_speed_needle = _create_dashboard_dial("Speedometer", Vector3(-0.655, 0.765, -0.205), 240, "km/h", dial_face_material, dial_ring_material, tick_material, needle_material)
-	dashboard_rpm_needle = _create_dashboard_dial("Tachometer", Vector3(-0.335, 0.765, -0.205), 8, "x1000", dial_face_material, dial_ring_material, tick_material, needle_material)
+	dashboard_speed_needle = _create_dashboard_dial("Speedometer", Vector3(-0.635, 0.745, -0.625), 240, "km/h", dial_face_material, dial_ring_material, tick_material, needle_material)
+	dashboard_rpm_needle = _create_dashboard_dial("Tachometer", Vector3(-0.355, 0.745, -0.625), 8, "x1000", dial_face_material, dial_ring_material, tick_material, needle_material)
 
 	var center_screen := MeshInstance3D.new()
 	center_screen.name = "DigitalDisplay"
 	var screen_mesh := BoxMesh.new()
-	screen_mesh.size = Vector3(0.20, 0.105, 0.012)
+	screen_mesh.size = Vector3(0.17, 0.085, 0.012)
 	center_screen.mesh = screen_mesh
-	center_screen.position = Vector3(-0.495, 0.765, -0.205)
+	center_screen.position = Vector3(-0.495, 0.745, -0.625)
 	var screen_material := StandardMaterial3D.new()
 	screen_material.albedo_color = Color(0.004, 0.012, 0.016)
 	screen_material.emission_enabled = true
@@ -4780,8 +4782,8 @@ func _build_first_person_cockpit() -> void:
 	dashboard_speed_label = Label3D.new()
 	dashboard_speed_label.name = "SpeedReadout"
 	dashboard_speed_label.text = "0"
-	dashboard_speed_label.position = Vector3(-0.495, 0.785, -0.188)
-	dashboard_speed_label.font_size = 19
+	dashboard_speed_label.position = Vector3(-0.495, 0.762, -0.608)
+	dashboard_speed_label.font_size = 16
 	dashboard_speed_label.modulate = Color(0.48, 0.83, 0.86)
 	dashboard_speed_label.outline_size = 1
 	dashboard_speed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -4790,8 +4792,8 @@ func _build_first_person_cockpit() -> void:
 	dashboard_gear_label = Label3D.new()
 	dashboard_gear_label.name = "AutomaticGear"
 	dashboard_gear_label.text = "D"
-	dashboard_gear_label.position = Vector3(-0.495, 0.735, -0.188)
-	dashboard_gear_label.font_size = 13
+	dashboard_gear_label.position = Vector3(-0.495, 0.722, -0.608)
+	dashboard_gear_label.font_size = 11
 	dashboard_gear_label.modulate = Color(0.92, 0.72, 0.30)
 	dashboard_gear_label.outline_size = 1
 	dashboard_gear_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -4800,7 +4802,7 @@ func _build_first_person_cockpit() -> void:
 	# Keep the steering wheel low and left, below the main road sightline.
 	var steering_root := Node3D.new()
 	steering_root.name = "SteeringWheel"
-	steering_root.position = Vector3(-0.50, 0.54, 0.24)
+	steering_root.position = Vector3(-0.50, 0.50, -0.08)
 	steering_root.rotation_degrees.x = 90.0
 	cockpit_visual.add_child(steering_root)
 	var wheel_material := StandardMaterial3D.new()
@@ -4838,8 +4840,8 @@ func _create_dashboard_dial(dial_name: String, dial_position: Vector3, maximum: 
 	cockpit_visual.add_child(dial_root)
 	var face := MeshInstance3D.new()
 	var face_mesh := CylinderMesh.new()
-	face_mesh.top_radius = 0.132
-	face_mesh.bottom_radius = 0.132
+	face_mesh.top_radius = 0.108
+	face_mesh.bottom_radius = 0.108
 	face_mesh.height = 0.012
 	face_mesh.radial_segments = 32
 	face.mesh = face_mesh
@@ -4848,8 +4850,8 @@ func _create_dashboard_dial(dial_name: String, dial_position: Vector3, maximum: 
 	dial_root.add_child(face)
 	var ring := MeshInstance3D.new()
 	var ring_mesh := TorusMesh.new()
-	ring_mesh.inner_radius = 0.128
-	ring_mesh.outer_radius = 0.137
+	ring_mesh.inner_radius = 0.104
+	ring_mesh.outer_radius = 0.112
 	ring_mesh.rings = 24
 	ring_mesh.ring_segments = 8
 	ring.mesh = ring_mesh
@@ -4862,22 +4864,22 @@ func _create_dashboard_dial(dial_name: String, dial_position: Vector3, maximum: 
 		var major_mark := mark_index % 4 == 0
 		var mark := MeshInstance3D.new()
 		var mark_mesh := BoxMesh.new()
-		mark_mesh.size = Vector3(0.004 if not major_mark else 0.006, 0.018 if not major_mark else 0.025, 0.003)
+		mark_mesh.size = Vector3(0.003 if not major_mark else 0.005, 0.014 if not major_mark else 0.019, 0.003)
 		mark.mesh = mark_mesh
-		mark.position = Vector3(sin(angle) * 0.105, cos(angle) * 0.105, 0.010)
+		mark.position = Vector3(sin(angle) * 0.085, cos(angle) * 0.085, 0.010)
 		mark.rotation.z = -angle
 		mark.material_override = tick_material
 		dial_root.add_child(mark)
 	for value_index in range(5):
 		var value_label := Label3D.new()
-		value_label.font_size = 8
+		value_label.font_size = 7
 		value_label.outline_size = 1
 		value_label.modulate = Color(0.78, 0.82, 0.82)
 		value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		var value := int(round(float(maximum) * float(value_index) / 4.0))
 		value_label.text = str(value) if maximum == 240 else str(value / 1)
 		var angle := deg_to_rad(-130.0 + float(value_index) * 65.0)
-		value_label.position = Vector3(sin(angle) * 0.078, cos(angle) * 0.078, 0.012)
+		value_label.position = Vector3(sin(angle) * 0.064, cos(angle) * 0.064, 0.012)
 		dial_root.add_child(value_label)
 	var unit_label := Label3D.new()
 	unit_label.text = unit_text
@@ -4885,15 +4887,15 @@ func _create_dashboard_dial(dial_name: String, dial_position: Vector3, maximum: 
 	unit_label.outline_size = 1
 	unit_label.modulate = Color(0.60, 0.68, 0.68)
 	unit_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	unit_label.position = Vector3(0.0, -0.055, 0.013)
+	unit_label.position = Vector3(0.0, -0.045, 0.013)
 	dial_root.add_child(unit_label)
 
 	var needle := MeshInstance3D.new()
 	needle.name = "Needle"
 	var needle_mesh := BoxMesh.new()
-	needle_mesh.size = Vector3(0.006, 0.088, 0.004)
+	needle_mesh.size = Vector3(0.005, 0.072, 0.004)
 	needle.mesh = needle_mesh
-	needle.position = Vector3(0.0, 0.044, 0.020)
+	needle.position = Vector3(0.0, 0.036, 0.020)
 	needle.material_override = needle_material
 	dial_root.add_child(needle)
 	var needle_hub := MeshInstance3D.new()
@@ -5550,8 +5552,10 @@ func _build_hud() -> void:
 	add_child(canvas)
 
 	var panel := PanelContainer.new()
+	panel.name = "GameplayDebugPanel"
 	panel.position = Vector2(18.0, 18.0)
 	panel.custom_minimum_size = Vector2(310.0, 150.0)
+	gameplay_debug_panel = panel
 	panel.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	canvas.add_child(panel)
 
@@ -5621,6 +5625,7 @@ func _build_hud() -> void:
 	help.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	help.text = "حرکت: W A S D  |  دوربین: C  |  خودرو/موتور: V  |  پیاده‌روی: F  |  نمای شهر: F2"
 	help.position = Vector2(18.0, 680.0)
+	gameplay_help_label = help
 	canvas.add_child(help)
 
 
@@ -5800,6 +5805,10 @@ func _set_camera_mode(mode: String) -> void:
 		overview_camera.current = false
 	if is_instance_valid(cockpit_visual):
 		cockpit_visual.visible = first_person and not motorcycle_mode
+	if is_instance_valid(gameplay_debug_panel):
+		gameplay_debug_panel.visible = not first_person
+	if is_instance_valid(gameplay_help_label):
+		gameplay_help_label.visible = not first_person
 	if is_full_overview:
 		mode_label.text = "دوربین: نمای هوایی کل شهر"
 	elif is_north_overview:
