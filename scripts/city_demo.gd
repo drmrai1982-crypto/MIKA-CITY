@@ -4715,224 +4715,63 @@ func _build_first_person_cockpit() -> void:
 	cockpit_visual.name = "FirstPersonCockpit"
 	cockpit_visual.visible = first_person and not motorcycle_mode
 	vehicle_visual.add_child(cockpit_visual)
+
 	dashboard_speed_label = null
 	dashboard_gear_label = null
 	dashboard_speed_needle = null
 	dashboard_rpm_needle = null
 
-	# Premium sports-car cockpit: one integrated instrument binnacle,
-	# restrained materials and a layered, driver-oriented dashboard.
-	var dash_material := StandardMaterial3D.new()
-	dash_material.albedo_color = Color(0.018, 0.021, 0.024)
-	dash_material.roughness = 0.82
-	dash_material.metallic = 0.08
-	var fascia_material := StandardMaterial3D.new()
-	fascia_material.albedo_color = Color(0.035, 0.040, 0.044)
-	fascia_material.roughness = 0.68
-	fascia_material.metallic = 0.18
-	var trim_material := StandardMaterial3D.new()
-	trim_material.albedo_color = Color(0.075, 0.082, 0.087)
-	trim_material.roughness = 0.32
-	trim_material.metallic = 0.72
-	var stitch_material := StandardMaterial3D.new()
-	stitch_material.albedo_color = Color(0.42, 0.045, 0.025)
-	stitch_material.roughness = 0.9
+	# Use the approved Grab3D dashboard as one complete, real cockpit asset.
+	# Its built-in steering wheel is aligned to the previous driver position:
+	# model wheel center (-0.37, 0.30, 0.339) -> vehicle local (-0.50, 0.535, -0.055).
+	# This puts the instrument display behind the steering wheel, not above it.
+	const DASHBOARD_MODEL_PATH := "res://assets/vehicles/interior/car-dashboard.glb"
+	if not ResourceLoader.exists(DASHBOARD_MODEL_PATH):
+		push_warning("MIKA CITY: Grab3D dashboard model is missing; cockpit model was not loaded.")
+		return
 
-	# Broad, low dashboard pad with a separate front fascia creates depth
-	# without the toy-like spherical surfaces used in the previous pass.
-	var dash_pad := MeshInstance3D.new()
-	dash_pad.name = "DashboardUpperPad"
-	var pad_mesh := BoxMesh.new()
-	pad_mesh.size = Vector3(1.04, 0.105, 0.36)
-	dash_pad.mesh = pad_mesh
-	dash_pad.position = Vector3(-0.50, 0.565, -0.19)
-	dash_pad.material_override = dash_material
-	cockpit_visual.add_child(dash_pad)
+	var dashboard_scene := load(DASHBOARD_MODEL_PATH) as PackedScene
+	if dashboard_scene == null:
+		push_warning("MIKA CITY: Grab3D dashboard could not be loaded as a PackedScene.")
+		return
 
-	var fascia := MeshInstance3D.new()
-	fascia.name = "DashboardFrontFascia"
-	var fascia_mesh := BoxMesh.new()
-	fascia_mesh.size = Vector3(1.00, 0.17, 0.075)
-	fascia.mesh = fascia_mesh
-	fascia.position = Vector3(-0.50, 0.665, -0.345)
-	fascia.material_override = fascia_material
-	cockpit_visual.add_child(fascia)
+	var dashboard_model := dashboard_scene.instantiate() as Node3D
+	if dashboard_model == null:
+		push_warning("MIKA CITY: Grab3D dashboard root is not a Node3D.")
+		return
 
-	# A single recessed cluster surround integrates both gauges as one
-	# factory-fitted instrument module, like a production sports car.
-	var cluster_back := MeshInstance3D.new()
-	cluster_back.name = "InstrumentClusterHousing"
-	var cluster_mesh := BoxMesh.new()
-	cluster_mesh.size = Vector3(0.535, 0.315, 0.075)
-	cluster_back.mesh = cluster_mesh
-	cluster_back.position = Vector3(-0.50, 0.785, -0.415)
-	cluster_back.material_override = dash_material
-	cockpit_visual.add_child(cluster_back)
+	dashboard_model.name = "Grab3DRealDashboard"
+	dashboard_model.position = Vector3(-0.13, 0.235, -0.394)
+	dashboard_model.scale = Vector3.ONE
+	cockpit_visual.add_child(dashboard_model)
 
-	# Small overhanging brow and side cheeks shade the instrument faces.
-	var cluster_brow := MeshInstance3D.new()
-	cluster_brow.name = "InstrumentClusterBrow"
-	var brow_mesh := BoxMesh.new()
-	brow_mesh.size = Vector3(0.565, 0.035, 0.13)
-	cluster_brow.mesh = brow_mesh
-	cluster_brow.position = Vector3(-0.50, 0.948, -0.385)
-	cluster_brow.material_override = dash_material
-	cockpit_visual.add_child(cluster_brow)
-	for cheek_x in [-0.785, -0.215]:
-		var cheek := MeshInstance3D.new()
-		cheek.name = "InstrumentClusterSideCheek"
-		var cheek_mesh := BoxMesh.new()
-		cheek_mesh.size = Vector3(0.025, 0.285, 0.12)
-		cheek.mesh = cheek_mesh
-		cheek.position = Vector3(cheek_x, 0.79, -0.385)
-		cheek.material_override = dash_material
-		cockpit_visual.add_child(cheek)
-
-	# Fine warm stitching follows the driver-side edge of the dash.
-	var stitch := MeshInstance3D.new()
-	stitch.name = "DashboardContrastStitch"
-	var stitch_mesh := BoxMesh.new()
-	stitch_mesh.size = Vector3(0.88, 0.0025, 0.0025)
-	stitch.mesh = stitch_mesh
-	stitch.position = Vector3(-0.50, 0.622, -0.015)
-	stitch.material_override = stitch_material
-	cockpit_visual.add_child(stitch)
-
-	# Two slim, dark ventilation outlets with restrained metallic edging.
-	for vent_x in [-0.91, -0.09]:
-		var vent_frame := MeshInstance3D.new()
-		vent_frame.name = "DashboardAirVentFrame"
-		var vent_frame_mesh := BoxMesh.new()
-		vent_frame_mesh.size = Vector3(0.145, 0.048, 0.012)
-		vent_frame.mesh = vent_frame_mesh
-		vent_frame.position = Vector3(vent_x, 0.685, -0.39)
-		vent_frame.material_override = trim_material
-		cockpit_visual.add_child(vent_frame)
-		for slat_index in range(3):
-			var slat := MeshInstance3D.new()
-			slat.name = "AirVentSlat"
-			var slat_mesh := BoxMesh.new()
-			slat_mesh.size = Vector3(0.118, 0.003, 0.003)
-			slat.mesh = slat_mesh
-			slat.position = Vector3(vent_x, 0.672 + float(slat_index) * 0.012, -0.379)
-			slat.material_override = dash_material
-			cockpit_visual.add_child(slat)
-
-	var dial_face_material := StandardMaterial3D.new()
-	dial_face_material.albedo_color = Color(0.003, 0.006, 0.009)
-	dial_face_material.roughness = 0.42
-	dial_face_material.metallic = 0.12
-	dial_face_material.emission_enabled = true
-	dial_face_material.emission = Color(0.006, 0.012, 0.016)
-	dial_face_material.emission_energy_multiplier = 0.18
-
-	var dial_ring_material := StandardMaterial3D.new()
-	dial_ring_material.albedo_color = Color(0.19, 0.22, 0.24)
-	dial_ring_material.metallic = 0.82
-	dial_ring_material.roughness = 0.34
-
-	var tick_material := StandardMaterial3D.new()
-	tick_material.albedo_color = Color(0.78, 0.82, 0.83)
-	tick_material.emission_enabled = true
-	tick_material.emission = Color(0.045, 0.055, 0.060)
-	tick_material.emission_energy_multiplier = 0.22
-
-	var red_tick_material := StandardMaterial3D.new()
-	red_tick_material.albedo_color = Color(0.72, 0.075, 0.035)
-	red_tick_material.emission_enabled = true
-	red_tick_material.emission = Color(0.12, 0.012, 0.004)
-	red_tick_material.emission_energy_multiplier = 0.24
-
-	var needle_material := StandardMaterial3D.new()
-	needle_material.albedo_color = Color(0.82, 0.075, 0.035)
-	needle_material.emission_enabled = true
-	needle_material.emission = Color(0.18, 0.012, 0.003)
-	needle_material.emission_energy_multiplier = 0.28
-
-	dashboard_speed_needle = _create_dashboard_dial("Speedometer", Vector3(-0.635, 0.785, -0.365), 320, "km/h", dial_face_material, dial_ring_material, tick_material, needle_material)
-	dashboard_rpm_needle = _create_dashboard_dial("Tachometer", Vector3(-0.365, 0.785, -0.365), 8, "x1000 rpm", dial_face_material, dial_ring_material, tick_material, needle_material)
-
-	# Narrow central status screen: secondary to the physical-looking gauges.
-	var info_panel := MeshInstance3D.new()
-	info_panel.name = "InstrumentInfoPanel"
-	var info_mesh := BoxMesh.new()
-	info_mesh.size = Vector3(0.105, 0.045, 0.008)
-	info_panel.mesh = info_mesh
-	info_panel.position = Vector3(-0.50, 0.775, -0.355)
-	var info_material := StandardMaterial3D.new()
-	info_material.albedo_color = Color(0.002, 0.008, 0.011)
-	info_material.emission_enabled = true
-	info_material.emission = Color(0.018, 0.052, 0.055)
-	info_material.emission_energy_multiplier = 0.28
-	info_panel.material_override = info_material
-	cockpit_visual.add_child(info_panel)
-
+	# The source model includes a driver instrument-display surface behind the
+	# wheel. Add only live readings to that screen; do not recreate fake dials,
+	# extra semicircles, a second steering wheel, or a duplicate dashboard shell.
 	dashboard_speed_label = Label3D.new()
 	dashboard_speed_label.name = "SpeedReadout"
 	dashboard_speed_label.text = "0"
-	dashboard_speed_label.position = Vector3(-0.50, 0.785, -0.344)
-	dashboard_speed_label.font_size = 11
-	dashboard_speed_label.modulate = Color(0.72, 0.88, 0.84)
+	dashboard_speed_label.position = Vector3(-0.37, 0.365, 0.207)
+	dashboard_speed_label.font_size = 16
+	dashboard_speed_label.pixel_size = 0.005
+	dashboard_speed_label.modulate = Color(0.72, 0.96, 0.88)
 	dashboard_speed_label.outline_size = 1
 	dashboard_speed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dashboard_speed_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	cockpit_visual.add_child(dashboard_speed_label)
+	dashboard_model.add_child(dashboard_speed_label)
 
 	dashboard_gear_label = Label3D.new()
 	dashboard_gear_label.name = "AutomaticGear"
 	dashboard_gear_label.text = "D"
-	dashboard_gear_label.position = Vector3(-0.50, 0.747, -0.344)
-	dashboard_gear_label.font_size = 7
-	dashboard_gear_label.modulate = Color(0.88, 0.35, 0.12)
+	dashboard_gear_label.position = Vector3(-0.37, 0.325, 0.207)
+	dashboard_gear_label.font_size = 10
+	dashboard_gear_label.pixel_size = 0.005
+	dashboard_gear_label.modulate = Color(0.95, 0.48, 0.25)
 	dashboard_gear_label.outline_size = 1
 	dashboard_gear_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cockpit_visual.add_child(dashboard_gear_label)
+	dashboard_gear_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	dashboard_model.add_child(dashboard_gear_label)
 
-	# Three-spoke steering wheel, oriented vertically toward the driver.
-	var steering_root := Node3D.new()
-	steering_root.name = "SteeringWheel"
-	steering_root.position = Vector3(-0.50, 0.535, -0.055)
-	cockpit_visual.add_child(steering_root)
-
-	var wheel_material := StandardMaterial3D.new()
-	wheel_material.albedo_color = Color(0.008, 0.011, 0.014)
-	wheel_material.roughness = 0.38
-	wheel_material.metallic = 0.16
-	var steering_ring := MeshInstance3D.new()
-	steering_ring.name = "SteeringRim"
-	var ring_mesh := TorusMesh.new()
-	ring_mesh.inner_radius = 0.205
-	ring_mesh.outer_radius = 0.229
-	ring_mesh.rings = 36
-	ring_mesh.ring_segments = 12
-	steering_ring.mesh = ring_mesh
-	steering_ring.rotation_degrees.x = 90.0
-	steering_ring.material_override = wheel_material
-	steering_root.add_child(steering_ring)
-
-	var steering_hub := MeshInstance3D.new()
-	steering_hub.name = "SteeringHub"
-	var hub_mesh := CylinderMesh.new()
-	hub_mesh.top_radius = 0.058
-	hub_mesh.bottom_radius = 0.058
-	hub_mesh.height = 0.045
-	steering_hub.mesh = hub_mesh
-	steering_hub.rotation_degrees.x = 90.0
-	steering_hub.material_override = fascia_material
-	steering_root.add_child(steering_hub)
-
-	for spoke_angle in [90.0, 210.0, 330.0]:
-		var spoke_root := Node3D.new()
-		spoke_root.rotation_degrees.z = spoke_angle
-		steering_root.add_child(spoke_root)
-		var spoke := MeshInstance3D.new()
-		spoke.name = "SteeringSpoke"
-		var spoke_mesh := BoxMesh.new()
-		spoke_mesh.size = Vector3(0.19, 0.024, 0.022)
-		spoke.mesh = spoke_mesh
-		spoke.position.x = 0.105
-		spoke.material_override = wheel_material
-		spoke_root.add_child(spoke)
 
 func _create_dashboard_dial(dial_name: String, dial_position: Vector3, maximum: int, unit_text: String, face_material: StandardMaterial3D, ring_material: StandardMaterial3D, tick_material: StandardMaterial3D, needle_material: StandardMaterial3D) -> Node3D:
 	var red_tick_material := StandardMaterial3D.new()
