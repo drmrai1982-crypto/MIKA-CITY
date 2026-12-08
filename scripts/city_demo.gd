@@ -4661,8 +4661,8 @@ func _build_vehicle() -> void:
 	# dashboard and steering wheel sit naturally in the lower part of the view.
 	# Driver eye point: centered slightly toward the left-hand driving position,
 	# raised to natural seated eye height and pulled back to keep the windshield clear.
-	camera_first.position = Vector3(-0.18, 1.36, 0.68)
-	camera_first.rotation_degrees = Vector3(-1.5, 0.0, 0.0)
+	camera_first.position = Vector3(-0.18, 1.36, 0.92)
+	camera_first.rotation_degrees = Vector3(-2.5, 0.0, 0.0)
 	camera_first.fov = 70.0
 	camera_first.near = 0.05
 	camera_first.current = false
@@ -4739,9 +4739,9 @@ func _build_first_person_cockpit() -> void:
 	var binnacle := MeshInstance3D.new()
 	binnacle.name = "InstrumentBinnacle"
 	var binnacle_mesh := BoxMesh.new()
-	binnacle_mesh.size = Vector3(0.62, 0.205, 0.065)
+	binnacle_mesh.size = Vector3(0.72, 0.235, 0.075)
 	binnacle.mesh = binnacle_mesh
-	binnacle.position = Vector3(-0.49, 0.745, -0.66)
+	binnacle.position = Vector3(-0.495, 0.745, -0.66)
 	binnacle.material_override = dash_material
 	cockpit_visual.add_child(binnacle)
 
@@ -4752,18 +4752,18 @@ func _build_first_person_cockpit() -> void:
 	dial_face_material.emission = Color(0.008, 0.018, 0.022)
 	dial_face_material.emission_energy_multiplier = 0.35
 	var dial_ring_material := StandardMaterial3D.new()
-	dial_ring_material.albedo_color = Color(0.24, 0.29, 0.31)
-	dial_ring_material.metallic = 0.52
-	dial_ring_material.roughness = 0.42
+	dial_ring_material.albedo_color = Color(0.42, 0.46, 0.48)
+	dial_ring_material.metallic = 0.72
+	dial_ring_material.roughness = 0.30
 	var tick_material := StandardMaterial3D.new()
-	tick_material.albedo_color = Color(0.72, 0.78, 0.78)
+	tick_material.albedo_color = Color(0.86, 0.88, 0.84)
 	var needle_material := StandardMaterial3D.new()
 	needle_material.albedo_color = Color(0.92, 0.20, 0.10)
 	needle_material.emission_enabled = true
 	needle_material.emission = Color(0.30, 0.035, 0.012)
 	needle_material.emission_energy_multiplier = 0.35
-	dashboard_speed_needle = _create_dashboard_dial("Speedometer", Vector3(-0.635, 0.745, -0.625), 240, "km/h", dial_face_material, dial_ring_material, tick_material, needle_material)
-	dashboard_rpm_needle = _create_dashboard_dial("Tachometer", Vector3(-0.355, 0.745, -0.625), 8, "x1000", dial_face_material, dial_ring_material, tick_material, needle_material)
+	dashboard_speed_needle = _create_dashboard_dial("Speedometer", Vector3(-0.655, 0.745, -0.625), 240, "km/h", dial_face_material, dial_ring_material, tick_material, needle_material)
+	dashboard_rpm_needle = _create_dashboard_dial("Tachometer", Vector3(-0.335, 0.745, -0.625), 8, "x1000", dial_face_material, dial_ring_material, tick_material, needle_material)
 
 	var center_screen := MeshInstance3D.new()
 	center_screen.name = "DigitalDisplay"
@@ -4802,7 +4802,7 @@ func _build_first_person_cockpit() -> void:
 	# Keep the steering wheel low and left, below the main road sightline.
 	var steering_root := Node3D.new()
 	steering_root.name = "SteeringWheel"
-	steering_root.position = Vector3(-0.50, 0.50, -0.08)
+	steering_root.position = Vector3(-0.50, 0.60, -0.08)
 	steering_root.rotation_degrees.x = 90.0
 	cockpit_visual.add_child(steering_root)
 	var wheel_material := StandardMaterial3D.new()
@@ -4838,77 +4838,95 @@ func _create_dashboard_dial(dial_name: String, dial_position: Vector3, maximum: 
 	dial_root.name = dial_name
 	dial_root.position = dial_position
 	cockpit_visual.add_child(dial_root)
+
+	# Layered, restrained instrument bezel: satin metal outer lip and a deep,
+	# matte dial face instead of a bright toy-like neon ring.
+	var outer_bezel := MeshInstance3D.new()
+	var bezel_mesh := TorusMesh.new()
+	bezel_mesh.inner_radius = 0.119
+	bezel_mesh.outer_radius = 0.126
+	bezel_mesh.rings = 32
+	bezel_mesh.ring_segments = 12
+	outer_bezel.mesh = bezel_mesh
+	outer_bezel.material_override = ring_material
+	dial_root.add_child(outer_bezel)
+
+	var inner_lip := MeshInstance3D.new()
+	var lip_mesh := TorusMesh.new()
+	lip_mesh.inner_radius = 0.112
+	lip_mesh.outer_radius = 0.115
+	lip_mesh.rings = 28
+	lip_mesh.ring_segments = 10
+	inner_lip.mesh = lip_mesh
+	inner_lip.position.z = 0.003
+	inner_lip.material_override = tick_material
+	dial_root.add_child(inner_lip)
+
 	var face := MeshInstance3D.new()
 	var face_mesh := CylinderMesh.new()
-	face_mesh.top_radius = 0.108
-	face_mesh.bottom_radius = 0.108
+	face_mesh.top_radius = 0.113
+	face_mesh.bottom_radius = 0.113
 	face_mesh.height = 0.012
-	face_mesh.radial_segments = 32
+	face_mesh.radial_segments = 48
 	face.mesh = face_mesh
 	face.rotation_degrees.x = 90.0
 	face.material_override = face_material
 	dial_root.add_child(face)
-	var ring := MeshInstance3D.new()
-	var ring_mesh := TorusMesh.new()
-	ring_mesh.inner_radius = 0.104
-	ring_mesh.outer_radius = 0.112
-	ring_mesh.rings = 24
-	ring_mesh.ring_segments = 8
-	ring.mesh = ring_mesh
-	ring.material_override = ring_material
-	dial_root.add_child(ring)
 
-	# Fine, evenly spaced marks and five readable reference values.
-	for mark_index in range(17):
-		var angle := deg_to_rad(-130.0 + float(mark_index) * (260.0 / 16.0))
+	# Fine minor graduations and longer major marks around a calibrated arc.
+	for mark_index in range(25):
+		var angle := deg_to_rad(-132.0 + float(mark_index) * 11.0)
 		var major_mark := mark_index % 4 == 0
 		var mark := MeshInstance3D.new()
 		var mark_mesh := BoxMesh.new()
-		mark_mesh.size = Vector3(0.003 if not major_mark else 0.005, 0.014 if not major_mark else 0.019, 0.003)
+		mark_mesh.size = Vector3(0.0028 if not major_mark else 0.0045, 0.010 if not major_mark else 0.018, 0.002)
 		mark.mesh = mark_mesh
-		mark.position = Vector3(sin(angle) * 0.085, cos(angle) * 0.085, 0.010)
+		mark.position = Vector3(sin(angle) * 0.096, cos(angle) * 0.096, 0.012)
 		mark.rotation.z = -angle
 		mark.material_override = tick_material
 		dial_root.add_child(mark)
-	for value_index in range(5):
+
+	for value_index in range(7):
+		var angle := deg_to_rad(-132.0 + float(value_index) * 44.0)
 		var value_label := Label3D.new()
-		value_label.font_size = 7
+		value_label.font_size = 9
 		value_label.outline_size = 1
-		value_label.modulate = Color(0.78, 0.82, 0.82)
+		value_label.modulate = Color(0.88, 0.89, 0.84)
 		value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var value := int(round(float(maximum) * float(value_index) / 4.0))
-		value_label.text = str(value) if maximum == 240 else str(value / 1)
-		var angle := deg_to_rad(-130.0 + float(value_index) * 65.0)
-		value_label.position = Vector3(sin(angle) * 0.064, cos(angle) * 0.064, 0.012)
+		value_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		var value := int(round(float(maximum) * float(value_index) / 6.0))
+		value_label.text = str(value)
+		value_label.position = Vector3(sin(angle) * 0.075, cos(angle) * 0.075, 0.014)
 		dial_root.add_child(value_label)
+
 	var unit_label := Label3D.new()
 	unit_label.text = unit_text
-	unit_label.font_size = 7
+	unit_label.font_size = 8
 	unit_label.outline_size = 1
-	unit_label.modulate = Color(0.60, 0.68, 0.68)
+	unit_label.modulate = Color(0.66, 0.73, 0.72)
 	unit_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	unit_label.position = Vector3(0.0, -0.045, 0.013)
+	unit_label.position = Vector3(0.0, -0.050, 0.015)
 	dial_root.add_child(unit_label)
 
 	var needle := MeshInstance3D.new()
 	needle.name = "Needle"
 	var needle_mesh := BoxMesh.new()
-	needle_mesh.size = Vector3(0.005, 0.072, 0.004)
+	needle_mesh.size = Vector3(0.004, 0.078, 0.003)
 	needle.mesh = needle_mesh
-	needle.position = Vector3(0.0, 0.036, 0.020)
+	needle.position = Vector3(0.0, 0.039, 0.020)
 	needle.material_override = needle_material
 	dial_root.add_child(needle)
+
 	var needle_hub := MeshInstance3D.new()
 	var hub_mesh := CylinderMesh.new()
-	hub_mesh.top_radius = 0.009
-	hub_mesh.bottom_radius = 0.009
-	hub_mesh.height = 0.008
+	hub_mesh.top_radius = 0.010
+	hub_mesh.bottom_radius = 0.010
+	hub_mesh.height = 0.009
 	needle_hub.mesh = hub_mesh
 	needle_hub.position.z = 0.024
 	needle_hub.material_override = ring_material
 	dial_root.add_child(needle_hub)
 	return needle
-
 
 func _update_cockpit_instruments() -> void:
 	if not is_instance_valid(cockpit_visual) or motorcycle_mode:
