@@ -4729,19 +4729,19 @@ func _build_first_person_cockpit() -> void:
 	var dash_mesh := BoxMesh.new()
 	dash_mesh.size = Vector3(1.48, 0.095, 0.32)
 	dash_top.mesh = dash_mesh
-	dash_top.position = Vector3(-0.04, 0.59, -0.28)
+	dash_top.position = Vector3(-0.04, 0.55, -0.20)
 	dash_top.rotation.x = deg_to_rad(-4.0)
 	dash_top.material_override = dash_material
 	cockpit_visual.add_child(dash_top)
 
-	# A compact, low instrument pod sits on the driver's left and leaves the
-	# centre and upper windshield unobstructed.
+	# The instrument pod now sits visibly on the dashboard rather than floating
+	# above the bonnet line. Its satin-black housing frames both primary dials.
 	var binnacle := MeshInstance3D.new()
 	binnacle.name = "InstrumentBinnacle"
 	var binnacle_mesh := BoxMesh.new()
-	binnacle_mesh.size = Vector3(0.72, 0.235, 0.075)
+	binnacle_mesh.size = Vector3(0.90, 0.39, 0.075)
 	binnacle.mesh = binnacle_mesh
-	binnacle.position = Vector3(-0.495, 0.745, -0.66)
+	binnacle.position = Vector3(-0.495, 0.685, -0.405)
 	binnacle.material_override = dash_material
 	cockpit_visual.add_child(binnacle)
 
@@ -4750,7 +4750,7 @@ func _build_first_person_cockpit() -> void:
 	dial_face_material.roughness = 0.58
 	dial_face_material.emission_enabled = true
 	dial_face_material.emission = Color(0.008, 0.018, 0.022)
-	dial_face_material.emission_energy_multiplier = 0.35
+	dial_face_material.emission_energy_multiplier = 0.24
 	var dial_ring_material := StandardMaterial3D.new()
 	dial_ring_material.albedo_color = Color(0.42, 0.46, 0.48)
 	dial_ring_material.metallic = 0.72
@@ -4760,31 +4760,36 @@ func _build_first_person_cockpit() -> void:
 	var needle_material := StandardMaterial3D.new()
 	needle_material.albedo_color = Color(0.92, 0.20, 0.10)
 	needle_material.emission_enabled = true
-	needle_material.emission = Color(0.30, 0.035, 0.012)
-	needle_material.emission_energy_multiplier = 0.35
-	dashboard_speed_needle = _create_dashboard_dial("Speedometer", Vector3(-0.655, 0.745, -0.625), 240, "km/h", dial_face_material, dial_ring_material, tick_material, needle_material)
-	dashboard_rpm_needle = _create_dashboard_dial("Tachometer", Vector3(-0.335, 0.745, -0.625), 8, "x1000", dial_face_material, dial_ring_material, tick_material, needle_material)
+	needle_material.emission = Color(0.22, 0.025, 0.008)
+	needle_material.emission_energy_multiplier = 0.22
 
+	dashboard_speed_needle = _create_dashboard_dial("Speedometer", Vector3(-0.695, 0.735, -0.365), 240, "km/h", dial_face_material, dial_ring_material, tick_material, needle_material)
+	dashboard_speed_needle.get_parent().scale = Vector3.ONE * 1.30
+	dashboard_rpm_needle = _create_dashboard_dial("Tachometer", Vector3(-0.295, 0.735, -0.365), 8, "x1000", dial_face_material, dial_ring_material, tick_material, needle_material)
+	dashboard_rpm_needle.get_parent().scale = Vector3.ONE * 1.30
+
+	# A separate lower digital strip avoids the old overlap between the dial
+	# labels and the central speed/gear readout.
 	var center_screen := MeshInstance3D.new()
 	center_screen.name = "DigitalDisplay"
 	var screen_mesh := BoxMesh.new()
-	screen_mesh.size = Vector3(0.17, 0.085, 0.012)
+	screen_mesh.size = Vector3(0.34, 0.085, 0.012)
 	center_screen.mesh = screen_mesh
-	center_screen.position = Vector3(-0.495, 0.745, -0.625)
+	center_screen.position = Vector3(-0.495, 0.485, -0.355)
 	var screen_material := StandardMaterial3D.new()
 	screen_material.albedo_color = Color(0.004, 0.012, 0.016)
 	screen_material.emission_enabled = true
-	screen_material.emission = Color(0.012, 0.075, 0.09)
-	screen_material.emission_energy_multiplier = 0.45
+	screen_material.emission = Color(0.010, 0.045, 0.052)
+	screen_material.emission_energy_multiplier = 0.28
 	center_screen.material_override = screen_material
 	cockpit_visual.add_child(center_screen)
 
 	dashboard_speed_label = Label3D.new()
 	dashboard_speed_label.name = "SpeedReadout"
 	dashboard_speed_label.text = "0"
-	dashboard_speed_label.position = Vector3(-0.495, 0.762, -0.608)
-	dashboard_speed_label.font_size = 16
-	dashboard_speed_label.modulate = Color(0.48, 0.83, 0.86)
+	dashboard_speed_label.position = Vector3(-0.495, 0.498, -0.338)
+	dashboard_speed_label.font_size = 18
+	dashboard_speed_label.modulate = Color(0.62, 0.84, 0.82)
 	dashboard_speed_label.outline_size = 1
 	dashboard_speed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cockpit_visual.add_child(dashboard_speed_label)
@@ -4792,14 +4797,14 @@ func _build_first_person_cockpit() -> void:
 	dashboard_gear_label = Label3D.new()
 	dashboard_gear_label.name = "AutomaticGear"
 	dashboard_gear_label.text = "D"
-	dashboard_gear_label.position = Vector3(-0.495, 0.722, -0.608)
-	dashboard_gear_label.font_size = 11
+	dashboard_gear_label.position = Vector3(-0.495, 0.462, -0.338)
+	dashboard_gear_label.font_size = 10
 	dashboard_gear_label.modulate = Color(0.92, 0.72, 0.30)
 	dashboard_gear_label.outline_size = 1
 	dashboard_gear_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cockpit_visual.add_child(dashboard_gear_label)
 
-	# Keep the steering wheel low and left, below the main road sightline.
+	# Only the upper arc and hub of the steering wheel should enter the frame.
 	var steering_root := Node3D.new()
 	steering_root.name = "SteeringWheel"
 	steering_root.position = Vector3(-0.50, 0.60, -0.08)
@@ -4831,7 +4836,6 @@ func _build_first_person_cockpit() -> void:
 	spoke.mesh = spoke_mesh
 	spoke.material_override = wheel_material
 	steering_root.add_child(spoke)
-
 
 func _create_dashboard_dial(dial_name: String, dial_position: Vector3, maximum: int, unit_text: String, face_material: StandardMaterial3D, ring_material: StandardMaterial3D, tick_material: StandardMaterial3D, needle_material: StandardMaterial3D) -> Node3D:
 	var dial_root := Node3D.new()
