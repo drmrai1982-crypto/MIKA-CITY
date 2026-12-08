@@ -4773,9 +4773,9 @@ func _build_first_person_cockpit() -> void:
 	var center_screen := MeshInstance3D.new()
 	center_screen.name = "DigitalDisplay"
 	var screen_mesh := BoxMesh.new()
-	screen_mesh.size = Vector3(0.34, 0.085, 0.012)
+	screen_mesh.size = Vector3(0.092, 0.132, 0.014)
 	center_screen.mesh = screen_mesh
-	center_screen.position = Vector3(-0.495, 0.545, -0.355)
+	center_screen.position = Vector3(-0.495, 0.765, -0.335)
 	var screen_material := StandardMaterial3D.new()
 	screen_material.albedo_color = Color(0.004, 0.012, 0.016)
 	screen_material.emission_enabled = true
@@ -4787,8 +4787,8 @@ func _build_first_person_cockpit() -> void:
 	dashboard_speed_label = Label3D.new()
 	dashboard_speed_label.name = "SpeedReadout"
 	dashboard_speed_label.text = "0"
-	dashboard_speed_label.position = Vector3(-0.495, 0.558, -0.338)
-	dashboard_speed_label.font_size = 18
+	dashboard_speed_label.position = Vector3(-0.495, 0.790, -0.314)
+	dashboard_speed_label.font_size = 13
 	dashboard_speed_label.modulate = Color(0.62, 0.84, 0.82)
 	dashboard_speed_label.outline_size = 1
 	dashboard_speed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -4797,8 +4797,8 @@ func _build_first_person_cockpit() -> void:
 	dashboard_gear_label = Label3D.new()
 	dashboard_gear_label.name = "AutomaticGear"
 	dashboard_gear_label.text = "D"
-	dashboard_gear_label.position = Vector3(-0.495, 0.520, -0.338)
-	dashboard_gear_label.font_size = 10
+	dashboard_gear_label.position = Vector3(-0.495, 0.735, -0.314)
+	dashboard_gear_label.font_size = 9
 	dashboard_gear_label.modulate = Color(0.92, 0.72, 0.30)
 	dashboard_gear_label.outline_size = 1
 	dashboard_gear_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
