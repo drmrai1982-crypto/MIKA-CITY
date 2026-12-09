@@ -2687,28 +2687,6 @@ func _build_mountain_route() -> void:
 	for side in [-1.0, 1.0]:
 		_add_city_box(Vector3(76.0, 0.82, 0.24), Vector3(90.0, 0.72, -300.0 + side * 5.85), Color(0.36, 0.39, 0.40))
 
-	# Portal assets frame a real tunnel shell with side-wall and roof collision.
-	_build_tunnel_portal(Vector3(0.0, 0.0, -370.0), 0.0)
-	_build_tunnel_portal(Vector3(0.0, 0.0, -230.0), PI)
-	var tunnel := StaticBody3D.new()
-	tunnel.name = "MountainTunnelStructure"
-	for side in [-1.0, 1.0]:
-		var wall := CollisionShape3D.new()
-		var wall_shape := BoxShape3D.new()
-		wall_shape.size = Vector3(0.8, 8.0, 118.0)
-		wall.shape = wall_shape
-		wall.position = Vector3(side * 8.1, 4.0, -300.0)
-		tunnel.add_child(wall)
-	var roof := CollisionShape3D.new()
-	var roof_shape := BoxShape3D.new()
-	roof_shape.size = Vector3(17.0, 0.8, 118.0)
-	roof.shape = roof_shape
-	roof.position = Vector3(0.0, 8.0, -300.0)
-	tunnel.add_child(roof)
-	add_child(tunnel)
-
-	# Cover the flat tunnel collider with a natural low-poly earth-and-rock mound.
-	_build_mountain_tunnel_hill_surface()
 	# Low-poly blasted rock cuttings dress the tunnel approach shoulders.
 	# Their 30 m length is oriented along X, with a deliberate 12 m gap from the road edge.
 	_add_park_asset("res://assets/tevy/landscape/road-cutting_lod2.glb", Vector3(-30.0, 0.0, -300.0), Vector3(0.66, 0.66, 0.66))
@@ -2719,9 +2697,6 @@ func _build_mountain_route() -> void:
 		_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", tree_position, Vector3(0.72, 0.72, 0.72))
 	for shrub_position in [Vector3(-22.0, 0.0, -285.0), Vector3(22.0, 0.0, -315.0), Vector3(-42.0, 0.0, -325.0), Vector3(42.0, 0.0, -275.0), Vector3(-50.0, 0.0, -285.0), Vector3(50.0, 0.0, -315.0)]:
 		_add_terminal_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", shrub_position, Vector3(0.78, 0.78, 0.78), 0.0)
-	for side in [-1.0, 1.0]:
-		for z_pos in range(-350, -245, 12):
-			_add_city_box(Vector3(0.12, 0.72, 9.0), Vector3(side * 7.2, 0.72, float(z_pos)), Color(0.46, 0.49, 0.50))
 
 func _build_stone_bridge_details() -> void:
 	var bridge_detail := Node3D.new()
@@ -2771,7 +2746,6 @@ func _build_stone_bridge_details() -> void:
 	add_child(bridge_detail)
 
 
-func _build_tunnel_portal(portal_position: Vector3, portal_rotation: float) -> void:
 	var portal := Node3D.new()
 	portal.name = "MountainTunnelStonePortal"
 	portal.position = portal_position
@@ -2811,7 +2785,6 @@ func _build_tunnel_portal(portal_position: Vector3, portal_rotation: float) -> v
 	add_child(portal)
 
 
-func _build_mountain_tunnel_hill_surface() -> void:
 	var noise := FastNoiseLite.new()
 	noise.seed = 190734
 	noise.frequency = 0.11
@@ -2843,7 +2816,6 @@ func _build_mountain_tunnel_hill_surface() -> void:
 	add_child(mound)
 
 
-func _mountain_tunnel_hill_point(x: float, z: float, noise: FastNoiseLite) -> Vector3:
 	var x_ratio := absf(x) / 26.0
 	var x_profile := 11.2 * sqrt(maxf(0.0, 1.0 - x_ratio * x_ratio))
 	var z_factor := 1.0 if absf(z) <= 58.0 else clampf(1.0 - (absf(z) - 58.0) / 12.0, 0.0, 1.0)
@@ -2854,7 +2826,6 @@ func _mountain_tunnel_hill_point(x: float, z: float, noise: FastNoiseLite) -> Ve
 	return Vector3(x, height, z)
 
 
-func _add_mountain_terrain_triangle(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
 	for point in [a, b, c]:
 		var rock_mix := clampf((point.y - 2.0) / 18.0, 0.0, 1.0)
 		var grass_color := Color(0.12, 0.20, 0.13)
