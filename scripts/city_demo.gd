@@ -2691,6 +2691,55 @@ func _build_mountain_route() -> void:
 	# Their 30 m length is oriented along X, with a deliberate 12 m gap from the road edge.
 	_add_park_asset("res://assets/tevy/landscape/road-cutting_lod2.glb", Vector3(-30.0, 0.0, -300.0), Vector3(0.66, 0.66, 0.66))
 	_add_park_asset("res://assets/tevy/landscape/road-cutting_lod2.glb", Vector3(30.0, 0.0, -300.0), Vector3(0.66, 0.66, 0.66))
+	# Install the imported Tevy portal at the dead end of the mountain approach.
+	# The road approaches from +Z, so the model's +Z-facing entrance stays toward
+	# the city. Its 10 m liner is duplicated once to make a 20 m drivable tunnel.
+	var tunnel_asset_path := "res://assets/tevy/road/tunnel-portal_lod2.glb"
+	if ResourceLoader.exists(tunnel_asset_path):
+		var tunnel_scene := load(tunnel_asset_path) as PackedScene
+		if tunnel_scene != null:
+			var tunnel_portal := tunnel_scene.instantiate() as Node3D
+			if tunnel_portal != null:
+				tunnel_portal.name = "MountainTunnelPortal"
+				tunnel_portal.position = Vector3(0.0, 0.0, -380.0)
+				add_child(tunnel_portal)
+				var first_liner := tunnel_portal.get_node_or_null("liner_section") as Node3D
+				if first_liner != null:
+					var second_liner := first_liner.duplicate() as Node3D
+					second_liner.name = "MountainTunnelLinerSection02"
+					second_liner.position.z -= 10.0
+					tunnel_portal.add_child(second_liner)
+			else:
+				push_warning("MIKA CITY: tunnel portal scene root is not Node3D.")
+		else:
+			push_warning("MIKA CITY: tunnel portal GLB could not be instantiated.")
+	else:
+		push_warning("MIKA CITY: tunnel portal asset is missing: " + tunnel_asset_path)
+
+	# Keep all physical barriers outside the 11.55 m clear bore. The existing
+	# 12 m approach road continues for 20 m under the liner; no curb or junction
+	# geometry is created at this location.
+	var tunnel_collision := StaticBody3D.new()
+	tunnel_collision.name = "MountainTunnelCollision"
+	tunnel_collision.position = Vector3(0.0, 0.0, -390.0)
+	for side in [-1.0, 1.0]:
+		var wall_collision := CollisionShape3D.new()
+		var wall_shape := BoxShape3D.new()
+		wall_shape.size = Vector3(0.55, 8.4, 20.0)
+		wall_collision.shape = wall_shape
+		wall_collision.position = Vector3(side * 6.05, 4.2, 0.0)
+		tunnel_collision.add_child(wall_collision)
+	var roof_collision := CollisionShape3D.new()
+	var roof_shape := BoxShape3D.new()
+	roof_shape.size = Vector3(12.1, 0.5, 20.0)
+	roof_collision.shape = roof_shape
+	roof_collision.position = Vector3(0.0, 8.5, 0.0)
+	tunnel_collision.add_child(roof_collision)
+	add_child(tunnel_collision)
+
+	# The approach collision ends at Z=-380; this simple continuation keeps
+	# the 20 m tunnel floor driveable without adding any visual asphalt overlay.
+	_add_road_collision_box(Vector3(12.0, 0.10, 20.0), Vector3(0.0, 0.05, -390.0), "MountainTunnelRoadCollision")
 	# The mountain range is a continuous backdrop outside the playable boundary.
 	_build_mountain_ridge_asset()
 	for tree_position in [Vector3(-28.0, 0.0, -270.0), Vector3(28.0, 0.0, -330.0), Vector3(-34.0, 0.0, -350.0), Vector3(34.0, 0.0, -260.0), Vector3(-46.0, 0.0, -300.0), Vector3(46.0, 0.0, -300.0), Vector3(-58.0, 0.0, -340.0), Vector3(58.0, 0.0, -260.0)]:
