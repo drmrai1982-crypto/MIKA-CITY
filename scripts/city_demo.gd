@@ -2739,8 +2739,7 @@ func _build_mountain_route() -> void:
 	add_child(tunnel_collision)
 	# The mountain range is a continuous backdrop outside the playable boundary.
 	_build_mountain_ridge_asset()
-	for shrub_position in [Vector3(-22.0, 0.0, -285.0), Vector3(22.0, 0.0, -315.0), Vector3(-42.0, 0.0, -325.0), Vector3(42.0, 0.0, -275.0), Vector3(-50.0, 0.0, -285.0), Vector3(50.0, 0.0, -315.0)]:
-		_add_terminal_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", shrub_position, Vector3(0.78, 0.78, 0.78), 0.0)
+	# No decorative planting is placed inside the northern building plots.
 
 func _build_tunnel_portal(portal_position: Vector3, portal_rotation: float) -> void:
 	var portal := Node3D.new()
