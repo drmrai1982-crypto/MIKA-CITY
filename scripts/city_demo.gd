@@ -4661,7 +4661,7 @@ func _build_vehicle() -> void:
 	# dashboard and steering wheel sit naturally in the lower part of the view.
 	# Driver eye point: centered slightly toward the left-hand driving position,
 	# raised to natural seated eye height and pulled back to keep the windshield clear.
-	camera_first.position = Vector3(-0.50, 1.36, 1.12)
+	camera_first.position = Vector3(0.0, 1.58, 0.38)
 	camera_first.rotation_degrees = Vector3(-0.8, 0.0, 0.0)
 	camera_first.fov = 76.0
 	camera_first.near = 0.05
@@ -4731,16 +4731,16 @@ func _build_first_person_cockpit() -> void:
 	# unobstructed. Their slight inward rake follows a typical passenger car.
 	var left_pillar := _cockpit_add_box(
 		cockpit_visual, "WindshieldLeftPillar",
-		Vector3(0.075, 1.12, 0.095),
-		Vector3(-0.89, 1.29, -0.12),
+		Vector3(0.045, 0.96, 0.055),
+		Vector3(-0.94, 1.34, -0.12),
 		frame_material
 	)
 	left_pillar.rotation.z = deg_to_rad(-12.0)
 
 	var right_pillar := _cockpit_add_box(
 		cockpit_visual, "WindshieldRightPillar",
-		Vector3(0.075, 1.12, 0.095),
-		Vector3(0.89, 1.29, -0.12),
+		Vector3(0.045, 0.96, 0.055),
+		Vector3(0.94, 1.34, -0.12),
 		frame_material
 	)
 	right_pillar.rotation.z = deg_to_rad(12.0)
@@ -4749,15 +4749,15 @@ func _build_first_person_cockpit() -> void:
 	# would intrude into the road view and resemble a dashboard/bonnet edge.
 	_cockpit_add_box(
 		cockpit_visual, "WindshieldUpperHeader",
-		Vector3(1.72, 0.075, 0.11),
-		Vector3(0.0, 1.86, -0.12),
+		Vector3(1.78, 0.045, 0.065),
+		Vector3(0.0, 1.84, -0.12),
 		frame_material
 	)
 
 	# Narrow inner trim softens the cabin-facing edge without adding bulk.
 	_cockpit_add_box(
 		cockpit_visual, "WindshieldHeaderInnerTrim",
-		Vector3(1.58, 0.018, 0.018),
+		Vector3(1.66, 0.012, 0.012),
 		Vector3(0.0, 1.805, -0.055),
 		inner_trim_material
 	)
