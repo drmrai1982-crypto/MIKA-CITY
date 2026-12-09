@@ -4661,9 +4661,9 @@ func _build_vehicle() -> void:
 	# dashboard and steering wheel sit naturally in the lower part of the view.
 	# Driver eye point: centered slightly toward the left-hand driving position,
 	# raised to natural seated eye height and pulled back to keep the windshield clear.
-	camera_first.position = Vector3(-0.50, 1.36, 0.92)
-	camera_first.rotation_degrees = Vector3(-2.5, 0.0, 0.0)
-	camera_first.fov = 70.0
+	camera_first.position = Vector3(-0.50, 1.36, 1.12)
+	camera_first.rotation_degrees = Vector3(-0.8, 0.0, 0.0)
+	camera_first.fov = 76.0
 	camera_first.near = 0.05
 	camera_first.current = false
 	vehicle.add_child(camera_first)
@@ -4749,25 +4749,25 @@ func _build_first_person_cockpit() -> void:
 	_cockpit_add_box(dashboard, "DriverTrim", Vector3(0.30, 0.018, 0.012), Vector3(-0.80, 0.69, 0.145), trim_mat)
 
 	# Two recessed, correctly centred analogue instruments.
-	_cockpit_add_gauge(dashboard, "SpeedometerFace", Vector3(-0.51, 0.825, 0.105), 0.108, white_mat, trim_mat, red_mat, "km/h", 240)
-	_cockpit_add_gauge(dashboard, "TachometerFace", Vector3(-0.235, 0.825, 0.105), 0.108, white_mat, trim_mat, red_mat, "x1000 rpm", 8)
+	_cockpit_add_gauge(dashboard, "SpeedometerFace", Vector3(-0.51, 0.875, 0.105), 0.108, white_mat, trim_mat, red_mat, "km/h", 240)
+	_cockpit_add_gauge(dashboard, "TachometerFace", Vector3(-0.235, 0.875, 0.105), 0.108, white_mat, trim_mat, red_mat, "x1000 rpm", 8)
 	dashboard_speed_needle = _create_dashboard_pointer(
-		dashboard, "SpeedometerNeedle", Vector3(-0.51, 0.825, 0.116), Color(0.96, 0.16, 0.10)
+		dashboard, "SpeedometerNeedle", Vector3(-0.51, 0.875, 0.116), Color(0.96, 0.16, 0.10)
 	)
 	dashboard_rpm_needle = _create_dashboard_pointer(
-		dashboard, "TachometerNeedle", Vector3(-0.235, 0.825, 0.116), Color(0.94, 0.90, 0.78)
+		dashboard, "TachometerNeedle", Vector3(-0.235, 0.875, 0.116), Color(0.94, 0.90, 0.78)
 	)
 
 	# GPS display is deliberately retained as a visible in-cabin screen.
 	# Its lightweight schematic is a display graphic, not a claim of live routing.
-	_cockpit_add_box(dashboard, "GPSBezel", Vector3(0.48, 0.285, 0.045), Vector3(0.48, 0.875, 0.075), screen_frame_mat)
-	_cockpit_add_box(dashboard, "GPSGlass", Vector3(0.435, 0.235, 0.009), Vector3(0.48, 0.878, 0.102), screen_mat)
-	_cockpit_add_box(dashboard, "GPSRoadHorizontal", Vector3(0.36, 0.010, 0.004), Vector3(0.48, 0.875, 0.109), blue_mat)
-	_cockpit_add_box(dashboard, "GPSRoadVertical", Vector3(0.010, 0.17, 0.004), Vector3(0.44, 0.878, 0.110), blue_mat)
-	_cockpit_add_box(dashboard, "GPSRoute", Vector3(0.19, 0.008, 0.004), Vector3(0.50, 0.895, 0.113), red_mat)
-	_cockpit_add_box(dashboard, "GPSRouteTurn", Vector3(0.008, 0.065, 0.004), Vector3(0.59, 0.925, 0.113), red_mat)
-	_cockpit_add_box(dashboard, "GPSPositionDot", Vector3(0.022, 0.022, 0.008), Vector3(0.40, 0.84, 0.116), white_mat)
-	_cockpit_add_label(dashboard, "GPSHeader", "MIKA CITY  •  GPS", Vector3(0.48, 0.994, 0.11), 9, Color(0.72, 0.86, 0.89))
+	_cockpit_add_box(dashboard, "GPSBezel", Vector3(0.48, 0.285, 0.045), Vector3(0.02, 0.875, 0.075), screen_frame_mat)
+	_cockpit_add_box(dashboard, "GPSGlass", Vector3(0.435, 0.235, 0.009), Vector3(0.02, 0.878, 0.102), screen_mat)
+	_cockpit_add_box(dashboard, "GPSRoadHorizontal", Vector3(0.36, 0.010, 0.004), Vector3(0.02, 0.875, 0.109), blue_mat)
+	_cockpit_add_box(dashboard, "GPSRoadVertical", Vector3(0.010, 0.17, 0.004), Vector3(-0.02, 0.878, 0.110), blue_mat)
+	_cockpit_add_box(dashboard, "GPSRoute", Vector3(0.19, 0.008, 0.004), Vector3(0.04, 0.895, 0.113), red_mat)
+	_cockpit_add_box(dashboard, "GPSRouteTurn", Vector3(0.008, 0.065, 0.004), Vector3(0.13, 0.925, 0.113), red_mat)
+	_cockpit_add_box(dashboard, "GPSPositionDot", Vector3(0.022, 0.022, 0.008), Vector3(-0.06, 0.84, 0.116), white_mat)
+	_cockpit_add_label(dashboard, "GPSHeader", "MIKA CITY  •  GPS", Vector3(0.02, 0.994, 0.11), 9, Color(0.72, 0.86, 0.89))
 
 	# Slim centre air vents and physical climate/audio controls.
 	for vent_index in range(3):
@@ -4787,7 +4787,7 @@ func _build_first_person_cockpit() -> void:
 		dashboard.add_child(knob)
 
 	# Driver steering wheel: separate circular mesh, never stretched with the dash.
-	var wheel_center := Vector3(-0.51, 0.705, 0.345)
+	var wheel_center := Vector3(-0.51, 0.755, 0.345)
 	var wheel := MeshInstance3D.new()
 	wheel.name = "SteeringWheelLeatherRim"
 	var wheel_mesh := TorusMesh.new()
