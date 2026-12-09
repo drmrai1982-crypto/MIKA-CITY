@@ -4661,7 +4661,7 @@ func _build_vehicle() -> void:
 	# dashboard and steering wheel sit naturally in the lower part of the view.
 	# Driver eye point: centered slightly toward the left-hand driving position,
 	# raised to natural seated eye height and pulled back to keep the windshield clear.
-	camera_first.position = Vector3(-0.18, 1.36, 0.92)
+	camera_first.position = Vector3(-0.50, 1.36, 0.92)
 	camera_first.rotation_degrees = Vector3(-2.5, 0.0, 0.0)
 	camera_first.fov = 70.0
 	camera_first.near = 0.05
@@ -4721,56 +4721,116 @@ func _build_first_person_cockpit() -> void:
 	dashboard_speed_needle = null
 	dashboard_rpm_needle = null
 
-	# Use the approved Grab3D dashboard as one complete, real cockpit asset.
-	# Its built-in steering wheel is aligned to the previous driver position:
-	# model wheel center (-0.37, 0.30, 0.339) -> vehicle local (-0.50, 0.535, -0.055).
-	# This puts the instrument display behind the steering wheel, not above it.
 	const DASHBOARD_MODEL_PATH := "res://assets/vehicles/interior/car-dashboard.glb"
 	if not ResourceLoader.exists(DASHBOARD_MODEL_PATH):
 		push_warning("MIKA CITY: Grab3D dashboard model is missing; cockpit model was not loaded.")
 		return
-
 	var dashboard_scene := load(DASHBOARD_MODEL_PATH) as PackedScene
 	if dashboard_scene == null:
 		push_warning("MIKA CITY: Grab3D dashboard could not be loaded as a PackedScene.")
 		return
-
 	var dashboard_model := dashboard_scene.instantiate() as Node3D
 	if dashboard_model == null:
 		push_warning("MIKA CITY: Grab3D dashboard root is not a Node3D.")
 		return
 
 	dashboard_model.name = "Grab3DRealDashboard"
-	dashboard_model.position = Vector3(-0.13, 0.235, -0.394)
-	dashboard_model.scale = Vector3.ONE
+	# The imported mesh measures 1.50 x 0.70 x 0.76 metres. Keep its real
+	# proportions, but move it up and toward the seated driver so the instrument
+	# binnacle fills the lower view instead of disappearing below the steering wheel.
+	dashboard_model.position = Vector3(-0.13, 0.48, -0.22)
+	dashboard_model.scale = Vector3(0.96, 0.96, 0.96)
 	cockpit_visual.add_child(dashboard_model)
+	_apply_realistic_dashboard_materials(dashboard_model)
 
-	# The source model includes a driver instrument-display surface behind the
-	# wheel. Add only live readings to that screen; do not recreate fake dials,
-	# extra semicircles, a second steering wheel, or a duplicate dashboard shell.
-	dashboard_speed_label = Label3D.new()
-	dashboard_speed_label.name = "SpeedReadout"
-	dashboard_speed_label.text = "0"
-	dashboard_speed_label.position = Vector3(-0.37, 0.365, 0.207)
-	dashboard_speed_label.font_size = 16
-	dashboard_speed_label.pixel_size = 0.005
-	dashboard_speed_label.modulate = Color(0.72, 0.96, 0.88)
-	dashboard_speed_label.outline_size = 1
-	dashboard_speed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	dashboard_speed_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	dashboard_model.add_child(dashboard_speed_label)
+	# The source asset has two real recessed instrument faces, but no working
+	# needles. Add only the two moving pointers at the measured face centres.
+	dashboard_speed_needle = _create_dashboard_pointer(
+		"SpeedometerNeedle", Vector3(-0.445, 0.356, 0.211), Color(0.96, 0.19, 0.12)
+	)
+	dashboard_rpm_needle = _create_dashboard_pointer(
+		"TachometerNeedle", Vector3(-0.313, 0.356, 0.211), Color(0.95, 0.84, 0.62)
+	)
+	_update_cockpit_instruments()
 
-	dashboard_gear_label = Label3D.new()
-	dashboard_gear_label.name = "AutomaticGear"
-	dashboard_gear_label.text = "D"
-	dashboard_gear_label.position = Vector3(-0.37, 0.325, 0.207)
-	dashboard_gear_label.font_size = 10
-	dashboard_gear_label.pixel_size = 0.005
-	dashboard_gear_label.modulate = Color(0.95, 0.48, 0.25)
-	dashboard_gear_label.outline_size = 1
-	dashboard_gear_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	dashboard_gear_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	dashboard_model.add_child(dashboard_gear_label)
+
+func _apply_realistic_dashboard_materials(root: Node3D) -> void:
+	# Dark charcoal soft-touch dashboard and black leather steering wheel.
+	# Duplicate imported materials so the source asset and other vehicles remain untouched.
+	for candidate in root.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := candidate as MeshInstance3D
+		var node_name := String(mesh_instance.name).to_lower()
+		if node_name.contains("dash_screen_glow"):
+			# This decorative screen is not a live Mika City navigation map.
+			mesh_instance.visible = false
+			continue
+		for surface_index in range(mesh_instance.get_surface_override_material_count()):
+			pass
+		if mesh_instance.mesh == null:
+			continue
+		for surface_index in range(mesh_instance.mesh.get_surface_count()):
+			var source_material := mesh_instance.get_active_material(surface_index)
+			if source_material == null:
+				continue
+			var tuned_material := source_material.duplicate() as StandardMaterial3D
+			if tuned_material == null:
+				continue
+			if node_name.contains("steering_wheel"):
+				tuned_material.albedo_color = Color(0.12, 0.125, 0.13, 1.0)
+				tuned_material.roughness = 0.88
+				tuned_material.metallic = 0.0
+			elif node_name.contains("ambient_glow") or node_name.contains("cluster_glow"):
+				tuned_material.roughness = 0.72
+				if tuned_material.emission_enabled:
+					tuned_material.emission_energy_multiplier = minf(tuned_material.emission_energy_multiplier, 0.35)
+			else:
+				# Albedo tint preserves the supplied texture detail while removing
+				# the washed-out white plastic look seen in the first preview.
+				tuned_material.albedo_color = Color(0.34, 0.36, 0.38, 1.0)
+				tuned_material.roughness = 0.82
+				tuned_material.metallic = 0.04
+			mesh_instance.set_surface_override_material(surface_index, tuned_material)
+
+
+func _create_dashboard_pointer(pointer_name: String, face_center: Vector3, pointer_color: Color) -> Node3D:
+	var pivot := Node3D.new()
+	pivot.name = pointer_name
+	pivot.position = face_center
+	cockpit_visual.add_child(pivot)
+
+	var pointer := MeshInstance3D.new()
+	pointer.name = "Needle"
+	var pointer_mesh := BoxMesh.new()
+	pointer_mesh.size = Vector3(0.0032, 0.047, 0.0022)
+	pointer.mesh = pointer_mesh
+	pointer.position = Vector3(0.0, 0.023, 0.002)
+	var pointer_material := StandardMaterial3D.new()
+	pointer_material.albedo_color = pointer_color
+	pointer_material.metallic = 0.28
+	pointer_material.roughness = 0.32
+	pointer_material.emission_enabled = true
+	pointer_material.emission = pointer_color
+	pointer_material.emission_energy_multiplier = 0.22
+	pointer.material_override = pointer_material
+	pivot.add_child(pointer)
+
+	var hub := MeshInstance3D.new()
+	hub.name = "NeedleHub"
+	var hub_mesh := CylinderMesh.new()
+	hub_mesh.top_radius = 0.006
+	hub_mesh.bottom_radius = 0.006
+	hub_mesh.height = 0.004
+	hub_mesh.radial_segments = 16
+	hub.mesh = hub_mesh
+	hub.rotation_degrees.x = 90.0
+	hub.position.z = 0.004
+	var hub_material := StandardMaterial3D.new()
+	hub_material.albedo_color = Color(0.78, 0.79, 0.80)
+	hub_material.metallic = 0.72
+	hub_material.roughness = 0.24
+	hub.material_override = hub_material
+	pivot.add_child(hub)
+	return pivot
 
 
 func _create_dashboard_dial(dial_name: String, dial_position: Vector3, maximum: int, unit_text: String, face_material: StandardMaterial3D, ring_material: StandardMaterial3D, tick_material: StandardMaterial3D, needle_material: StandardMaterial3D) -> Node3D:
