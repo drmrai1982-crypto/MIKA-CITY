@@ -42,6 +42,10 @@ These are pinned CC0 GLB assets converted with the official meshoptimizer gltfpa
 - Speedboat v1 LOD2 (3,261 triangles; 150 KB)
 - Wooden Lake Jetty v1 LOD2 (CC0 1.0; low-poly shoreline mooring pier)
 
+## Mountain road infrastructure
+- Tunnel Portal v1 LOD2 (846 triangles; 144 KB; 20 m tunnel liner assembled from two 10 m sections; CC0 1.0)
+- Stone Arch Bridge v1 LOD2
+
 ## Park vegetation
 - Aspen v1 LOD1 (6,126 triangles)
 - Bald Cypress v1 LOD2 (7,216 triangles)
