@@ -63,5 +63,13 @@ func _build_splash() -> void:
 	credit.add_theme_color_override("font_color", Color("#829eb2"))
 	stack.add_child(credit)
 
+	var creators := Label.new()
+	creators.text = "MAHMOUD RAZZAZZADEH  •  SHAMSI SOKHTANLOO  •  MIKAIEL RAZZAZZADEH"
+	creators.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	creators.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	creators.add_theme_font_size_override("font_size", 9)
+	creators.add_theme_color_override("font_color", Color("#627f96"))
+	stack.add_child(creators)
+
 	var fade := create_tween()
 	fade.tween_property(stack, "modulate:a", 1.0, 0.7).from(0.0)
