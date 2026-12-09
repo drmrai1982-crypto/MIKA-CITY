@@ -4746,10 +4746,10 @@ func _build_first_person_cockpit() -> void:
 	# The source asset has two real recessed instrument faces, but no working
 	# needles. Add only the two moving pointers at the measured face centres.
 	dashboard_speed_needle = _create_dashboard_pointer(
-		"SpeedometerNeedle", Vector3(-0.445, 0.356, 0.211), Color(0.96, 0.19, 0.12)
+		dashboard_model, "SpeedometerNeedle", Vector3(-0.445, 0.356, 0.211), Color(0.96, 0.19, 0.12)
 	)
 	dashboard_rpm_needle = _create_dashboard_pointer(
-		"TachometerNeedle", Vector3(-0.313, 0.356, 0.211), Color(0.95, 0.84, 0.62)
+		dashboard_model, "TachometerNeedle", Vector3(-0.313, 0.356, 0.211), Color(0.95, 0.84, 0.62)
 	)
 	_update_cockpit_instruments()
 
@@ -4764,8 +4764,6 @@ func _apply_realistic_dashboard_materials(root: Node3D) -> void:
 			# This decorative screen is not a live Mika City navigation map.
 			mesh_instance.visible = false
 			continue
-		for surface_index in range(mesh_instance.get_surface_override_material_count()):
-			pass
 		if mesh_instance.mesh == null:
 			continue
 		for surface_index in range(mesh_instance.mesh.get_surface_count()):
@@ -4792,11 +4790,11 @@ func _apply_realistic_dashboard_materials(root: Node3D) -> void:
 			mesh_instance.set_surface_override_material(surface_index, tuned_material)
 
 
-func _create_dashboard_pointer(pointer_name: String, face_center: Vector3, pointer_color: Color) -> Node3D:
+func _create_dashboard_pointer(parent: Node3D, pointer_name: String, face_center: Vector3, pointer_color: Color) -> Node3D:
 	var pivot := Node3D.new()
 	pivot.name = pointer_name
 	pivot.position = face_center
-	cockpit_visual.add_child(pivot)
+	parent.add_child(pivot)
 
 	var pointer := MeshInstance3D.new()
 	pointer.name = "Needle"
