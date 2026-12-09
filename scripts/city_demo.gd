@@ -2654,7 +2654,7 @@ func _build_northeast_block_park() -> void:
 
 
 func _build_mountain_route() -> void:
-	# Mountain route, drivable creek bridge and open-ended tunnel.
+	# Mountain approach road and drivable creek bridge; tunnel model to be supplied separately.
 	var road := ROAD_ASPHALT_COLOR
 	_add_city_box(Vector3(12.0, 0.10, 160.0), Vector3(0.0, 0.05, -300.0), road)
 	_add_road_collision_box(Vector3(12.0, 0.10, 160.0), Vector3(0.0, 0.05, -300.0), "MountainApproachRoadCollision")
@@ -2687,7 +2687,7 @@ func _build_mountain_route() -> void:
 	for side in [-1.0, 1.0]:
 		_add_city_box(Vector3(76.0, 0.82, 0.24), Vector3(90.0, 0.72, -300.0 + side * 5.85), Color(0.36, 0.39, 0.40))
 
-	# Low-poly blasted rock cuttings dress the tunnel approach shoulders.
+	# Low-poly blasted rock cuttings dress the mountain approach shoulders.
 	# Their 30 m length is oriented along X, with a deliberate 12 m gap from the road edge.
 	_add_park_asset("res://assets/tevy/landscape/road-cutting_lod2.glb", Vector3(-30.0, 0.0, -300.0), Vector3(0.66, 0.66, 0.66))
 	_add_park_asset("res://assets/tevy/landscape/road-cutting_lod2.glb", Vector3(30.0, 0.0, -300.0), Vector3(0.66, 0.66, 0.66))
@@ -2746,6 +2746,7 @@ func _build_stone_bridge_details() -> void:
 	add_child(bridge_detail)
 
 
+func _build_tunnel_portal(portal_position: Vector3, portal_rotation: float) -> void:
 	var portal := Node3D.new()
 	portal.name = "MountainTunnelStonePortal"
 	portal.position = portal_position
@@ -2785,6 +2786,7 @@ func _build_stone_bridge_details() -> void:
 	add_child(portal)
 
 
+func _build_mountain_tunnel_hill_surface() -> void:
 	var noise := FastNoiseLite.new()
 	noise.seed = 190734
 	noise.frequency = 0.11
@@ -2816,6 +2818,7 @@ func _build_stone_bridge_details() -> void:
 	add_child(mound)
 
 
+func _mountain_tunnel_hill_point(x: float, z: float, noise: FastNoiseLite) -> Vector3:
 	var x_ratio := absf(x) / 26.0
 	var x_profile := 11.2 * sqrt(maxf(0.0, 1.0 - x_ratio * x_ratio))
 	var z_factor := 1.0 if absf(z) <= 58.0 else clampf(1.0 - (absf(z) - 58.0) / 12.0, 0.0, 1.0)
@@ -2826,6 +2829,7 @@ func _build_stone_bridge_details() -> void:
 	return Vector3(x, height, z)
 
 
+func _add_mountain_terrain_triangle(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
 	for point in [a, b, c]:
 		var rock_mix := clampf((point.y - 2.0) / 18.0, 0.0, 1.0)
 		var grass_color := Color(0.12, 0.20, 0.13)
@@ -2978,7 +2982,7 @@ func _build_roadside_rock_cut(cut_position: Vector3, cut_rotation: float) -> voi
 
 
 func _build_mountain_meadow() -> void:
-	# A small, open countryside recreation belt beyond the tunnel approach.
+	# A small, open countryside recreation belt beyond the mountain approach.
 	# The broad green ground patches sit on the existing world ground and add no physics cost.
 	var meadow_material := StandardMaterial3D.new()
 	meadow_material.albedo_color = Color(0.25, 0.39, 0.22)
@@ -3248,7 +3252,7 @@ func _city_building_overlaps_road_corridor(building_position: Vector3, footprint
 			if building_position.x > -340.0 and building_position.x < 340.0:
 				return true
 
-	# Special corridors outside the rectangular grid: mountain tunnel approach,
+	# Special corridors outside the rectangular grid: mountain approach,
 	# bridge deck/access and the harbour customs spur. Include collider margins.
 	if absf(building_position.x) < road_clearance + half_x and building_position.z > -382.0 and building_position.z < -218.0:
 		return true
