@@ -1,12 +1,12 @@
-; MIKA CITY - initial Godot project
-; Godot Engine 4.x
+; MIKA CITY - Godot 4.x
+; Android-first project configuration
 
 config_version=5
 
 [application]
 config/name="شهر میکا"
 config/icon="res://assets/icon.svg"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/splash_screen.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
 config/description="شهر میکا؛ بازی آفلاین رانندگی و موتورسواری در یک شهر آزاد"
 
