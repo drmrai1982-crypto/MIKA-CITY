@@ -4657,12 +4657,11 @@ func _build_vehicle() -> void:
 
 	camera_first = Camera3D.new()
 	camera_first.name = "FirstPersonCamera"
-	# Move the eye point back from the windshield and slightly lower so the
-	# dashboard and steering wheel sit naturally in the lower part of the view.
-	# Driver eye point: centered slightly toward the left-hand driving position,
-	# raised to natural seated eye height and pulled back to keep the windshield clear.
-	camera_first.position = Vector3(0.0, 1.58, 0.90)
-	camera_first.rotation_degrees = Vector3(-2.5, 0.0, 0.0)
+	# Keep the driver's eye point high and close to the windshield so the
+	# vehicle bonnet stays below the frame. The first-person view intentionally
+	# shows only the windshield surround, never dashboard, wheel, GPS, or bonnet.
+	camera_first.position = Vector3(0.0, 1.70, 0.18)
+	camera_first.rotation_degrees = Vector3(-1.0, 0.0, 0.0)
 	camera_first.fov = 76.0
 	camera_first.near = 0.05
 	camera_first.current = false
