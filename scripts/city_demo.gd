@@ -4661,8 +4661,8 @@ func _build_vehicle() -> void:
 	# dashboard and steering wheel sit naturally in the lower part of the view.
 	# Driver eye point: centered slightly toward the left-hand driving position,
 	# raised to natural seated eye height and pulled back to keep the windshield clear.
-	camera_first.position = Vector3(0.0, 1.58, 0.38)
-	camera_first.rotation_degrees = Vector3(-0.8, 0.0, 0.0)
+	camera_first.position = Vector3(0.0, 1.58, 0.90)
+	camera_first.rotation_degrees = Vector3(-2.5, 0.0, 0.0)
 	camera_first.fov = 76.0
 	camera_first.near = 0.05
 	camera_first.current = false
