@@ -4631,6 +4631,7 @@ func _build_vehicle() -> void:
 	vehicle.floor_snap_length = 0.35
 	vehicle.max_slides = 6
 	vehicle.position = Vector3(-24.0, 0.73, 0.0)
+	vehicle.rotation.y = -PI * 0.5 # Rotate the player vehicle 90 degrees to the right.
 	add_child(vehicle)
 	vehicle_visual = Node3D.new()
 	vehicle_visual.name = "CarVisual"
