@@ -4713,7 +4713,10 @@ func _build_first_person_cockpit() -> void:
 	cockpit_visual = Node3D.new()
 	cockpit_visual.name = "FirstPersonCockpit"
 	cockpit_visual.visible = first_person and not motorcycle_mode
-	vehicle_visual.add_child(cockpit_visual)
+	# Keep the lightweight windshield frame independent from the imported car.
+	# The imported mesh contains its own interior/dashboard, so it must not be
+	# rendered in first-person at all.
+	vehicle.add_child(cockpit_visual)
 
 	# The driving view intentionally contains no dashboard, steering wheel,
 	# gauges, GPS screen, or bonnet. Keep only a light, low-poly windshield
@@ -5642,7 +5645,7 @@ func _toggle_vehicle_mode() -> void:
 	if on_foot:
 		return
 	motorcycle_mode = not motorcycle_mode
-	vehicle_visual.visible = not motorcycle_mode
+	vehicle_visual.visible = not motorcycle_mode and not first_person
 	motorcycle_visual.visible = motorcycle_mode
 	if is_instance_valid(cockpit_visual):
 		cockpit_visual.visible = first_person and not motorcycle_mode
@@ -5900,6 +5903,9 @@ func _set_camera_mode(mode: String) -> void:
 	var is_north_overview := mode == "north_overview"
 	overview_mode = is_full_overview or is_north_overview
 	first_person = mode == "first"
+	# Hide the complete imported car mesh in first-person: its baked dashboard,
+	# steering wheel and bonnet must never enter the driver's view.
+	vehicle_visual.visible = not first_person and not motorcycle_mode
 	camera_first.current = first_person
 	camera_third.current = mode == "third"
 	if overview_mode:
