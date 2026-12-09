@@ -2654,7 +2654,7 @@ func _build_northeast_block_park() -> void:
 
 
 func _build_mountain_route() -> void:
-	# Mountain approach road, aligned 54 m tunnel, and drivable creek bridge.
+	# Mountain approach road and 54 m tunnel; northern building blocks stay clear.
 	var road := ROAD_ASPHALT_COLOR
 	# The mountain road runs from Z=-220 to Z=-380 (160 m total).
 	# The northernmost horizontal collector is centered at Z=-320; its north edge
@@ -2664,37 +2664,9 @@ func _build_mountain_route() -> void:
 	_add_road_collision_box(Vector3(12.0, 0.10, 160.0), Vector3(0.0, 0.05, -300.0), "MountainApproachRoadCollision")
 	_add_city_box(Vector3(0.24, 0.035, 106.0), Vector3(0.0, 0.12, -273.0), Color(0.96, 0.91, 0.72))
 
-	# A perpendicular creek and a collision-backed bridge deck, connected to the avenue.
-	_add_city_box(Vector3(12.0, 0.08, 76.0), Vector3(90.0, 0.02, -300.0), Color(0.035, 0.22, 0.31))
-	_add_city_box(Vector3(90.0, 0.10, 12.0), Vector3(45.0, 0.05, -300.0), road)
-	_add_road_collision_box(Vector3(90.0, 0.10, 12.0), Vector3(45.0, 0.05, -300.0), "MountainBridgeWestAccessCollision")
-	_add_city_box(Vector3(42.0, 0.10, 12.0), Vector3(149.0, 0.05, -300.0), road)
-	_add_road_collision_box(Vector3(42.0, 0.10, 12.0), Vector3(149.0, 0.05, -300.0), "MountainBridgeEastAccessCollision")
-	var bridge := StaticBody3D.new()
-	bridge.name = "MountainCreekBridge"
-	bridge.position = Vector3(90.0, 0.0, -300.0)
-	var deck := MeshInstance3D.new()
-	var deck_mesh := BoxMesh.new()
-	deck_mesh.size = Vector3(76.0, 0.22, 12.0)
-	deck.mesh = deck_mesh
-	deck.position.y = 0.11
-	deck.material_override = road_pbr_material
-	bridge.add_child(deck)
-	var deck_collision := CollisionShape3D.new()
-	var deck_shape := BoxShape3D.new()
-	deck_shape.size = Vector3(76.0, 0.22, 12.0)
-	deck_collision.shape = deck_shape
-	deck_collision.position.y = 0.11
-	bridge.add_child(deck_collision)
-	add_child(bridge)
-	_build_stone_bridge_details()
-	for side in [-1.0, 1.0]:
-		_add_city_box(Vector3(76.0, 0.82, 0.24), Vector3(90.0, 0.72, -300.0 + side * 5.85), Color(0.36, 0.39, 0.40))
-
-	# Low-poly blasted rock cuttings dress the mountain approach shoulders.
-	# Their 30 m length is oriented along X, with a deliberate 12 m gap from the road edge.
-	_add_park_asset("res://assets/tevy/landscape/road-cutting_lod2.glb", Vector3(-30.0, 0.0, -300.0), Vector3(0.66, 0.66, 0.66))
-	_add_park_asset("res://assets/tevy/landscape/road-cutting_lod2.glb", Vector3(30.0, 0.0, -300.0), Vector3(0.66, 0.66, 0.66))
+	# The creek, bridge deck, bridge access roads, collision, parapets and two
+	# roadside rock-cutting props were inside northern buildable blocks.
+	# They are intentionally omitted so those plots remain unobstructed.
 	# Exact measured alignment:
 	# - Northernmost horizontal street centerline: Z=-320, width 12 m.
 	# - Its north edge / tunnel entrance: Z=-326.
@@ -2767,8 +2739,6 @@ func _build_mountain_route() -> void:
 	add_child(tunnel_collision)
 	# The mountain range is a continuous backdrop outside the playable boundary.
 	_build_mountain_ridge_asset()
-	for tree_position in [Vector3(-28.0, 0.0, -270.0), Vector3(28.0, 0.0, -330.0), Vector3(-34.0, 0.0, -350.0), Vector3(34.0, 0.0, -260.0), Vector3(-46.0, 0.0, -300.0), Vector3(46.0, 0.0, -300.0), Vector3(-58.0, 0.0, -340.0), Vector3(58.0, 0.0, -260.0)]:
-		_add_park_asset("res://assets/tevy/park/plane-tree_lod2.glb", tree_position, Vector3(0.72, 0.72, 0.72))
 	for shrub_position in [Vector3(-22.0, 0.0, -285.0), Vector3(22.0, 0.0, -315.0), Vector3(-42.0, 0.0, -325.0), Vector3(42.0, 0.0, -275.0), Vector3(-50.0, 0.0, -285.0), Vector3(50.0, 0.0, -315.0)]:
 		_add_terminal_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", shrub_position, Vector3(0.78, 0.78, 0.78), 0.0)
 
@@ -3326,13 +3296,10 @@ func _city_building_overlaps_road_corridor(building_position: Vector3, footprint
 			if building_position.x > -340.0 and building_position.x < 340.0:
 				return true
 
-	# Special corridors outside the rectangular grid: mountain approach,
-	# bridge deck/access and the harbour customs spur. Include collider margins.
+	# Special corridors outside the rectangular grid: mountain approach and
+	# harbour customs spur. Include collider margins.
 	if absf(building_position.x) < road_clearance + half_x and building_position.z > -382.0 and building_position.z < -218.0:
 		return true
-	if building_position.z - half_z < -282.0 and building_position.z + half_z > -318.0:
-		if building_position.x + half_x > -6.0 and building_position.x - half_x < 194.0:
-			return true
 	if absf(building_position.x + 76.0) < road_clearance + half_x:
 		if building_position.z + half_z > 120.0 and building_position.z - half_z < 190.0:
 			return true
@@ -3919,8 +3886,6 @@ func _build_street_lights() -> void:
 	_add_street_lamp_corridor(-320.0, -108.0, false, -60.0, [-220.0], [], CITY_ROAD_WIDTH, 2)
 	_add_street_lamp_corridor(-320.0, -108.0, false, 60.0, [-220.0], [], CITY_ROAD_WIDTH, 2)
 	_add_street_lamp_corridor(-366.0, -108.0, false, 0.0, [-320.0, -220.0], [], CITY_ROAD_WIDTH, 2)
-	# Short bridge connector across the creek remains illuminated on both verges.
-	_add_street_lamp_corridor(16.0, 154.0, true, -300.0, [], [], CITY_ROAD_WIDTH, 2)
 
 	# Coastal boulevard: cover its full length while leaving all feeder-road crossings open.
 	street_lamp_build_zone = "coastal_boulevard"
