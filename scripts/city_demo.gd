@@ -4947,7 +4947,7 @@ func _create_dashboard_pointer(parent: Node3D, pointer_name: String, face_center
 	var pointer_mesh := BoxMesh.new()
 	pointer_mesh.size = Vector3(0.0032, 0.047, 0.0022)
 	pointer.mesh = pointer_mesh
-	pointer.position = Vector3(0.0, 0.047, 0.003)
+	pointer.position = Vector3(0.0, 0.023, 0.002)
 	var pointer_material := StandardMaterial3D.new()
 	pointer_material.albedo_color = pointer_color
 	pointer_material.metallic = 0.28
