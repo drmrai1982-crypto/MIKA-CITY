@@ -4716,112 +4716,53 @@ func _build_first_person_cockpit() -> void:
 	cockpit_visual.visible = first_person and not motorcycle_mode
 	vehicle_visual.add_child(cockpit_visual)
 
+	# The driving view intentionally contains no dashboard, steering wheel,
+	# gauges, GPS screen, or bonnet. Keep only a light, low-poly windshield
+	# surround so the road and city remain the focus on mid-range Android.
 	dashboard_speed_label = null
 	dashboard_gear_label = null
 	dashboard_speed_needle = null
 	dashboard_rpm_needle = null
 
-	# Purpose-built, low-poly MIKA CITY cockpit. Dimensions are set against
-	# the normalized passenger-car envelope (about 2.30 m wide), not the old
-	# 1.50 m imported dashboard asset.
-	var dashboard := Node3D.new()
-	dashboard.name = "MIKA_CITY_Custom_Dashboard"
-	dashboard.position = Vector3(0.0, 0.0, 0.0)
-	cockpit_visual.add_child(dashboard)
+	var frame_material := _cockpit_material(Color(0.025, 0.030, 0.035), 0.08, 0.82)
+	var inner_trim_material := _cockpit_material(Color(0.10, 0.11, 0.12), 0.12, 0.72)
 
-	var shell_mat := _cockpit_material(Color(0.075, 0.082, 0.09), 0.0, 0.88)
-	var upper_mat := _cockpit_material(Color(0.12, 0.13, 0.14), 0.0, 0.82)
-	var fascia_mat := _cockpit_material(Color(0.035, 0.039, 0.043), 0.12, 0.48)
-	var trim_mat := _cockpit_material(Color(0.34, 0.37, 0.39), 0.72, 0.28)
-	var rubber_mat := _cockpit_material(Color(0.018, 0.020, 0.022), 0.0, 0.94)
-	var screen_frame_mat := _cockpit_material(Color(0.025, 0.030, 0.035), 0.18, 0.35)
-	var screen_mat := _cockpit_material(Color(0.012, 0.035, 0.047), 0.05, 0.24)
-	var white_mat := _cockpit_material(Color(0.86, 0.88, 0.84), 0.12, 0.42)
-	var red_mat := _cockpit_material(Color(0.88, 0.10, 0.075), 0.18, 0.32)
-	var blue_mat := _cockpit_material(Color(0.12, 0.55, 0.72), 0.16, 0.32)
-
-	# Broad, sculpted dashboard body spans the cabin without stretching the
-	# steering wheel or circular instruments.
-	_cockpit_add_box(dashboard, "DashboardMainShell", Vector3(2.08, 0.38, 0.48), Vector3(0.0, 0.61, -0.16), shell_mat)
-	_cockpit_add_box(dashboard, "SoftTouchUpperPad", Vector3(2.10, 0.105, 0.50), Vector3(0.0, 0.855, -0.17), upper_mat)
-	_cockpit_add_box(dashboard, "LowerFascia", Vector3(2.02, 0.19, 0.12), Vector3(0.0, 0.55, 0.075), fascia_mat)
-	_cockpit_add_box(dashboard, "PassengerTrim", Vector3(0.82, 0.018, 0.012), Vector3(0.48, 0.69, 0.145), trim_mat)
-	_cockpit_add_box(dashboard, "DriverTrim", Vector3(0.30, 0.018, 0.012), Vector3(-0.80, 0.69, 0.145), trim_mat)
-
-	# Two recessed, correctly centred analogue instruments.
-	_cockpit_add_gauge(dashboard, "SpeedometerFace", Vector3(-0.51, 0.875, 0.105), 0.108, white_mat, trim_mat, red_mat, "km/h", 240)
-	_cockpit_add_gauge(dashboard, "TachometerFace", Vector3(-0.235, 0.875, 0.105), 0.108, white_mat, trim_mat, red_mat, "x1000 rpm", 8)
-	dashboard_speed_needle = _create_dashboard_pointer(
-		dashboard, "SpeedometerNeedle", Vector3(-0.51, 0.875, 0.116), Color(0.96, 0.16, 0.10)
+	# A-pillars sit at the outer edges of the windshield, leaving the centre
+	# unobstructed. Their slight inward rake follows a typical passenger car.
+	var left_pillar := _cockpit_add_box(
+		cockpit_visual, "WindshieldLeftPillar",
+		Vector3(0.075, 1.12, 0.095),
+		Vector3(-0.89, 1.29, -0.12),
+		frame_material
 	)
-	dashboard_rpm_needle = _create_dashboard_pointer(
-		dashboard, "TachometerNeedle", Vector3(-0.235, 0.875, 0.116), Color(0.94, 0.90, 0.78)
+	left_pillar.rotation.z = deg_to_rad(-12.0)
+
+	var right_pillar := _cockpit_add_box(
+		cockpit_visual, "WindshieldRightPillar",
+		Vector3(0.075, 1.12, 0.095),
+		Vector3(0.89, 1.29, -0.12),
+		frame_material
+	)
+	right_pillar.rotation.z = deg_to_rad(12.0)
+
+	# Slim upper windshield header; no lower crossbar is added because it
+	# would intrude into the road view and resemble a dashboard/bonnet edge.
+	_cockpit_add_box(
+		cockpit_visual, "WindshieldUpperHeader",
+		Vector3(1.72, 0.075, 0.11),
+		Vector3(0.0, 1.86, -0.12),
+		frame_material
 	)
 
-	# GPS display is deliberately retained as a visible in-cabin screen.
-	# Its lightweight schematic is a display graphic, not a claim of live routing.
-	_cockpit_add_box(dashboard, "GPSBezel", Vector3(0.48, 0.285, 0.045), Vector3(0.02, 0.875, 0.075), screen_frame_mat)
-	_cockpit_add_box(dashboard, "GPSGlass", Vector3(0.435, 0.235, 0.009), Vector3(0.02, 0.878, 0.102), screen_mat)
-	_cockpit_add_box(dashboard, "GPSRoadHorizontal", Vector3(0.36, 0.010, 0.004), Vector3(0.02, 0.875, 0.109), blue_mat)
-	_cockpit_add_box(dashboard, "GPSRoadVertical", Vector3(0.010, 0.17, 0.004), Vector3(-0.02, 0.878, 0.110), blue_mat)
-	_cockpit_add_box(dashboard, "GPSRoute", Vector3(0.19, 0.008, 0.004), Vector3(0.04, 0.895, 0.113), red_mat)
-	_cockpit_add_box(dashboard, "GPSRouteTurn", Vector3(0.008, 0.065, 0.004), Vector3(0.13, 0.925, 0.113), red_mat)
-	_cockpit_add_box(dashboard, "GPSPositionDot", Vector3(0.022, 0.022, 0.008), Vector3(-0.06, 0.84, 0.116), white_mat)
-	_cockpit_add_label(dashboard, "GPSHeader", "MIKA CITY  •  GPS", Vector3(0.02, 0.994, 0.11), 9, Color(0.72, 0.86, 0.89))
+	# Narrow inner trim softens the cabin-facing edge without adding bulk.
+	_cockpit_add_box(
+		cockpit_visual, "WindshieldHeaderInnerTrim",
+		Vector3(1.58, 0.018, 0.018),
+		Vector3(0.0, 1.805, -0.055),
+		inner_trim_material
+	)
 
-	# Slim centre air vents and physical climate/audio controls.
-	for vent_index in range(3):
-		_cockpit_add_box(dashboard, "CentreVent_%d" % vent_index, Vector3(0.105, 0.009, 0.012), Vector3(0.30 + float(vent_index) * 0.125, 0.675, 0.15), trim_mat)
-	for knob_index in range(3):
-		var knob := MeshInstance3D.new()
-		knob.name = "ClimateKnob_%d" % knob_index
-		var knob_mesh := CylinderMesh.new()
-		knob_mesh.top_radius = 0.018
-		knob_mesh.bottom_radius = 0.018
-		knob_mesh.height = 0.014
-		knob_mesh.radial_segments = 20
-		knob.mesh = knob_mesh
-		knob.rotation_degrees.x = 90.0
-		knob.position = Vector3(0.34 + float(knob_index) * 0.13, 0.565, 0.15)
-		knob.material_override = trim_mat
-		dashboard.add_child(knob)
-
-	# Driver steering wheel: separate circular mesh, never stretched with the dash.
-	var wheel_center := Vector3(-0.51, 0.755, 0.345)
-	var wheel := MeshInstance3D.new()
-	wheel.name = "SteeringWheelLeatherRim"
-	var wheel_mesh := TorusMesh.new()
-	wheel_mesh.inner_radius = 0.151
-	wheel_mesh.outer_radius = 0.174
-	wheel_mesh.rings = 32
-	wheel_mesh.ring_segments = 12
-	wheel.mesh = wheel_mesh
-	wheel.rotation_degrees.x = 90.0
-	wheel.position = wheel_center
-	wheel.material_override = rubber_mat
-	dashboard.add_child(wheel)
-	_cockpit_add_box(dashboard, "SteeringSpokeLeft", Vector3(0.018, 0.14, 0.025), wheel_center + Vector3(-0.055, -0.005, -0.008), rubber_mat)
-	_cockpit_add_box(dashboard, "SteeringSpokeRight", Vector3(0.018, 0.14, 0.025), wheel_center + Vector3(0.055, -0.005, -0.008), rubber_mat)
-	_cockpit_add_box(dashboard, "SteeringSpokeLower", Vector3(0.025, 0.12, 0.025), wheel_center + Vector3(0.0, -0.085, -0.008), rubber_mat)
-	var wheel_hub := MeshInstance3D.new()
-	wheel_hub.name = "SteeringWheelCentreHub"
-	var wheel_hub_mesh := CylinderMesh.new()
-	wheel_hub_mesh.top_radius = 0.047
-	wheel_hub_mesh.bottom_radius = 0.047
-	wheel_hub_mesh.height = 0.028
-	wheel_hub_mesh.radial_segments = 24
-	wheel_hub.mesh = wheel_hub_mesh
-	wheel_hub.rotation_degrees.x = 90.0
-	wheel_hub.position = wheel_center + Vector3(0.0, 0.0, 0.014)
-	wheel_hub.material_override = fascia_mat
-	dashboard.add_child(wheel_hub)
-	_cockpit_add_label(dashboard, "WheelMark", "M", wheel_center + Vector3(0.0, 0.0, 0.031), 13, Color(0.86, 0.88, 0.86))
-
-	# A restrained passenger-side glovebox seam completes the full-width cabin.
-	_cockpit_add_box(dashboard, "GloveboxSeam", Vector3(0.62, 0.004, 0.006), Vector3(0.62, 0.52, 0.145), trim_mat)
-	_cockpit_add_box(dashboard, "GloveboxHandle", Vector3(0.11, 0.012, 0.012), Vector3(0.68, 0.565, 0.15), trim_mat)
 	_update_cockpit_instruments()
-
 
 func _cockpit_material(color: Color, metallic_value: float, roughness_value: float) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
