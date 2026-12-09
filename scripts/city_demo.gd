@@ -4747,22 +4747,9 @@ func _build_first_person_cockpit() -> void:
 	)
 	right_pillar.rotation.z = deg_to_rad(12.0)
 
-	# Slim upper windshield header; no lower crossbar is added because it
-	# would intrude into the road view and resemble a dashboard/bonnet edge.
-	_cockpit_add_box(
-		cockpit_visual, "WindshieldUpperHeader",
-		Vector3(1.78, 0.045, 0.065),
-		Vector3(0.0, 1.84, -0.12),
-		frame_material
-	)
-
-	# Narrow inner trim softens the cabin-facing edge without adding bulk.
-	_cockpit_add_box(
-		cockpit_visual, "WindshieldHeaderInnerTrim",
-		Vector3(1.66, 0.012, 0.012),
-		Vector3(0.0, 1.805, -0.055),
-		inner_trim_material
-	)
+	# Deliberately omit the upper windshield header and its inner trim.
+	# The driver's eye point previously saw this crossbar at the top of the frame;
+	# retaining only the side A-pillars keeps the road view clear without a dashboard.
 
 	_update_cockpit_instruments()
 
