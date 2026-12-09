@@ -2654,7 +2654,7 @@ func _build_northeast_block_park() -> void:
 
 
 func _build_mountain_route() -> void:
-	# Mountain approach road and drivable creek bridge; tunnel model to be supplied separately.
+	# Mountain approach road, aligned 54 m tunnel, and drivable creek bridge.
 	var road := ROAD_ASPHALT_COLOR
 	# The mountain road runs from Z=-220 to Z=-380 (160 m total).
 	# The northernmost horizontal collector is centered at Z=-320; its north edge
