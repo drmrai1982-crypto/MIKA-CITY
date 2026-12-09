@@ -43,7 +43,7 @@ These are pinned CC0 GLB assets converted with the official meshoptimizer gltfpa
 - Wooden Lake Jetty v1 LOD2 (CC0 1.0; low-poly shoreline mooring pier)
 
 ## Mountain road infrastructure
-- Tunnel Portal v1 LOD2 (846 triangles; 144 KB; 20 m tunnel liner assembled from two 10 m sections; CC0 1.0)
+- Tunnel Portal v1 LOD2 (846 triangles; 144 KB; aligned to the northern collector; 54 m complete tunnel run to the mountain-road endpoint, with four 10 m liner sections plus a 6.32 m end section; CC0 1.0)
 - Stone Arch Bridge v1 LOD2
 
 ## Park vegetation
