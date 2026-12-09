@@ -345,7 +345,7 @@ func _build_world() -> void:
 	_build_street_lights()
 	_build_city_night_lighting()
 	_build_night_visibility_fill_lights()
-	_set_night_mode(false)
+	_set_night_mode(true)
 
 
 func _build_playable_boundaries() -> void:
