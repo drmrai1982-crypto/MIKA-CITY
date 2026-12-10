@@ -72,6 +72,11 @@ func _capture_city() -> void:
 
 	# Phase 1 has its own focused validation and preview set. Do not run
 	# later-phase checks for traffic, signage, landmarks, planters or density.
+	var mountain_tunnel_specs: Array[Dictionary] = [
+		{"label": "west", "axis": -60.0, "portal": "WestMountainTunnelPortal", "collision": "WestMountainTunnelCollision", "entry_surface": "WestTunnelEntryRoadSurface", "interior_surface": "WestTunnelInteriorRoadSurface"},
+		{"label": "central", "axis": 0.0, "portal": "MountainTunnelPortal", "collision": "MountainTunnelCollision", "entry_surface": "MountainTunnelEntryRoadSurface", "interior_surface": "MountainTunnelInteriorRoadSurface"},
+		{"label": "east", "axis": 60.0, "portal": "EastMountainTunnelPortal", "collision": "EastMountainTunnelCollision", "entry_surface": "EastTunnelEntryRoadSurface", "interior_surface": "EastTunnelInteriorRoadSurface"}
+	]
 	var legacy_building_placement_removed := bool(gameplay.get_meta("legacy_building_placement_removed", false))
 	if legacy_building_placement_removed:
 		var reusable_building_paths: Array[String] = [
@@ -211,11 +216,6 @@ func _capture_city() -> void:
 			# Validate all three imported tunnel hierarchies before taking screenshots.
 			# The source GLB may contain an importer wrapper, so the gameplay builder
 			# must find the liner and portal recursively rather than assuming child indices.
-			var mountain_tunnel_specs: Array[Dictionary] = [
-				{"label": "west", "axis": -60.0, "portal": "WestMountainTunnelPortal", "collision": "WestMountainTunnelCollision", "entry_surface": "WestTunnelEntryRoadSurface", "interior_surface": "WestTunnelInteriorRoadSurface"},
-				{"label": "central", "axis": 0.0, "portal": "MountainTunnelPortal", "collision": "MountainTunnelCollision", "entry_surface": "MountainTunnelEntryRoadSurface", "interior_surface": "MountainTunnelInteriorRoadSurface"},
-				{"label": "east", "axis": 60.0, "portal": "EastMountainTunnelPortal", "collision": "EastMountainTunnelCollision", "entry_surface": "EastTunnelEntryRoadSurface", "interior_surface": "EastTunnelInteriorRoadSurface"}
-			]
 			for tunnel_spec in mountain_tunnel_specs:
 				var tunnel_label := String(tunnel_spec["label"])
 				var tunnel_portal := gameplay.get_node_or_null(String(tunnel_spec["portal"])) as Node3D
@@ -245,11 +245,12 @@ func _capture_city() -> void:
 					quit(1)
 					return
 				for collision_child in tunnel_collision.get_children():
-					if not (collision_child is CollisionShape3D) or not (collision_child.shape is BoxShape3D):
+					var collision_shape_node := collision_child as CollisionShape3D
+					if collision_shape_node == null or not (collision_shape_node.shape is BoxShape3D):
 						push_error("MOUNTAIN_TUNNEL_STRUCTURE_FAIL: %s contains a non-box tunnel collider." % tunnel_label)
 						quit(1)
 						return
-					if absf((collision_child.shape as BoxShape3D).size.z - 60.0) > 0.01:
+					if absf((collision_shape_node.shape as BoxShape3D).size.z - 60.0) > 0.01:
 						push_error("MOUNTAIN_TUNNEL_STRUCTURE_FAIL: %s collision does not span the full 60 m." % tunnel_label)
 						quit(1)
 						return
