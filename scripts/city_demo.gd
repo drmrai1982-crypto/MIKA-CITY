@@ -397,7 +397,7 @@ func _build_radio_towers() -> void:
 
 	var tower_specs: Array[Dictionary] = [
 		{"name": "RadioTower_West_Coast01", "position": Vector3(-370.0, 0.0, 300.0), "rotation": 0.0},
-		{"name": "RadioTower_East_MountainPark", "position": Vector3(300.0, 0.0, -420.0), "rotation": 0.0},
+		{"name": "RadioTower_East_MountainPark", "position": Vector3(300.0, 0.0, -270.0), "rotation": 0.0},
 		{"name": "RadioTower_West_MountainPark", "position": Vector3(-300.0, 0.0, -420.0), "rotation": 0.0},
 		{"name": "RadioTower_East_Coast02", "position": Vector3(150.0, 0.0, 300.0), "rotation": 0.0}
 	]
