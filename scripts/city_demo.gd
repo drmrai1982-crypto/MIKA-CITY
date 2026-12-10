@@ -340,6 +340,7 @@ func _build_world() -> void:
 	_build_mountain_route()
 	_build_mountain_meadow()
 	_build_playable_boundaries()
+	_build_radio_towers()
 	# Add roadside equipment after road geometry; existing roundabouts are left unchanged.
 	_build_traffic_signals()
 	_build_traffic_signs()
@@ -347,6 +348,27 @@ func _build_world() -> void:
 	_build_city_night_lighting()
 	_build_night_visibility_fill_lights()
 	_set_night_mode(true)
+
+
+func _build_radio_towers() -> void:
+	# Four full-size lattice broadcast towers beyond the city-block/road grid.
+	# Keep the imported asset at its native scale: no scaling or resizing.
+	# Positions are on open ground, clear of the main streets, tunnel approach,
+	# airport apron, harbour basin, and the northern meadow's central tree belt.
+	var tower_asset := "res://assets/tevy/landmarks/lattice-tv-tower_lod2.glb"
+	if not ResourceLoader.exists(tower_asset):
+		push_warning("MIKA CITY: Radio tower asset is missing: " + tower_asset)
+		return
+	var tower_positions: Array[Dictionary] = [
+		{"name": "North", "position": Vector3(300.0, 0.0, -500.0)},
+		{"name": "South", "position": Vector3(220.0, 0.0, 370.0)},
+		{"name": "East", "position": Vector3(380.0, 0.0, 170.0)},
+		{"name": "West", "position": Vector3(-380.0, 0.0, 170.0)}
+	]
+	for tower_spec in tower_positions:
+		var tower_position: Vector3 = tower_spec["position"]
+		_add_terminal_asset(tower_asset, tower_position, Vector3.ONE, 0.0)
+		print("RADIO_TOWER_PLACED: side=%s position=%s scale=1.0" % [tower_spec["name"], tower_position])
 
 
 func _build_playable_boundaries() -> void:
