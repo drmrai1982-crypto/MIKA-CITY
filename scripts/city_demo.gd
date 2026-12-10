@@ -2716,7 +2716,7 @@ func _build_mountain_route() -> void:
 					# Repeat the imported arch as structural ribs every 10 m. The
 					# previous code copied only the liner node, leaving the tunnel
 					# visually represented by a single portal at the entrance.
-					for rib_index in range(1, 7):
+					for rib_index in range(2, 7):
 						var tunnel_rib := portal_arch.duplicate() as Node3D
 						tunnel_rib.name = "MountainTunnelStructuralRib%02d" % (rib_index + 1)
 						tunnel_rib.visible = true
@@ -2855,7 +2855,7 @@ func _build_outer_mountain_tunnels(tunnel_asset_path: String, road_material_colo
 			liner_segment.name = side_name + "TunnelLinerSection%02d" % (segment_index + 1)
 			liner_segment.position.z = first_liner.position.z - float(segment_index) * 10.0
 			liner_parent.add_child(liner_segment)
-		for rib_index in range(1, 7):
+		for rib_index in range(2, 7):
 			var tunnel_rib := portal_arch.duplicate() as Node3D
 			tunnel_rib.name = side_name + "TunnelStructuralRib%02d" % (rib_index + 1)
 			tunnel_rib.visible = true
