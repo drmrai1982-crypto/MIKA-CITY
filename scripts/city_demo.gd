@@ -2654,26 +2654,22 @@ func _build_northeast_block_park() -> void:
 
 
 func _build_mountain_route() -> void:
-	# Mountain approach road and 54 m tunnel; northern building blocks stay clear.
+	# Mountain approach road and a continuous 60 m tunnel, measured from the
+	# city-facing portal edge (Z=-326) to the far end (Z=-386).
 	var road := ROAD_ASPHALT_COLOR
-	# The mountain road runs from Z=-220 to Z=-380 (160 m total).
-	# The northernmost horizontal collector is centered at Z=-320; its north edge
-	# is Z=-326. Keep the approach asphalt outside the tunnel separate so the
-	# imported tunnel floor is not hidden beneath a second road surface.
+	# Keep the approach asphalt outside the tunnel separate from its imported floor.
 	_add_city_box(Vector3(12.0, 0.10, 106.0), Vector3(0.0, 0.05, -273.0), road)
-	_add_road_collision_box(Vector3(12.0, 0.10, 160.0), Vector3(0.0, 0.05, -300.0), "MountainApproachRoadCollision")
+	# One continuous road collision from Z=-220 through the 60 m tunnel to Z=-386.
+	_add_road_collision_box(Vector3(12.0, 0.10, 166.0), Vector3(0.0, 0.05, -303.0), "MountainApproachRoadCollision")
 	_add_city_box(Vector3(0.24, 0.035, 106.0), Vector3(0.0, 0.12, -273.0), Color(0.96, 0.91, 0.72))
 
 	# The creek, bridge deck, bridge access roads, collision, parapets and two
 	# roadside rock-cutting props were inside northern buildable blocks.
-	# They are intentionally omitted so those plots remain unobstructed.
-	# Exact measured alignment:
-	# - Northernmost horizontal street centerline: Z=-320, width 12 m.
-	# - Its north edge / tunnel entrance: Z=-326.
-	# - Mountain road endpoint: Z=-380.
-	# Therefore the complete tunnel run is exactly 54 m, from -326 to -380.
-	# The GLB portal mesh is offset +2.765 m in local Z and has a 7.83 m depth.
-	# Place its city-facing edge exactly at Z=-326, without covering the junction.
+	# They remain omitted. When the bridge is reintroduced, place its supports
+	# beyond the sidewalk edge toward the mountain, never inside the pedestrian
+	# clear width.
+	# The northernmost horizontal street centerline is Z=-320 (12 m wide);
+	# its north edge is the tunnel entrance at Z=-326. The 60 m tunnel ends at -386.
 	var tunnel_asset_path := "res://assets/tevy/road/tunnel-portal_lod2.glb"
 	if ResourceLoader.exists(tunnel_asset_path):
 		var tunnel_scene := load(tunnel_asset_path) as PackedScene
@@ -2688,23 +2684,24 @@ func _build_mountain_route() -> void:
 				var first_liner := tunnel_portal.get_node_or_null("liner_section") as Node3D
 				var portal_arch := tunnel_portal.get_child(1) as Node3D if tunnel_portal.get_child_count() > 1 else null
 				if first_liner != null and portal_arch != null:
-					# Center the imported liner on the X=0 road axis (source offset +0.525 m)
-					# and raise its asphalt floor to the same Y=0.10 as the approach road.
+					# The GLB liner is a 10 m module centered at local Z=-6.
+					# Preserve its measured X/Y transforms and derive every copy from
+					# the original transform to avoid gaps caused by hard-coded offsets.
 					first_liner.position.x = 0.0
 					first_liner.position.y += 0.10
-					# The portal arch itself is the second GLB child; keep its measured
-					# local Z offset (+2.765 m), which aligns its city-facing edge at -326.
-					# Four full 10 m liners plus one 6.32 m end section fill
-					# continuously from Z=-333.68 to the exact road endpoint Z=-380.
+					# The portal threshold occupies 7.68 m (Z=-326..-333.68).
+					# The remaining 52.32 m is five full 10 m modules plus a 2.32 m
+					# end module: total portal edge to tunnel end = exactly 60.00 m.
 					for segment_index in range(1, 5):
 						var liner_segment := first_liner.duplicate() as Node3D
 						liner_segment.name = "MountainTunnelLinerSection%02d" % (segment_index + 1)
-						liner_segment.position.z = -6.0 - float(segment_index) * 10.0
-						if segment_index == 4:
-							# Final 6.32 m segment: centered at -376.84 m.
-							liner_segment.position.z = -44.16
-							liner_segment.scale.z *= 0.632
+						liner_segment.position.z = first_liner.position.z - float(segment_index) * 10.0
 						tunnel_portal.add_child(liner_segment)
+					var final_liner := first_liner.duplicate() as Node3D
+					final_liner.name = "MountainTunnelLinerSection06"
+					final_liner.position.z = first_liner.position.z - 46.16
+					final_liner.scale.z *= 0.232
+					tunnel_portal.add_child(final_liner)
 				else:
 					push_warning("MIKA CITY: tunnel portal GLB hierarchy is incomplete.")
 			else:
@@ -2714,25 +2711,24 @@ func _build_mountain_route() -> void:
 	else:
 		push_warning("MIKA CITY: tunnel portal asset is missing: " + tunnel_asset_path)
 
-	# The portal occupies Z=-333.83..-326.00. The imported liner floor starts
-	# at Z=-333.68; a short 7.68 m asphalt threshold joins it to the street edge.
+	# The portal threshold joins the approach road to the imported liner floor.
 	_add_city_box(Vector3(12.0, 0.10, 7.68), Vector3(0.0, 0.05, -329.84), road)
 
-	# Physical tunnel walls begin behind the portal and end exactly at Z=-380.
-	# Their inner faces are at X=+/-5.775 m, matching the measured clear liner width.
+	# Physical tunnel walls/roof span the complete lined section:
+	# Z=-333.68..-386.00 (52.32 m), with the portal/threshold covering the front.
 	var tunnel_collision := StaticBody3D.new()
 	tunnel_collision.name = "MountainTunnelCollision"
-	tunnel_collision.position = Vector3(0.0, 0.0, -356.84)
+	tunnel_collision.position = Vector3(0.0, 0.0, -359.84)
 	for side in [-1.0, 1.0]:
 		var wall_collision := CollisionShape3D.new()
 		var wall_shape := BoxShape3D.new()
-		wall_shape.size = Vector3(0.55, 8.4, 46.32)
+		wall_shape.size = Vector3(0.55, 8.4, 52.32)
 		wall_collision.shape = wall_shape
 		wall_collision.position = Vector3(side * 6.05, 4.2, 0.0)
 		tunnel_collision.add_child(wall_collision)
 	var roof_collision := CollisionShape3D.new()
 	var roof_shape := BoxShape3D.new()
-	roof_shape.size = Vector3(12.1, 0.5, 46.32)
+	roof_shape.size = Vector3(12.1, 0.5, 52.32)
 	roof_collision.shape = roof_shape
 	roof_collision.position = Vector3(0.0, 8.5, 0.0)
 	tunnel_collision.add_child(roof_collision)
