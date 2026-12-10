@@ -42,10 +42,6 @@ These are pinned CC0 GLB assets converted with the official meshoptimizer gltfpa
 - Speedboat v1 LOD2 (3,261 triangles; 150 KB)
 - Wooden Lake Jetty v1 LOD2 (CC0 1.0; low-poly shoreline mooring pier)
 
-## Mountain road infrastructure
-- Tunnel Portal v1 LOD2 (846 triangles; 144 KB; aligned to the northern collector; 54 m complete tunnel run to the mountain-road endpoint, with four 10 m liner sections plus a 6.32 m end section; CC0 1.0)
-- Stone Arch Bridge v1 LOD2
-
 ## Park vegetation
 - Aspen v1 LOD1 (6,126 triangles)
 - Bald Cypress v1 LOD2 (7,216 triangles)
@@ -72,6 +68,15 @@ These are pinned CC0 GLB assets converted with the official meshoptimizer gltfpa
 - Lattice TV Tower v1 LOD2 (6,290 triangles; 139 KB)
 - Ferris Wheel v2 LOD1 (23,676 triangles; 639 KB; 24 independently pivoted gondolas)
 - Foam Box of Herbs v1 LOD2 (48 triangles; 31 KB)
+- Chain Swing Ride v2 LOD2 (2,438 triangles; 141 KB; 19.7 × 15.2 × 19.77 m)
+- Playground Slide Tower v1 LOD2 (1,204 triangles; 150 KB; 3.42 × 3.6 × 4.94 m)
+- Outdoor Shoulder Wheel v1 LOD2 (392 triangles; 48 KB; 0.76 × 1.94 × 0.67 m)
+- Two-Seat Playground Swing v1 LOD2 (372 triangles; 148 KB; 3.86 × 2.5 × 2.12 m)
+- Outdoor Leg Swing v1 LOD2 (416 triangles; 47 KB; 1.5 × 1.68 × 0.76 m)
+- Outdoor Back Stretcher v1 LOD2 (1,004 triangles; 46 KB; 1.76 × 1.07 × 0.54 m)
+- Outdoor Waist Twister v1 LOD2 (LOD2; dimensions and triangle count verified by Tevy metadata)
+- Drop Tower v2 LOD2 (3,018 triangles; 185 KB; 16 × 61.98 × 16 m)
+All eight models are CC0 1.0. The Chain Swing Ride and Drop Tower are large attractions; keep their original meter scale and place only after checking clearances in the B08 park layout.
 All seven assets are CC0 1.0. Coastal rocks are placed only on the dry harbour/beach rim; the TV tower is a skyline landmark, the Ferris wheel occupies a cleared park pocket, and compact planters are placed at street-facing block edges.
 
 ## People and race staff
