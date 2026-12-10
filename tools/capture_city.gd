@@ -73,9 +73,9 @@ func _capture_city() -> void:
 	# Phase 1 has its own focused validation and preview set. Do not run
 	# later-phase checks for traffic, signage, landmarks, planters or density.
 	var mountain_tunnel_specs: Array[Dictionary] = [
-		{"label": "west", "axis": -60.0, "portal": "WestMountainTunnelPortal", "collision": "WestMountainTunnelCollision", "entry_surface": "WestTunnelEntryRoadSurface", "interior_surface": "WestTunnelInteriorRoadSurface"},
-		{"label": "central", "axis": 0.0, "portal": "MountainTunnelPortal", "collision": "MountainTunnelCollision", "entry_surface": "MountainTunnelEntryRoadSurface", "interior_surface": "MountainTunnelInteriorRoadSurface"},
-		{"label": "east", "axis": 60.0, "portal": "EastMountainTunnelPortal", "collision": "EastMountainTunnelCollision", "entry_surface": "EastTunnelEntryRoadSurface", "interior_surface": "EastTunnelInteriorRoadSurface"}
+		{"label": "west", "axis": -60.0, "portal": "WestMountainTunnelPortal", "collision": "WestMountainTunnelCollision", "frame": "WestMountainTunnelEntryFrame", "approach_surface": "WestTunnelApproachRoadSurface", "interior_surface": "WestTunnelInteriorRoadSurface"},
+		{"label": "central", "axis": 0.0, "portal": "MountainTunnelPortal", "collision": "MountainTunnelCollision", "frame": "CentralMountainTunnelEntryFrame", "approach_surface": "MountainApproachRoadSurface", "interior_surface": "MountainTunnelInteriorRoadSurface"},
+		{"label": "east", "axis": 60.0, "portal": "EastMountainTunnelPortal", "collision": "EastMountainTunnelCollision", "frame": "EastMountainTunnelEntryFrame", "approach_surface": "EastTunnelApproachRoadSurface", "interior_surface": "EastTunnelInteriorRoadSurface"}
 	]
 	var legacy_building_placement_removed := bool(gameplay.get_meta("legacy_building_placement_removed", false))
 	if legacy_building_placement_removed:
@@ -235,8 +235,13 @@ func _capture_city() -> void:
 					push_error("MOUNTAIN_TUNNEL_STRUCTURE_FAIL: %s liner_count=%d rib_count=%d." % [tunnel_label, liner_count, rib_count])
 					quit(1)
 					return
-				if absf(float(tunnel_portal.get_meta("mika_tunnel_length_m", 0.0)) - 60.0) > 0.01:
-					push_error("MOUNTAIN_TUNNEL_STRUCTURE_FAIL: %s portal length metadata is not 60 m." % tunnel_label)
+				if absf(float(tunnel_portal.get_meta("mika_tunnel_length_m", 0.0)) - 60.0) > 0.01 or absf(tunnel_portal.position.z + 325.0) > 0.01:
+					push_error("MOUNTAIN_TUNNEL_STRUCTURE_FAIL: %s portal must start at Z=-326 and span 60 m." % tunnel_label)
+					quit(1)
+					return
+				var tunnel_frame := gameplay.get_node_or_null(String(tunnel_spec["frame"])) as Node3D
+				if tunnel_frame == null or absf(tunnel_frame.position.z + 329.5) > 0.01:
+					push_error("MOUNTAIN_TUNNEL_STRUCTURE_FAIL: %s entry frame is missing or not clear of the collector sidewalk." % tunnel_label)
 					quit(1)
 					return
 				var tunnel_collision := gameplay.get_node_or_null(String(tunnel_spec["collision"])) as StaticBody3D
@@ -254,7 +259,7 @@ func _capture_city() -> void:
 						push_error("MOUNTAIN_TUNNEL_STRUCTURE_FAIL: %s collision does not span the full 60 m." % tunnel_label)
 						quit(1)
 						return
-				for surface_key in ["entry_surface", "interior_surface"]:
+				for surface_key in ["approach_surface", "interior_surface"]:
 					if gameplay.get_node_or_null(String(tunnel_spec[surface_key])) == null:
 						push_error("MOUNTAIN_TUNNEL_STRUCTURE_FAIL: %s is missing %s." % [tunnel_label, surface_key])
 						quit(1)
@@ -264,7 +269,7 @@ func _capture_city() -> void:
 					push_error("MOUNTAIN_TUNNEL_CLEANUP_FAIL: obsolete north-side prop remains: " + forbidden_node_name)
 					quit(1)
 					return
-			print("MOUNTAIN_TUNNEL_STRUCTURE_OK: west, central and east portals; six liner modules each; 60 m roof/wall collision each.")
+			print("MOUNTAIN_TUNNEL_STRUCTURE_OK: three portals; six full liner modules, 60 m road/collision each, entry frames clear of collector sidewalks.")
 
 			# Use an independent camera attached directly to the SceneTree root.
 			# The gameplay overview camera can be overridden by gameplay camera logic,
