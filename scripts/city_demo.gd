@@ -2718,7 +2718,7 @@ func _build_mountain_route() -> void:
 					# visually represented by a single portal at the entrance.
 					for rib_index in range(2, 7):
 						var tunnel_rib := portal_arch.duplicate() as Node3D
-						tunnel_rib.name = "MountainTunnelStructuralRib%02d" % (rib_index + 1)
+						tunnel_rib.name = "MountainTunnelStructuralRib%02d" % rib_index
 						tunnel_rib.visible = true
 						tunnel_rib.position.z = portal_arch.position.z - float(rib_index) * 10.0
 						arch_parent.add_child(tunnel_rib)
@@ -2857,7 +2857,7 @@ func _build_outer_mountain_tunnels(tunnel_asset_path: String, road_material_colo
 			liner_parent.add_child(liner_segment)
 		for rib_index in range(2, 7):
 			var tunnel_rib := portal_arch.duplicate() as Node3D
-			tunnel_rib.name = side_name + "TunnelStructuralRib%02d" % (rib_index + 1)
+			tunnel_rib.name = side_name + "TunnelStructuralRib%02d" % rib_index
 			tunnel_rib.visible = true
 			tunnel_rib.position.z = portal_arch.position.z - float(rib_index) * 10.0
 			arch_parent.add_child(tunnel_rib)
