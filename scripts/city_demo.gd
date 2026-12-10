@@ -349,7 +349,7 @@ func _build_world() -> void:
 	_set_night_mode(true)
 
 
-func _build_radio_towerundaries() -> void:
+func _build_playable_boundaries() -> void:
 	# North boundary includes the full mountain ridge and recreation meadows.
 	# The south boundary remains beyond the visible open-sea shoreline.
 	var wall_height := 70.0
