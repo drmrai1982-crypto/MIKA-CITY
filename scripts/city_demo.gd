@@ -390,6 +390,11 @@ func _build_radio_towers() -> void:
 		push_warning("MIKA CITY: Radio tower asset is missing: " + tower_asset)
 		return
 
+	var tower_scene := load(tower_asset) as PackedScene
+	if tower_scene == null:
+		push_warning("MIKA CITY: Radio tower GLB could not be loaded as a scene: " + tower_asset)
+		return
+
 	var tower_specs: Array[Dictionary] = [
 		{"name": "RadioTower_West_Coast01", "position": Vector3(-370.0, 0.0, 300.0), "rotation": 0.0},
 		{"name": "RadioTower_East_MountainPark", "position": Vector3(300.0, 0.0, -420.0), "rotation": 0.0},
@@ -397,13 +402,19 @@ func _build_radio_towers() -> void:
 		{"name": "RadioTower_East_Coast02", "position": Vector3(150.0, 0.0, 300.0), "rotation": 0.0}
 	]
 	for tower_spec in tower_specs:
+		var tower := tower_scene.instantiate() as Node3D
+		if tower == null:
+			push_warning("MIKA CITY: Radio tower instance is not Node3D: " + str(tower_spec["name"]))
+			continue
 		var tower_position: Vector3 = tower_spec["position"]
-		var tower_rotation: float = float(tower_spec["rotation"])
-		_add_terminal_asset(tower_asset, tower_position, Vector3.ONE, tower_rotation)
-		var placed_tower := get_child(get_child_count() - 1)
-		placed_tower.name = str(tower_spec["name"])
-		placed_tower.set_meta("mika_radio_tower_position", tower_position)
-		placed_tower.set_meta("mika_radio_tower_scale", Vector3.ONE)
+		tower.name = str(tower_spec["name"])
+		tower.position = tower_position
+		tower.scale = Vector3.ONE
+		tower.rotation.y = float(tower_spec["rotation"])
+		tower.set_meta("mika_radio_tower_position", tower_position)
+		tower.set_meta("mika_radio_tower_scale", Vector3.ONE)
+		_disable_shadows_recursive(tower)
+		add_child(tower)
 
 	print("MIKA CITY: placed four full-scale radio towers at West Coast 01, East/West Mountain Park, and East Coast 02.")
 
