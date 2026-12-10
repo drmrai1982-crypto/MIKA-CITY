@@ -208,6 +208,38 @@ func _capture_city() -> void:
 				quit(1)
 				return
 
+			# Dedicated tunnel inspection views: real rendered frames from the approach,
+			# the portal mouth, and the lined interior (not an illustrative mock-up).
+			early_overview_camera.global_position = Vector3(0.0, 11.0, -286.0)
+			early_overview_camera.look_at(Vector3(0.0, 3.2, -344.0), Vector3.UP)
+			early_overview_camera.fov = 54.0
+			await create_timer(0.8).timeout
+			var tunnel_approach_image := root.get_texture().get_image()
+			if tunnel_approach_image.save_png(early_output_dir.path_join("mountain-tunnel-approach-detail.png")) != OK:
+				push_error("Could not save mountain tunnel approach detail.")
+				quit(1)
+				return
+
+			early_overview_camera.global_position = Vector3(0.0, 3.4, -330.5)
+			early_overview_camera.look_at(Vector3(0.0, 3.4, -380.0), Vector3.UP)
+			early_overview_camera.fov = 66.0
+			await create_timer(0.8).timeout
+			var tunnel_interior_image := root.get_texture().get_image()
+			if tunnel_interior_image.save_png(early_output_dir.path_join("mountain-tunnel-interior-detail.png")) != OK:
+				push_error("Could not save mountain tunnel interior detail.")
+				quit(1)
+				return
+
+			early_overview_camera.global_position = Vector3(14.0, 10.0, -337.0)
+			early_overview_camera.look_at(Vector3(0.0, 3.5, -358.0), Vector3.UP)
+			early_overview_camera.fov = 58.0
+			await create_timer(0.8).timeout
+			var tunnel_side_image := root.get_texture().get_image()
+			if tunnel_side_image.save_png(early_output_dir.path_join("mountain-tunnel-side-clearance.png")) != OK:
+				push_error("Could not save mountain tunnel side-clearance view.")
+				quit(1)
+				return
+
 			early_overview_camera.global_position = Vector3(365.0, 12.0, -270.0)
 			early_overview_camera.look_at(Vector3(370.0, 0.0, -300.0), Vector3.UP)
 			early_overview_camera.fov = 66.0
