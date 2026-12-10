@@ -240,7 +240,7 @@ func _capture_city() -> void:
 					quit(1)
 					return
 				var tunnel_frame := gameplay.get_node_or_null(String(tunnel_spec["frame"])) as Node3D
-				if tunnel_frame == null or absf(tunnel_frame.position.z + 329.5) > 0.01:
+				if tunnel_frame == null or absf(tunnel_frame.position.z + 330.0) > 0.01:
 					push_error("MOUNTAIN_TUNNEL_STRUCTURE_FAIL: %s entry frame is missing or not clear of the collector sidewalk." % tunnel_label)
 					quit(1)
 					return
