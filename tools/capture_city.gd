@@ -231,7 +231,7 @@ func _capture_city() -> void:
 						liner_count += 1
 					if tunnel_node_name.contains("structuralrib"):
 						rib_count += 1
-				if liner_count != 6 or rib_count < 5:
+				if liner_count != 6 or rib_count != 5:
 					push_error("MOUNTAIN_TUNNEL_STRUCTURE_FAIL: %s liner_count=%d rib_count=%d." % [tunnel_label, liner_count, rib_count])
 					quit(1)
 					return
