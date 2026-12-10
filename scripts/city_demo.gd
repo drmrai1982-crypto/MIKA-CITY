@@ -2687,6 +2687,8 @@ func _build_mountain_route() -> void:
 				# Portal mesh local bounds are [-1.15, 6.68] m in Z.
 				# Root Z=-332.68 makes its city-facing edge exactly -326.00.
 				tunnel_portal.position = Vector3(0.0, 0.0, -332.68)
+				tunnel_portal.set_meta("mika_tunnel_axis_x", 0.0)
+				tunnel_portal.set_meta("mika_tunnel_length_m", 60.0)
 				add_child(tunnel_portal)
 				var first_liner := _find_mountain_tunnel_liner(tunnel_portal)
 				var portal_arch := _find_mountain_tunnel_arch(tunnel_portal, first_liner)
@@ -4323,7 +4325,7 @@ func _scatter_mountain_meadow_woodland(target_count: int) -> int:
 		[Vector2(-205.0,-430.0),Vector2(-160.0,-402.0),Vector2(-105.0,-430.0)],
 		[Vector2(-60.0,-430.0),Vector2(-10.0,-402.0),Vector2(45.0,-430.0)],
 		[Vector2(90.0,-430.0),Vector2(140.0,-402.0),Vector2(205.0,-430.0)],
-		[Vector2(0.0,-378.0),Vector2(4.0,-394.0),Vector2(0.0,-410.0)]
+		[Vector2(0.0,-386.0),Vector2(4.0,-398.0),Vector2(0.0,-410.0)]
 	]
 	var picnic_clearings: Array[Vector2] = [
 		Vector2(-190.0,-420.0),Vector2(-95.0,-420.0),Vector2(0.0,-420.0),
