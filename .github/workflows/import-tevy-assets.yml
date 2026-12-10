@@ -232,6 +232,17 @@ jobs:
           download_model ferris-wheel v2 1 assets/tevy/landmarks/ferris-wheel_lod1.glb
           download_model foam-box-herb-planter v1 2 assets/tevy/props/foam-box-herb-planter_lod2.glb
 
+          # New B08 park attractions and outdoor fitness equipment (CC0, mobile-friendly LOD2).
+          # These are imported as source assets only; no scene placement or scale changes are made here.
+          download_model swing-ride v2 2 assets/tevy/park/swing-ride_lod2.glb
+          download_model playground-slide-tower v1 2 assets/tevy/park/playground-slide-tower_lod2.glb
+          download_model outdoor-shoulder-wheel v1 2 assets/tevy/park/outdoor-shoulder-wheel_lod2.glb
+          download_model playground-two-seat-swing v1 2 assets/tevy/park/playground-two-seat-swing_lod2.glb
+          download_model outdoor-leg-swing v1 2 assets/tevy/park/outdoor-leg-swing_lod2.glb
+          download_model outdoor-back-stretcher v1 2 assets/tevy/park/outdoor-back-stretcher_lod2.glb
+          download_model outdoor-waist-twister v1 2 assets/tevy/park/outdoor-waist-twister_lod2.glb
+          download_model drop-tower v2 2 assets/tevy/park/drop-tower_lod2.glb
+
           # Pedestrian: one animated character prototype, not a full crowd.
           download_model casual-walker v1 1 assets/tevy/people/casual-walker_lod1.glb
           download_model casual-walker v1 2 assets/tevy/people/casual-walker_lod2.glb
@@ -315,6 +326,15 @@ jobs:
           - Lattice TV Tower v1 LOD2 (6,290 triangles; 139 KB)
           - Ferris Wheel v2 LOD1 (23,676 triangles; 639 KB; 24 independently pivoted gondolas)
           - Foam Box of Herbs v1 LOD2 (48 triangles; 31 KB)
+          - Chain Swing Ride v2 LOD2 (2,438 triangles; 141 KB; 19.7 × 15.2 × 19.77 m)
+          - Playground Slide Tower v1 LOD2 (1,204 triangles; 150 KB; 3.42 × 3.6 × 4.94 m)
+          - Outdoor Shoulder Wheel v1 LOD2 (392 triangles; 48 KB; 0.76 × 1.94 × 0.67 m)
+          - Two-Seat Playground Swing v1 LOD2 (372 triangles; 148 KB; 3.86 × 2.5 × 2.12 m)
+          - Outdoor Leg Swing v1 LOD2 (416 triangles; 47 KB; 1.5 × 1.68 × 0.76 m)
+          - Outdoor Back Stretcher v1 LOD2 (1,004 triangles; 46 KB; 1.76 × 1.07 × 0.54 m)
+          - Outdoor Waist Twister v1 LOD2 (LOD2; dimensions and triangle count verified by Tevy metadata)
+          - Drop Tower v2 LOD2 (3,018 triangles; 185 KB; 16 × 61.98 × 16 m)
+          All eight models are CC0 1.0. The Chain Swing Ride and Drop Tower are large attractions; keep their original meter scale and place only after checking clearances in the B08 park layout.
           All seven assets are CC0 1.0. Coastal rocks are placed only on the dry harbour/beach rim; the TV tower is a skyline landmark, the Ferris wheel occupies a cleared park pocket, and compact planters are placed at street-facing block edges.
 
           ## People and race staff

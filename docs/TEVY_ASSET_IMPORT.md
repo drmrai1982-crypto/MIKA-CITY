@@ -60,3 +60,18 @@ License: Creative Commons Attribution 4.0; include model-specific creator credit
 - Cyclist v1 LOD2: adult woman in cycling clothing and helmet (the model does not include a bicycle), rigged with idle, walk, wave and look-around animations; 1,799 triangles, approximately 238 KB.
 
 Both models are downloaded from https://tevy.dev/models/hiker and https://tevy.dev/models/cyclist, licensed CC0 1.0, and converted to Godot-compatible GLB before use. They are used as two distinct female pedestrian appearances in the park and outer residential district. Keep LOD2 for ambient pedestrians.
+
+
+## B08 park attractions and outdoor fitness equipment — CC0
+
+The following eight models are imported as Godot-compatible LOD2 GLBs under `assets/tevy/park/`, with pinned versions:
+- Chain Swing Ride v2 — https://tevy.dev/models/swing-ride
+- Playground Slide Tower v1 — https://tevy.dev/models/playground-slide-tower
+- Outdoor Shoulder Wheel v1 — https://tevy.dev/models/outdoor-shoulder-wheel
+- Two-Seat Playground Swing v1 — https://tevy.dev/models/playground-two-seat-swing
+- Outdoor Leg Swing v1 — https://tevy.dev/models/outdoor-leg-swing
+- Outdoor Back Stretcher v1 — https://tevy.dev/models/outdoor-back-stretcher
+- Outdoor Waist Twister v1 — https://tevy.dev/models/outdoor-waist-twister
+- Drop Tower v2 — https://tevy.dev/models/drop-tower
+
+All eight individual model pages state CC0 1.0. The two large rides retain their published real-world dimensions; this import does not place models in B08 or change their scale. Placement and collision/clearance checks are a separate step.
