@@ -2730,6 +2730,10 @@ func _build_mountain_route() -> void:
 
 	# The portal threshold joins the approach road to the imported liner floor.
 	_add_city_box(Vector3(12.0, 0.10, 7.68), Vector3(0.0, 0.05, -329.84), road)
+	# Explicit asphalt surface through the complete lined tunnel. The GLB liner
+	# provides the concrete shell, but its floor material is too dark/unclear in
+	# the runtime view; this road strip keeps the carriageway visibly continuous.
+	_add_city_box(Vector3(11.8, 0.045, 52.32), Vector3(0.0, 0.1125, -359.84), road)
 
 	# Physical tunnel walls/roof span the complete lined section:
 	# Z=-333.68..-386.00 (52.32 m), with the portal/threshold covering the front.
