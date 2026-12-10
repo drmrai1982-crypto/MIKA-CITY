@@ -2685,8 +2685,8 @@ func _build_mountain_route() -> void:
 			var tunnel_portal := tunnel_scene.instantiate() as Node3D
 			if tunnel_portal != null:
 				tunnel_portal.name = "MountainTunnelPortal"
-				# Portal mesh local bounds are [-1.15, 6.68] m in Z.
-				# Root Z=-332.68 makes its city-facing edge exactly -326.00.
+				# The liner module is 10 m long and centered at local Z=-6.
+				# Root Z=-325.0 aligns its city-facing edge exactly with Z=-326.0.
 				tunnel_portal.position = Vector3(0.0, 0.0, -325.0)
 				tunnel_portal.set_meta("mika_tunnel_axis_x", 0.0)
 				tunnel_portal.set_meta("mika_tunnel_length_m", 60.0)
@@ -2776,8 +2776,8 @@ func _find_mountain_tunnel_arch(root: Node, liner: Node3D) -> Node3D:
 
 
 func _add_mountain_tunnel_collision(road_axis: float, collision_name: String) -> void:
-	# The complete 60 m envelope includes the portal threshold, not only the
-	# imported liner modules. Keep the 12 m carriageway clear of both side walls.
+	# Full 60 m roof and side-wall collision follows the six complete liner modules.
+	# Keep the 12 m carriageway clear of both side walls.
 	var tunnel_collision := StaticBody3D.new()
 	tunnel_collision.name = collision_name
 	tunnel_collision.position = Vector3(road_axis, 0.0, -356.0)
@@ -2878,7 +2878,7 @@ func _build_outer_tunnel_entry_frame(road_axis: float, side_name: String) -> voi
 	frame.name = side_name + "MountainTunnelEntryFrame"
 	# Keep the frame north of the collector's north-side sidewalk band
 	# (which ends at Z=-328.46) while the tunnel mouth itself begins at -326.
-	frame.position = Vector3(road_axis, 0.0, -329.5)
+	frame.position = Vector3(road_axis, 0.0, -330.0)
 	var stone := StandardMaterial3D.new()
 	stone.albedo_color = Color(0.39, 0.40, 0.38)
 	stone.roughness = 0.94
@@ -2913,7 +2913,7 @@ func _build_outer_tunnel_entry_frame(road_axis: float, side_name: String) -> voi
 		block.material_override = trim if segment % 2 == 0 else stone
 		frame.add_child(block)
 	add_child(frame)
-	print("MIKA CITY: %s side tunnel entry frame installed at X=%.1f, Z=-329.5 (clear of collector sidewalks)." % [side_name, road_axis])
+	print("MIKA CITY: %s mountain tunnel entry frame installed at X=%.1f, Z=-330.0 (clear of collector sidewalks)." % [side_name, road_axis])
 
 
 func _build_tunnel_portal(portal_position: Vector3, portal_rotation: float) -> void:
