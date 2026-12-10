@@ -2807,6 +2807,7 @@ func _build_outer_mountain_tunnels(tunnel_asset_path: String, road_material_colo
 		for rib_index in range(1, 6):
 			var tunnel_rib := portal_arch.duplicate() as Node3D
 			tunnel_rib.name = side_name + "TunnelStructuralRib%02d" % (rib_index + 1)
+			tunnel_rib.visible = true
 			tunnel_rib.position.z = portal_arch.position.z - float(rib_index) * 10.0
 			portal.add_child(tunnel_rib)
 		var final_liner := first_liner.duplicate() as Node3D
