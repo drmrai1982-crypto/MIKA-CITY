@@ -35,8 +35,8 @@ func _build_splash() -> void:
 	center.add_child(stack)
 
 	var emblem := TextureRect.new()
-	emblem.texture = load("res://assets/icon.svg")
-	emblem.custom_minimum_size = Vector2(250, 250)
+	emblem.texture = load("res://assets/mika-city-icon.png")
+	emblem.custom_minimum_size = Vector2(310, 310)
 	emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	emblem.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -64,7 +64,7 @@ func _build_splash() -> void:
 	stack.add_child(credit)
 
 	var creators := Label.new()
-	creators.text = "MAHMOUD RAZZAZZADEH  •  SHAMSI SOKHTANLOO  •  MIKAIEL RAZZAZZADEH"
+	creators.text = "محمود رزاززاده  •  شمسی سوختانلو  •  میکائیل رزاززاده"
 	creators.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	creators.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	creators.add_theme_font_size_override("font_size", 9)
