@@ -226,8 +226,8 @@ func _capture_city() -> void:
 				var liner_count := 0
 				var rib_count := 0
 				for tunnel_node in tunnel_portal.find_children("*", "Node3D", true, false):
-					var tunnel_node_name := String(tunnel_node.name).to_lower()
-					if tunnel_node_name.contains("liner_section"):
+					var tunnel_node_name := String(tunnel_node.name).to_lower().replace("_", "")
+					if tunnel_node_name.contains("linersection"):
 						liner_count += 1
 					if tunnel_node_name.contains("structuralrib"):
 						rib_count += 1
@@ -245,7 +245,7 @@ func _capture_city() -> void:
 					quit(1)
 					return
 				for collision_child in tunnel_collision.get_children():
-					if not collision_child is CollisionShape3D or not collision_child.shape is BoxShape3D:
+					if not (collision_child is CollisionShape3D) or not (collision_child.shape is BoxShape3D):
 						push_error("MOUNTAIN_TUNNEL_STRUCTURE_FAIL: %s contains a non-box tunnel collider." % tunnel_label)
 						quit(1)
 						return
