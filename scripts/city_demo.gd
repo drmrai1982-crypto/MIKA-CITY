@@ -2688,14 +2688,17 @@ func _build_mountain_route() -> void:
 				# Root Z=-332.68 makes its city-facing edge exactly -326.00.
 				tunnel_portal.position = Vector3(0.0, 0.0, -332.68)
 				add_child(tunnel_portal)
-				var first_liner := tunnel_portal.get_node_or_null("liner_section") as Node3D
-				var portal_arch := tunnel_portal.get_child(1) as Node3D if tunnel_portal.get_child_count() > 1 else null
-				if first_liner != null and portal_arch != null:
+				var first_liner := _find_mountain_tunnel_liner(tunnel_portal)
+				var portal_arch := _find_mountain_tunnel_arch(tunnel_portal, first_liner)
+				var liner_parent := first_liner.get_parent() if first_liner != null else null
+				var arch_parent := portal_arch.get_parent() if portal_arch != null else null
+				if first_liner != null and portal_arch != null and liner_parent != null and arch_parent != null:
 					# The GLB liner is a 10 m module centered at local Z=-6.
 					# Preserve its measured X/Y transforms and derive every copy from
 					# the original transform to avoid gaps caused by hard-coded offsets.
 					first_liner.position.x = 0.0
 					first_liner.position.y += 0.10
+					portal_arch.name = "MountainTunnelEntryArch"
 					# The portal threshold occupies 7.68 m (Z=-326..-333.68).
 					# The remaining 52.32 m is five full 10 m modules plus a 2.32 m
 					# end module: total portal edge to tunnel end = exactly 60.00 m.
@@ -2703,7 +2706,7 @@ func _build_mountain_route() -> void:
 						var liner_segment := first_liner.duplicate() as Node3D
 						liner_segment.name = "MountainTunnelLinerSection%02d" % (segment_index + 1)
 						liner_segment.position.z = first_liner.position.z - float(segment_index) * 10.0
-						tunnel_portal.add_child(liner_segment)
+						liner_parent.add_child(liner_segment)
 
 					# Repeat the imported arch as structural ribs every 10 m. The
 					# previous code copied only the liner node, leaving the tunnel
@@ -2712,13 +2715,13 @@ func _build_mountain_route() -> void:
 						var tunnel_rib := portal_arch.duplicate() as Node3D
 						tunnel_rib.name = "MountainTunnelStructuralRib%02d" % (rib_index + 1)
 						tunnel_rib.position.z = portal_arch.position.z - float(rib_index) * 10.0
-						tunnel_portal.add_child(tunnel_rib)
+						arch_parent.add_child(tunnel_rib)
 
 					var final_liner := first_liner.duplicate() as Node3D
 					final_liner.name = "MountainTunnelLinerSection06"
 					final_liner.position.z = first_liner.position.z - 46.16
 					final_liner.scale.z *= 0.232
-					tunnel_portal.add_child(final_liner)
+					liner_parent.add_child(final_liner)
 				else:
 					push_warning("MIKA CITY: tunnel portal GLB hierarchy is incomplete.")
 			else:
@@ -2729,31 +2732,13 @@ func _build_mountain_route() -> void:
 		push_warning("MIKA CITY: tunnel portal asset is missing: " + tunnel_asset_path)
 
 	# The portal threshold joins the approach road to the imported liner floor.
-	_add_city_box(Vector3(12.0, 0.10, 7.68), Vector3(0.0, 0.05, -329.84), road)
-	# Explicit asphalt surface through the complete lined tunnel. The GLB liner
-	# provides the concrete shell, but its floor material is too dark/unclear in
-	# the runtime view; this road strip keeps the carriageway visibly continuous.
-	_add_city_box(Vector3(11.8, 0.045, 52.32), Vector3(0.0, 0.1125, -359.84), road)
-
-	# Physical tunnel walls/roof span the complete lined section:
-	# Z=-333.68..-386.00 (52.32 m), with the portal/threshold covering the front.
-	var tunnel_collision := StaticBody3D.new()
-	tunnel_collision.name = "MountainTunnelCollision"
-	tunnel_collision.position = Vector3(0.0, 0.0, -359.84)
-	for side in [-1.0, 1.0]:
-		var wall_collision := CollisionShape3D.new()
-		var wall_shape := BoxShape3D.new()
-		wall_shape.size = Vector3(0.55, 8.4, 52.32)
-		wall_collision.shape = wall_shape
-		wall_collision.position = Vector3(side * 6.05, 4.2, 0.0)
-		tunnel_collision.add_child(wall_collision)
-	var roof_collision := CollisionShape3D.new()
-	var roof_shape := BoxShape3D.new()
-	roof_shape.size = Vector3(12.1, 0.5, 52.32)
-	roof_collision.shape = roof_shape
-	roof_collision.position = Vector3(0.0, 8.5, 0.0)
-	tunnel_collision.add_child(roof_collision)
-	add_child(tunnel_collision)
+	var central_entry_surface := _add_city_box(Vector3(12.0, 0.10, 7.68), Vector3(0.0, 0.05, -329.84), road)
+	central_entry_surface.name = "MountainTunnelEntryRoadSurface"
+	# Explicit asphalt surface through the complete lined tunnel.
+	var central_interior_surface := _add_city_box(Vector3(11.8, 0.045, 52.32), Vector3(0.0, 0.1125, -359.84), road)
+	central_interior_surface.name = "MountainTunnelInteriorRoadSurface"
+	_add_mountain_tunnel_collision(0.0, "MountainTunnelCollision")
+	print("MOUNTAIN_TUNNEL_BUILT: name=Central axis_x=0.0 length_m=60.0 portal_z=-326.0 exit_z=-386.0")
 
 	# Add matching mountain tunnels to the western and eastern city avenues.
 	# The existing central tunnel (X=0) above is deliberately left untouched.
@@ -2762,6 +2747,64 @@ func _build_mountain_route() -> void:
 	# The mountain range is a continuous backdrop outside the playable boundary.
 	_build_mountain_ridge_asset()
 	# No decorative planting is placed inside the northern building plots.
+
+func _find_mountain_tunnel_liner(root: Node) -> Node3D:
+	# Godot imports this GLB with an extra scene wrapper on some versions.
+	# Search the complete imported hierarchy instead of assuming a direct child.
+	for candidate in root.find_children("*", "Node3D", true, false):
+		if String(candidate.name).to_lower().contains("liner_section"):
+			return candidate as Node3D
+	return null
+
+
+func _find_mountain_tunnel_arch(root: Node, liner: Node3D) -> Node3D:
+	# The portal mesh is a sibling of the liner in the source GLB, but may be
+	# nested below an importer wrapper. Prefer its source name; use the other
+	# non-liner mesh only as a safe fallback.
+	var fallback: Node3D = null
+	for candidate in root.find_children("*", "MeshInstance3D", true, false):
+		if liner != null and (candidate == liner or liner.is_ancestor_of(candidate)):
+			continue
+		var candidate_name := String(candidate.name).to_lower()
+		if candidate_name.contains("portal"):
+			return candidate as Node3D
+		if fallback == null:
+			fallback = candidate as Node3D
+	return fallback
+
+
+func _add_mountain_tunnel_collision(road_axis: float, collision_name: String) -> void:
+	# The complete 60 m envelope includes the portal threshold, not only the
+	# imported liner modules. Keep the 12 m carriageway clear of both side walls.
+	var tunnel_collision := StaticBody3D.new()
+	tunnel_collision.name = collision_name
+	tunnel_collision.position = Vector3(road_axis, 0.0, -356.0)
+	tunnel_collision.set_meta("mika_tunnel_length_m", 60.0)
+	for side in [-1.0, 1.0]:
+		var wall_collision := CollisionShape3D.new()
+		var wall_shape := BoxShape3D.new()
+		wall_shape.size = Vector3(0.55, 8.4, 60.0)
+		wall_collision.shape = wall_shape
+		wall_collision.position = Vector3(side * 6.05, 4.2, 0.0)
+		tunnel_collision.add_child(wall_collision)
+	var roof_collision := CollisionShape3D.new()
+	var roof_shape := BoxShape3D.new()
+	roof_shape.size = Vector3(12.65, 0.5, 60.0)
+	roof_collision.shape = roof_shape
+	roof_collision.position = Vector3(0.0, 8.5, 0.0)
+	tunnel_collision.add_child(roof_collision)
+	add_child(tunnel_collision)
+
+
+func _is_mountain_tunnel_exit_clearance(position: Vector3) -> bool:
+	# Keep trees, shrubs, grass and flowers clear of all three tunnel mouths.
+	if position.z < -394.0 or position.z > -368.0:
+		return false
+	for road_axis in [-60.0, 0.0, 60.0]:
+		if absf(position.x - road_axis) < 8.5:
+			return true
+	return false
+
 
 func _build_outer_mountain_tunnels(tunnel_asset_path: String, road_material_color: Color) -> void:
 	if not ResourceLoader.exists(tunnel_asset_path):
@@ -2785,16 +2828,21 @@ func _build_outer_mountain_tunnels(tunnel_asset_path: String, road_material_colo
 			continue
 		portal.name = side_name + "MountainTunnelPortal"
 		portal.position = Vector3(road_axis, 0.0, -332.68)
+		portal.set_meta("mika_tunnel_axis_x", road_axis)
+		portal.set_meta("mika_tunnel_length_m", 60.0)
 		add_child(portal)
 
-		var first_liner := portal.get_node_or_null("liner_section") as Node3D
-		var portal_arch := portal.get_child(1) as Node3D if portal.get_child_count() > 1 else null
-		if first_liner == null or portal_arch == null:
+		var first_liner := _find_mountain_tunnel_liner(portal)
+		var portal_arch := _find_mountain_tunnel_arch(portal, first_liner)
+		var liner_parent := first_liner.get_parent() if first_liner != null else null
+		var arch_parent := portal_arch.get_parent() if portal_arch != null else null
+		if first_liner == null or portal_arch == null or liner_parent == null or arch_parent == null:
 			push_warning("MIKA CITY: " + side_name + " tunnel GLB hierarchy is incomplete.")
 			portal.queue_free()
 			continue
 		first_liner.position.x = 0.0
 		first_liner.position.y += 0.10
+		portal_arch.name = side_name + "TunnelSourceArch"
 		# Replace the asset's narrow entrance arch with a clear, dedicated stone
 		# frame. Its piers sit beyond the 8.46 m sidewalk outer edge.
 		portal_arch.visible = false
@@ -2803,40 +2851,26 @@ func _build_outer_mountain_tunnels(tunnel_asset_path: String, road_material_colo
 			var liner_segment := first_liner.duplicate() as Node3D
 			liner_segment.name = side_name + "TunnelLinerSection%02d" % (segment_index + 1)
 			liner_segment.position.z = first_liner.position.z - float(segment_index) * 10.0
-			portal.add_child(liner_segment)
+			liner_parent.add_child(liner_segment)
 		for rib_index in range(1, 6):
 			var tunnel_rib := portal_arch.duplicate() as Node3D
 			tunnel_rib.name = side_name + "TunnelStructuralRib%02d" % (rib_index + 1)
 			tunnel_rib.visible = true
 			tunnel_rib.position.z = portal_arch.position.z - float(rib_index) * 10.0
-			portal.add_child(tunnel_rib)
+			arch_parent.add_child(tunnel_rib)
 		var final_liner := first_liner.duplicate() as Node3D
 		final_liner.name = side_name + "TunnelLinerSection06"
 		final_liner.position.z = first_liner.position.z - 46.16
 		final_liner.scale.z *= 0.232
-		portal.add_child(final_liner)
+		liner_parent.add_child(final_liner)
 
 		# Continuous asphalt threshold and tunnel interior, matching the central road.
-		_add_city_box(Vector3(12.0, 0.10, 7.68), Vector3(road_axis, 0.05, -329.84), road_material_color)
-		_add_city_box(Vector3(11.8, 0.045, 52.32), Vector3(road_axis, 0.1125, -359.84), road_material_color)
-
-		var tunnel_collision := StaticBody3D.new()
-		tunnel_collision.name = side_name + "MountainTunnelCollision"
-		tunnel_collision.position = Vector3(road_axis, 0.0, -359.84)
-		for side in [-1.0, 1.0]:
-			var wall_collision := CollisionShape3D.new()
-			var wall_shape := BoxShape3D.new()
-			wall_shape.size = Vector3(0.55, 8.4, 52.32)
-			wall_collision.shape = wall_shape
-			wall_collision.position = Vector3(side * 6.05, 4.2, 0.0)
-			tunnel_collision.add_child(wall_collision)
-		var roof_collision := CollisionShape3D.new()
-		var roof_shape := BoxShape3D.new()
-		roof_shape.size = Vector3(12.1, 0.5, 52.32)
-		roof_collision.shape = roof_shape
-		roof_collision.position = Vector3(0.0, 8.5, 0.0)
-		tunnel_collision.add_child(roof_collision)
-		add_child(tunnel_collision)
+		var entry_surface := _add_city_box(Vector3(12.0, 0.10, 7.68), Vector3(road_axis, 0.05, -329.84), road_material_color)
+		entry_surface.name = side_name + "TunnelEntryRoadSurface"
+		var interior_surface := _add_city_box(Vector3(11.8, 0.045, 52.32), Vector3(road_axis, 0.1125, -359.84), road_material_color)
+		interior_surface.name = side_name + "TunnelInteriorRoadSurface"
+		_add_mountain_tunnel_collision(road_axis, side_name + "MountainTunnelCollision")
+		print("MOUNTAIN_TUNNEL_BUILT: name=%s axis_x=%.1f length_m=60.0 portal_z=-326.0 exit_z=-386.0" % [side_name, road_axis])
 
 
 func _build_outer_tunnel_entry_frame(road_axis: float, side_name: String) -> void:
@@ -3136,8 +3170,9 @@ func _build_mountain_meadow() -> void:
 	_add_curved_strip(Vector3(-205.0, 0.0, -430.0), Vector3(-160.0, 0.0, -402.0), Vector3(-105.0, 0.0, -430.0), 2.8, 0.0, 0.085, path_material.albedo_color, 0.23)
 	_add_curved_strip(Vector3(-60.0, 0.0, -430.0), Vector3(-10.0, 0.0, -402.0), Vector3(45.0, 0.0, -430.0), 2.8, 0.0, 0.085, path_material.albedo_color, 0.23)
 	_add_curved_strip(Vector3(90.0, 0.0, -430.0), Vector3(140.0, 0.0, -402.0), Vector3(205.0, 0.0, -430.0), 2.8, 0.0, 0.085, path_material.albedo_color, 0.23)
-	# Connect the meadow footpaths to the end of the mountain approach road.
-	_add_curved_strip(Vector3(0.0, 0.0, -378.0), Vector3(4.0, 0.0, -394.0), Vector3(0.0, 0.0, -410.0), 3.0, 0.0, 0.085, path_material.albedo_color, 0.23)
+	# Connect the meadow footpath exactly at the central tunnel exit; it must
+	# not begin inside the final 8 m of the asphalt carriageway.
+	_add_curved_strip(Vector3(0.0, 0.0, -386.0), Vector3(4.0, 0.0, -398.0), Vector3(0.0, 0.0, -410.0), 3.0, 0.0, 0.085, path_material.albedo_color, 0.23)
 
 	# Reuse the project's lightweight LOD2 vegetation assets; trees retain trunk collision.
 	var tree_positions: Array[Vector3] = [
@@ -3303,12 +3338,16 @@ func _build_mountain_meadow() -> void:
 		for blade_index in range(230):
 			var x := patch_x + rng.randf_range(-48.0, 48.0)
 			var z := -420.0 + rng.randf_range(-48.0, 48.0)
+			if _is_mountain_tunnel_exit_clearance(Vector3(x, 0.0, z)):
+				continue
 			var blade_scale := rng.randf_range(0.65, 1.25)
 			var blade_basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(1.0, blade_scale, 1.0))
 			grass_transforms.append(Transform3D(blade_basis, Vector3(x, 0.48 * blade_scale, z)))
 		for flower_index in range(42):
 			var x := patch_x + rng.randf_range(-46.0, 46.0)
 			var z := -420.0 + rng.randf_range(-46.0, 46.0)
+			if _is_mountain_tunnel_exit_clearance(Vector3(x, 0.0, z)):
+				continue
 			flower_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * rng.randf_range(0.7, 1.2)), Vector3(x, 0.15, z)))
 	grass_batch.instance_count = grass_transforms.size()
 	for i in range(grass_transforms.size()):
@@ -4314,6 +4353,8 @@ func _scatter_mountain_meadow_woodland(target_count: int) -> int:
 				continue
 			if _is_harbour_reserved_position(Vector3(candidate.x, 0.0, candidate.y)):
 				continue
+			if _is_mountain_tunnel_exit_clearance(Vector3(candidate.x, 0.0, candidate.y)):
+				continue
 			var too_close_to_path := false
 			for curve_spec in path_curves:
 				var curve_start: Vector2 = curve_spec[0]
@@ -4489,6 +4530,12 @@ func _set_park_surface_night_material(mesh_instance: MeshInstance3D, surface_col
 
 func _add_park_asset(asset_path: String, asset_position: Vector3, visual_scale: Vector3 = Vector3.ONE) -> void:
 	if _is_harbour_reserved_position(asset_position):
+		return
+	# No mountain vegetation may spill back into the northern city blocks or
+	# occupy the clear vehicle envelopes immediately outside the three portals.
+	if asset_position.z < -320.0 and asset_position.z > -365.0:
+		return
+	if _is_mountain_tunnel_exit_clearance(asset_position):
 		return
 	# The Ferris wheel occupies the southeast park pocket; keep all decorative
 	# trees/shrubs clear of its rim, gondolas and boarding apron.
