@@ -208,11 +208,20 @@ func _capture_city() -> void:
 				quit(1)
 				return
 
-			# Dedicated tunnel inspection views: real rendered frames from the approach,
-			# the portal mouth, and the lined interior (not an illustrative mock-up).
-			early_overview_camera.global_position = Vector3(0.0, 11.0, -286.0)
-			early_overview_camera.look_at(Vector3(0.0, 3.2, -344.0), Vector3.UP)
-			early_overview_camera.fov = 54.0
+			# Use an independent camera attached directly to the SceneTree root.
+			# The gameplay overview camera can be overridden by gameplay camera logic,
+			# which caused the previous tunnel captures to show the wrong distant view.
+			var tunnel_inspection_camera := Camera3D.new()
+			tunnel_inspection_camera.name = "TunnelInspectionCamera"
+			tunnel_inspection_camera.near = 0.05
+			tunnel_inspection_camera.far = 1200.0
+			tunnel_inspection_camera.fov = 58.0
+			root.add_child(tunnel_inspection_camera)
+
+			tunnel_inspection_camera.global_position = Vector3(0.0, 5.2, -312.0)
+			tunnel_inspection_camera.look_at(Vector3(0.0, 3.2, -342.0), Vector3.UP)
+			tunnel_inspection_camera.make_current()
+			await process_frame
 			await create_timer(0.8).timeout
 			var tunnel_approach_image := root.get_texture().get_image()
 			if tunnel_approach_image.save_png(early_output_dir.path_join("mountain-tunnel-approach-detail.png")) != OK:
@@ -220,9 +229,10 @@ func _capture_city() -> void:
 				quit(1)
 				return
 
-			early_overview_camera.global_position = Vector3(0.0, 3.4, -330.5)
-			early_overview_camera.look_at(Vector3(0.0, 3.4, -380.0), Vector3.UP)
-			early_overview_camera.fov = 66.0
+			tunnel_inspection_camera.global_position = Vector3(0.0, 4.4, -337.0)
+			tunnel_inspection_camera.look_at(Vector3(0.0, 4.4, -382.0), Vector3.UP)
+			tunnel_inspection_camera.make_current()
+			await process_frame
 			await create_timer(0.8).timeout
 			var tunnel_interior_image := root.get_texture().get_image()
 			if tunnel_interior_image.save_png(early_output_dir.path_join("mountain-tunnel-interior-detail.png")) != OK:
@@ -230,15 +240,17 @@ func _capture_city() -> void:
 				quit(1)
 				return
 
-			early_overview_camera.global_position = Vector3(14.0, 10.0, -337.0)
-			early_overview_camera.look_at(Vector3(0.0, 3.5, -358.0), Vector3.UP)
-			early_overview_camera.fov = 58.0
+			tunnel_inspection_camera.global_position = Vector3(13.5, 6.0, -356.0)
+			tunnel_inspection_camera.look_at(Vector3(0.0, 4.2, -356.0), Vector3.UP)
+			tunnel_inspection_camera.make_current()
+			await process_frame
 			await create_timer(0.8).timeout
 			var tunnel_side_image := root.get_texture().get_image()
 			if tunnel_side_image.save_png(early_output_dir.path_join("mountain-tunnel-side-clearance.png")) != OK:
 				push_error("Could not save mountain tunnel side-clearance view.")
 				quit(1)
 				return
+			tunnel_inspection_camera.queue_free()
 
 			early_overview_camera.global_position = Vector3(365.0, 12.0, -270.0)
 			early_overview_camera.look_at(Vector3(370.0, 0.0, -300.0), Vector3.UP)
