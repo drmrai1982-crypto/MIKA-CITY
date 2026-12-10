@@ -208,6 +208,63 @@ func _capture_city() -> void:
 				quit(1)
 				return
 
+			# Validate all three imported tunnel hierarchies before taking screenshots.
+			# The source GLB may contain an importer wrapper, so the gameplay builder
+			# must find the liner and portal recursively rather than assuming child indices.
+			var mountain_tunnel_specs: Array[Dictionary] = [
+				{"label": "west", "axis": -60.0, "portal": "WestMountainTunnelPortal", "collision": "WestMountainTunnelCollision", "entry_surface": "WestTunnelEntryRoadSurface", "interior_surface": "WestTunnelInteriorRoadSurface"},
+				{"label": "central", "axis": 0.0, "portal": "MountainTunnelPortal", "collision": "MountainTunnelCollision", "entry_surface": "MountainTunnelEntryRoadSurface", "interior_surface": "MountainTunnelInteriorRoadSurface"},
+				{"label": "east", "axis": 60.0, "portal": "EastMountainTunnelPortal", "collision": "EastMountainTunnelCollision", "entry_surface": "EastTunnelEntryRoadSurface", "interior_surface": "EastTunnelInteriorRoadSurface"}
+			]
+			for tunnel_spec in mountain_tunnel_specs:
+				var tunnel_label := String(tunnel_spec["label"])
+				var tunnel_portal := gameplay.get_node_or_null(String(tunnel_spec["portal"])) as Node3D
+				if tunnel_portal == null:
+					push_error("MOUNTAIN_TUNNEL_STRUCTURE_FAIL: missing " + tunnel_label + " portal root.")
+					quit(1)
+					return
+				var liner_count := 0
+				var rib_count := 0
+				for tunnel_node in tunnel_portal.find_children("*", "Node3D", true, false):
+					var tunnel_node_name := String(tunnel_node.name).to_lower()
+					if tunnel_node_name.contains("liner_section"):
+						liner_count += 1
+					if tunnel_node_name.contains("structuralrib"):
+						rib_count += 1
+				if liner_count != 6 or rib_count < 5:
+					push_error("MOUNTAIN_TUNNEL_STRUCTURE_FAIL: %s liner_count=%d rib_count=%d." % [tunnel_label, liner_count, rib_count])
+					quit(1)
+					return
+				if absf(float(tunnel_portal.get_meta("mika_tunnel_length_m", 0.0)) - 60.0) > 0.01:
+					push_error("MOUNTAIN_TUNNEL_STRUCTURE_FAIL: %s portal length metadata is not 60 m." % tunnel_label)
+					quit(1)
+					return
+				var tunnel_collision := gameplay.get_node_or_null(String(tunnel_spec["collision"])) as StaticBody3D
+				if tunnel_collision == null or tunnel_collision.get_child_count() != 3:
+					push_error("MOUNTAIN_TUNNEL_STRUCTURE_FAIL: %s needs two wall colliders and one roof collider." % tunnel_label)
+					quit(1)
+					return
+				for collision_child in tunnel_collision.get_children():
+					if not collision_child is CollisionShape3D or not collision_child.shape is BoxShape3D:
+						push_error("MOUNTAIN_TUNNEL_STRUCTURE_FAIL: %s contains a non-box tunnel collider." % tunnel_label)
+						quit(1)
+						return
+					if absf((collision_child.shape as BoxShape3D).size.z - 60.0) > 0.01:
+						push_error("MOUNTAIN_TUNNEL_STRUCTURE_FAIL: %s collision does not span the full 60 m." % tunnel_label)
+						quit(1)
+						return
+				for surface_key in ["entry_surface", "interior_surface"]:
+					if gameplay.get_node_or_null(String(tunnel_spec[surface_key])) == null:
+						push_error("MOUNTAIN_TUNNEL_STRUCTURE_FAIL: %s is missing %s." % [tunnel_label, surface_key])
+						quit(1)
+						return
+			for forbidden_node_name in ["RoadsideRockCut", "MountainBridge", "CreekBridge"]:
+				if gameplay.find_child(forbidden_node_name, true, false) != null:
+					push_error("MOUNTAIN_TUNNEL_CLEANUP_FAIL: obsolete north-side prop remains: " + forbidden_node_name)
+					quit(1)
+					return
+			print("MOUNTAIN_TUNNEL_STRUCTURE_OK: west, central and east portals; six liner modules each; 60 m roof/wall collision each.")
+
 			# Use an independent camera attached directly to the SceneTree root.
 			# The gameplay overview camera can be overridden by gameplay camera logic,
 			# which caused the previous tunnel captures to show the wrong distant view.
@@ -250,6 +307,32 @@ func _capture_city() -> void:
 				push_error("Could not save mountain tunnel side-clearance view.")
 				quit(1)
 				return
+			# Separate real rendered frames for the western and eastern entrances and interiors.
+			for side_tunnel_spec in mountain_tunnel_specs:
+				if String(side_tunnel_spec["label"]) == "central":
+					continue
+				var side_axis := float(side_tunnel_spec["axis"])
+				var side_label := String(side_tunnel_spec["label"])
+				tunnel_inspection_camera.global_position = Vector3(side_axis, 5.2, -312.0)
+				tunnel_inspection_camera.look_at(Vector3(side_axis, 3.2, -342.0), Vector3.UP)
+				tunnel_inspection_camera.make_current()
+				await process_frame
+				await create_timer(0.8).timeout
+				var side_approach_image := root.get_texture().get_image()
+				if side_approach_image.save_png(early_output_dir.path_join("mountain-tunnel-" + side_label + "-approach.png")) != OK:
+					push_error("Could not save " + side_label + " tunnel approach preview.")
+					quit(1)
+					return
+				tunnel_inspection_camera.global_position = Vector3(side_axis, 4.4, -337.0)
+				tunnel_inspection_camera.look_at(Vector3(side_axis, 4.4, -382.0), Vector3.UP)
+				tunnel_inspection_camera.make_current()
+				await process_frame
+				await create_timer(0.8).timeout
+				var side_interior_image := root.get_texture().get_image()
+				if side_interior_image.save_png(early_output_dir.path_join("mountain-tunnel-" + side_label + "-interior.png")) != OK:
+					push_error("Could not save " + side_label + " tunnel interior preview.")
+					quit(1)
+					return
 			tunnel_inspection_camera.queue_free()
 
 			early_overview_camera.global_position = Vector3(365.0, 12.0, -270.0)
@@ -299,6 +382,23 @@ func _capture_city() -> void:
 		player_body.collision_mask = 1
 		var route_failure := ""
 		var tested_samples := 0
+
+		# Sweep the actual player collider along each of the three northbound
+		# avenues, across the Z=-320 collector, through the complete tunnel and
+		# just beyond its exit into the mountain recreation area.
+		for tunnel_spec in mountain_tunnel_specs:
+			var tunnel_points := PackedVector3Array()
+			var tunnel_axis := float(tunnel_spec["axis"])
+			for sample_index in range(142):
+				var tunnel_z := -300.0 - float(sample_index) * 0.65
+				tunnel_points.append(Vector3(tunnel_axis, 0.10, tunnel_z))
+			var tunnel_sweep_result := _sweep_vehicle_route(player_body, tunnel_points)
+			if not tunnel_sweep_result.is_empty():
+				route_failure = "mountain tunnel %s axis_x=%.1f %s" % [String(tunnel_spec["label"]), tunnel_axis, tunnel_sweep_result]
+				break
+			tested_samples += tunnel_points.size() - 1
+		if route_failure.is_empty():
+			print("MOUNTAIN_TUNNEL_DRIVEABILITY_OK: three full-size vehicle sweeps from Z=-300 to Z=-391.65.")
 
 		# Four north-perimeter cubic quarter-turns.
 		for edge_value in [220.0, 320.0]:
