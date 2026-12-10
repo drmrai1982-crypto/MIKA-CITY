@@ -339,6 +339,7 @@ func _build_world() -> void:
 	_build_middle_street_connectors()
 	_build_mountain_route()
 	_build_mountain_meadow()
+	_build_radio_towers()
 	_build_playable_boundaries()
 	# Add roadside equipment after road geometry; existing roundabouts are left unchanged.
 	_build_traffic_signals()
@@ -377,6 +378,34 @@ func _build_playable_boundaries() -> void:
 		z_shape.shape = z_box
 		z_wall.add_child(z_shape)
 		add_child(z_wall)
+
+
+func _build_radio_towers() -> void:
+	# Four full-size radio towers placed on clear, dry ground beside the named
+	# coastal and mountain-park areas. All positions are inside the playable
+	# boundary (X=-455..455, Z=-650..455) and outside the city blocks.
+	# Keep the imported tower at its authored real-world scale.
+	var tower_asset := "res://assets/tevy/landmarks/lattice-tv-tower_lod2.glb"
+	if not ResourceLoader.exists(tower_asset):
+		push_warning("MIKA CITY: Radio tower asset is missing: " + tower_asset)
+		return
+
+	var tower_specs: Array[Dictionary] = [
+		{"name": "RadioTower_West_Coast01", "position": Vector3(-370.0, 0.0, 300.0), "rotation": 0.0},
+		{"name": "RadioTower_East_MountainPark", "position": Vector3(300.0, 0.0, -420.0), "rotation": 0.0},
+		{"name": "RadioTower_West_MountainPark", "position": Vector3(-300.0, 0.0, -420.0), "rotation": 0.0},
+		{"name": "RadioTower_East_Coast02", "position": Vector3(150.0, 0.0, 300.0), "rotation": 0.0}
+	]
+	for tower_spec in tower_specs:
+		var tower_position: Vector3 = tower_spec["position"]
+		var tower_rotation: float = float(tower_spec["rotation"])
+		_add_terminal_asset(tower_asset, tower_position, Vector3.ONE, tower_rotation)
+		var placed_tower := get_child(get_child_count() - 1)
+		placed_tower.name = str(tower_spec["name"])
+		placed_tower.set_meta("mika_radio_tower_position", tower_position)
+		placed_tower.set_meta("mika_radio_tower_scale", Vector3.ONE)
+
+	print("MIKA CITY: placed four full-scale radio towers at West Coast 01, East/West Mountain Park, and East Coast 02.")
 
 
 func _add_zebra_crosswalk(center: Vector3, road_runs_along_x: bool, road_width: float, marking_color: Color) -> void:
