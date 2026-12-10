@@ -2795,6 +2795,10 @@ func _build_outer_mountain_tunnels(tunnel_asset_path: String, road_material_colo
 			continue
 		first_liner.position.x = 0.0
 		first_liner.position.y += 0.10
+		# Replace the asset's narrow entrance arch with a clear, dedicated stone
+		# frame. Its piers sit beyond the 8.46 m sidewalk outer edge.
+		portal_arch.visible = false
+		_build_outer_tunnel_entry_frame(road_axis, side_name)
 		for segment_index in range(1, 5):
 			var liner_segment := first_liner.duplicate() as Node3D
 			liner_segment.name = side_name + "TunnelLinerSection%02d" % (segment_index + 1)
@@ -2832,6 +2836,47 @@ func _build_outer_mountain_tunnels(tunnel_asset_path: String, road_material_colo
 		roof_collision.position = Vector3(0.0, 8.5, 0.0)
 		tunnel_collision.add_child(roof_collision)
 		add_child(tunnel_collision)
+
+
+func _build_outer_tunnel_entry_frame(road_axis: float, side_name: String) -> void:
+	var frame := Node3D.new()
+	frame.name = side_name + "MountainTunnelEntryFrame"
+	frame.position = Vector3(road_axis, 0.0, -326.0)
+	var stone := StandardMaterial3D.new()
+	stone.albedo_color = Color(0.39, 0.40, 0.38)
+	stone.roughness = 0.94
+	var trim := StandardMaterial3D.new()
+	trim.albedo_color = Color(0.57, 0.55, 0.48)
+	trim.roughness = 0.90
+	# The nearest inner face is at 8.70 m, outside the sidewalk's 8.46 m edge.
+	for side in [-1.0, 1.0]:
+		var pier := MeshInstance3D.new()
+		var pier_mesh := BoxMesh.new()
+		pier_mesh.size = Vector3(1.6, 8.8, 1.6)
+		pier.mesh = pier_mesh
+		pier.position = Vector3(side * 9.5, 4.4, 0.0)
+		pier.material_override = stone
+		frame.add_child(pier)
+		var cap := MeshInstance3D.new()
+		var cap_mesh := BoxMesh.new()
+		cap_mesh.size = Vector3(2.0, 0.45, 1.9)
+		cap.mesh = cap_mesh
+		cap.position = Vector3(side * 9.5, 8.95, 0.0)
+		cap.material_override = trim
+		frame.add_child(cap)
+	# Nine voussoirs form a broad semicircular opening over the 12 m carriageway.
+	for segment in range(9):
+		var angle := PI * float(segment) / 8.0
+		var block := MeshInstance3D.new()
+		var block_mesh := BoxMesh.new()
+		block_mesh.size = Vector3(2.35, 0.95, 1.6)
+		block.mesh = block_mesh
+		block.position = Vector3(cos(angle) * 9.5, 4.4 + sin(angle) * 4.5, 0.0)
+		block.rotation.z = angle - PI * 0.5
+		block.material_override = trim if segment % 2 == 0 else stone
+		frame.add_child(block)
+	add_child(frame)
+	print("MIKA CITY: %s side tunnel entry frame installed at X=%.1f, Z=-326." % [side_name, road_axis])
 
 
 func _build_tunnel_portal(portal_position: Vector3, portal_rotation: float) -> void:
