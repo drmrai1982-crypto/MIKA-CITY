@@ -2,6 +2,8 @@
 
 The GitHub Actions workflow `.github/workflows/import-tevy-assets.yml` downloads a curated, pinned set of Tevy CC0 GLB assets and commits them under `assets/tevy/` after validating each file's GLB binary header.
 
+Import batch refresh: 2026-12-11 — include the eight B08 park models listed below.
+
 ## Selected first batch
 
 - Airport: Twin-Jet Airliner v1 LOD1, Light Helicopter v1 LOD1, Airport Control Tower v2 LOD1.
