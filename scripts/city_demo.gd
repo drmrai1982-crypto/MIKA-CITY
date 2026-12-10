@@ -113,7 +113,8 @@ const PLAYER_BIKES := [
 
 func _ready() -> void:
 	set_meta("legacy_building_placement_removed", true)
-	_show_splash_screen()
+	# The branded splash is already shown by the main scene before the menu.
+	# Do not show a second splash when gameplay is instantiated.
 	_load_city_surface_materials()
 	_build_world()
 	# Legacy traffic fleets are intentionally not spawned during the road rebuild.
@@ -2663,6 +2664,12 @@ func _build_mountain_route() -> void:
 	_add_road_collision_box(Vector3(12.0, 0.10, 166.0), Vector3(0.0, 0.05, -303.0), "MountainApproachRoadCollision")
 	_add_city_box(Vector3(0.24, 0.035, 106.0), Vector3(0.0, 0.12, -273.0), Color(0.96, 0.91, 0.72))
 
+	# Restore pedestrian edges along the mountain approach. The northern
+	# collector crossing at Z=-320 stays open; curbs/sidewalks stop 8 m
+	# before its centre and resume only on the city side of that crossing.
+	for side in [-1.0, 1.0]:
+		_add_collector_edge_segment(-312.0, -228.0, false, 0.0, side)
+
 	# The creek, bridge deck, bridge access roads, collision, parapets and two
 	# roadside rock-cutting props were inside northern buildable blocks.
 	# They remain omitted. When the bridge is reintroduced, place its supports
@@ -2697,6 +2704,16 @@ func _build_mountain_route() -> void:
 						liner_segment.name = "MountainTunnelLinerSection%02d" % (segment_index + 1)
 						liner_segment.position.z = first_liner.position.z - float(segment_index) * 10.0
 						tunnel_portal.add_child(liner_segment)
+
+					# Repeat the imported arch as structural ribs every 10 m. The
+					# previous code copied only the liner node, leaving the tunnel
+					# visually represented by a single portal at the entrance.
+					for rib_index in range(1, 6):
+						var tunnel_rib := portal_arch.duplicate() as Node3D
+						tunnel_rib.name = "MountainTunnelStructuralRib%02d" % (rib_index + 1)
+						tunnel_rib.position.z = portal_arch.position.z - float(rib_index) * 10.0
+						tunnel_portal.add_child(tunnel_rib)
+
 					var final_liner := first_liner.duplicate() as Node3D
 					final_liner.name = "MountainTunnelLinerSection06"
 					final_liner.position.z = first_liner.position.z - 46.16
