@@ -2754,9 +2754,85 @@ func _build_mountain_route() -> void:
 	roof_collision.position = Vector3(0.0, 8.5, 0.0)
 	tunnel_collision.add_child(roof_collision)
 	add_child(tunnel_collision)
+
+	# Add matching mountain tunnels to the western and eastern city avenues.
+	# The existing central tunnel (X=0) above is deliberately left untouched.
+	_build_outer_mountain_tunnels(tunnel_asset_path, road)
+
 	# The mountain range is a continuous backdrop outside the playable boundary.
 	_build_mountain_ridge_asset()
 	# No decorative planting is placed inside the northern building plots.
+
+func _build_outer_mountain_tunnels(tunnel_asset_path: String, road_material_color: Color) -> void:
+	if not ResourceLoader.exists(tunnel_asset_path):
+		push_warning("MIKA CITY: side tunnel asset is missing: " + tunnel_asset_path)
+		return
+	var tunnel_scene := load(tunnel_asset_path) as PackedScene
+	if tunnel_scene == null:
+		push_warning("MIKA CITY: side tunnel portal scene could not be loaded.")
+		return
+
+	# Outer northbound avenues: west X=-60, east X=+60.
+	# Their portal edges align with the north edge of the Z=-320 cross street.
+	for road_axis in [-60.0, 60.0]:
+		var side_name := "West" if road_axis < 0.0 else "East"
+		_add_city_box(Vector3(12.0, 0.10, 6.0), Vector3(road_axis, 0.05, -323.0), road_material_color)
+		_add_road_collision_box(Vector3(12.0, 0.10, 66.0), Vector3(road_axis, 0.05, -353.0), side_name + "MountainApproachRoadCollision")
+
+		var portal := tunnel_scene.instantiate() as Node3D
+		if portal == null:
+			push_warning("MIKA CITY: " + side_name + " tunnel root is not Node3D.")
+			continue
+		portal.name = side_name + "MountainTunnelPortal"
+		portal.position = Vector3(road_axis, 0.0, -332.68)
+		add_child(portal)
+
+		var first_liner := portal.get_node_or_null("liner_section") as Node3D
+		var portal_arch := portal.get_child(1) as Node3D if portal.get_child_count() > 1 else null
+		if first_liner == null or portal_arch == null:
+			push_warning("MIKA CITY: " + side_name + " tunnel GLB hierarchy is incomplete.")
+			portal.queue_free()
+			continue
+		first_liner.position.x = 0.0
+		first_liner.position.y += 0.10
+		for segment_index in range(1, 5):
+			var liner_segment := first_liner.duplicate() as Node3D
+			liner_segment.name = side_name + "TunnelLinerSection%02d" % (segment_index + 1)
+			liner_segment.position.z = first_liner.position.z - float(segment_index) * 10.0
+			portal.add_child(liner_segment)
+		for rib_index in range(1, 6):
+			var tunnel_rib := portal_arch.duplicate() as Node3D
+			tunnel_rib.name = side_name + "TunnelStructuralRib%02d" % (rib_index + 1)
+			tunnel_rib.position.z = portal_arch.position.z - float(rib_index) * 10.0
+			portal.add_child(tunnel_rib)
+		var final_liner := first_liner.duplicate() as Node3D
+		final_liner.name = side_name + "TunnelLinerSection06"
+		final_liner.position.z = first_liner.position.z - 46.16
+		final_liner.scale.z *= 0.232
+		portal.add_child(final_liner)
+
+		# Continuous asphalt threshold and tunnel interior, matching the central road.
+		_add_city_box(Vector3(12.0, 0.10, 7.68), Vector3(road_axis, 0.05, -329.84), road_material_color)
+		_add_city_box(Vector3(11.8, 0.045, 52.32), Vector3(road_axis, 0.1125, -359.84), road_material_color)
+
+		var tunnel_collision := StaticBody3D.new()
+		tunnel_collision.name = side_name + "MountainTunnelCollision"
+		tunnel_collision.position = Vector3(road_axis, 0.0, -359.84)
+		for side in [-1.0, 1.0]:
+			var wall_collision := CollisionShape3D.new()
+			var wall_shape := BoxShape3D.new()
+			wall_shape.size = Vector3(0.55, 8.4, 52.32)
+			wall_collision.shape = wall_shape
+			wall_collision.position = Vector3(side * 6.05, 4.2, 0.0)
+			tunnel_collision.add_child(wall_collision)
+		var roof_collision := CollisionShape3D.new()
+		var roof_shape := BoxShape3D.new()
+		roof_shape.size = Vector3(12.1, 0.5, 52.32)
+		roof_collision.shape = roof_shape
+		roof_collision.position = Vector3(0.0, 8.5, 0.0)
+		tunnel_collision.add_child(roof_collision)
+		add_child(tunnel_collision)
+
 
 func _build_tunnel_portal(portal_position: Vector3, portal_rotation: float) -> void:
 	var portal := Node3D.new()
