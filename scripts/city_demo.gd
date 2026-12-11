@@ -328,6 +328,7 @@ func _build_world() -> void:
 	# Road-rebuild phase: keep the central park, mountain route/meadow and playable boundary.
 	# City-building placement, traffic and decorative street furniture remain deferred.
 	_build_northeast_block_park()
+	_build_b05_office_towers()
 	_build_middle_street_connectors()
 	_build_mountain_route()
 	_build_mountain_meadow()
@@ -2499,6 +2500,60 @@ func _build_street_furniture() -> void:
 		_add_city_box(Vector3(0.72, 0.12, 0.72), prop_position + Vector3(0.0, 0.93, 0.0), Color(0.34, 0.39, 0.34))
 
 
+func _build_b05_office_towers() -> void:
+	# B05 is the north-west central block: X=-220..-60, Z=-220..-60.
+	# The erroneous legacy 84 x 84 m reservation has been removed.
+	# office-tower_lod2.glb authored mesh bounds are 46.60 x 70.90 x 28.34 m.
+	# Preserve the imported scene's authored scale (1.0 at the scene root).
+	# Six towers form two columns by three rows, with 10 m clear visual gaps.
+	var asset_path := "res://assets/tevy/city/office-tower_lod2.glb"
+	if not ResourceLoader.exists(asset_path):
+		push_warning("MIKA CITY: B05 office tower asset is missing: " + asset_path)
+		return
+	var packed_scene := load(asset_path) as PackedScene
+	if packed_scene == null:
+		push_warning("MIKA CITY: B05 office tower asset could not be loaded: " + asset_path)
+		return
+
+	var footprint := Vector3(46.60, 70.90, 28.34)
+	var imported_mesh_offset := Vector3(0.0, 35.45, 1.85)
+	var x_centres: Array[float] = [-168.30, -111.70]
+	var z_centres: Array[float] = [-178.34, -140.00, -101.66]
+	var placed_count := 0
+
+	for row_index in range(z_centres.size()):
+		for column_index in range(x_centres.size()):
+			var tower_position := Vector3(x_centres[column_index], 0.0, z_centres[row_index])
+			if _city_building_overlaps_road_corridor(tower_position, footprint, 9.5):
+				push_warning("MIKA CITY: B05 office tower skipped due to road/sidewalk clearance at %s" % str(tower_position))
+				continue
+
+			var building := StaticBody3D.new()
+			building.name = "B05_OfficeTower_R%d_C%d" % [row_index + 1, column_index + 1]
+			building.position = tower_position
+			var visual := packed_scene.instantiate() as Node3D
+			if visual == null:
+				push_warning("MIKA CITY: B05 office tower instance is not Node3D.")
+				building.queue_free()
+				continue
+			# Do not assign visual.scale: the GLB contains its authored 35.45 mesh scale.
+			_disable_shadows_recursive(visual)
+			building.add_child(visual)
+
+			var collision := CollisionShape3D.new()
+			var collision_box := BoxShape3D.new()
+			collision_box.size = footprint
+			collision.shape = collision_box
+			collision.position = imported_mesh_offset
+			building.add_child(collision)
+			building.set_meta("mika_b05_asset", asset_path)
+			building.set_meta("mika_b05_authored_scale_preserved", true)
+			add_child(building, true)
+			placed_count += 1
+
+	print("MIKA CITY: placed %d full-scale office towers in B05; 10 m clear gaps; authored GLB scale preserved." % placed_count)
+
+
 func _build_northeast_block_park() -> void:
 	# B08 is bounded by the road axes X=60/220 and Z=-220/-60:
 	# 160 x 160 m (25,600 m2) from street centreline to street centreline.
@@ -3624,7 +3679,6 @@ func _city_building_overlaps_road_corridor(building_position: Vector3, footprint
 	var b08_half_green := 80.0 - (CITY_ROAD_WIDTH * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH)
 	var parks: Array[Dictionary] = [
 		{"center": B08_BLOCK_CENTER, "half": Vector2(b08_half_green, b08_half_green)},
-		{"center": Vector2(-112.0, -112.0), "half": Vector2(42.0, 42.0)},
 		{"center": Vector2(30.0, 30.0), "half": Vector2(19.0, 19.0)}
 	]
 	for park in parks:
