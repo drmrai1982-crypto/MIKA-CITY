@@ -2647,6 +2647,16 @@ func _build_northeast_block_park() -> void:
 	_set_park_surface_night_material(vertical_park_path, path_color, 0.25)
 	var horizontal_park_path := _add_city_box(Vector3(72.0, 0.09, 3.0), center + Vector3(0.0, 0.18, 0.0), path_color)
 	_set_park_surface_night_material(horizontal_park_path, path_color, 0.25)
+
+	# Two new promenades enter the previously bare north and east arms of B08.
+	# Their centre-lines follow the inside edges of the old lawn and meet cleanly.
+	var north_dirt_promenade := _add_city_box(Vector3(130.0, 0.09, 2.8), center + Vector3(28.0, 0.18, -46.0), path_color)
+	_set_park_surface_night_material(north_dirt_promenade, path_color, 0.25)
+	var east_dirt_promenade := _add_city_box(Vector3(2.8, 0.09, 88.0), center + Vector3(46.0, 0.18, -1.5), path_color)
+	_set_park_surface_night_material(east_dirt_promenade, path_color, 0.25)
+	var promenade_connector := _add_city_box(Vector3(14.0, 0.09, 2.8), center + Vector3(39.0, 0.18, 0.0), path_color)
+	_set_park_surface_night_material(promenade_connector, path_color, 0.25)
+
 	var plaza_color := Color(0.49, 0.50, 0.44)
 	var park_plaza := _add_city_box(Vector3(13.0, 0.12, 13.0), center + Vector3(0.0, 0.22, 0.0), plaza_color)
 	_set_park_surface_night_material(park_plaza, plaza_color, 0.19)
@@ -2677,41 +2687,40 @@ func _build_northeast_block_park() -> void:
 	fountain_water.material_override = water_material
 	add_child(fountain_water)
 
-	# NORTH ARM OF THE L: two large rides remain at authored scale.
-	_add_park_attraction("res://assets/tevy/park/swing-ride_lod2.glb", center + Vector3(-22.0, 0.0, -25.0), 0.0)
-	_add_park_attraction("res://assets/tevy/park/drop-tower_lod2.glb", center + Vector3(22.0, 0.0, -25.0), 0.0)
+	# NORTH ARM OF THE L sits wholly in the former bare soil strip north of the
+	# original lawn. Large rides stay at their authored Vector3.ONE scale.
+	_add_park_attraction("res://assets/tevy/park/swing-ride_lod2.glb", center + Vector3(-7.0, 0.0, -70.0), 0.0)
+	_add_park_attraction("res://assets/tevy/park/drop-tower_lod2.glb", center + Vector3(54.0, 0.0, -70.0), 0.0)
 
-	# WEST ARM OF THE L: family attractions and four fitness stations.
-	_add_park_attraction("res://assets/tevy/park/playground-slide-tower_lod2.glb", center + Vector3(-31.0, 0.0, -5.0), 0.0)
-	_add_park_attraction("res://assets/tevy/park/playground-two-seat-swing_lod2.glb", center + Vector3(-31.0, 0.0, 5.0), 0.0)
-	_add_park_attraction("res://assets/tevy/park/outdoor-shoulder-wheel_lod2.glb", center + Vector3(-31.0, 0.0, 16.0), 0.0)
-	_add_park_attraction("res://assets/tevy/park/outdoor-leg-swing_lod2.glb", center + Vector3(-31.0, 0.0, 22.0), 0.0)
-	_add_park_attraction("res://assets/tevy/park/outdoor-back-stretcher_lod2.glb", center + Vector3(-31.0, 0.0, 28.0), 0.0)
-	_add_park_attraction("res://assets/tevy/park/outdoor-waist-twister_lod2.glb", center + Vector3(-22.0, 0.0, 35.0), 0.0)
+	# EAST ARM OF THE L occupies the other bare soil strip, outside the old lawn.
+	_add_park_attraction("res://assets/tevy/park/playground-slide-tower_lod2.glb", center + Vector3(70.0, 0.0, -34.0), 0.0)
+	_add_park_attraction("res://assets/tevy/park/playground-two-seat-swing_lod2.glb", center + Vector3(70.0, 0.0, -21.0), 0.0)
+	_add_park_attraction("res://assets/tevy/park/outdoor-shoulder-wheel_lod2.glb", center + Vector3(70.0, 0.0, -6.0), 0.0)
+	_add_park_attraction("res://assets/tevy/park/outdoor-leg-swing_lod2.glb", center + Vector3(70.0, 0.0, 2.0), 0.0)
+	_add_park_attraction("res://assets/tevy/park/outdoor-back-stretcher_lod2.glb", center + Vector3(70.0, 0.0, 10.0), 0.0)
+	_add_park_attraction("res://assets/tevy/park/outdoor-waist-twister_lod2.glb", center + Vector3(70.0, 0.0, 18.0), 0.0)
 
 	# The existing Ferris wheel position and 0.62 scale are preserved.
 	_add_terminal_asset("res://assets/tevy/landmarks/ferris-wheel_lod1.glb", center + Vector3(28.0, 0.0, 28.0), Vector3(0.62, 0.62, 0.62), -0.18)
 
-	# Mixed evergreen and autumn trees fill the newly green east/north pockets.
-	# Existing L-zone planting is kept; added trees stay away from rides and wheel.
+	# Mixed green and autumn canopies: the original planted square is retained,
+	# while new trees frame the newly grassed north/east extensions.
 	var tree_specs: Array[Dictionary] = [
 		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(-39.0,-7.0),"scale":0.42},
 		{"asset":"res://assets/tevy/park/young-spruce_lod2.glb","offset":Vector2(-39.0,12.0),"scale":0.38},
 		{"asset":"res://assets/tevy/park/horse-chestnut_lod2.glb","offset":Vector2(39.0,-8.0),"scale":0.40},
 		{"asset":"res://assets/tevy/park/bald-cypress_lod2.glb","offset":Vector2(39.0,-35.0),"scale":0.42},
-		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(8.0,39.0),"scale":0.40},
-		{"asset":"res://assets/tevy/park/young-spruce_lod2.glb","offset":Vector2(-12.0,39.0),"scale":0.38},
+		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(8.0,30.0),"scale":0.40},
+		{"asset":"res://assets/tevy/park/young-spruce_lod2.glb","offset":Vector2(-12.0,30.0),"scale":0.38},
 		{"asset":"res://assets/tevy/park/aspen_lod1.glb","offset":Vector2(-39.0,-35.0),"scale":0.34},
 		{"asset":"res://assets/tevy/park/aspen_lod1.glb","offset":Vector2(8.0,-39.0),"scale":0.34},
 		{"asset":"res://assets/tevy/park/horse-chestnut_lod2.glb","offset":Vector2(39.0,12.0),"scale":0.38},
-		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(80.0,-84.0),"scale":0.42},
-		{"asset":"res://assets/tevy/park/aspen_lod1.glb","offset":Vector2(45.0,-92.0),"scale":0.34},
-		{"asset":"res://assets/tevy/park/bald-cypress_lod2.glb","offset":Vector2(90.0,-50.0),"scale":0.42},
-		{"asset":"res://assets/tevy/park/horse-chestnut_lod2.glb","offset":Vector2(90.0,-15.0),"scale":0.40},
-		{"asset":"res://assets/tevy/park/young-spruce_lod2.glb","offset":Vector2(90.0,10.0),"scale":0.38},
-		{"asset":"res://assets/tevy/park/aspen_lod1.glb","offset":Vector2(70.0,20.0),"scale":0.34},
-		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(50.0,35.0),"scale":0.40},
-		{"asset":"res://assets/tevy/park/horse-chestnut_lod2.glb","offset":Vector2(90.0,34.0),"scale":0.38}
+		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(-36.0,-80.0),"scale":0.42},
+		{"asset":"res://assets/tevy/park/aspen_lod1.glb","offset":Vector2(25.0,-89.0),"scale":0.34},
+		{"asset":"res://assets/tevy/park/bald-cypress_lod2.glb","offset":Vector2(84.0,-82.0),"scale":0.42},
+		{"asset":"res://assets/tevy/park/aspen_lod1.glb","offset":Vector2(91.0,-52.0),"scale":0.34},
+		{"asset":"res://assets/tevy/park/horse-chestnut_lod2.glb","offset":Vector2(91.0,-16.0),"scale":0.40},
+		{"asset":"res://assets/tevy/park/young-spruce_lod2.glb","offset":Vector2(91.0,18.0),"scale":0.38}
 	]
 	for tree_spec in tree_specs:
 		var tree_offset: Vector2 = tree_spec["offset"]
@@ -2727,7 +2736,7 @@ func _build_northeast_block_park() -> void:
 	for bench_offset in [Vector2(8.0,-8.0),Vector2(8.0,8.0),Vector2(18.0,8.0),Vector2(18.0,18.0)]:
 		_add_park_bench(center + Vector3(bench_offset.x, 0.0, bench_offset.y))
 
-	print("MIKA CITY: B08 road-axis footprint 160 x 160 m (25,600 m2); lawn covers full plot within curb/sidewalk edges; L-shaped rides and Ferris wheel retained.")
+	print("MIKA CITY: B08 full green lawn built to both collector curves; all eight park models occupy the north/east dirt L; original Ferris wheel retained at unchanged 0.62 scale.")
 
 
 func _add_park_lawn_polygon(outline: PackedVector2Array) -> MeshInstance3D:
@@ -4681,8 +4690,8 @@ func _add_park_asset(asset_path: String, asset_position: Vector3, visual_scale: 
 		return
 	if _is_mountain_tunnel_exit_clearance(asset_position):
 		return
-	# The Ferris wheel occupies the southeast park pocket; keep all decorative
-	# trees/shrubs clear of its rim, gondolas and boarding apron.
+	# The existing Ferris wheel stays in the planted south-west green square;
+	# keep decorative vegetation clear of its rim, gondolas and boarding apron.
 	if Vector2(asset_position.x - 112.0, asset_position.z + 112.0).distance_to(Vector2(28.0, 28.0)) < 18.0:
 		return
 	var packed_scene := load(asset_path) as PackedScene
