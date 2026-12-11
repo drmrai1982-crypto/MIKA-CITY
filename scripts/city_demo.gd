@@ -21,6 +21,12 @@ const CITY_SIDEWALK_HEIGHT := 0.22
 const CITY_CURB_HEIGHT := 0.28
 const CITY_SIDEWALK_CENTER_Y := 0.11
 const CITY_CURB_CENTER_Y := 0.14
+# B08 boundaries follow the road axes visible on the city map: X=60..220, Z=-220..-60.
+const B08_BLOCK_MIN_X := 60.0
+const B08_BLOCK_MAX_X := 220.0
+const B08_BLOCK_MIN_Z := -220.0
+const B08_BLOCK_MAX_Z := -60.0
+const B08_BLOCK_CENTER := Vector2(140.0, -140.0)
 
 var vehicle: CharacterBody3D
 var camera_third: Camera3D
@@ -1121,10 +1127,11 @@ func _build_city_planters() -> void:
 	for z in z_values:
 		for x in x_values:
 			var candidate := Vector3(x, 0.0, z)
-			# Preserve both full-block parks, the central green and the harbour reserve.
+			# Preserve both full-block parks, the expanded B08 green plot, the central green and the harbour reserve.
 			if absf(x + 112.0) < 49.0 and absf(z + 112.0) < 49.0:
 				continue
-			if absf(x - 112.0) < 45.0 and absf(z + 112.0) < 45.0:
+			var b08_inset := CITY_ROAD_WIDTH * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH
+			if x >= B08_BLOCK_MIN_X + b08_inset and x <= B08_BLOCK_MAX_X - b08_inset and z >= B08_BLOCK_MIN_Z + b08_inset and z <= B08_BLOCK_MAX_Z - b08_inset:
 				continue
 			if Vector2(x - 30.0, z - 30.0).length() < 36.0:
 				continue
@@ -2560,18 +2567,25 @@ func _build_street_furniture() -> void:
 
 
 func _build_northeast_block_park() -> void:
-	# B08: cover the complete interior of the red block outline with grass.
-	# The former 84 x 84 m patch only covered part of the block. The green
-	# ground now spans the full interior between the surrounding sidewalks.
-	# Keep the attraction layout origin unchanged so existing ride placements
-	# and the Ferris wheel transform are not altered by this ground-surface fix.
+	# B08 is bounded by the road axes X=60/220 and Z=-220/-60:
+	# 160 x 160 m (25,600 m2) from street centreline to street centreline.
+	# The lawn fills the complete plot inside the curb + sidewalk edge,
+	# while the roads and sidewalks themselves keep their original materials.
+	# The L-shaped attractions retain their exact existing positions/scales.
 	var center := Vector3(112.0, 0.0, -112.0)
+	var edge_inset := CITY_ROAD_WIDTH * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH
+	var green_width := (B08_BLOCK_MAX_X - B08_BLOCK_MIN_X) - edge_inset * 2.0
+	var green_depth := (B08_BLOCK_MAX_Z - B08_BLOCK_MIN_Z) - edge_inset * 2.0
+	var green_center := Vector3(B08_BLOCK_CENTER.x, 0.0, B08_BLOCK_CENTER.y)
 	var park_lawn_color := Color(0.16, 0.38, 0.20)
-	var park_lawn := _add_city_box(Vector3(138.0, 0.14, 138.0), Vector3(141.0, 0.07, -141.0), park_lawn_color)
+	var park_lawn := _add_city_box(
+		Vector3(green_width, 0.14, green_depth),
+		green_center + Vector3(0.0, 0.07, 0.0),
+		park_lawn_color
+	)
 	_set_park_surface_night_material(park_lawn, park_lawn_color, 0.48)
 
-	# Open pedestrian circulation through the middle; the L-shaped ride zone
-	# stays to the north and west so no attraction sits on a path or curb.
+	# Open pedestrian circulation and the existing central plaza/fountain.
 	var path_color := Color(0.68, 0.63, 0.52)
 	var vertical_park_path := _add_city_box(Vector3(3.0, 0.09, 72.0), center + Vector3(0.0, 0.18, 0.0), path_color)
 	_set_park_surface_night_material(vertical_park_path, path_color, 0.25)
@@ -2581,7 +2595,6 @@ func _build_northeast_block_park() -> void:
 	var park_plaza := _add_city_box(Vector3(13.0, 0.12, 13.0), center + Vector3(0.0, 0.22, 0.0), plaza_color)
 	_set_park_surface_night_material(park_plaza, plaza_color, 0.19)
 
-	# Central fountain and water feature remain unobstructed.
 	var fountain := MeshInstance3D.new()
 	var fountain_mesh := CylinderMesh.new()
 	fountain_mesh.top_radius = 2.4
@@ -2608,12 +2621,11 @@ func _build_northeast_block_park() -> void:
 	fountain_water.material_override = water_material
 	add_child(fountain_water)
 
-	# NORTH ARM OF THE L: the two large rides are separated by a broad
-	# central gap. Both remain at authored scale (1.0).
+	# NORTH ARM OF THE L: two large rides remain at authored scale.
 	_add_park_attraction("res://assets/tevy/park/swing-ride_lod2.glb", center + Vector3(-22.0, 0.0, -25.0), 0.0)
 	_add_park_attraction("res://assets/tevy/park/drop-tower_lod2.glb", center + Vector3(22.0, 0.0, -25.0), 0.0)
 
-	# WEST ARM OF THE L: family play equipment followed by four fitness units.
+	# WEST ARM OF THE L: family attractions and four fitness stations.
 	_add_park_attraction("res://assets/tevy/park/playground-slide-tower_lod2.glb", center + Vector3(-31.0, 0.0, -5.0), 0.0)
 	_add_park_attraction("res://assets/tevy/park/playground-two-seat-swing_lod2.glb", center + Vector3(-31.0, 0.0, 5.0), 0.0)
 	_add_park_attraction("res://assets/tevy/park/outdoor-shoulder-wheel_lod2.glb", center + Vector3(-31.0, 0.0, 16.0), 0.0)
@@ -2621,11 +2633,11 @@ func _build_northeast_block_park() -> void:
 	_add_park_attraction("res://assets/tevy/park/outdoor-back-stretcher_lod2.glb", center + Vector3(-31.0, 0.0, 28.0), 0.0)
 	_add_park_attraction("res://assets/tevy/park/outdoor-waist-twister_lod2.glb", center + Vector3(-22.0, 0.0, 35.0), 0.0)
 
-	# Ferris wheel remains in the south-east pocket; its scale is unchanged.
+	# The existing Ferris wheel position and 0.62 scale are preserved.
 	_add_terminal_asset("res://assets/tevy/landmarks/ferris-wheel_lod1.glb", center + Vector3(28.0, 0.0, 28.0), Vector3(0.62, 0.62, 0.62), -0.18)
 
-	# Mixed green and autumn foliage fills the unused soil pockets and perimeter.
-	# Tree roots are kept clear of the L-shaped rides, central paths and wheel.
+	# Mixed evergreen and autumn trees fill the newly green east/north pockets.
+	# Existing L-zone planting is kept; added trees stay away from rides and wheel.
 	var tree_specs: Array[Dictionary] = [
 		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(-39.0,-7.0),"scale":0.42},
 		{"asset":"res://assets/tevy/park/young-spruce_lod2.glb","offset":Vector2(-39.0,12.0),"scale":0.38},
@@ -2635,7 +2647,15 @@ func _build_northeast_block_park() -> void:
 		{"asset":"res://assets/tevy/park/young-spruce_lod2.glb","offset":Vector2(-12.0,39.0),"scale":0.38},
 		{"asset":"res://assets/tevy/park/aspen_lod1.glb","offset":Vector2(-39.0,-35.0),"scale":0.34},
 		{"asset":"res://assets/tevy/park/aspen_lod1.glb","offset":Vector2(8.0,-39.0),"scale":0.34},
-		{"asset":"res://assets/tevy/park/horse-chestnut_lod2.glb","offset":Vector2(39.0,12.0),"scale":0.38}
+		{"asset":"res://assets/tevy/park/horse-chestnut_lod2.glb","offset":Vector2(39.0,12.0),"scale":0.38},
+		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(80.0,-84.0),"scale":0.42},
+		{"asset":"res://assets/tevy/park/aspen_lod1.glb","offset":Vector2(45.0,-92.0),"scale":0.34},
+		{"asset":"res://assets/tevy/park/bald-cypress_lod2.glb","offset":Vector2(90.0,-50.0),"scale":0.42},
+		{"asset":"res://assets/tevy/park/horse-chestnut_lod2.glb","offset":Vector2(90.0,-15.0),"scale":0.40},
+		{"asset":"res://assets/tevy/park/young-spruce_lod2.glb","offset":Vector2(90.0,10.0),"scale":0.38},
+		{"asset":"res://assets/tevy/park/aspen_lod1.glb","offset":Vector2(70.0,20.0),"scale":0.34},
+		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(50.0,35.0),"scale":0.40},
+		{"asset":"res://assets/tevy/park/horse-chestnut_lod2.glb","offset":Vector2(90.0,34.0),"scale":0.38}
 	]
 	for tree_spec in tree_specs:
 		var tree_offset: Vector2 = tree_spec["offset"]
@@ -2643,13 +2663,15 @@ func _build_northeast_block_park() -> void:
 	for shrub_offset in [
 		Vector2(-39.0,22.0), Vector2(-39.0,31.0), Vector2(-25.0,39.0),
 		Vector2(25.0,39.0), Vector2(39.0,-22.0), Vector2(39.0,24.0),
-		Vector2(20.0,-39.0), Vector2(-20.0,-39.0)
+		Vector2(20.0,-39.0), Vector2(-20.0,-39.0),
+		Vector2(96.0,-72.0), Vector2(96.0,-38.0), Vector2(96.0,-2.0),
+		Vector2(96.0,32.0), Vector2(60.0,-96.0), Vector2(20.0,-96.0)
 	]:
 		_add_park_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", center + Vector3(shrub_offset.x, 0.0, shrub_offset.y), Vector3(0.36, 0.36, 0.36))
 	for bench_offset in [Vector2(8.0,-8.0),Vector2(8.0,8.0),Vector2(18.0,8.0),Vector2(18.0,18.0)]:
 		_add_park_bench(center + Vector3(bench_offset.x, 0.0, bench_offset.y))
 
-	print("MIKA CITY: B08 full interior ground covered in green; L-shaped attractions, paths, mixed green/autumn trees and Ferris wheel retained.")
+	print("MIKA CITY: B08 road-axis footprint 160 x 160 m (25,600 m2); lawn covers full plot within curb/sidewalk edges; L-shaped rides and Ferris wheel retained.")
 
 func _add_park_attraction(asset_path: String, asset_position: Vector3, rotation_y: float = 0.0) -> void:
 	if not ResourceLoader.exists(asset_path):
@@ -3461,8 +3483,10 @@ func _city_building_overlaps_road_corridor(building_position: Vector3, footprint
 			return true
 
 	# Reserve parks as full rectangles, including paths, benches and planting beds.
+	var b08_half_green := 80.0 - (CITY_ROAD_WIDTH * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH)
 	var parks: Array[Dictionary] = [
-		{"center": Vector2(112.0, -112.0), "half": Vector2(42.0, 42.0)},
+		{"center": B08_BLOCK_CENTER, "half": Vector2(b08_half_green, b08_half_green)},
+		{"center": Vector2(-112.0, -112.0), "half": Vector2(42.0, 42.0)},
 		{"center": Vector2(30.0, 30.0), "half": Vector2(19.0, 19.0)}
 	]
 	for park in parks:
