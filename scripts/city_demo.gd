@@ -335,9 +335,9 @@ func _build_world() -> void:
 	_build_road()
 	# Restore the harbour south of the coastal boulevard and the airport beyond the north-east perimeter.
 	_build_terminal_marker(Vector3(-128.0, 0.0, 300.0), "بندر")
-	# Restore the missing road-only perimeter collectors. This rebuild contains no
-	# building placement calls, so the cleaned city-block system stays isolated.
+	# Restore the road-only perimeter collectors before placing industrial assets.
 	_build_outer_road_network()
+	_build_industrial_facilities()
 	_build_terminal_marker(Vector3(340.0, 0.0, -520.0), "فرودگاه")
 	# Road-rebuild phase: keep the central park, mountain route/meadow and playable boundary.
 	# City-building placement, traffic and decorative street furniture remain deferred.
@@ -755,6 +755,33 @@ func _build_outer_road_network() -> void:
 			_add_zebra_crosswalk(Vector3(side * outer_edge, 0.0, z_axis), false, CITY_ROAD_WIDTH, CROSSWALK_MARKING_COLOR)
 	for side in [-1.0, 1.0]:
 		_add_zebra_crosswalk(Vector3(side * outer_edge, 0.0, 0.0), false, CITY_ROAD_WIDTH, CROSSWALK_MARKING_COLOR)
+
+
+func _build_industrial_facilities() -> void:
+	# Four full-size CC0 LOD2 industrial assets occupy the open land beyond the
+	# outermost vertical perimeter collectors (X=+/-320 m).
+	# The nearest collector sidewalk/kerb envelope ends at |X|=328.46 m.
+	# Each asset keeps its authored scale (1:1); positions leave at least ~37 m
+	# between the model footprint and the collector pavement, and ~39 m to the
+	# playable side boundary at |X|=453 m.
+	#
+	# East: gas tanks (47.25 x 22.5 x 28.25 m) and refinery unit
+	# (44 x 53.8 x 30 m). West: substation (31 x 14.53 x 31 m) and grain silos
+	# (19.3 x 15.2 x 9.6 m). Their Z footprints are separated with ample clearance.
+	var industrial_specs: Array[Dictionary] = [
+		{"name": "Industrial_GasTanks_East", "path": "res://assets/tevy/industrial/gas-tanks_lod2.glb", "position": Vector3(390.0, 0.0, -80.0), "size": Vector3(47.25, 22.5, 28.25)},
+		{"name": "Industrial_Refinery_East", "path": "res://assets/tevy/industrial/refinery-unit_lod2.glb", "position": Vector3(390.0, 0.0, 15.0), "size": Vector3(44.0, 53.8, 30.0)},
+		{"name": "Industrial_Substation_West", "path": "res://assets/tevy/industrial/substation_lod2.glb", "position": Vector3(-390.0, 0.0, -80.0), "size": Vector3(31.0, 14.53, 31.0)},
+		{"name": "Industrial_GrainSilos_West", "path": "res://assets/tevy/industrial/grain-silos_lod2.glb", "position": Vector3(-390.0, 0.0, 15.0), "size": Vector3(19.3, 15.2, 9.6)}
+	]
+	for spec in industrial_specs:
+		var asset_path := str(spec["path"])
+		if not ResourceLoader.exists(asset_path):
+			push_warning("MIKA CITY: Industrial asset is missing: " + asset_path)
+			continue
+		var asset_position: Vector3 = spec["position"]
+		_add_terminal_asset(asset_path, asset_position, Vector3.ONE, 0.0)
+		print("MIKA CITY: placed %s at %s, authored footprint %s, scale 1:1." % [str(spec["name"]), str(asset_position), str(spec["size"])])
 
 
 func _build_terminal_marker(position: Vector3, caption: String) -> void:
