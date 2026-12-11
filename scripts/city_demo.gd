@@ -2742,7 +2742,21 @@ func _build_northeast_block_park() -> void:
 		{"asset":"res://assets/tevy/park/bald-cypress_lod2.glb","offset":Vector2(84.0,-82.0),"scale":0.42},
 		{"asset":"res://assets/tevy/park/aspen_lod1.glb","offset":Vector2(91.0,-52.0),"scale":0.34},
 		{"asset":"res://assets/tevy/park/horse-chestnut_lod2.glb","offset":Vector2(91.0,-16.0),"scale":0.40},
-		{"asset":"res://assets/tevy/park/young-spruce_lod2.glb","offset":Vector2(91.0,18.0),"scale":0.38}
+		{"asset":"res://assets/tevy/park/young-spruce_lod2.glb","offset":Vector2(91.0,18.0),"scale":0.38},
+		# Additional mixed canopy groups in the existing central/western lawn.
+		# These stay clear of the two crossing paths, fountain plaza and Ferris wheel.
+		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(-32.0,-32.0),"scale":0.40},
+		{"asset":"res://assets/tevy/park/young-spruce_lod2.glb","offset":Vector2(-32.0,-16.0),"scale":0.38},
+		{"asset":"res://assets/tevy/park/aspen_lod1.glb","offset":Vector2(-32.0,16.0),"scale":0.34},
+		{"asset":"res://assets/tevy/park/horse-chestnut_lod2.glb","offset":Vector2(-32.0,32.0),"scale":0.39},
+		{"asset":"res://assets/tevy/park/bald-cypress_lod2.glb","offset":Vector2(-16.0,-32.0),"scale":0.40},
+		{"asset":"res://assets/tevy/park/aspen_lod1.glb","offset":Vector2(-16.0,-16.0),"scale":0.34},
+		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(16.0,-32.0),"scale":0.40},
+		{"asset":"res://assets/tevy/park/aspen_lod1.glb","offset":Vector2(32.0,-32.0),"scale":0.34},
+		{"asset":"res://assets/tevy/park/young-spruce_lod2.glb","offset":Vector2(32.0,-16.0),"scale":0.38},
+		{"asset":"res://assets/tevy/park/horse-chestnut_lod2.glb","offset":Vector2(-16.0,16.0),"scale":0.39},
+		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(32.0,16.0),"scale":0.40},
+		{"asset":"res://assets/tevy/park/aspen_lod1.glb","offset":Vector2(-16.0,32.0),"scale":0.34}
 	]
 	for tree_spec in tree_specs:
 		var tree_offset: Vector2 = tree_spec["offset"]
