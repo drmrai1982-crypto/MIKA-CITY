@@ -58,7 +58,6 @@ These are pinned CC0 GLB assets converted with the official meshoptimizer gltfpa
 - Public Housing Slab v1 LOD2 (1,205 triangles; use sparingly on large plots)
 - Hazel Shrub v1 LOD2 (1,070 triangles; park/roadside shrub)
 - Lawn Grass Tufts v1 LOD2 (256 triangles; ground cover)
-- Blasted Road Cutting v1 LOD2 (1,799 triangles; mountain road scenery)
 
 ## Coastal rocks, city landmark and park/street props (2026-12-01)
 - Mossy Granite Outcrop v1 LOD2 (900 triangles; 242 KB)
