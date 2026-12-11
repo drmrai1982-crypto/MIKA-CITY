@@ -100,7 +100,7 @@ var street_light_world_positions: Array[Vector3] = []
 var street_light_update_timer := 0.0
 const MAX_ACTIVE_STREET_LIGHTS := 6
 const PLAYER_CARS := [
-	{"name": "سوپرکار", "path": "res://assets/tevy/vehicles/mid-engine-supercar_lod1.glb"},
+	{"name": "رالی‌کراس", "path": "res://assets/tevy/vehicles/rallycross-car.glb", "preserve_source_scale": true},
 	{"name": "گرندتورر برقی", "path": "res://assets/tevy/vehicles/electric-gt_lod1.glb"},
 ]
 const PLAYER_BIKES := [
@@ -5043,7 +5043,10 @@ func _load_player_car(index: int) -> void:
 		if model != null:
 			model.name = str(spec["name"])
 			model.rotation.y = PI
-			_normalize_player_car_real_scale(model)
+			if bool(spec.get("preserve_source_scale", false)):
+				_center_player_car_without_scaling(model)
+			else:
+				_normalize_player_car_real_scale(model)
 			vehicle_visual.add_child(model)
 			_align_player_car_model_to_collision_floor(model)
 			_build_first_person_cockpit()
@@ -5195,6 +5198,24 @@ func _normalize_player_car_real_scale(model: Node3D) -> void:
 		" source_dimensions_m=", bounds.size,
 		" normalized_dimensions_m=", bounds.size * fit_factor,
 		" scale_factor=", fit_factor)
+
+
+func _center_player_car_without_scaling(model: Node3D) -> void:
+	# Keep the imported Rallycross GLB at its original scale; only center its footprint.
+	var result := _get_model_local_mesh_bounds(model)
+	if not bool(result["valid"]):
+		push_warning("MIKA CITY: Could not measure source-scale player car: " + model.name)
+		return
+	var bounds: AABB = result["bounds"]
+	if bounds.size.x <= 0.01 or bounds.size.y <= 0.01 or bounds.size.z <= 0.01:
+		push_warning("MIKA CITY: Invalid source-scale player car bounds: " + model.name)
+		return
+	model.position.x -= bounds.get_center().x
+	model.position.z -= bounds.get_center().z
+	model.set_meta("mika_source_scale_dimensions", bounds.size)
+	print("PLAYER_CAR_SOURCE_SCALE model=", model.name,
+		" source_dimensions_m=", bounds.size,
+		" root_scale_unchanged=", str(model.scale))
 
 
 func _align_player_car_model_to_collision_floor(model: Node3D) -> void:
