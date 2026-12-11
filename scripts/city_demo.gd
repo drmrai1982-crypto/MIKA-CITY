@@ -47,10 +47,6 @@ var motorcycle_wheel_nodes: Array[Node3D] = []
 var cockpit_visual: Node3D
 var gameplay_debug_panel: Control
 var gameplay_help_label: Label
-var dashboard_speed_label: Label3D
-var dashboard_gear_label: Label3D
-var dashboard_speed_needle: Node3D
-var dashboard_rpm_needle: Node3D
 var race_active := false
 var race_elapsed := 0.0
 var race_next_checkpoint := 0
@@ -105,15 +101,10 @@ var street_light_update_timer := 0.0
 const MAX_ACTIVE_STREET_LIGHTS := 6
 const PLAYER_CARS := [
 	{"name": "سوپرکار", "path": "res://assets/tevy/vehicles/mid-engine-supercar_lod1.glb"},
-	{"name": "سدان خانوادگی", "path": "res://assets/tevy/vehicles/family-sedan_lod1.glb"},
-	{"name": "ماسل‌کار کلاسیک", "path": "res://assets/tevy/vehicles/muscle-car_lod1.glb"},
-	{"name": "کوپه کلاسیک", "path": "res://assets/tevy/vehicles/classic-coupe_lod1.glb"},
 	{"name": "گرندتورر برقی", "path": "res://assets/tevy/vehicles/electric-gt_lod1.glb"},
 ]
 const PLAYER_BIKES := [
-	{"name": "موتور کراس", "path": "res://assets/tevy/vehicles/dirt-bike_lod1.glb"},
-	{"name": "موتور کروزر", "path": "res://assets/tevy/vehicles/cruiser-motorcycle_lod1.glb"},
-	{"name": "موتور اسپرت", "path": "res://assets/tevy/vehicles/sport-motorcycle_lod1.glb"}
+	{"name": "موتور کراس", "path": "res://assets/tevy/vehicles/dirt-bike_lod1.glb"}
 ]
 
 
@@ -5069,17 +5060,11 @@ func _build_first_person_cockpit() -> void:
 	cockpit_visual.name = "FirstPersonCockpit"
 	cockpit_visual.visible = first_person and not motorcycle_mode
 	# Keep the lightweight windshield frame independent from the imported car.
-	# The imported mesh contains its own interior/dashboard, so it must not be
-	# rendered in first-person at all.
 	vehicle.add_child(cockpit_visual)
 
 	# The driving view intentionally contains no dashboard, steering wheel,
 	# gauges, GPS screen, or bonnet. Keep only a light, low-poly windshield
 	# surround so the road and city remain the focus on mid-range Android.
-	dashboard_speed_label = null
-	dashboard_gear_label = null
-	dashboard_speed_needle = null
-	dashboard_rpm_needle = null
 
 	var frame_material := _cockpit_material(Color(0.025, 0.030, 0.035), 0.08, 0.82)
 	var inner_trim_material := _cockpit_material(Color(0.10, 0.11, 0.12), 0.12, 0.72)
@@ -5105,8 +5090,6 @@ func _build_first_person_cockpit() -> void:
 	# Deliberately omit the upper windshield header and its inner trim.
 	# The driver's eye point previously saw this crossbar at the top of the frame;
 	# retaining only the side A-pillars keeps the road view clear without a dashboard.
-
-	_update_cockpit_instruments()
 
 func _cockpit_material(color: Color, metallic_value: float, roughness_value: float) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -5184,199 +5167,6 @@ func _cockpit_add_gauge(parent: Node3D, gauge_name: String, centre: Vector3, rad
 
 
 
-
-func _apply_realistic_dashboard_materials(root: Node3D) -> void:
-	# Dark charcoal soft-touch dashboard and black leather steering wheel.
-	# Duplicate imported materials so the source asset and other vehicles remain untouched.
-	for candidate in root.find_children("*", "MeshInstance3D", true, false):
-		var mesh_instance := candidate as MeshInstance3D
-		var node_name := String(mesh_instance.name).to_lower()
-		if node_name.contains("dash_screen_glow"):
-			# This decorative screen is not a live Mika City navigation map.
-			mesh_instance.visible = false
-			continue
-		if mesh_instance.mesh == null:
-			continue
-		for surface_index in range(mesh_instance.mesh.get_surface_count()):
-			var source_material := mesh_instance.get_active_material(surface_index)
-			if source_material == null:
-				continue
-			var tuned_material := source_material.duplicate() as StandardMaterial3D
-			if tuned_material == null:
-				continue
-			if node_name.contains("steering_wheel"):
-				tuned_material.albedo_color = Color(0.12, 0.125, 0.13, 1.0)
-				tuned_material.roughness = 0.88
-				tuned_material.metallic = 0.0
-			elif node_name.contains("ambient_glow") or node_name.contains("cluster_glow"):
-				tuned_material.roughness = 0.72
-				if tuned_material.emission_enabled:
-					tuned_material.emission_energy_multiplier = minf(tuned_material.emission_energy_multiplier, 0.35)
-			else:
-				# Albedo tint preserves the supplied texture detail while removing
-				# the washed-out white plastic look seen in the first preview.
-				tuned_material.albedo_color = Color(0.34, 0.36, 0.38, 1.0)
-				tuned_material.roughness = 0.82
-				tuned_material.metallic = 0.04
-			mesh_instance.set_surface_override_material(surface_index, tuned_material)
-
-
-func _create_dashboard_pointer(parent: Node3D, pointer_name: String, face_center: Vector3, pointer_color: Color) -> Node3D:
-	var pivot := Node3D.new()
-	pivot.name = pointer_name
-	pivot.position = face_center
-	parent.add_child(pivot)
-
-	var pointer := MeshInstance3D.new()
-	pointer.name = "Needle"
-	var pointer_mesh := BoxMesh.new()
-	pointer_mesh.size = Vector3(0.0032, 0.047, 0.0022)
-	pointer.mesh = pointer_mesh
-	pointer.position = Vector3(0.0, 0.023, 0.002)
-	var pointer_material := StandardMaterial3D.new()
-	pointer_material.albedo_color = pointer_color
-	pointer_material.metallic = 0.28
-	pointer_material.roughness = 0.32
-	pointer_material.emission_enabled = true
-	pointer_material.emission = pointer_color
-	pointer_material.emission_energy_multiplier = 0.22
-	pointer.material_override = pointer_material
-	pivot.add_child(pointer)
-
-	var hub := MeshInstance3D.new()
-	hub.name = "NeedleHub"
-	var hub_mesh := CylinderMesh.new()
-	hub_mesh.top_radius = 0.006
-	hub_mesh.bottom_radius = 0.006
-	hub_mesh.height = 0.004
-	hub_mesh.radial_segments = 16
-	hub.mesh = hub_mesh
-	hub.rotation_degrees.x = 90.0
-	hub.position.z = 0.004
-	var hub_material := StandardMaterial3D.new()
-	hub_material.albedo_color = Color(0.78, 0.79, 0.80)
-	hub_material.metallic = 0.72
-	hub_material.roughness = 0.24
-	hub.material_override = hub_material
-	pivot.add_child(hub)
-	return pivot
-
-
-func _create_dashboard_dial(dial_name: String, dial_position: Vector3, maximum: int, unit_text: String, face_material: StandardMaterial3D, ring_material: StandardMaterial3D, tick_material: StandardMaterial3D, needle_material: StandardMaterial3D) -> Node3D:
-	var red_tick_material := StandardMaterial3D.new()
-	red_tick_material.albedo_color = Color(0.72, 0.075, 0.035)
-	red_tick_material.emission_enabled = true
-	red_tick_material.emission = Color(0.12, 0.012, 0.004)
-	red_tick_material.emission_energy_multiplier = 0.24
-	var dial_root := Node3D.new()
-	dial_root.name = dial_name
-	dial_root.position = dial_position
-	cockpit_visual.add_child(dial_root)
-
-	# Flush-mounted circular instrument with a narrow satin-metal edge.
-	var outer_bezel := MeshInstance3D.new()
-	outer_bezel.name = "SatinMetalBezel"
-	var bezel_mesh := TorusMesh.new()
-	bezel_mesh.inner_radius = 0.119
-	bezel_mesh.outer_radius = 0.124
-	bezel_mesh.rings = 40
-	bezel_mesh.ring_segments = 12
-	outer_bezel.mesh = bezel_mesh
-	outer_bezel.rotation_degrees.x = 90.0
-	outer_bezel.material_override = ring_material
-	dial_root.add_child(outer_bezel)
-
-	var face := MeshInstance3D.new()
-	face.name = "InstrumentFace"
-	var face_mesh := CylinderMesh.new()
-	face_mesh.top_radius = 0.118
-	face_mesh.bottom_radius = 0.118
-	face_mesh.height = 0.008
-	face_mesh.radial_segments = 48
-	face.mesh = face_mesh
-	face.rotation_degrees.x = 90.0
-	face.material_override = face_material
-	dial_root.add_child(face)
-
-	# 17 precise marks; redline is reserved for the upper tachometer range.
-	for mark_index in range(17):
-		var angle := deg_to_rad(-135.0 + float(mark_index) * 16.875)
-		var major_mark := mark_index % 4 == 0
-		var mark := MeshInstance3D.new()
-		var mark_mesh := BoxMesh.new()
-		mark_mesh.size = Vector3(0.0025 if not major_mark else 0.004, 0.008 if not major_mark else 0.015, 0.0015)
-		mark.mesh = mark_mesh
-		mark.position = Vector3(sin(angle) * 0.099, cos(angle) * 0.099, 0.008)
-		mark.rotation.z = -angle
-		mark.material_override = red_tick_material if dial_name == "Tachometer" and mark_index >= 13 else tick_material
-		dial_root.add_child(mark)
-
-	for value_index in range(5):
-		var angle := deg_to_rad(-112.5 + float(value_index) * 56.25)
-		var value_label := Label3D.new()
-		value_label.font_size = 7
-		value_label.outline_size = 1
-		value_label.modulate = Color(0.82, 0.85, 0.86)
-		value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		value_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		value_label.text = str(int(round(float(maximum) * float(value_index) / 4.0)))
-		value_label.position = Vector3(sin(angle) * 0.078, cos(angle) * 0.078, 0.011)
-		dial_root.add_child(value_label)
-
-	var unit_label := Label3D.new()
-	unit_label.text = unit_text
-	unit_label.font_size = 5
-	unit_label.outline_size = 1
-	unit_label.modulate = Color(0.55, 0.62, 0.64)
-	unit_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	unit_label.position = Vector3(0.0, -0.053, 0.012)
-	dial_root.add_child(unit_label)
-
-	var needle_pivot := Node3D.new()
-	needle_pivot.name = "NeedlePivot"
-	dial_root.add_child(needle_pivot)
-
-	var needle := MeshInstance3D.new()
-	needle.name = "Needle"
-	var needle_mesh := BoxMesh.new()
-	needle_mesh.size = Vector3(0.0035, 0.073, 0.002)
-	needle.mesh = needle_mesh
-	needle.position = Vector3(0.0, 0.038, 0.018)
-	needle.material_override = needle_material
-	needle_pivot.add_child(needle)
-
-	var needle_hub := MeshInstance3D.new()
-	needle_hub.name = "NeedleHub"
-	var hub_mesh := CylinderMesh.new()
-	hub_mesh.top_radius = 0.008
-	hub_mesh.bottom_radius = 0.008
-	hub_mesh.height = 0.006
-	needle_hub.mesh = hub_mesh
-	needle_hub.rotation_degrees.x = 90.0
-	needle_hub.position.z = 0.022
-	needle_hub.material_override = ring_material
-	needle_pivot.add_child(needle_hub)
-	return needle_pivot
-
-func _update_cockpit_instruments() -> void:
-	if not is_instance_valid(cockpit_visual) or motorcycle_mode:
-		return
-
-	var speed_ratio := clampf(absf(forward_speed) / CAR_MAX_SPEED, 0.0, 1.0)
-	# RPM remains a proxy until engine and gearbox simulation is implemented.
-	var rpm_proxy_ratio := clampf(0.10 + speed_ratio * 0.76, 0.0, 0.92)
-
-	if is_instance_valid(dashboard_speed_label):
-		dashboard_speed_label.text = str(int(round(absf(forward_speed) * 3.6)))
-	if is_instance_valid(dashboard_gear_label):
-		dashboard_gear_label.text = "R" if forward_speed < -0.15 else "D"
-
-	if is_instance_valid(dashboard_speed_needle):
-		var speed_angle := deg_to_rad(-135.0 + speed_ratio * 270.0)
-		dashboard_speed_needle.rotation.z = -speed_angle
-	if is_instance_valid(dashboard_rpm_needle):
-		var rpm_angle := deg_to_rad(-135.0 + rpm_proxy_ratio * 270.0)
-		dashboard_rpm_needle.rotation.z = -rpm_angle
 
 func _normalize_player_car_real_scale(model: Node3D) -> void:
 	# Normalize all selectable player cars to a consistent, believable passenger-car
@@ -6399,7 +6189,6 @@ func _build_city_night_lighting() -> void:
 
 func _process(delta: float) -> void:
 	_update_nearest_street_lights(delta)
-	_update_cockpit_instruments()
 	if race_active:
 		race_elapsed += delta
 		race_time_label.text = "زمان: %.2f ثانیه" % race_elapsed
