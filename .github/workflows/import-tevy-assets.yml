@@ -30,7 +30,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p assets/tevy/airport assets/tevy/city assets/tevy/harbour assets/tevy/people assets/tevy/vehicles assets/tevy/park assets/tevy/civic assets/tevy/roadside assets/tevy/landscape assets/tevy/road assets/tevy/rocks assets/tevy/landmarks assets/tevy/props
+          mkdir -p assets/tevy/airport assets/tevy/city assets/tevy/harbour assets/tevy/people assets/tevy/vehicles assets/tevy/park assets/tevy/civic assets/tevy/roadside assets/tevy/landscape assets/tevy/road assets/tevy/rocks assets/tevy/landmarks assets/tevy/props assets/tevy/industrial
           mkdir -p assets/fonts
           curl --fail --location --retry 3 "https://raw.githubusercontent.com/google/fonts/main/ofl/vazirmatn/Vazirmatn%5Bwght%5D.ttf" --output assets/fonts/Vazirmatn.ttf
           curl --fail --location --retry 3 "https://raw.githubusercontent.com/google/fonts/main/ofl/vazirmatn/OFL.txt" --output assets/fonts/OFL-Vazirmatn.txt
@@ -242,6 +242,13 @@ jobs:
           download_model outdoor-back-stretcher v1 2 assets/tevy/park/outdoor-back-stretcher_lod2.glb
           download_model outdoor-waist-twister v1 2 assets/tevy/park/outdoor-waist-twister_lod2.glb
           download_model drop-tower v2 2 assets/tevy/park/drop-tower_lod2.glb
+
+          # Industrial facilities: mobile-friendly LOD2 source assets (CC0 1.0).
+          # These are imported only; scene placement and scale are intentionally unchanged.
+          download_model substation v2 2 assets/tevy/industrial/substation_lod2.glb
+          download_model gas-tanks v2 2 assets/tevy/industrial/gas-tanks_lod2.glb
+          download_model grain-silos v2 2 assets/tevy/industrial/grain-silos_lod2.glb
+          download_model refinery-unit v2 2 assets/tevy/industrial/refinery-unit_lod2.glb
 
           # Pedestrian: one animated character prototype, not a full crowd.
           download_model casual-walker v1 1 assets/tevy/people/casual-walker_lod1.glb
