@@ -837,6 +837,36 @@ func _capture_city() -> void:
 		print("HARBOUR_TEMP_DIAGNOSTICS: captured diagnostic views; original water materials, visibility, player transform and gameplay camera settings restored.")
 
 		print("HARBOUR_CAMERA_TEST: PASS — nine vessel roots are loaded and visible; third-person beach views captured.")
+
+		# Dedicated B08 views belong in this early phase because the legacy
+		# building-placement guard intentionally exits below. Capture the full
+		# park from the current real gameplay scene after restoring daytime light.
+		if gameplay.has_method("_set_night_mode"):
+			gameplay.call("_set_night_mode", false)
+		if early_overview_camera != null:
+			early_overview_camera.current = true
+			early_overview_camera.global_position = Vector3(140.0, 205.0, -140.0)
+			early_overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+			early_overview_camera.fov = 50.0
+			await process_frame
+			await create_timer(0.9).timeout
+			var b08_aerial := root.get_texture().get_image()
+			if b08_aerial.save_png(early_output_dir.path_join("b08-complete-park-aerial.png")) != OK:
+				push_error("Could not save complete B08 park aerial preview.")
+				quit(1)
+				return
+
+			early_overview_camera.global_position = Vector3(238.0, 145.0, -12.0)
+			early_overview_camera.look_at(Vector3(140.0, 1.0, -140.0), Vector3.UP)
+			early_overview_camera.fov = 54.0
+			await process_frame
+			await create_timer(0.9).timeout
+			var b08_oblique := root.get_texture().get_image()
+			if b08_oblique.save_png(early_output_dir.path_join("b08-park-perspective.png")) != OK:
+				push_error("Could not save B08 park perspective preview.")
+				quit(1)
+				return
+		print("B08_PARK_PREVIEWS: saved complete top-down and oblique gameplay renders.")
 		print("Post-cleanup city preview captures and driveability tests saved.")
 		quit()
 		return
