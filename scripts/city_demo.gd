@@ -2622,7 +2622,20 @@ func _build_northeast_block_park() -> void:
 		var plot_edge_point := curve_point + inward_side * edge_inset
 		lawn_outline.append(Vector2(plot_edge_point.x, plot_edge_point.z))
 	lawn_outline.append(Vector2(green_max_x, green_max_z))
-	lawn_outline.append(Vector2(green_min_x, green_max_z))
+
+	# B08's south-west corner also meets the north-east quarter of the
+	# (60, -60) roundabout. Follow the outer edge of that roundabout sidewalk
+	# instead of painting a square over its curved pedestrian apron.
+	var roundabout_center := Vector2(60.0, -60.0)
+	var roundabout_outer_radius := 13.8 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH
+	var roundabout_corner_extent := sqrt(roundabout_outer_radius * roundabout_outer_radius - edge_inset * edge_inset)
+	var bottom_corner_point := Vector2(roundabout_center.x + roundabout_corner_extent, green_max_z)
+	var left_corner_point := Vector2(green_min_x, roundabout_center.y - roundabout_corner_extent)
+	var bottom_corner_angle := atan2(bottom_corner_point.y - roundabout_center.y, bottom_corner_point.x - roundabout_center.x)
+	var left_corner_angle := atan2(left_corner_point.y - roundabout_center.y, left_corner_point.x - roundabout_center.x)
+	for corner_step in range(33):
+		var corner_angle := lerpf(bottom_corner_angle, left_corner_angle, float(corner_step) / 32.0)
+		lawn_outline.append(roundabout_center + Vector2(cos(corner_angle), sin(corner_angle)) * roundabout_outer_radius)
 
 	var park_lawn_color := Color(0.16, 0.38, 0.20)
 	var park_lawn := _add_park_lawn_polygon(lawn_outline)
