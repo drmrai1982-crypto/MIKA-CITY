@@ -2615,10 +2615,10 @@ func _build_northeast_block_park() -> void:
 
 	# Compact outdoor fitness stations form a line along the western lawn edge.
 	# Their footprints are small; spacing keeps each station individually accessible.
-	_add_park_attraction("res://assets/tevy/park/outdoor-shoulder-wheel_lod2.glb", center + Vector3(-35.0, 0.0, -8.0), 0.0)
-	_add_park_attraction("res://assets/tevy/park/outdoor-leg-swing_lod2.glb", center + Vector3(-35.0, 0.0, 0.0), 0.0)
-	_add_park_attraction("res://assets/tevy/park/outdoor-back-stretcher_lod2.glb", center + Vector3(-35.0, 0.0, 8.0), 0.0)
-	_add_park_attraction("res://assets/tevy/park/outdoor-waist-twister_lod2.glb", center + Vector3(-35.0, 0.0, 16.0), 0.0)
+	_add_park_attraction("res://assets/tevy/park/outdoor-shoulder-wheel_lod2.glb", center + Vector3(-35.0, 0.0, -12.0), 0.0)
+	_add_park_attraction("res://assets/tevy/park/outdoor-leg-swing_lod2.glb", center + Vector3(-35.0, 0.0, -6.0), 0.0)
+	_add_park_attraction("res://assets/tevy/park/outdoor-back-stretcher_lod2.glb", center + Vector3(-35.0, 0.0, 6.0), 0.0)
+	_add_park_attraction("res://assets/tevy/park/outdoor-waist-twister_lod2.glb", center + Vector3(-35.0, 0.0, 12.0), 0.0)
 
 	# Move the existing Ferris wheel to the south-east corner of B08.
 	# Its authored scale remains exactly 0.62; the old north-east pocket is now
