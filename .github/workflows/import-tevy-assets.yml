@@ -212,7 +212,6 @@ jobs:
           download_model juniper-shrub v1 2 assets/tevy/park/juniper-shrub_lod2.glb
           download_model plane-tree v1 2 assets/tevy/park/plane-tree_lod2.glb
           download_model young-spruce v1 2 assets/tevy/park/young-spruce_lod2.glb
-          download_model split-leaf-monstera v1 2 assets/tevy/park/split-leaf-monstera_lod2.glb
 
           # Additional reviewed city, park and mountain assets (mobile-friendly LOD2).
           download_model town-hall v1 2 assets/tevy/civic/town-hall_lod2.glb
@@ -314,7 +313,6 @@ jobs:
           - Common Juniper v1 LOD2 (1,184 triangles; shrubs and planting borders)
           - Plane Tree v1 LOD2 (4,736 triangles; street and park perimeter trees)
           - Young Norway Spruce v1 LOD2 (532 triangles; lightweight accent planting)
-          - Split Leaf Monstera v1 LOD2 (382 triangles; tropical accent planting)
 
           ## Newly reviewed assets (2026-11-30)
           - Town Hall v1 LOD2 (1,531 triangles; civic landmark)
