@@ -74,7 +74,7 @@ These are pinned CC0 GLB assets converted with the official meshoptimizer gltfpa
 - Outdoor Waist Twister v1 LOD2 (LOD2; dimensions and triangle count verified by Tevy metadata)
 - Drop Tower v2 LOD2 (3,018 triangles; 185 KB; 16 × 61.98 × 16 m)
 All eight models are CC0 1.0. The Chain Swing Ride and Drop Tower are large attractions; keep their original meter scale and place only after checking clearances in the B08 park layout.
-All six remaining assets are CC0 1.0. Coastal rocks are placed only on the dry harbour/beach rim; the TV tower is a skyline landmark and the Ferris wheel occupies a cleared park pocket.
+All seven assets are CC0 1.0. Coastal rocks are placed only on the dry harbour/beach rim; the TV tower is a skyline landmark, the Ferris wheel occupies a cleared park pocket, and compact planters are placed at street-facing block edges.
 
 ## People and race staff
 - Casual Walker v1 LOD1 (8,999 triangles; near player) and LOD2 (1,799 triangles; distant pedestrians)
