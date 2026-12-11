@@ -2588,8 +2588,10 @@ func _build_northeast_block_park() -> void:
 	var curve_control_a := Vector3(186.0 + corner_handle, 0.0, -220.0)
 	var curve_control_b := Vector3(220.0, 0.0, -220.0 + corner_handle)
 	var curve_end := Vector3(220.0, 0.0, -186.0)
-	var lawn_outline := PackedVector2Array()
-	lawn_outline.append(Vector2(green_min_x, green_min_z))
+	# Collect the inset curve along the north-east road corner. The broad lawn
+	# itself is built from simple box surfaces (reliable in the Compatibility
+	# renderer); the rounded corner is a single explicit strip mesh.
+	var curve_lawn_points := PackedVector2Array()
 	for sample_index in range(65):
 		var t := float(sample_index) / 64.0
 		var one_minus := 1.0 - t
@@ -2620,26 +2622,44 @@ func _build_northeast_block_park() -> void:
 			tangent = (next_point - previous_point).normalized()
 		var inward_side := Vector3(-tangent.z, 0.0, tangent.x)
 		var plot_edge_point := curve_point + inward_side * edge_inset
-		lawn_outline.append(Vector2(plot_edge_point.x, plot_edge_point.z))
-	lawn_outline.append(Vector2(green_max_x, green_max_z))
+		curve_lawn_points.append(Vector2(plot_edge_point.x, plot_edge_point.z))
 
-	# B08's south-west corner also meets the north-east quarter of the
-	# (60, -60) roundabout. Follow the outer edge of that roundabout sidewalk
-	# instead of painting a square over its curved pedestrian apron.
+	# The B08 south-west corner touches the north-east quarter of the
+	# (60,-60) roundabout. Start the southern lawn strip beyond its outer
+	# sidewalk arc, so no green surface covers the pedestrian apron.
 	var roundabout_center := Vector2(60.0, -60.0)
 	var roundabout_outer_radius := 13.8 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH
 	var roundabout_corner_extent := sqrt(roundabout_outer_radius * roundabout_outer_radius - edge_inset * edge_inset)
-	var bottom_corner_point := Vector2(roundabout_center.x + roundabout_corner_extent, green_max_z)
-	var left_corner_point := Vector2(green_min_x, roundabout_center.y - roundabout_corner_extent)
-	var bottom_corner_angle := atan2(bottom_corner_point.y - roundabout_center.y, bottom_corner_point.x - roundabout_center.x)
-	var left_corner_angle := atan2(left_corner_point.y - roundabout_center.y, left_corner_point.x - roundabout_center.x)
-	for corner_step in range(33):
-		var corner_angle := lerpf(bottom_corner_angle, left_corner_angle, float(corner_step) / 32.0)
-		lawn_outline.append(roundabout_center + Vector2(cos(corner_angle), sin(corner_angle)) * roundabout_outer_radius)
+	var south_west_cut_x := roundabout_center.x + roundabout_corner_extent
+	var south_west_cut_z := roundabout_center.y - roundabout_corner_extent
+	var north_curve_join_x := curve_lawn_points[0].x
+	var north_curve_end_z := curve_lawn_points[curve_lawn_points.size() - 1].y
 
-	var park_lawn_color := Color(0.16, 0.38, 0.20)
-	var park_lawn := _add_park_lawn_polygon(lawn_outline)
-	_set_park_surface_night_material(park_lawn, park_lawn_color, 0.48)
+	# Use the same grass hue as the northern recreation meadow. Three adjoining
+	# BoxMesh panels cover the main rectangular lawn without triangulation risk.
+	var park_lawn_color := Color(0.25, 0.39, 0.22)
+	var lawn_rectangles: Array[Vector4] = [
+		Vector4(green_min_x, north_curve_join_x, green_min_z, north_curve_end_z),
+		Vector4(green_min_x, green_max_x, north_curve_end_z, south_west_cut_z),
+		Vector4(south_west_cut_x, green_max_x, south_west_cut_z, green_max_z)
+	]
+	for lawn_index in range(lawn_rectangles.size()):
+		var lawn_rect := lawn_rectangles[lawn_index]
+		var lawn_width := lawn_rect.y - lawn_rect.x
+		var lawn_depth := lawn_rect.w - lawn_rect.z
+		var lawn_panel := _add_city_box(
+			Vector3(lawn_width, 0.14, lawn_depth),
+			Vector3((lawn_rect.x + lawn_rect.y) * 0.5, 0.07, (lawn_rect.z + lawn_rect.w) * 0.5),
+			park_lawn_color
+		)
+		lawn_panel.name = "B08_LawnRect_%02d" % lawn_index
+		_set_park_surface_night_material(lawn_panel, park_lawn_color, 0.48)
+
+	# Fill the north-east rounded road corner with a single indexed strip. Each
+	# trapezoid stays between the straight lawn edge and the measured inset curve.
+	var curved_lawn_panel := _add_park_lawn_curve_strip(curve_lawn_points, north_curve_join_x)
+	curved_lawn_panel.name = "B08_LawnCurvedCorner"
+	_set_park_surface_night_material(curved_lawn_panel, park_lawn_color, 0.48)
 
 	# Open pedestrian circulation and the existing central plaza/fountain.
 	var path_color := Color(0.68, 0.63, 0.52)
@@ -2741,49 +2761,42 @@ func _build_northeast_block_park() -> void:
 	print("MIKA CITY: B08 full green lawn built to both collector curves; all eight park models occupy the north/east dirt L; original Ferris wheel retained at unchanged 0.62 scale.")
 
 
-func _add_park_lawn_polygon(outline: PackedVector2Array) -> MeshInstance3D:
-	# One lightweight indexed surface keeps the irregular B08 lawn in one draw
-	# call while following the rounded north-east collector frontage precisely.
-	if outline.size() < 3:
-		push_error("MIKA CITY: B08 lawn polygon has fewer than three points.")
-		return null
-	var triangle_indices := Geometry2D.triangulate_polygon(outline)
-	if triangle_indices.is_empty():
-		push_error("MIKA CITY: B08 lawn polygon triangulation failed.")
-		return null
-
+func _add_park_lawn_curve_strip(curve_points: PackedVector2Array, straight_edge_x: float) -> MeshInstance3D:
+	# Build the small north-east lawn cap from explicit trapezoid quads. This
+	# avoids concave-polygon triangulation differences between render backends.
+	if curve_points.size() < 2:
+		push_error("MIKA CITY: B08 curved lawn boundary has too few points.")
+		return MeshInstance3D.new()
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
-	for point in outline:
-		vertices.append(Vector3(point.x, 0.145, point.y))
-		normals.append(Vector3.UP)
-
-	# Ensure all indexed faces point upward, independent of input polygon winding.
-	var tri_a: Vector3 = vertices[triangle_indices[0]]
-	var tri_b: Vector3 = vertices[triangle_indices[1]]
-	var tri_c: Vector3 = vertices[triangle_indices[2]]
-	if (tri_b - tri_a).cross(tri_c - tri_a).y < 0.0:
-		for index in range(0, triangle_indices.size(), 3):
-			var swap_index := triangle_indices[index + 1]
-			triangle_indices[index + 1] = triangle_indices[index + 2]
-			triangle_indices[index + 2] = swap_index
-
+	var indices := PackedInt32Array()
+	for point_index in range(curve_points.size() - 1):
+		var first_point := curve_points[point_index]
+		var second_point := curve_points[point_index + 1]
+		if minf(first_point.x, second_point.x) <= straight_edge_x + 0.0001:
+			continue
+		var base := vertices.size()
+		vertices.append(Vector3(straight_edge_x, 0.14, first_point.y))
+		vertices.append(Vector3(first_point.x, 0.14, first_point.y))
+		vertices.append(Vector3(second_point.x, 0.14, second_point.y))
+		vertices.append(Vector3(straight_edge_x, 0.14, second_point.y))
+		for vertex_index in range(4):
+			normals.append(Vector3.UP)
+		# Both triangles wind toward +Y.
+		indices.append_array(PackedInt32Array([base, base + 2, base + 1, base, base + 3, base + 2]))
+	if indices.is_empty():
+		push_error("MIKA CITY: B08 curved lawn strip has no triangles.")
+		return MeshInstance3D.new()
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_INDEX] = triangle_indices
+	arrays[Mesh.ARRAY_INDEX] = indices
 	var lawn_mesh := ArrayMesh.new()
 	lawn_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-
 	var lawn_instance := MeshInstance3D.new()
-	lawn_instance.name = "B08_CompleteGreenLawn"
 	lawn_instance.mesh = lawn_mesh
-	lawn_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(lawn_instance)
-	print("B08_LAWN_MESH: vertices=%d triangles=%d surfaces=%d bounds=%s" % [
-		vertices.size(), triangle_indices.size() / 3, lawn_mesh.get_surface_count(), str(lawn_mesh.get_aabb())
-	])
 	return lawn_instance
 
 
