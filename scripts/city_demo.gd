@@ -2560,24 +2560,27 @@ func _build_street_furniture() -> void:
 
 
 func _build_northeast_block_park() -> void:
-	# B08 is a complete 84 x 84 m recreation park inside the road/sidewalk envelope.
-	# All attraction roots retain their authored model scale (Vector3.ONE).
+	# B08 surveyed from the block reservation used by the city layout:
+	# center (112, -112), 84 x 84 m clear interior, area 7,056 m2.
+	# Attractions form an L along the north and west dirt zones; the centre
+	# remains open for circulation and the Ferris wheel keeps its 0.62 scale.
 	var center := Vector3(112.0, 0.0, -112.0)
 	var park_lawn_color := Color(0.16, 0.38, 0.20)
 	var park_lawn := _add_city_box(Vector3(84.0, 0.14, 84.0), center + Vector3(0.0, 0.07, 0.0), park_lawn_color)
 	_set_park_surface_night_material(park_lawn, park_lawn_color, 0.48)
 
-	# Main accessible cross-paths and a central paved plaza.
+	# Open pedestrian circulation through the middle; the L-shaped ride zone
+	# stays to the north and west so no attraction sits on a path or curb.
 	var path_color := Color(0.68, 0.63, 0.52)
-	var vertical_park_path := _add_city_box(Vector3(2.8, 0.09, 78.0), center + Vector3(0.0, 0.18, 0.0), path_color)
+	var vertical_park_path := _add_city_box(Vector3(3.0, 0.09, 72.0), center + Vector3(0.0, 0.18, 0.0), path_color)
 	_set_park_surface_night_material(vertical_park_path, path_color, 0.25)
-	var horizontal_park_path := _add_city_box(Vector3(78.0, 0.09, 2.8), center + Vector3(0.0, 0.18, 0.0), path_color)
+	var horizontal_park_path := _add_city_box(Vector3(72.0, 0.09, 3.0), center + Vector3(0.0, 0.18, 0.0), path_color)
 	_set_park_surface_night_material(horizontal_park_path, path_color, 0.25)
 	var plaza_color := Color(0.49, 0.50, 0.44)
 	var park_plaza := _add_city_box(Vector3(13.0, 0.12, 13.0), center + Vector3(0.0, 0.22, 0.0), plaza_color)
 	_set_park_surface_night_material(park_plaza, plaza_color, 0.19)
 
-	# Keep the existing central fountain as the quiet meeting point.
+	# Central fountain and water feature remain unobstructed.
 	var fountain := MeshInstance3D.new()
 	var fountain_mesh := CylinderMesh.new()
 	fountain_mesh.top_radius = 2.4
@@ -2604,45 +2607,48 @@ func _build_northeast_block_park() -> void:
 	fountain_water.material_override = water_material
 	add_child(fountain_water)
 
-	# North-west attraction zone: large chain swing ride (about 19.7 x 15.2 m).
-	_add_park_attraction("res://assets/tevy/park/swing-ride_lod2.glb", center + Vector3(-25.0, 0.0, -25.0), 0.0)
-	# North-east attraction zone: 62 m high drop tower, with a clear vertical envelope.
-	_add_park_attraction("res://assets/tevy/park/drop-tower_lod2.glb", center + Vector3(25.0, 0.0, -25.0), 0.0)
+	# NORTH ARM OF THE L: the two large rides are separated by a broad
+	# central gap. Both remain at authored scale (1.0).
+	_add_park_attraction("res://assets/tevy/park/swing-ride_lod2.glb", center + Vector3(-22.0, 0.0, -25.0), 0.0)
+	_add_park_attraction("res://assets/tevy/park/drop-tower_lod2.glb", center + Vector3(22.0, 0.0, -25.0), 0.0)
 
-	# South-west family/play zone. Keep the two play structures separated.
-	_add_park_attraction("res://assets/tevy/park/playground-slide-tower_lod2.glb", center + Vector3(-27.0, 0.0, 26.0), 0.0)
-	_add_park_attraction("res://assets/tevy/park/playground-two-seat-swing_lod2.glb", center + Vector3(-14.0, 0.0, 30.0), 0.0)
+	# WEST ARM OF THE L: family play equipment followed by four fitness units.
+	_add_park_attraction("res://assets/tevy/park/playground-slide-tower_lod2.glb", center + Vector3(-31.0, 0.0, -5.0), 0.0)
+	_add_park_attraction("res://assets/tevy/park/playground-two-seat-swing_lod2.glb", center + Vector3(-31.0, 0.0, 5.0), 0.0)
+	_add_park_attraction("res://assets/tevy/park/outdoor-shoulder-wheel_lod2.glb", center + Vector3(-31.0, 0.0, 16.0), 0.0)
+	_add_park_attraction("res://assets/tevy/park/outdoor-leg-swing_lod2.glb", center + Vector3(-31.0, 0.0, 22.0), 0.0)
+	_add_park_attraction("res://assets/tevy/park/outdoor-back-stretcher_lod2.glb", center + Vector3(-31.0, 0.0, 28.0), 0.0)
+	_add_park_attraction("res://assets/tevy/park/outdoor-waist-twister_lod2.glb", center + Vector3(-22.0, 0.0, 35.0), 0.0)
 
-	# Compact outdoor fitness stations form a line along the western lawn edge.
-	# Their footprints are small; spacing keeps each station individually accessible.
-	_add_park_attraction("res://assets/tevy/park/outdoor-shoulder-wheel_lod2.glb", center + Vector3(-35.0, 0.0, -12.0), 0.0)
-	_add_park_attraction("res://assets/tevy/park/outdoor-leg-swing_lod2.glb", center + Vector3(-35.0, 0.0, -6.0), 0.0)
-	_add_park_attraction("res://assets/tevy/park/outdoor-back-stretcher_lod2.glb", center + Vector3(-35.0, 0.0, 6.0), 0.0)
-	_add_park_attraction("res://assets/tevy/park/outdoor-waist-twister_lod2.glb", center + Vector3(-35.0, 0.0, 12.0), 0.0)
-
-	# Move the existing Ferris wheel to the south-east corner of B08.
-	# Its authored scale remains exactly 0.62; the old north-east pocket is now
-	# reserved for the large swing ride and drop tower.
+	# Ferris wheel remains in the south-east pocket; its scale is unchanged.
 	_add_terminal_asset("res://assets/tevy/landmarks/ferris-wheel_lod1.glb", center + Vector3(28.0, 0.0, 28.0), Vector3(0.62, 0.62, 0.62), -0.18)
 
-	# Perimeter greenery frames the recreation zones without hiding rides or
-	# occupying the central paths. Decorative woodland scatter is intentionally
-	# disabled inside B08 so every attraction remains visible and reachable.
-	for tree_spec in [
-		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(0.0,-37.0),"scale":0.42},
-		{"asset":"res://assets/tevy/park/horse-chestnut_lod2.glb","offset":Vector2(37.0,0.0),"scale":0.40},
-		{"asset":"res://assets/tevy/park/bald-cypress_lod2.glb","offset":Vector2(0.0,37.0),"scale":0.42},
-		{"asset":"res://assets/tevy/park/young-spruce_lod2.glb","offset":Vector2(-37.0,37.0),"scale":0.38}
-	]:
+	# Mixed green and autumn foliage fills the unused soil pockets and perimeter.
+	# Tree roots are kept clear of the L-shaped rides, central paths and wheel.
+	var tree_specs: Array[Dictionary] = [
+		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(-39.0,-7.0),"scale":0.42},
+		{"asset":"res://assets/tevy/park/young-spruce_lod2.glb","offset":Vector2(-39.0,12.0),"scale":0.38},
+		{"asset":"res://assets/tevy/park/horse-chestnut_lod2.glb","offset":Vector2(39.0,-8.0),"scale":0.40},
+		{"asset":"res://assets/tevy/park/bald-cypress_lod2.glb","offset":Vector2(39.0,-35.0),"scale":0.42},
+		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(8.0,39.0),"scale":0.40},
+		{"asset":"res://assets/tevy/park/young-spruce_lod2.glb","offset":Vector2(-12.0,39.0),"scale":0.38},
+		{"asset":"res://assets/tevy/park/aspen_lod1.glb","offset":Vector2(-39.0,-35.0),"scale":0.34},
+		{"asset":"res://assets/tevy/park/aspen_lod1.glb","offset":Vector2(8.0,-39.0),"scale":0.34},
+		{"asset":"res://assets/tevy/park/horse-chestnut_lod2.glb","offset":Vector2(39.0,12.0),"scale":0.38}
+	]
+	for tree_spec in tree_specs:
 		var tree_offset: Vector2 = tree_spec["offset"]
 		_add_park_asset(str(tree_spec["asset"]), center + Vector3(tree_offset.x, 0.0, tree_offset.y), Vector3.ONE * float(tree_spec["scale"]))
-	for shrub_offset in [Vector2(-20.0,-37.0),Vector2(20.0,-37.0),Vector2(-20.0,37.0),Vector2(20.0,37.0),Vector2(37.0,-20.0),Vector2(37.0,20.0),Vector2(-37.0,0.0)]:
+	for shrub_offset in [
+		Vector2(-39.0,22.0), Vector2(-39.0,31.0), Vector2(-25.0,39.0),
+		Vector2(25.0,39.0), Vector2(39.0,-22.0), Vector2(39.0,24.0),
+		Vector2(20.0,-39.0), Vector2(-20.0,-39.0)
+	]:
 		_add_park_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", center + Vector3(shrub_offset.x, 0.0, shrub_offset.y), Vector3(0.36, 0.36, 0.36))
-	for bench_offset in [Vector2(-8.0,-8.0),Vector2(8.0,-8.0),Vector2(-8.0,8.0),Vector2(8.0,8.0)]:
+	for bench_offset in [Vector2(8.0,-8.0),Vector2(8.0,8.0),Vector2(18.0,8.0),Vector2(18.0,18.0)]:
 		_add_park_bench(center + Vector3(bench_offset.x, 0.0, bench_offset.y))
 
-	print("MIKA CITY: B08 recreation park placed 8 new Tevy attractions; Ferris wheel relocated to the south-east pocket at unchanged scale 0.62.")
-
+	print("MIKA CITY: B08 84 x 84 m (7,056 m2); attractions arranged in an L along north and west; green and autumn trees added; Ferris wheel scale 0.62 preserved.")
 
 func _add_park_attraction(asset_path: String, asset_position: Vector3, rotation_y: float = 0.0) -> void:
 	if not ResourceLoader.exists(asset_path):
