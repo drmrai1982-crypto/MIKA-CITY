@@ -2710,11 +2710,11 @@ func _build_northeast_block_park() -> void:
 		{"asset":"res://assets/tevy/park/young-spruce_lod2.glb","offset":Vector2(-39.0,12.0),"scale":0.38},
 		{"asset":"res://assets/tevy/park/horse-chestnut_lod2.glb","offset":Vector2(39.0,-8.0),"scale":0.40},
 		{"asset":"res://assets/tevy/park/bald-cypress_lod2.glb","offset":Vector2(39.0,-35.0),"scale":0.42},
-		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(8.0,30.0),"scale":0.40},
+		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(-8.0,24.0),"scale":0.40},
 		{"asset":"res://assets/tevy/park/young-spruce_lod2.glb","offset":Vector2(-12.0,30.0),"scale":0.38},
 		{"asset":"res://assets/tevy/park/aspen_lod1.glb","offset":Vector2(-39.0,-35.0),"scale":0.34},
 		{"asset":"res://assets/tevy/park/aspen_lod1.glb","offset":Vector2(8.0,-39.0),"scale":0.34},
-		{"asset":"res://assets/tevy/park/horse-chestnut_lod2.glb","offset":Vector2(39.0,12.0),"scale":0.38},
+		{"asset":"res://assets/tevy/park/horse-chestnut_lod2.glb","offset":Vector2(-20.0,12.0),"scale":0.38},
 		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(-36.0,-80.0),"scale":0.42},
 		{"asset":"res://assets/tevy/park/aspen_lod1.glb","offset":Vector2(25.0,-89.0),"scale":0.34},
 		{"asset":"res://assets/tevy/park/bald-cypress_lod2.glb","offset":Vector2(84.0,-82.0),"scale":0.42},
@@ -2729,8 +2729,8 @@ func _build_northeast_block_park() -> void:
 		Vector2(-39.0,22.0), Vector2(-39.0,31.0), Vector2(-25.0,39.0),
 		Vector2(25.0,39.0), Vector2(39.0,-22.0), Vector2(39.0,24.0),
 		Vector2(20.0,-39.0), Vector2(-20.0,-39.0),
-		Vector2(96.0,-72.0), Vector2(96.0,-38.0), Vector2(96.0,-2.0),
-		Vector2(96.0,32.0), Vector2(60.0,-96.0), Vector2(20.0,-96.0)
+		Vector2(82.0,-72.0), Vector2(82.0,-38.0), Vector2(82.0,-2.0),
+		Vector2(82.0,32.0), Vector2(60.0,-96.0), Vector2(-10.0,-96.0)
 	]:
 		_add_park_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", center + Vector3(shrub_offset.x, 0.0, shrub_offset.y), Vector3(0.36, 0.36, 0.36))
 	for bench_offset in [Vector2(8.0,-8.0),Vector2(8.0,8.0),Vector2(18.0,8.0),Vector2(18.0,18.0)]:
