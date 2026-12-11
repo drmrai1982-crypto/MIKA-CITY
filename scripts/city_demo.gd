@@ -2560,13 +2560,14 @@ func _build_street_furniture() -> void:
 
 
 func _build_northeast_block_park() -> void:
-	# B08 surveyed from the block reservation used by the city layout:
-	# center (112, -112), 84 x 84 m clear interior, area 7,056 m2.
-	# Attractions form an L along the north and west dirt zones; the centre
-	# remains open for circulation and the Ferris wheel keeps its 0.62 scale.
+	# B08: cover the complete interior of the red block outline with grass.
+	# The former 84 x 84 m patch only covered part of the block. The green
+	# ground now spans the full interior between the surrounding sidewalks.
+	# Keep the attraction layout origin unchanged so existing ride placements
+	# and the Ferris wheel transform are not altered by this ground-surface fix.
 	var center := Vector3(112.0, 0.0, -112.0)
 	var park_lawn_color := Color(0.16, 0.38, 0.20)
-	var park_lawn := _add_city_box(Vector3(84.0, 0.14, 84.0), center + Vector3(0.0, 0.07, 0.0), park_lawn_color)
+	var park_lawn := _add_city_box(Vector3(138.0, 0.14, 138.0), Vector3(141.0, 0.07, -141.0), park_lawn_color)
 	_set_park_surface_night_material(park_lawn, park_lawn_color, 0.48)
 
 	# Open pedestrian circulation through the middle; the L-shaped ride zone
@@ -2648,7 +2649,7 @@ func _build_northeast_block_park() -> void:
 	for bench_offset in [Vector2(8.0,-8.0),Vector2(8.0,8.0),Vector2(18.0,8.0),Vector2(18.0,18.0)]:
 		_add_park_bench(center + Vector3(bench_offset.x, 0.0, bench_offset.y))
 
-	print("MIKA CITY: B08 84 x 84 m (7,056 m2); attractions arranged in an L along north and west; green and autumn trees added; Ferris wheel scale 0.62 preserved.")
+	print("MIKA CITY: B08 full interior ground covered in green; L-shaped attractions, paths, mixed green/autumn trees and Ferris wheel retained.")
 
 func _add_park_attraction(asset_path: String, asset_position: Vector3, rotation_y: float = 0.0) -> void:
 	if not ResourceLoader.exists(asset_path):
