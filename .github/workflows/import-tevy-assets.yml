@@ -365,6 +365,10 @@ jobs:
             exit 0
           fi
           git commit -m "Add validated Tevy CC0 airport city and harbour assets"
+          # Other validation/import workflows may update the same branch while assets are downloading.
+          # Rebase onto the latest branch tip before pushing to avoid a non-fast-forward race.
+          git fetch origin "${GITHUB_REF_NAME}"
+          git rebase "origin/${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
 
       - name: Trigger Godot validation on imported assets
