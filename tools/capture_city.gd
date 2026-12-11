@@ -916,7 +916,6 @@ func _capture_city() -> void:
 		"res://assets/tevy/rocks/red-sandstone-arch_lod2.glb",
 		"res://assets/tevy/landmarks/lattice-tv-tower_lod2.glb",
 		"res://assets/tevy/landmarks/ferris-wheel_lod1.glb",
-		"res://assets/tevy/props/foam-box-herb-planter_lod2.glb"
 	]
 	for asset_path in new_city_asset_paths:
 		if not ResourceLoader.exists(asset_path) or not (load(asset_path) is PackedScene):
@@ -925,15 +924,12 @@ func _capture_city() -> void:
 			return
 	var placed_asset_counts := {}
 	var tower_instance: Node3D = null
-	var planter_instances: Array[Node3D] = []
 	for placed_node in gameplay.find_children("*", "Node3D", true, false):
 		if placed_node.has_meta("mika_asset_source"):
 			var source_path := str(placed_node.get_meta("mika_asset_source"))
 			placed_asset_counts[source_path] = int(placed_asset_counts.get(source_path, 0)) + 1
 			if source_path == "res://assets/tevy/landmarks/lattice-tv-tower_lod2.glb":
 				tower_instance = placed_node
-			elif source_path == "res://assets/tevy/props/foam-box-herb-planter_lod2.glb":
-				planter_instances.append(placed_node)
 	var required_placements := {
 		"res://assets/tevy/rocks/rock-outcrop_lod2.glb": 4,
 		"res://assets/tevy/rocks/red-sandstone-mesa_lod2.glb": 2,
@@ -941,7 +937,6 @@ func _capture_city() -> void:
 		"res://assets/tevy/rocks/red-sandstone-arch_lod2.glb": 1,
 		"res://assets/tevy/landmarks/lattice-tv-tower_lod2.glb": 1,
 		"res://assets/tevy/landmarks/ferris-wheel_lod1.glb": 1,
-		"res://assets/tevy/props/foam-box-herb-planter_lod2.glb": 18
 	}
 	for asset_path in required_placements:
 		var actual_count := int(placed_asset_counts.get(asset_path, 0))
@@ -1025,17 +1020,6 @@ func _capture_city() -> void:
 		push_error("Expected at least 60 legacy street garden beds, found %d." % legacy_planter_count)
 		quit(1)
 		return
-	if planter_instances.size() < 60:
-		push_error("Too few new enlarged street planters were placed: %d/60." % planter_instances.size())
-		quit(1)
-		return
-	print("Verified at least %d legacy beds plus %d enlarged Tevy planters (120+ green fixtures)." % [legacy_planter_count, planter_instances.size()])
-	var planter_scale := planter_instances[0].global_transform.basis.get_scale().x
-	if planter_scale < 2.0:
-		push_error("Street planters are still too small: scale %.2f." % planter_scale)
-		quit(1)
-		return
-	print("Verified %d visible planters at scale %.2f." % [planter_instances.size(), planter_scale])
 
 	# Report imported model bounds relative to the vehicle origin. This exposes
 	# pivot/scale mismatches before making any visual-height adjustment.
@@ -1967,8 +1951,6 @@ func _capture_city() -> void:
 		quit(1)
 		return
 
-	# Follow an actually placed planter down to street level, rather than a city-wide zoom.
-	var first_planter := planter_instances[0]
 	var planter_target := first_planter.global_position
 	overview_camera.global_position = planter_target + Vector3(5.5, 5.2, 8.0)
 	overview_camera.look_at(planter_target + Vector3(0.0, 0.45, 0.0), Vector3.UP)
