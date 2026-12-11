@@ -219,7 +219,7 @@ jobs:
           download_model hazel-shrub v1 2 assets/tevy/park/hazel-shrub_lod2.glb
           download_model lawn-tufts v1 2 assets/tevy/park/lawn-tufts_lod2.glb
 
-          # New coastal geology, city skyline landmark, amusement park and micro-planters.
+          # New coastal geology, city skyline landmark and amusement park.
           # LOD2 keeps the large natural forms and tower inexpensive; the Ferris wheel uses LOD1 for a clean park focal point.
           download_model rock-outcrop v1 2 assets/tevy/rocks/rock-outcrop_lod2.glb
           download_model red-sandstone-mesa v1 2 assets/tevy/rocks/red-sandstone-mesa_lod2.glb
@@ -227,7 +227,6 @@ jobs:
           download_model red-sandstone-arch v1 2 assets/tevy/rocks/red-sandstone-arch_lod2.glb
           download_model lattice-tv-tower v1 2 assets/tevy/landmarks/lattice-tv-tower_lod2.glb
           download_model ferris-wheel v2 1 assets/tevy/landmarks/ferris-wheel_lod1.glb
-          download_model foam-box-herb-planter v1 2 assets/tevy/props/foam-box-herb-planter_lod2.glb
 
           # New B08 park attractions and outdoor fitness equipment (CC0, mobile-friendly LOD2).
           # These are imported as source assets only; no scene placement or scale changes are made here.
@@ -327,7 +326,6 @@ jobs:
           - Red Sandstone Arch v1 LOD2 (599 triangles; 137 KB)
           - Lattice TV Tower v1 LOD2 (6,290 triangles; 139 KB)
           - Ferris Wheel v2 LOD1 (23,676 triangles; 639 KB; 24 independently pivoted gondolas)
-          - Foam Box of Herbs v1 LOD2 (48 triangles; 31 KB)
           - Chain Swing Ride v2 LOD2 (2,438 triangles; 141 KB; 19.7 × 15.2 × 19.77 m)
           - Playground Slide Tower v1 LOD2 (1,204 triangles; 150 KB; 3.42 × 3.6 × 4.94 m)
           - Outdoor Shoulder Wheel v1 LOD2 (392 triangles; 48 KB; 0.76 × 1.94 × 0.67 m)
