@@ -2,7 +2,7 @@
 
 The GitHub Actions workflow `.github/workflows/import-tevy-assets.yml` downloads a curated, pinned set of Tevy CC0 GLB assets and commits them under `assets/tevy/` after validating each file's GLB binary header.
 
-Import batch refresh: 2026-12-11 — include the eight B08 park models listed below.
+Import batch refresh: 2026-12-11 — include the eight B08 park models listed below and four industrial facility models (substation, gas tanks, grain silos, refinery unit).
 
 ## Selected first batch
 
@@ -77,3 +77,17 @@ The following eight models are imported as Godot-compatible LOD2 GLBs under `ass
 - Drop Tower v2 — https://tevy.dev/models/drop-tower
 
 All eight individual model pages state CC0 1.0. The two large rides retain their published real-world dimensions; this import does not place models in B08 or change their scale. Placement and collision/clearance checks are a separate step.
+
+
+## Industrial facilities — CC0 1.0 (2026-12-11)
+
+- Electrical Substation v2 LOD2 — 3,016 triangles; 218 KB; 31 × 14.53 × 31 m.
+- Gas Storage Tanks v2 LOD2 — 2,440 triangles; 132 KB; 47.25 × 22.5 × 28.25 m.
+- Grain Silo Set v2 LOD2 — 3,616 triangles; 419 KB; 19.3 × 15.2 × 9.6 m.
+- Refinery Column Unit v2 LOD2 — 3,090 triangles; 188 KB; 44 × 53.8 × 30 m.
+
+These four assets are imported as source models only. Do not place, resize, or assign them to a city block until the industrial-zone layout and clearances are reviewed. LOD2 is selected to control mobile rendering cost. Pinned v2 source URLs:
+- https://tevy.dev/models/substation/v2/lod2.glb
+- https://tevy.dev/models/gas-tanks/v2/lod2.glb
+- https://tevy.dev/models/grain-silos/v2/lod2.glb
+- https://tevy.dev/models/refinery-unit/v2/lod2.glb
