@@ -65,7 +65,6 @@ These are pinned CC0 GLB assets converted with the official meshoptimizer gltfpa
 - Red Sandstone Arch v1 LOD2 (599 triangles; 137 KB)
 - Lattice TV Tower v1 LOD2 (6,290 triangles; 139 KB)
 - Ferris Wheel v2 LOD1 (23,676 triangles; 639 KB; 24 independently pivoted gondolas)
-- Foam Box of Herbs v1 LOD2 (48 triangles; 31 KB)
 - Chain Swing Ride v2 LOD2 (2,438 triangles; 141 KB; 19.7 × 15.2 × 19.77 m)
 - Playground Slide Tower v1 LOD2 (1,204 triangles; 150 KB; 3.42 × 3.6 × 4.94 m)
 - Outdoor Shoulder Wheel v1 LOD2 (392 triangles; 48 KB; 0.76 × 1.94 × 0.67 m)
@@ -75,7 +74,7 @@ These are pinned CC0 GLB assets converted with the official meshoptimizer gltfpa
 - Outdoor Waist Twister v1 LOD2 (LOD2; dimensions and triangle count verified by Tevy metadata)
 - Drop Tower v2 LOD2 (3,018 triangles; 185 KB; 16 × 61.98 × 16 m)
 All eight models are CC0 1.0. The Chain Swing Ride and Drop Tower are large attractions; keep their original meter scale and place only after checking clearances in the B08 park layout.
-All seven assets are CC0 1.0. Coastal rocks are placed only on the dry harbour/beach rim; the TV tower is a skyline landmark, the Ferris wheel occupies a cleared park pocket, and compact planters are placed at street-facing block edges.
+All six remaining assets are CC0 1.0. Coastal rocks are placed only on the dry harbour/beach rim; the TV tower is a skyline landmark and the Ferris wheel occupies a cleared park pocket.
 
 ## People and race staff
 - Casual Walker v1 LOD1 (8,999 triangles; near player) and LOD2 (1,799 triangles; distant pedestrians)
