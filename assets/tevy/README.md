@@ -51,7 +51,6 @@ These are pinned CC0 GLB assets converted with the official meshoptimizer gltfpa
 - Common Juniper v1 LOD2 (1,184 triangles; shrubs and planting borders)
 - Plane Tree v1 LOD2 (4,736 triangles; street and park perimeter trees)
 - Young Norway Spruce v1 LOD2 (532 triangles; lightweight accent planting)
-- Split Leaf Monstera v1 LOD2 (382 triangles; tropical accent planting)
 
 ## Newly reviewed assets (2026-11-30)
 - Town Hall v1 LOD2 (1,531 triangles; civic landmark)
