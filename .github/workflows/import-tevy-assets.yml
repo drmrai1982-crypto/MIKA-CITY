@@ -192,7 +192,6 @@ jobs:
           download_model mountain-ridge v1 2 assets/tevy/landscape/mountain-ridge_lod2.glb
           download_model tunnel-portal v1 2 assets/tevy/road/tunnel-portal_lod2.glb
           download_model stone-arch-bridge v1 2 assets/tevy/road/stone-arch-bridge_lod2.glb
-          download_model road-cutting v1 2 assets/tevy/landscape/road-cutting_lod2.glb
 
           # Harbour: use LOD1 for the control office and LOD2 for large distant vessels.
           download_model rowboat v1 2 assets/tevy/harbour/rowboat_lod2.glb
@@ -220,7 +219,6 @@ jobs:
           download_model public-housing-slab v1 2 assets/tevy/city/public-housing-slab_lod2.glb
           download_model hazel-shrub v1 2 assets/tevy/park/hazel-shrub_lod2.glb
           download_model lawn-tufts v1 2 assets/tevy/park/lawn-tufts_lod2.glb
-          download_model road-cutting v1 2 assets/tevy/landscape/road-cutting_lod2.glb
 
           # New coastal geology, city skyline landmark, amusement park and micro-planters.
           # LOD2 keeps the large natural forms and tower inexpensive; the Ferris wheel uses LOD1 for a clean park focal point.
@@ -323,7 +321,6 @@ jobs:
           - Public Housing Slab v1 LOD2 (1,205 triangles; use sparingly on large plots)
           - Hazel Shrub v1 LOD2 (1,070 triangles; park/roadside shrub)
           - Lawn Grass Tufts v1 LOD2 (256 triangles; ground cover)
-          - Blasted Road Cutting v1 LOD2 (1,799 triangles; mountain road scenery)
 
           ## Coastal rocks, city landmark and park/street props (2026-12-01)
           - Mossy Granite Outcrop v1 LOD2 (900 triangles; 242 KB)
