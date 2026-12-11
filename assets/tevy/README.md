@@ -79,6 +79,13 @@ These are pinned CC0 GLB assets converted with the official meshoptimizer gltfpa
 All eight models are CC0 1.0. The Chain Swing Ride and Drop Tower are large attractions; keep their original meter scale and place only after checking clearances in the B08 park layout.
 All seven assets are CC0 1.0. Coastal rocks are placed only on the dry harbour/beach rim; the TV tower is a skyline landmark, the Ferris wheel occupies a cleared park pocket, and compact planters are placed at street-facing block edges.
 
+## Industrial facilities (2026-12-11)
+- Electrical Substation v2 LOD2 (3,016 triangles; 218 KB; 31 × 14.53 × 31 m)
+- Gas Storage Tanks v2 LOD2 (2,440 triangles; 132 KB; 47.25 × 22.5 × 28.25 m)
+- Grain Silo Set v2 LOD2 (3,616 triangles; 419 KB; 19.3 × 15.2 × 9.6 m)
+- Refinery Column Unit v2 LOD2 (3,090 triangles; 188 KB; 44 × 53.8 × 30 m)
+All four industrial models are CC0 1.0. They are source assets only; no city-scene placement or scale changes are included in this import.
+
 ## People and race staff
 - Casual Walker v1 LOD1 (8,999 triangles; near player) and LOD2 (1,799 triangles; distant pedestrians)
 - Dog Walker v1 LOD2 (1,800 triangles; dog is not included in this model)
