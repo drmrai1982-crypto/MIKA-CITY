@@ -2574,15 +2574,58 @@ func _build_northeast_block_park() -> void:
 	# The L-shaped attractions retain their exact existing positions/scales.
 	var center := Vector3(112.0, 0.0, -112.0)
 	var edge_inset := CITY_ROAD_WIDTH * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH
-	var green_width := (B08_BLOCK_MAX_X - B08_BLOCK_MIN_X) - edge_inset * 2.0
-	var green_depth := (B08_BLOCK_MAX_Z - B08_BLOCK_MIN_Z) - edge_inset * 2.0
-	var green_center := Vector3(B08_BLOCK_CENTER.x, 0.0, B08_BLOCK_CENTER.y)
+	var green_min_x := B08_BLOCK_MIN_X + edge_inset
+	var green_max_x := B08_BLOCK_MAX_X - edge_inset
+	var green_min_z := B08_BLOCK_MIN_Z + edge_inset
+	var green_max_z := B08_BLOCK_MAX_Z - edge_inset
+
+	# The north-east corner follows the actual inner-collector cubic curve.
+	# Offset by the complete road + curb + sidewalk band toward B08, exactly
+	# matching the pedestrian-side edge so lawn cannot cover the curved sidewalk.
+	var corner_radius := 34.0
+	var corner_handle := corner_radius * 0.55228475
+	var curve_start := Vector3(186.0, 0.0, -220.0)
+	var curve_control_a := Vector3(186.0 + corner_handle, 0.0, -220.0)
+	var curve_control_b := Vector3(220.0, 0.0, -220.0 + corner_handle)
+	var curve_end := Vector3(220.0, 0.0, -186.0)
+	var lawn_outline := PackedVector2Array()
+	lawn_outline.append(Vector2(green_min_x, green_min_z))
+	for sample_index in range(65):
+		var t := float(sample_index) / 64.0
+		var one_minus := 1.0 - t
+		var curve_point := (
+			one_minus * one_minus * one_minus * curve_start
+			+ 3.0 * one_minus * one_minus * t * curve_control_a
+			+ 3.0 * one_minus * t * t * curve_control_b
+			+ t * t * t * curve_end
+		)
+		var tangent: Vector3
+		if sample_index == 0:
+			var next_t := 1.0 / 64.0
+			var next_om := 1.0 - next_t
+			var next_point := next_om * next_om * next_om * curve_start + 3.0 * next_om * next_om * next_t * curve_control_a + 3.0 * next_om * next_t * next_t * curve_control_b + next_t * next_t * next_t * curve_end
+			tangent = (next_point - curve_point).normalized()
+		elif sample_index == 64:
+			var previous_t := 63.0 / 64.0
+			var previous_om := 1.0 - previous_t
+			var previous_point := previous_om * previous_om * previous_om * curve_start + 3.0 * previous_om * previous_om * previous_t * curve_control_a + 3.0 * previous_om * previous_t * previous_t * curve_control_b + previous_t * previous_t * previous_t * curve_end
+			tangent = (curve_point - previous_point).normalized()
+		else:
+			var previous_t := float(sample_index - 1) / 64.0
+			var next_t := float(sample_index + 1) / 64.0
+			var previous_om := 1.0 - previous_t
+			var next_om := 1.0 - next_t
+			var previous_point := previous_om * previous_om * previous_om * curve_start + 3.0 * previous_om * previous_om * previous_t * curve_control_a + 3.0 * previous_om * previous_t * previous_t * curve_control_b + previous_t * previous_t * previous_t * curve_end
+			var next_point := next_om * next_om * next_om * curve_start + 3.0 * next_om * next_om * next_t * curve_control_a + 3.0 * next_om * next_t * next_t * curve_control_b + next_t * next_t * next_t * curve_end
+			tangent = (next_point - previous_point).normalized()
+		var inward_side := Vector3(-tangent.z, 0.0, tangent.x)
+		var plot_edge_point := curve_point + inward_side * edge_inset
+		lawn_outline.append(Vector2(plot_edge_point.x, plot_edge_point.z))
+	lawn_outline.append(Vector2(green_max_x, green_max_z))
+	lawn_outline.append(Vector2(green_min_x, green_max_z))
+
 	var park_lawn_color := Color(0.16, 0.38, 0.20)
-	var park_lawn := _add_city_box(
-		Vector3(green_width, 0.14, green_depth),
-		green_center + Vector3(0.0, 0.07, 0.0),
-		park_lawn_color
-	)
+	var park_lawn := _add_park_lawn_polygon(lawn_outline)
 	_set_park_surface_night_material(park_lawn, park_lawn_color, 0.48)
 
 	# Open pedestrian circulation and the existing central plaza/fountain.
@@ -2672,6 +2715,49 @@ func _build_northeast_block_park() -> void:
 		_add_park_bench(center + Vector3(bench_offset.x, 0.0, bench_offset.y))
 
 	print("MIKA CITY: B08 road-axis footprint 160 x 160 m (25,600 m2); lawn covers full plot within curb/sidewalk edges; L-shaped rides and Ferris wheel retained.")
+
+
+func _add_park_lawn_polygon(outline: PackedVector2Array) -> MeshInstance3D:
+	# One lightweight indexed surface keeps the irregular B08 lawn in one draw
+	# call while following the rounded north-east collector frontage precisely.
+	if outline.size() < 3:
+		push_error("MIKA CITY: B08 lawn polygon has fewer than three points.")
+		return null
+	var triangle_indices := Geometry2D.triangulate_polygon(outline)
+	if triangle_indices.is_empty():
+		push_error("MIKA CITY: B08 lawn polygon triangulation failed.")
+		return null
+
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	for point in outline:
+		vertices.append(Vector3(point.x, 0.145, point.y))
+		normals.append(Vector3.UP)
+
+	# Ensure all indexed faces point upward, independent of input polygon winding.
+	var tri_a: Vector3 = vertices[triangle_indices[0]]
+	var tri_b: Vector3 = vertices[triangle_indices[1]]
+	var tri_c: Vector3 = vertices[triangle_indices[2]]
+	if (tri_b - tri_a).cross(tri_c - tri_a).y < 0.0:
+		for index in range(0, triangle_indices.size(), 3):
+			var swap_index := triangle_indices[index + 1]
+			triangle_indices[index + 1] = triangle_indices[index + 2]
+			triangle_indices[index + 2] = swap_index
+
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = triangle_indices
+	var lawn_mesh := ArrayMesh.new()
+	lawn_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+
+	var lawn_instance := MeshInstance3D.new()
+	lawn_instance.name = "B08_CompleteGreenLawn"
+	lawn_instance.mesh = lawn_mesh
+	add_child(lawn_instance)
+	return lawn_instance
+
 
 func _add_park_attraction(asset_path: String, asset_position: Vector3, rotation_y: float = 0.0) -> void:
 	if not ResourceLoader.exists(asset_path):
