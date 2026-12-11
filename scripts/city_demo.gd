@@ -2779,7 +2779,11 @@ func _add_park_lawn_polygon(outline: PackedVector2Array) -> MeshInstance3D:
 	var lawn_instance := MeshInstance3D.new()
 	lawn_instance.name = "B08_CompleteGreenLawn"
 	lawn_instance.mesh = lawn_mesh
+	lawn_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(lawn_instance)
+	print("B08_LAWN_MESH: vertices=%d triangles=%d surfaces=%d bounds=%s" % [
+		vertices.size(), triangle_indices.size() / 3, lawn_mesh.get_surface_count(), str(lawn_mesh.get_aabb())
+	])
 	return lawn_instance
 
 
@@ -4675,6 +4679,12 @@ func _set_park_surface_night_material(mesh_instance: MeshInstance3D, surface_col
 	var park_material := StandardMaterial3D.new()
 	park_material.albedo_color = surface_color
 	park_material.roughness = 0.96
+	# The B08 lawn is a custom triangulated surface. Keep both face windings
+	# visible and use an unshaded material so its green colour remains reliable
+	# in the top-down city view and under the game's night lighting.
+	if mesh_instance.name == "B08_CompleteGreenLawn":
+		park_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		park_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	park_material.emission_enabled = night_mode
 	park_material.emission = surface_color
 	park_material.set_meta("mika_night_emission_strength", night_strength)
