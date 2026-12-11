@@ -1809,27 +1809,29 @@ func _capture_city() -> void:
 		quit(1)
 		return
 
-	# Dedicated top-down review of the retained north-east landmark park.
-	overview_camera.global_position = Vector3(112.0, 92.0, -112.0)
+	# Dedicated top-down review of the COMPLETE B08 parcel, not just the former
+	# 84 m lawn patch. Frame the full 160 m block inside its road/sidewalk envelope.
+	overview_camera.global_position = Vector3(140.0, 195.0, -140.0)
 	overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-	overview_camera.fov = 50.0
-	await create_timer(0.6).timeout
-	var northeast_park_image := root.get_texture().get_image()
-	var northeast_park_error := northeast_park_image.save_png(output_dir.path_join("northeast-landmark-park.png"))
-	if northeast_park_error != OK:
-		push_error("Could not save north-east landmark park preview: %s" % northeast_park_error)
+	overview_camera.fov = 42.0
+	await create_timer(0.8).timeout
+	var b08_complete_park_image := root.get_texture().get_image()
+	var b08_complete_park_error := b08_complete_park_image.save_png(output_dir.path_join("b08-complete-park-aerial.png"))
+	if b08_complete_park_error != OK:
+		push_error("Could not save complete B08 park aerial preview: %s" % b08_complete_park_error)
 		quit(1)
 		return
 
-	# Oblique close-up makes tree-canopy variety and the forested park edge visible.
-	overview_camera.global_position = Vector3(166.0, 62.0, -72.0)
-	overview_camera.look_at(Vector3(112.0, 2.0, -112.0), Vector3.UP)
-	overview_camera.fov = 58.0
-	await create_timer(0.6).timeout
-	var northeast_woodland_image := root.get_texture().get_image()
-	var northeast_woodland_error := northeast_woodland_image.save_png(output_dir.path_join("northeast-park-woodland-perspective.png"))
-	if northeast_woodland_error != OK:
-		push_error("Could not save north-east woodland perspective: %s" % northeast_woodland_error)
+	# Oblique B08 view shows the attraction layout, Ferris wheel and the mix of
+	# evergreen and autumn canopies while retaining enough of the block boundary.
+	overview_camera.global_position = Vector3(238.0, 145.0, -12.0)
+	overview_camera.look_at(Vector3(140.0, 1.0, -140.0), Vector3.UP)
+	overview_camera.fov = 54.0
+	await create_timer(0.8).timeout
+	var b08_perspective_image := root.get_texture().get_image()
+	var b08_perspective_error := b08_perspective_image.save_png(output_dir.path_join("b08-park-perspective.png"))
+	if b08_perspective_error != OK:
+		push_error("Could not save B08 park perspective preview: %s" % b08_perspective_error)
 		quit(1)
 		return
 
