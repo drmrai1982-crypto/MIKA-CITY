@@ -758,21 +758,27 @@ func _build_outer_road_network() -> void:
 
 
 func _build_industrial_facilities() -> void:
-	# Four full-size CC0 LOD2 industrial assets occupy the open land beyond the
-	# outermost vertical perimeter collectors (X=+/-320 m).
-	# The nearest collector sidewalk/kerb envelope ends at |X|=328.46 m.
-	# Each asset keeps its authored scale (1:1); positions leave at least ~37 m
-	# between the model footprint and the collector pavement, and ~39 m to the
-	# playable side boundary at |X|=453 m.
+	# Industrial assets are rotated 90 degrees and uniformly enlarged to 3x.
+	# Outer collector road centreline is X=+/-320 m. Its road edge is 6.00 m
+	# from centre; kerb outer edge is 6.26 m; sidewalk outer edge is 8.46 m.
+	# Therefore the nearest model footprint is positioned exactly 5.00 m
+	# beyond the sidewalk outer edge: |X|=328.46 + 5.00 + half model width.
+	# Footprints below are the authored dimensions after a 90-degree Y rotation
+	# and 3x scale (X/Z dimensions are swapped by the rotation).
 	#
-	# East: gas tanks (47.25 x 22.5 x 28.25 m) and refinery unit
-	# (44 x 53.8 x 30 m). West: substation (31 x 14.53 x 31 m) and grain silos
-	# (19.3 x 15.2 x 9.6 m). Their Z footprints are separated with ample clearance.
+	# East:
+	#   gas tanks: rotated footprint 84.75 x 141.75 m; centre X=375.835, Z=-90.
+	#   refinery:  rotated footprint 90.00 x 132.00 m; centre X=378.460, Z=52.
+	# West:
+	#   substation: rotated footprint 93.00 x 93.00 m; centre X=-379.960, Z=-80.
+	#   grain silos: rotated footprint 28.80 x 57.90 m; centre X=-347.860, Z=15.
+	# The two eastern models retain 5.125 m clearance between their Z footprints;
+	# the two western models retain 19.55 m. All remain within X=+/-453 m.
 	var industrial_specs: Array[Dictionary] = [
-		{"name": "Industrial_GasTanks_East", "path": "res://assets/tevy/industrial/gas-tanks_lod2.glb", "position": Vector3(390.0, 0.0, -80.0), "size": Vector3(47.25, 22.5, 28.25)},
-		{"name": "Industrial_Refinery_East", "path": "res://assets/tevy/industrial/refinery-unit_lod2.glb", "position": Vector3(390.0, 0.0, 15.0), "size": Vector3(44.0, 53.8, 30.0)},
-		{"name": "Industrial_Substation_West", "path": "res://assets/tevy/industrial/substation_lod2.glb", "position": Vector3(-390.0, 0.0, -80.0), "size": Vector3(31.0, 14.53, 31.0)},
-		{"name": "Industrial_GrainSilos_West", "path": "res://assets/tevy/industrial/grain-silos_lod2.glb", "position": Vector3(-390.0, 0.0, 15.0), "size": Vector3(19.3, 15.2, 9.6)}
+		{"name": "Industrial_GasTanks_East", "path": "res://assets/tevy/industrial/gas-tanks_lod2.glb", "position": Vector3(375.835, 0.0, -90.0), "size": Vector3(47.25, 22.5, 28.25)},
+		{"name": "Industrial_Refinery_East", "path": "res://assets/tevy/industrial/refinery-unit_lod2.glb", "position": Vector3(378.46, 0.0, 52.0), "size": Vector3(44.0, 53.8, 30.0)},
+		{"name": "Industrial_Substation_West", "path": "res://assets/tevy/industrial/substation_lod2.glb", "position": Vector3(-379.96, 0.0, -80.0), "size": Vector3(31.0, 14.53, 31.0)},
+		{"name": "Industrial_GrainSilos_West", "path": "res://assets/tevy/industrial/grain-silos_lod2.glb", "position": Vector3(-347.86, 0.0, 15.0), "size": Vector3(19.3, 15.2, 9.6)}
 	]
 	for spec in industrial_specs:
 		var asset_path := str(spec["path"])
@@ -780,8 +786,10 @@ func _build_industrial_facilities() -> void:
 			push_warning("MIKA CITY: Industrial asset is missing: " + asset_path)
 			continue
 		var asset_position: Vector3 = spec["position"]
-		_add_terminal_asset(asset_path, asset_position, Vector3.ONE, 0.0)
-		print("MIKA CITY: placed %s at %s, authored footprint %s, scale 1:1." % [str(spec["name"]), str(asset_position), str(spec["size"])])
+		var industrial_scale := Vector3(3.0, 3.0, 3.0)
+		var industrial_rotation := deg_to_rad(90.0)
+		_add_terminal_asset(asset_path, asset_position, industrial_scale, industrial_rotation)
+		print("MIKA CITY: placed %s at %s, scale 3x, rotation 90 degrees; sidewalk clearance 5.00 m." % [str(spec["name"]), str(asset_position)])
 
 
 func _build_terminal_marker(position: Vector3, caption: String) -> void:
