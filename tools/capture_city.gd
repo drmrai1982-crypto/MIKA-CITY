@@ -123,6 +123,29 @@ func _capture_city() -> void:
 				push_error("Could not save phase 1 park preview.")
 				quit(1)
 				return
+
+			# Capture B08 itself in the early rebuild branch. The generic park frame
+			# above looks at the central park, not the north-east B08 parcel.
+			early_overview_camera.global_position = Vector3(140.0, 195.0, -140.0)
+			early_overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+			early_overview_camera.fov = 42.0
+			await create_timer(0.8).timeout
+			var b08_complete_park_image := root.get_texture().get_image()
+			if b08_complete_park_image.save_png(early_output_dir.path_join("b08-complete-park-aerial.png")) != OK:
+				push_error("Could not save complete B08 park aerial preview.")
+				quit(1)
+				return
+
+			early_overview_camera.global_position = Vector3(238.0, 145.0, -12.0)
+			early_overview_camera.look_at(Vector3(140.0, 1.0, -140.0), Vector3.UP)
+			early_overview_camera.fov = 54.0
+			await create_timer(0.8).timeout
+			var b08_perspective_image := root.get_texture().get_image()
+			if b08_perspective_image.save_png(early_output_dir.path_join("b08-park-perspective.png")) != OK:
+				push_error("Could not save B08 park perspective preview.")
+				quit(1)
+				return
+
 			# Road-focused captures make curb/sidewalk continuity and roundabout geometry
 			# reviewable without reactivating any legacy building placement code.
 			early_overview_camera.global_position = Vector3(8.0, 115.0, 34.0)
