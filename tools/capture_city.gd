@@ -136,6 +136,19 @@ func _capture_city() -> void:
 				quit(1)
 				return
 
+			# Dedicated orthographic-style top-down review frame for B05.
+			# B05 is centered at (-140, -140); camera remains vertical so the
+			# six office-tower footprints and block edges can be checked together.
+			early_overview_camera.global_position = Vector3(-140.0, 205.0, -140.0)
+			early_overview_camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+			early_overview_camera.fov = 48.0
+			await create_timer(0.9).timeout
+			var b05_office_towers_topdown := root.get_texture().get_image()
+			if b05_office_towers_topdown.save_png(early_output_dir.path_join("b05-office-towers-topdown.png")) != OK:
+				push_error("Could not save B05 office towers top-down preview.")
+				quit(1)
+				return
+
 			early_overview_camera.global_position = Vector3(238.0, 145.0, -12.0)
 			early_overview_camera.look_at(Vector3(140.0, 1.0, -140.0), Vector3.UP)
 			early_overview_camera.fov = 54.0
