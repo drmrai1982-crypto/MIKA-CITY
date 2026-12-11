@@ -113,8 +113,6 @@ jobs:
           download_model corner-shop-block v2 2 assets/tevy/city/corner-shop-block_lod2.glb
           download_model police-station v1 2 assets/tevy/civic/police-station_lod2.glb
           download_model school-building v1 2 assets/tevy/civic/school-building_lod2.glb
-          download_model roadside-motel v2 2 assets/tevy/roadside/roadside-motel_lod2.glb
-          download_model truck-stop-canopy v1 2 assets/tevy/roadside/truck-stop-canopy_lod2.glb
           download_model korean-villa-block v1 2 assets/tevy/city/korean-villa-block_lod2.glb
 
           # Player hero vehicle: LOD1 balances close-up detail and mobile performance.
@@ -177,21 +175,15 @@ jobs:
           download_external_model oval-stock-car https://vinish-models.pages.dev/touring-and-stock-racers/oval-stock-car.glb assets/tevy/vehicles/oval-stock-car.glb
 
           # Player-selectable cars: LOD1 for close-up player vehicles, with LOD2 reserved for future distant traffic.
-          download_model family-sedan v1 1 assets/tevy/vehicles/family-sedan_lod1.glb
-          download_model muscle-car v1 1 assets/tevy/vehicles/muscle-car_lod1.glb
-          download_model classic-coupe v1 1 assets/tevy/vehicles/classic-coupe_lod1.glb
           download_model electric-gt v1 1 assets/tevy/vehicles/electric-gt_lod1.glb
 
           # Player-selectable motorcycles: LOD1 balances visible detail and mobile cost.
           download_model dirt-bike v1 1 assets/tevy/vehicles/dirt-bike_lod1.glb
-          download_model cruiser-motorcycle v1 1 assets/tevy/vehicles/cruiser-motorcycle_lod1.glb
-          download_model sport-motorcycle v1 1 assets/tevy/vehicles/sport-motorcycle_lod1.glb
 
-          # Scenic mountain route, tunnel portals and a low-poly stone bridge.
+          # Scenic mountain route and tunnel portals.
           # All are LOD2 to keep the Android asset budget modest.
           download_model mountain-ridge v1 2 assets/tevy/landscape/mountain-ridge_lod2.glb
           download_model tunnel-portal v1 2 assets/tevy/road/tunnel-portal_lod2.glb
-          download_model stone-arch-bridge v1 2 assets/tevy/road/stone-arch-bridge_lod2.glb
 
           # Harbour: use LOD1 for the control office and LOD2 for large distant vessels.
           download_model rowboat v1 2 assets/tevy/harbour/rowboat_lod2.glb
