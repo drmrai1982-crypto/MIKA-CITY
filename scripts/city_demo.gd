@@ -2652,7 +2652,9 @@ func _build_northeast_block_park() -> void:
 	# Their centre-lines follow the inside edges of the old lawn and meet cleanly.
 	var north_dirt_promenade := _add_city_box(Vector3(130.0, 0.09, 2.8), center + Vector3(28.0, 0.18, -46.0), path_color)
 	_set_park_surface_night_material(north_dirt_promenade, path_color, 0.25)
-	var east_dirt_promenade := _add_city_box(Vector3(2.8, 0.09, 88.0), center + Vector3(46.0, 0.18, -1.5), path_color)
+	var north_promenade_connector := _add_city_box(Vector3(2.8, 0.09, 12.0), center + Vector3(0.0, 0.18, -41.0), path_color)
+	_set_park_surface_night_material(north_promenade_connector, path_color, 0.25)
+	var east_dirt_promenade := _add_city_box(Vector3(2.8, 0.09, 90.0), center + Vector3(46.0, 0.18, -2.45), path_color)
 	_set_park_surface_night_material(east_dirt_promenade, path_color, 0.25)
 	var promenade_connector := _add_city_box(Vector3(14.0, 0.09, 2.8), center + Vector3(39.0, 0.18, 0.0), path_color)
 	_set_park_surface_night_material(promenade_connector, path_color, 0.25)
