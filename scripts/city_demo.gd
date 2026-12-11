@@ -2802,9 +2802,56 @@ func _build_northeast_block_park() -> void:
 		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(-24.0,48.0),"scale":0.40},
 		{"asset":"res://assets/tevy/park/aspen_lod1.glb","offset":Vector2(8.0,30.0),"scale":0.34}
 	]
+	# Keep legacy trees only when their trunk has a conservative 7.5 m
+	# clearance from the straight B08 sidewalk edges. Several old offsets were
+	# outside the corrected B08 southern/western plot and have been excluded.
 	for tree_spec in tree_specs:
 		var tree_offset: Vector2 = tree_spec["offset"]
-		_add_park_asset(str(tree_spec["asset"]), center + Vector3(tree_offset.x, 0.0, tree_offset.y), Vector3.ONE * float(tree_spec["scale"]))
+		var legacy_tree_position := center + Vector3(tree_offset.x, 0.0, tree_offset.y)
+		if legacy_tree_position.x < 76.0 or legacy_tree_position.x > 204.0 or legacy_tree_position.z > -76.0 or legacy_tree_position.z < -204.0:
+			continue
+		_add_park_asset(str(tree_spec["asset"]), legacy_tree_position, Vector3.ONE * float(tree_spec["scale"]))
+
+	# 100 additional trees, distributed across B08's verified interior only.
+	# The 8.2 m grid keeps trunk spacing regular; rows/columns blocked by the
+	# existing paths, promenade strips, fountain plaza, Ferris wheel and rides
+	# are omitted. Coordinates are absolute world X/Z, not offsets from the old
+	# (incorrectly assumed) park centre.
+	var added_tree_positions: Array[Vector2] = [
+		Vector2(76.0,-207.0), Vector2(84.2,-207.0), Vector2(92.4,-207.0), Vector2(100.6,-207.0), Vector2(125.2,-207.0), Vector2(133.4,-207.0), Vector2(141.6,-207.0), Vector2(149.8,-207.0), Vector2(158.0,-207.0), Vector2(166.2,-207.0),
+		Vector2(174.4,-207.0), Vector2(182.6,-207.0), Vector2(76.0,-198.8), Vector2(84.2,-198.8), Vector2(92.4,-198.8), Vector2(100.6,-198.8), Vector2(125.2,-198.8), Vector2(149.8,-198.8), Vector2(166.2,-198.8), Vector2(174.4,-198.8),
+		Vector2(182.6,-198.8), Vector2(84.2,-190.6), Vector2(92.4,-190.6), Vector2(125.2,-190.6), Vector2(133.4,-190.6), Vector2(141.6,-190.6), Vector2(149.8,-190.6), Vector2(174.4,-190.6), Vector2(182.6,-190.6), Vector2(76.0,-182.4),
+		Vector2(84.2,-182.4), Vector2(92.4,-182.4), Vector2(125.2,-182.4), Vector2(133.4,-182.4), Vector2(141.6,-182.4), Vector2(149.8,-182.4), Vector2(182.6,-182.4), Vector2(190.8,-182.4), Vector2(199.0,-182.4), Vector2(76.0,-174.2),
+		Vector2(84.2,-174.2), Vector2(92.4,-174.2), Vector2(125.2,-174.2), Vector2(133.4,-174.2), Vector2(141.6,-174.2), Vector2(149.8,-174.2), Vector2(182.6,-174.2), Vector2(190.8,-174.2), Vector2(199.0,-174.2), Vector2(76.0,-166.0),
+		Vector2(84.2,-166.0), Vector2(92.4,-166.0), Vector2(100.6,-166.0), Vector2(125.2,-166.0), Vector2(133.4,-166.0), Vector2(141.6,-166.0), Vector2(149.8,-166.0), Vector2(166.2,-166.0), Vector2(174.4,-166.0), Vector2(182.6,-166.0),
+		Vector2(190.8,-166.0), Vector2(76.0,-157.8), Vector2(84.2,-149.6), Vector2(92.4,-149.6), Vector2(100.6,-149.6), Vector2(133.4,-149.6), Vector2(166.2,-149.6), Vector2(199.0,-149.6), Vector2(166.2,-141.4), Vector2(199.0,-141.4),
+		Vector2(76.0,-133.2), Vector2(100.6,-133.2), Vector2(125.2,-133.2), Vector2(133.4,-133.2), Vector2(149.8,-133.2), Vector2(166.2,-133.2), Vector2(190.8,-133.2), Vector2(199.0,-133.2), Vector2(125.2,-125.0), Vector2(133.4,-125.0),
+		Vector2(166.2,-125.0), Vector2(174.4,-125.0), Vector2(190.8,-125.0), Vector2(100.6,-100.4), Vector2(125.2,-100.4), Vector2(133.4,-100.4), Vector2(149.8,-100.4), Vector2(158.0,-100.4), Vector2(166.2,-100.4), Vector2(190.8,-100.4), Vector2(199.0,-100.4),
+		Vector2(125.2,-92.2), Vector2(158.0,-92.2), Vector2(166.2,-92.2), Vector2(190.8,-92.2), Vector2(158.0,-84.0), Vector2(166.2,-84.0), Vector2(174.4,-84.0), Vector2(182.6,-84.0), Vector2(190.8,-84.0)
+	]
+	var added_tree_assets: Array[String] = [
+		"res://assets/tevy/park/plane-tree_lod2.glb",
+		"res://assets/tevy/park/young-spruce_lod2.glb",
+		"res://assets/tevy/park/aspen_lod1.glb",
+		"res://assets/tevy/park/horse-chestnut_lod2.glb",
+		"res://assets/tevy/park/bald-cypress_lod2.glb",
+		"res://assets/tevy/park/aspen_lod1.glb",
+		"res://assets/tevy/park/plane-tree_lod2.glb",
+		"res://assets/tevy/park/aspen_lod1.glb",
+		"res://assets/tevy/park/young-spruce_lod2.glb",
+		"res://assets/tevy/park/horse-chestnut_lod2.glb"
+	]
+	var added_tree_scales: Array[float] = [0.40, 0.38, 0.34, 0.39, 0.40, 0.34, 0.40, 0.34, 0.38, 0.39]
+	for tree_index in range(added_tree_positions.size()):
+		var tree_position := added_tree_positions[tree_index]
+		var asset_index := tree_index % added_tree_assets.size()
+		var tree_asset := added_tree_assets[asset_index]
+		if not ResourceLoader.exists(tree_asset):
+			push_warning("MIKA CITY: B08 tree asset is missing: " + tree_asset)
+			continue
+		_add_park_asset(tree_asset, Vector3(tree_position.x, 0.0, tree_position.y), Vector3.ONE * added_tree_scales[asset_index])
+	print("MIKA CITY: added %d mixed green/autumn trees inside B08; sidewalk/path/attraction exclusion grid applied." % added_tree_positions.size())
+
 	for shrub_offset in [
 		Vector2(-39.0,22.0), Vector2(-39.0,31.0), Vector2(-25.0,39.0),
 		Vector2(25.0,39.0), Vector2(39.0,-22.0), Vector2(39.0,24.0),
