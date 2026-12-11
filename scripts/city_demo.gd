@@ -2632,7 +2632,7 @@ func _build_northeast_block_park() -> void:
 		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(0.0,-37.0),"scale":0.42},
 		{"asset":"res://assets/tevy/park/horse-chestnut_lod2.glb","offset":Vector2(37.0,0.0),"scale":0.40},
 		{"asset":"res://assets/tevy/park/bald-cypress_lod2.glb","offset":Vector2(0.0,37.0),"scale":0.42},
-		{"asset":"res://assets/tevy/park/young-spruce_lod2.glb","offset":Vector2(-37.0,-25.0),"scale":0.38}
+		{"asset":"res://assets/tevy/park/young-spruce_lod2.glb","offset":Vector2(-37.0,37.0),"scale":0.38}
 	]:
 		var tree_offset: Vector2 = tree_spec["offset"]
 		_add_park_asset(str(tree_spec["asset"]), center + Vector3(tree_offset.x, 0.0, tree_offset.y), Vector3.ONE * float(tree_spec["scale"]))
