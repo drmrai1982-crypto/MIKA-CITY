@@ -2756,7 +2756,24 @@ func _build_northeast_block_park() -> void:
 		{"asset":"res://assets/tevy/park/young-spruce_lod2.glb","offset":Vector2(32.0,-16.0),"scale":0.38},
 		{"asset":"res://assets/tevy/park/horse-chestnut_lod2.glb","offset":Vector2(-16.0,16.0),"scale":0.39},
 		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(32.0,16.0),"scale":0.40},
-		{"asset":"res://assets/tevy/park/aspen_lod1.glb","offset":Vector2(-16.0,32.0),"scale":0.34}
+		{"asset":"res://assets/tevy/park/aspen_lod1.glb","offset":Vector2(-16.0,32.0),"scale":0.34},
+		# Further canopy coverage on the open western and southern lawn.
+		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(-42.0,-48.0),"scale":0.40},
+		{"asset":"res://assets/tevy/park/young-spruce_lod2.glb","offset":Vector2(-24.0,-48.0),"scale":0.38},
+		{"asset":"res://assets/tevy/park/aspen_lod1.glb","offset":Vector2(-42.0,-24.0),"scale":0.34},
+		{"asset":"res://assets/tevy/park/horse-chestnut_lod2.glb","offset":Vector2(-24.0,-24.0),"scale":0.39},
+		{"asset":"res://assets/tevy/park/bald-cypress_lod2.glb","offset":Vector2(-42.0,8.0),"scale":0.40},
+		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(-24.0,40.0),"scale":0.40},
+		{"asset":"res://assets/tevy/park/aspen_lod1.glb","offset":Vector2(-8.0,42.0),"scale":0.34},
+		{"asset":"res://assets/tevy/park/young-spruce_lod2.glb","offset":Vector2(8.0,42.0),"scale":0.38},
+		{"asset":"res://assets/tevy/park/horse-chestnut_lod2.glb","offset":Vector2(-42.0,42.0),"scale":0.39},
+		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(-24.0,24.0),"scale":0.40},
+		{"asset":"res://assets/tevy/park/aspen_lod1.glb","offset":Vector2(-8.0,24.0),"scale":0.34},
+		{"asset":"res://assets/tevy/park/bald-cypress_lod2.glb","offset":Vector2(-42.0,-8.0),"scale":0.40},
+		{"asset":"res://assets/tevy/park/young-spruce_lod2.glb","offset":Vector2(-24.0,-8.0),"scale":0.38},
+		{"asset":"res://assets/tevy/park/horse-chestnut_lod2.glb","offset":Vector2(-42.0,28.0),"scale":0.39},
+		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(-24.0,48.0),"scale":0.40},
+		{"asset":"res://assets/tevy/park/aspen_lod1.glb","offset":Vector2(8.0,30.0),"scale":0.34}
 	]
 	for tree_spec in tree_specs:
 		var tree_offset: Vector2 = tree_spec["offset"]
