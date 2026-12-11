@@ -69,10 +69,6 @@ var harbour_truck_target_index := 1
 var harbour_truck_stop_timer := 0.0
 var last_safe_vehicle_transform := Transform3D.IDENTITY
 var vehicle_recovery_count := 0
-var city_pedestrians: Array[Node3D] = []
-var city_pedestrian_origins: Array[Vector3] = []
-var city_pedestrian_directions: Array[float] = []
-var city_pedestrian_axes: Array[Vector3] = []
 var performance_label
 var performance_update_timer := 0.0
 var selected_car_index := 0
@@ -118,7 +114,6 @@ func _ready() -> void:
 	# Their source models and implementation remain in the repository for the later vehicle phase.
 	_build_vehicle()
 	_build_pedestrian()
-	_build_city_people()
 	_build_race_course()
 	_build_hud()
 	_build_touch_controls()
@@ -5473,50 +5468,6 @@ func _build_pedestrian() -> void:
 	pedestrian.add_child(pedestrian_camera)
 
 
-func _build_city_people() -> void:
-	# Lightweight ambient characters: one instance per role in this first pass.
-	_spawn_animated_character("res://assets/tevy/people/casual-walker_lod2.glb", Vector3(-14.0, 0.0, 9.4), 0.0, 1.0, "walk", "Pedestrian_Casual_01")
-	_spawn_animated_character("res://assets/tevy/people/dog-walker_lod2.glb", Vector3(46.0, 0.0, 68.0), -0.8, 1.0, "walk", "Pedestrian_DogWalker_01")
-	_spawn_animated_character("res://assets/tevy/people/road-worker_lod2.glb", Vector3(-49.0, 0.0, 9.4), PI * 0.5, 1.0, "look_around", "RoadWorker_01")
-	# Female city residents use the same lightweight rig/animation pipeline.
-	_spawn_animated_character("res://assets/tevy/people/hiker_lod2.glb", Vector3(24.0, 0.0, 68.0), PI * 0.5, 1.0, "walk", "Pedestrian_Woman_Park_01")
-	_spawn_animated_character("res://assets/tevy/people/cyclist_lod2.glb", Vector3(-34.0, 0.0, -68.0), -PI * 0.5, 1.0, "walk", "Pedestrian_Woman_Cyclist_01")
-	_spawn_animated_character("res://assets/tevy/people/hiker_lod2.glb", Vector3(281.0, 0.0, 244.0), 0.0, 1.0, "walk", "Pedestrian_Woman_District_01")
-	# Extra walkers populate the northbound sidewalks; all use low-poly LOD2 rigs.
-	_spawn_animated_character("res://assets/tevy/people/casual-walker_lod2.glb", Vector3(-52.63, 0.0, -140.0), 0.0, 0.92, "walk", "Pedestrian_NorthWest_01")
-	_spawn_animated_character("res://assets/tevy/people/hiker_lod2.glb", Vector3(112.0, 0.0, -137.0), PI, 0.92, "walk", "Pedestrian_NorthEast_Park_01")
-	_spawn_animated_character("res://assets/tevy/people/casual-walker_lod2.glb", Vector3(-52.63, 0.0, -205.0), 0.0, 0.92, "walk", "Pedestrian_NorthWest_02")
-	_spawn_animated_character("res://assets/tevy/people/hiker_lod2.glb", Vector3(67.37, 0.0, -205.0), PI, 0.92, "walk", "Pedestrian_NorthEast_02")
-
-	# Business residents use four separate sidewalk runs in the downtown grid.
-	# They are optional until the approved Vinish asset pack is extracted.
-	var business_specs: Array[Dictionary] = [
-		{"file": "man-walking-with-phone.glb", "pos": Vector3(-52.63, 0.0, -30.0), "yaw": 0.0, "name": "Business_Man_Phone"},
-		{"file": "businesswoman-with-tablet.glb", "pos": Vector3(52.63, 0.0, 30.0), "yaw": PI, "name": "Business_Woman_Tablet"},
-		{"file": "businessman-with-briefcase.glb", "pos": Vector3(30.0, 0.0, 52.63), "yaw": -PI * 0.5, "name": "Business_Man_Briefcase"},
-		{"file": "woman-with-handbag.glb", "pos": Vector3(-30.0, 0.0, -67.37), "yaw": PI * 0.5, "name": "Business_Woman_Handbag"}
-	]
-	for person in business_specs:
-		var business_path := "res://assets/vinish/business-people/" + str(person["file"])
-		if ResourceLoader.exists(business_path):
-			_spawn_animated_character(business_path, person["pos"], float(person["yaw"]), 0.92, "walk", str(person["name"]))
-
-	# Six approved elderly residents use the same lightweight walk-cycle update
-	# as the existing pedestrians. Missing files are skipped without breaking boot.
-	var elderly_specs: Array[Dictionary] = [
-		{"file": "grandfather-with-cane.glb", "pos": Vector3(-18.0, 0.0, -184.0), "yaw": 0.0, "name": "Elder_Grandfather_Cane"},
-		{"file": "grandmother-with-glasses.glb", "pos": Vector3(12.0, 0.0, -184.0), "yaw": PI, "name": "Elder_Grandmother_Glasses"},
-		{"file": "older-woman-in-floral-dress.glb", "pos": Vector3(-250.0, 0.0, -80.0), "yaw": 0.0, "name": "Elder_Woman_Floral"},
-		{"file": "older-woman-with-handbag.glb", "pos": Vector3(250.0, 0.0, -80.0), "yaw": PI, "name": "Elder_Woman_Handbag"},
-		{"file": "older-woman-with-walking-stick.glb", "pos": Vector3(250.0, 0.0, 80.0), "yaw": 0.0, "name": "Elder_Woman_Stick"},
-		{"file": "retired-man-in-sweater-vest.glb", "pos": Vector3(-8.3, 0.0, -250.0), "yaw": PI, "name": "Elder_Retired_Man"}
-	]
-	for elderly in elderly_specs:
-		var elderly_path := "res://assets/vinish/older-people/" + str(elderly["file"])
-		if ResourceLoader.exists(elderly_path):
-			_spawn_animated_character(elderly_path, elderly["pos"], float(elderly["yaw"]), 1.0, "walk", str(elderly["name"]))
-
-
 func _spawn_animated_character(asset_path: String, character_position: Vector3, rotation_y: float, character_scale: float, animation_name: String, node_name: String) -> Node3D:
 	var packed_character := load(asset_path) as PackedScene
 	if packed_character == null:
@@ -5540,36 +5491,7 @@ func _spawn_animated_character(asset_path: String, character_position: Vector3, 
 	_disable_shadows_recursive(character)
 	add_child(character)
 	_play_character_animation(character, animation_name)
-	# Only people explicitly assigned a walk cycle enter the ambient patrol
-	# update. Static staff (idle, waving, looking around) must remain in place.
-	if animation_name.to_lower() == "walk":
-		city_pedestrians.append(character)
-		city_pedestrian_origins.append(character_position)
-		city_pedestrian_directions.append(1.0)
-		# Follow the character's authored forward direction so walk cycles and
-		# travel direction agree on both north/south and east/west sidewalks.
-		city_pedestrian_axes.append(Vector3(-sin(rotation_y), 0.0, -cos(rotation_y)).normalized())
 	return character
-
-
-func _update_city_pedestrians(delta: float) -> void:
-	for index in range(city_pedestrians.size()):
-		var walker := city_pedestrians[index]
-		if not is_instance_valid(walker):
-			continue
-		var origin := city_pedestrian_origins[index]
-		var direction := city_pedestrian_directions[index]
-		var patrol_axis := city_pedestrian_axes[index]
-		var offset_from_origin := Vector3(walker.position.x - origin.x, 0.0, walker.position.z - origin.z)
-		var travelled := offset_from_origin.dot(patrol_axis)
-		if travelled > 4.5:
-			direction = -1.0
-		elif travelled < -4.5:
-			direction = 1.0
-		city_pedestrian_directions[index] = direction
-		var travel_direction := patrol_axis * direction
-		walker.position += travel_direction * 1.25 * delta
-		walker.rotation.y = atan2(-travel_direction.x, -travel_direction.z)
 
 
 func _set_pedestrian_animation(animation_name: String) -> void:
@@ -6227,7 +6149,6 @@ func _physics_process(delta: float) -> void:
 	# Update moving traffic on the physics tick, not the render tick.
 	_update_ambient_traffic(delta)
 	_update_harbour_service_truck(delta)
-	_update_city_pedestrians(delta)
 	if on_foot:
 		var walk_input := Vector2(
 			Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left"),
