@@ -2560,29 +2560,24 @@ func _build_street_furniture() -> void:
 
 
 func _build_northeast_block_park() -> void:
-	# A complete 84 x 84 m public park sits inside the road/sidewalk envelope.
-	# Its edges stop short of the avenue sidewalks on all four sides.
+	# B08 is a complete 84 x 84 m recreation park inside the road/sidewalk envelope.
+	# All attraction roots retain their authored model scale (Vector3.ONE).
 	var center := Vector3(112.0, 0.0, -112.0)
-	var park_lawn_color := Color(0.12, 0.31, 0.17)
+	var park_lawn_color := Color(0.16, 0.38, 0.20)
 	var park_lawn := _add_city_box(Vector3(84.0, 0.14, 84.0), center + Vector3(0.0, 0.07, 0.0), park_lawn_color)
 	_set_park_surface_night_material(park_lawn, park_lawn_color, 0.48)
+
+	# Main accessible cross-paths and a central paved plaza.
 	var path_color := Color(0.68, 0.63, 0.52)
 	var vertical_park_path := _add_city_box(Vector3(2.8, 0.09, 78.0), center + Vector3(0.0, 0.18, 0.0), path_color)
 	_set_park_surface_night_material(vertical_park_path, path_color, 0.25)
 	var horizontal_park_path := _add_city_box(Vector3(78.0, 0.09, 2.8), center + Vector3(0.0, 0.18, 0.0), path_color)
 	_set_park_surface_night_material(horizontal_park_path, path_color, 0.25)
-	for diagonal in [-1.0, 1.0]:
-		var diagonal_path := _add_city_box(Vector3(2.0, 0.08, 23.0), center + Vector3(diagonal * 16.0, 0.19, diagonal * 16.0), path_color)
-		_set_park_surface_night_material(diagonal_path, path_color, 0.25)
-		diagonal_path.rotation.y = diagonal * deg_to_rad(42.0)
-		var crossing_path := _add_city_box(Vector3(2.0, 0.08, 23.0), center + Vector3(-diagonal * 16.0, 0.19, diagonal * 16.0), path_color)
-		_set_park_surface_night_material(crossing_path, path_color, 0.25)
-		crossing_path.rotation.y = -diagonal * deg_to_rad(42.0)
-
-	# Central fountain plaza and four quiet seating pockets.
 	var plaza_color := Color(0.49, 0.50, 0.44)
 	var park_plaza := _add_city_box(Vector3(13.0, 0.12, 13.0), center + Vector3(0.0, 0.22, 0.0), plaza_color)
 	_set_park_surface_night_material(park_plaza, plaza_color, 0.19)
+
+	# Keep the existing central fountain as the quiet meeting point.
 	var fountain := MeshInstance3D.new()
 	var fountain_mesh := CylinderMesh.new()
 	fountain_mesh.top_radius = 2.4
@@ -2609,89 +2604,66 @@ func _build_northeast_block_park() -> void:
 	fountain_water.material_override = water_material
 	add_child(fountain_water)
 
-	var tree_specs: Array[Dictionary] = [
-		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(-33.0,-32.0),"scale":0.48},
-		{"asset":"res://assets/tevy/park/horse-chestnut_lod2.glb","offset":Vector2(0.0,-34.0),"scale":0.42},
-		{"asset":"res://assets/tevy/park/bald-cypress_lod2.glb","offset":Vector2(33.0,-32.0),"scale":0.46},
-		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(-34.0,0.0),"scale":0.46},
-		{"asset":"res://assets/tevy/park/young-spruce_lod2.glb","offset":Vector2(34.0,0.0),"scale":0.42},
-		{"asset":"res://assets/tevy/park/horse-chestnut_lod2.glb","offset":Vector2(-33.0,32.0),"scale":0.42},
-		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(0.0,34.0),"scale":0.46},
-		{"asset":"res://assets/tevy/park/bald-cypress_lod2.glb","offset":Vector2(33.0,32.0),"scale":0.44}
-	]
-	for spec in tree_specs:
-		var tree_offset: Vector2 = spec["offset"]
-		if tree_offset.distance_to(Vector2(28.0, -28.0)) < 17.0:
-			continue # Reserve the southeast pocket for the Ferris wheel.
-		_add_park_asset(str(spec["asset"]), center + Vector3(tree_offset.x, 0.0, tree_offset.y), Vector3.ONE * float(spec["scale"]))
+	# North-west attraction zone: large chain swing ride (about 19.7 x 15.2 m).
+	_add_park_attraction("res://assets/tevy/park/swing-ride_lod2.glb", center + Vector3(-25.0, 0.0, -25.0), 0.0)
+	# North-east attraction zone: 62 m high drop tower, with a clear vertical envelope.
+	_add_park_attraction("res://assets/tevy/park/drop-tower_lod2.glb", center + Vector3(25.0, 0.0, -25.0), 0.0)
 
-	# Mixed woodland groves fill the four lawn quadrants while leaving the
-	# fountain, cross paths and diagonal walks open and readable.
-	var woodland_offsets: Array[Vector2] = [
-		Vector2(-28.0,-28.0),Vector2(-18.0,-28.0),Vector2(18.0,-28.0),Vector2(28.0,-28.0),
-		Vector2(-28.0,-18.0),Vector2(-18.0,-18.0),Vector2(18.0,-18.0),Vector2(28.0,-18.0),
-		Vector2(-28.0,18.0),Vector2(-18.0,18.0),Vector2(18.0,18.0),Vector2(28.0,18.0),
-		Vector2(-28.0,28.0),Vector2(-18.0,28.0),Vector2(18.0,28.0),Vector2(28.0,28.0)
-	]
-	var woodland_assets: Array[String] = [
-		"res://assets/tevy/park/aspen_lod1.glb",
-		"res://assets/tevy/park/plane-tree_lod2.glb",
-		"res://assets/tevy/park/horse-chestnut_lod2.glb",
-		"res://assets/tevy/park/young-spruce_lod2.glb",
-		"res://assets/tevy/park/bald-cypress_lod2.glb"
-	]
-	for woodland_index in range(woodland_offsets.size()):
-		var woodland_offset: Vector2 = woodland_offsets[woodland_index]
-		if woodland_offset.distance_to(Vector2(28.0, -28.0)) < 17.0:
-			continue
-		var woodland_scale := 0.38 if woodland_index % 5 == 0 else (0.40 if woodland_index % 2 == 0 else 0.42)
-		_add_park_asset(woodland_assets[woodland_index % woodland_assets.size()], center + Vector3(woodland_offset.x, 0.0, woodland_offset.y), Vector3.ONE * woodland_scale)
+	# South-west family/play zone. Keep the two play structures separated.
+	_add_park_attraction("res://assets/tevy/park/playground-slide-tower_lod2.glb", center + Vector3(-27.0, 0.0, 26.0), 0.0)
+	_add_park_attraction("res://assets/tevy/park/playground-two-seat-swing_lod2.glb", center + Vector3(-14.0, 0.0, 30.0), 0.0)
 
-	# Outer-canopy groups thicken the woodland while remaining outside the main
-	# cross paths and diagonal walkways.
-	var outer_woodland_offsets: Array[Vector2] = [
-		Vector2(-38.0,-18.0),Vector2(-18.0,-38.0),Vector2(18.0,-38.0),Vector2(38.0,-18.0),
-		Vector2(-38.0,18.0),Vector2(-18.0,38.0),Vector2(18.0,38.0),Vector2(38.0,18.0),
-		Vector2(-36.0,-8.0),Vector2(36.0,-8.0),Vector2(-36.0,8.0),Vector2(36.0,8.0),
-		Vector2(-8.0,-36.0),Vector2(8.0,-36.0),Vector2(-8.0,36.0),Vector2(8.0,36.0)
-	]
-	for outer_index in range(outer_woodland_offsets.size()):
-		var outer_offset: Vector2 = outer_woodland_offsets[outer_index]
-		if outer_offset.distance_to(Vector2(28.0, -28.0)) < 17.0:
-			continue
-		var outer_scale := 0.46 if outer_index % 3 == 0 else 0.44
-		_add_park_asset(woodland_assets[(outer_index + 2) % woodland_assets.size()], center + Vector3(outer_offset.x, 0.0, outer_offset.y), Vector3.ONE * outer_scale)
+	# Compact outdoor fitness stations form a line along the western lawn edge.
+	# Their footprints are small; spacing keeps each station individually accessible.
+	_add_park_attraction("res://assets/tevy/park/outdoor-shoulder-wheel_lod2.glb", center + Vector3(-35.0, 0.0, -8.0), 0.0)
+	_add_park_attraction("res://assets/tevy/park/outdoor-leg-swing_lod2.glb", center + Vector3(-35.0, 0.0, 0.0), 0.0)
+	_add_park_attraction("res://assets/tevy/park/outdoor-back-stretcher_lod2.glb", center + Vector3(-35.0, 0.0, 8.0), 0.0)
+	_add_park_attraction("res://assets/tevy/park/outdoor-waist-twister_lod2.glb", center + Vector3(-35.0, 0.0, 16.0), 0.0)
 
-	# Low mixed understory links the tree groups without hiding the footpaths.
-	for understory_offset in [
-		Vector2(-24.0,-12.0),Vector2(-12.0,-24.0),Vector2(12.0,-24.0),Vector2(24.0,-12.0),
-		Vector2(-24.0,12.0),Vector2(-12.0,24.0),Vector2(12.0,24.0),Vector2(24.0,12.0),
-		Vector2(-34.0,-12.0),Vector2(34.0,-12.0),Vector2(-34.0,12.0),Vector2(34.0,12.0)
+	# Move the existing Ferris wheel to the south-east corner of B08.
+	# Its authored scale remains exactly 0.62; the old north-east pocket is now
+	# reserved for the large swing ride and drop tower.
+	_add_terminal_asset("res://assets/tevy/landmarks/ferris-wheel_lod1.glb", center + Vector3(28.0, 0.0, 28.0), Vector3(0.62, 0.62, 0.62), -0.18)
+
+	# Perimeter greenery frames the recreation zones without hiding rides or
+	# occupying the central paths. Decorative woodland scatter is intentionally
+	# disabled inside B08 so every attraction remains visible and reachable.
+	for tree_spec in [
+		{"asset":"res://assets/tevy/park/plane-tree_lod2.glb","offset":Vector2(0.0,-37.0),"scale":0.42},
+		{"asset":"res://assets/tevy/park/horse-chestnut_lod2.glb","offset":Vector2(37.0,0.0),"scale":0.40},
+		{"asset":"res://assets/tevy/park/bald-cypress_lod2.glb","offset":Vector2(0.0,37.0),"scale":0.42},
+		{"asset":"res://assets/tevy/park/young-spruce_lod2.glb","offset":Vector2(-37.0,-25.0),"scale":0.38}
 	]:
-		_add_park_asset("res://assets/tevy/park/hazel-shrub_lod2.glb", center + Vector3(understory_offset.x, 0.0, understory_offset.y), Vector3(0.42, 0.42, 0.42))
-	for fern_offset in [Vector2(-24.0,-22.0),Vector2(24.0,-22.0),Vector2(-24.0,22.0),Vector2(24.0,22.0),Vector2(-14.0,-32.0),Vector2(14.0,-32.0),Vector2(-14.0,32.0),Vector2(14.0,32.0)]:
-		_add_park_asset("res://assets/tevy/park/bracken-fern_lod1.glb", center + Vector3(fern_offset.x, 0.0, fern_offset.y), Vector3(0.34, 0.34, 0.34))
-
-	for shrub_offset in [
-		Vector2(-25.0,-33.0),Vector2(-12.0,-33.0),Vector2(12.0,-33.0),Vector2(25.0,-33.0),
-		Vector2(-25.0,33.0),Vector2(-12.0,33.0),Vector2(12.0,33.0),Vector2(25.0,33.0),
-		Vector2(-33.0,-22.0),Vector2(-33.0,22.0),Vector2(33.0,-22.0),Vector2(33.0,22.0)
-	]:
+		var tree_offset: Vector2 = tree_spec["offset"]
+		_add_park_asset(str(tree_spec["asset"]), center + Vector3(tree_offset.x, 0.0, tree_offset.y), Vector3.ONE * float(tree_spec["scale"]))
+	for shrub_offset in [Vector2(-20.0,-37.0),Vector2(20.0,-37.0),Vector2(-20.0,37.0),Vector2(20.0,37.0),Vector2(37.0,-20.0),Vector2(37.0,20.0),Vector2(-37.0,0.0)]:
 		_add_park_asset("res://assets/tevy/park/juniper-shrub_lod2.glb", center + Vector3(shrub_offset.x, 0.0, shrub_offset.y), Vector3(0.36, 0.36, 0.36))
-	for fern_offset in [Vector2(-26.0,-24.0),Vector2(26.0,-24.0),Vector2(-26.0,24.0),Vector2(26.0,24.0)]:
-		_add_park_asset("res://assets/tevy/park/bracken-fern_lod1.glb", center + Vector3(fern_offset.x, 0.0, fern_offset.y), Vector3(0.40, 0.40, 0.40))
-	for grass_offset in [
-		Vector2(-25,-15),Vector2(-16,-25),Vector2(0,-26),Vector2(16,-25),Vector2(25,-15),
-		Vector2(-25,15),Vector2(-16,25),Vector2(0,26),Vector2(16,25),Vector2(25,15),
-		Vector2(-27,0),Vector2(27,0),Vector2(-18,-8),Vector2(18,8)
-	]:
-		_add_park_asset("res://assets/tevy/park/lawn-tufts_lod2.glb", center + Vector3(grass_offset.x, 0.0, grass_offset.y), Vector3(0.72, 0.72, 0.72))
 	for bench_offset in [Vector2(-8.0,-8.0),Vector2(8.0,-8.0),Vector2(-8.0,8.0),Vector2(8.0,8.0)]:
 		_add_park_bench(center + Vector3(bench_offset.x, 0.0, bench_offset.y))
-	var park_scatter_count := _scatter_northeast_park_woodland(center, 36)
-	print("MIKA CITY: northeast landmark park woodland scatter placed %d additional trees." % park_scatter_count)
-	_add_terminal_asset("res://assets/tevy/landmarks/ferris-wheel_lod1.glb", center + Vector3(28.0, 0.0, -28.0), Vector3(0.62, 0.62, 0.62), -0.18)
-	print("MIKA CITY: installed Ferris wheel in the cleared southeast park pocket.")
+
+	print("MIKA CITY: B08 recreation park placed 8 new Tevy attractions; Ferris wheel relocated to the south-east pocket at unchanged scale 0.62.")
+
+
+func _add_park_attraction(asset_path: String, asset_position: Vector3, rotation_y: float = 0.0) -> void:
+	if not ResourceLoader.exists(asset_path):
+		push_warning("MIKA CITY: Park attraction asset is missing: " + asset_path)
+		return
+	var packed_scene := load(asset_path) as PackedScene
+	if packed_scene == null:
+		push_warning("MIKA CITY: Park attraction could not be loaded: " + asset_path)
+		return
+	var attraction := packed_scene.instantiate() as Node3D
+	if attraction == null:
+		push_warning("MIKA CITY: Park attraction root is not Node3D: " + asset_path)
+		return
+	attraction.name = asset_path.get_file().get_basename().replace("-", "_")
+	attraction.position = asset_position
+	attraction.rotation.y = rotation_y
+	attraction.scale = Vector3.ONE
+	attraction.set_meta("mika_park_attraction_source", asset_path)
+	attraction.set_meta("mika_authored_scale_preserved", true)
+	_disable_shadows_recursive(attraction)
+	add_child(attraction)
 
 
 func _build_mountain_route() -> void:
@@ -4581,7 +4553,7 @@ func _add_park_asset(asset_path: String, asset_position: Vector3, visual_scale: 
 		return
 	# The Ferris wheel occupies the southeast park pocket; keep all decorative
 	# trees/shrubs clear of its rim, gondolas and boarding apron.
-	if Vector2(asset_position.x - 112.0, asset_position.z + 112.0).distance_to(Vector2(28.0, -28.0)) < 18.0:
+	if Vector2(asset_position.x - 112.0, asset_position.z + 112.0).distance_to(Vector2(28.0, 28.0)) < 18.0:
 		return
 	var packed_scene := load(asset_path) as PackedScene
 	if packed_scene == null:
