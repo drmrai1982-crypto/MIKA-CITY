@@ -2670,7 +2670,7 @@ func _build_b02_hospital() -> void:
 	var building := StaticBody3D.new()
 	building.name = "B02_Hospital"
 	building.position = hospital_position
-	visual.rotation.y = deg_to_rad(HOSPITAL_YAW_DEGREES)
+	visual.rotation.y = deg_to_rad(hospital_yaw_degrees)
 	# Center the authored mesh over the block position and rest its measured base on Y=0.
 	# This adjusts only the node transform, never the GLB's authored scale.
 	visual.position = Vector3(
