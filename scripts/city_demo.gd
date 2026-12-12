@@ -2610,29 +2610,29 @@ func _build_b02_hospital() -> void:
 		return
 
 	var source_bounds: AABB = bounds_result["bounds"]
-	const HOSPITAL_YAW_DEGREES := 90.0
-	var hospital_basis := Basis(Vector3.UP, deg_to_rad(HOSPITAL_YAW_DEGREES))
+	var hospital_yaw_degrees := 90.0
+	var hospital_basis := Basis(Vector3.UP, deg_to_rad(hospital_yaw_degrees))
 	var rotated_bounds: AABB = source_bounds * Transform3D(hospital_basis, Vector3.ZERO)
 	var footprint := rotated_bounds.size
 
 	# Measured B02 road axes and the exact 8.46 m street/curb/sidewalk exclusion.
-	const BLOCK_MIN_X := -60.0
-	const BLOCK_MAX_X := 0.0
-	const BLOCK_MIN_Z := -320.0
-	const BLOCK_MAX_Z := -220.0
-	const ROAD_EDGE_INSET := 8.46
-	const WEST_CLEARANCE := 1.0
-	const MIN_AMBULANCE_ACCESS := 3.5
-	var usable_min_x := BLOCK_MIN_X + ROAD_EDGE_INSET
-	var usable_max_x := BLOCK_MAX_X - ROAD_EDGE_INSET
-	var usable_min_z := BLOCK_MIN_Z + ROAD_EDGE_INSET
-	var usable_max_z := BLOCK_MAX_Z - ROAD_EDGE_INSET
+	var block_min_x := -60.0
+	var block_max_x := 0.0
+	var block_min_z := -320.0
+	var block_max_z := -220.0
+	var road_edge_inset := 8.46
+	var west_clearance := 1.0
+	var min_ambulance_access := 3.5
+	var usable_min_x := block_min_x + road_edge_inset
+	var usable_max_x := block_max_x - road_edge_inset
+	var usable_min_z := block_min_z + road_edge_inset
+	var usable_max_z := block_max_z - road_edge_inset
 	var usable_width := usable_max_x - usable_min_x
 	var usable_length := usable_max_z - usable_min_z
 
 	# The GLB's entrance node is on local +Z; +90 degrees turns it toward east (+X).
 	# Reserve a continuous 3.5 m minimum access lane along that entrance facade.
-	if footprint.x + WEST_CLEARANCE + MIN_AMBULANCE_ACCESS > usable_width:
+	if footprint.x + west_clearance + min_ambulance_access > usable_width:
 		push_warning("MIKA CITY: B02 hospital does not fit at authored scale with the required ambulance lane. No placement made. Footprint=%s usable=%s" % [str(footprint), str(Vector2(usable_width, usable_length))])
 		visual.free()
 		return
@@ -2641,27 +2641,27 @@ func _build_b02_hospital() -> void:
 		visual.free()
 		return
 
-	var ambulance_lane_width := usable_width - footprint.x - WEST_CLEARANCE
-	if ambulance_lane_width < MIN_AMBULANCE_ACCESS:
+	var ambulance_lane_width := usable_width - footprint.x - west_clearance
+	if ambulance_lane_width < min_ambulance_access:
 		push_warning("MIKA CITY: B02 ambulance access lane is too narrow. No placement made.")
 		visual.free()
 		return
 
 	var hospital_position := Vector3(
-		usable_min_x + WEST_CLEARANCE + footprint.x * 0.5,
+		usable_min_x + west_clearance + footprint.x * 0.5,
 		0.0,
 		(usable_min_z + usable_max_z) * 0.5
 	)
 	# Check the actual measured mesh footprint against the 8.46 m road-edge band.
 	# Do not use the generic 1.25x conservative building envelope here: it would
 	# reject this specifically measured B02 fit despite the real mesh clearing every road.
-	var road_clearance := ROAD_EDGE_INSET
-	for road_x in [BLOCK_MIN_X, BLOCK_MAX_X]:
+	var road_clearance := road_edge_inset
+	for road_x in [block_min_x, block_max_x]:
 		if absf(hospital_position.x - road_x) < footprint.x * 0.5 + road_clearance:
 			push_warning("MIKA CITY: B02 hospital actual footprint reaches a vertical road/sidewalk band. No placement made.")
 			visual.free()
 			return
-	for road_z in [BLOCK_MIN_Z, BLOCK_MAX_Z]:
+	for road_z in [block_min_z, block_max_z]:
 		if absf(hospital_position.z - road_z) < footprint.z * 0.5 + road_clearance:
 			push_warning("MIKA CITY: B02 hospital actual footprint reaches a horizontal road/sidewalk band. No placement made.")
 			visual.free()
@@ -2692,7 +2692,7 @@ func _build_b02_hospital() -> void:
 	building.set_meta("mika_building_role", "single_hospital")
 	building.set_meta("mika_asset_path", asset_path)
 	building.set_meta("mika_authored_scale_preserved", true)
-	building.set_meta("mika_yaw_degrees", HOSPITAL_YAW_DEGREES)
+	building.set_meta("mika_yaw_degrees", hospital_yaw_degrees)
 	building.set_meta("mika_entrance_faces_east", true)
 	building.set_meta("mika_ambulance_lane_width_m", ambulance_lane_width)
 	building.set_meta("mika_measured_footprint_m", footprint)
