@@ -13,6 +13,7 @@ name: Validate Godot project
       - 'scripts/**'
       - 'scenes/**'
       - 'tools/capture_city.gd'
+      - 'tools/validate_b02_hospital.gd'
       - 'project.godot'
       - '.github/workflows/validate-godot.yml'
   pull_request: {}
