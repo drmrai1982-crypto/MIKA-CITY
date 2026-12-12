@@ -2506,7 +2506,7 @@ func _build_b01_korean_towers() -> void:
 	# The three usable rectangles are inset by the exact road + curb + sidewalk band:
 	# 8.46 m on each edge (6.00 + 0.26 + 2.20).
 	# The imported GLB authored footprint is 42.24 x 17.18 m and its
-	# authored scale is preserved; only the six southern-arm instances rotate 90 degrees.
+	# authored scale is preserved; the nine southern-arm instances rotate 90 degrees.
 	var asset_path := "res://assets/tevy/city/korean-apartment-tower_lod2.glb"
 	if not ResourceLoader.exists(asset_path):
 		push_warning("MIKA CITY: B01 Korean apartment tower asset is missing: " + asset_path)
