@@ -2621,8 +2621,10 @@ func _build_b02_hospital() -> void:
 	var block_min_z := -320.0
 	var block_max_z := -220.0
 	var road_edge_inset := 8.46
-	var west_clearance := 1.0
-	var min_ambulance_access := 3.5
+	# The road/curb/sidewalk exclusion already provides 8.46 m of west-side buffer.
+	# Keep only a 5 cm numerical safety margin here and reserve a full 4.5 m access lane.
+	var west_clearance := 0.05
+	var min_ambulance_access := 4.5
 	var usable_min_x := block_min_x + road_edge_inset
 	var usable_max_x := block_max_x - road_edge_inset
 	var usable_min_z := block_min_z + road_edge_inset
@@ -2631,7 +2633,7 @@ func _build_b02_hospital() -> void:
 	var usable_length := usable_max_z - usable_min_z
 
 	# The GLB's entrance node is on local +Z; +90 degrees turns it toward east (+X).
-	# Reserve a continuous 3.5 m minimum access lane along that entrance facade.
+	# Reserve a continuous 4.5 m minimum access lane along that entrance facade.
 	if footprint.x + west_clearance + min_ambulance_access > usable_width:
 		push_warning("MIKA CITY: B02 hospital does not fit at authored scale with the required ambulance lane. No placement made. Footprint=%s usable=%s" % [str(footprint), str(Vector2(usable_width, usable_length))])
 		visual.free()
@@ -2698,7 +2700,7 @@ func _build_b02_hospital() -> void:
 	building.set_meta("mika_measured_footprint_m", footprint)
 	add_child(building, true)
 
-	print("MIKA CITY: B02 hospital placed at %s, authored scale preserved, yaw=90, east-facing entrance, ambulance access=%.2f m, footprint=%s." % [str(hospital_position), ambulance_lane_width, str(footprint)])
+	print("MIKA CITY: B02 hospital placed at %s, authored scale preserved, yaw=90, east-facing entrance, ambulance access=%.2f m (minimum %.2f m), footprint=%s." % [str(hospital_position), ambulance_lane_width, min_ambulance_access, str(footprint)])
 
 
 func _b01_southern_arm_overlaps_road_corridor(building_position: Vector3, footprint: Vector3) -> bool:
