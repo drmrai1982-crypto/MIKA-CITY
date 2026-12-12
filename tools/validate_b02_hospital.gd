@@ -69,6 +69,22 @@ func _run_validation() -> void:
 		return
 	var actual_bounds: AABB = bounds_result["bounds"]
 	var actual_center := actual_bounds.get_center()
+	# The visible imported mesh must sit on the city surface, not be vertically
+	# centered around Y=0. Ground/asphalt top is Y=0.08 m in this scene.
+	var expected_ground_y := 0.08
+	if absf(actual_bounds.position.y - expected_ground_y) > 0.03:
+		push_error("B02 validation failed: hospital floor is not grounded. mesh_min_y=%.4f expected=%.2f" % [actual_bounds.position.y, expected_ground_y])
+		quit(1)
+		return
+	if actual_bounds.size.y < 32.0:
+		push_error("B02 validation failed: expected full six-storey hospital height; measured height=%.3f m" % actual_bounds.size.y)
+		quit(1)
+		return
+	var hospital_collision := hospital.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if hospital_collision == null or absf(hospital_collision.position.y - (expected_ground_y + actual_bounds.size.y * 0.5)) > 0.05:
+		push_error("B02 validation failed: hospital collision is not vertically aligned with the grounded mesh.")
+		quit(1)
+		return
 	if absf(actual_center.x - hospital.position.x) > 0.05 or absf(actual_center.z - hospital.position.z) > 0.05:
 		push_error("B02 validation failed: rotated hospital mesh is not centered on its placement. mesh_center=%s placement=%s" % [str(actual_center), str(hospital.position)])
 		quit(1)
@@ -116,7 +132,7 @@ func _run_validation() -> void:
 		quit(1)
 		return
 
-	print("B02 VALIDATION PASSED: exactly one hospital; authored scale preserved; yaw=90 degrees; entrance east; measured ambulance lane=%.2f m; actual mesh bounds=%s; center=%s." % [measured_ambulance_lane, str(actual_bounds), str(pos)])
+	print("B02 VALIDATION PASSED: exactly one six-storey hospital; floor grounded at Y=%.2f m; authored scale preserved; yaw=90 degrees; entrance east; ambulance lane=%.2f m; actual mesh bounds=%s; center=%s." % [actual_bounds.position.y, measured_ambulance_lane, str(actual_bounds), str(pos)])
 	gameplay.queue_free()
 	quit(0)
 
