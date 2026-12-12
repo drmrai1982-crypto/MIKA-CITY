@@ -110,6 +110,7 @@ func _ready() -> void:
 	# Do not show a second splash when gameplay is instantiated.
 	_load_city_surface_materials()
 	_build_world()
+	_build_b01_korean_towers()
 	# Legacy traffic fleets are intentionally not spawned during the road rebuild.
 	# Their source models and implementation remain in the repository for the later vehicle phase.
 	_build_vehicle()
@@ -2498,6 +2499,81 @@ func _build_street_furniture() -> void:
 	]:
 		_add_city_box(Vector3(0.62, 0.9, 0.62), prop_position + Vector3(0.0, 0.45, 0.0), Color(0.18, 0.24, 0.23))
 		_add_city_box(Vector3(0.72, 0.12, 0.72), prop_position + Vector3(0.0, 0.93, 0.0), Color(0.34, 0.39, 0.34))
+
+
+func _build_b01_korean_towers() -> void:
+	# B01 follows the red L-shaped boundary on docs/reference/city-block-map.png.
+	# The three usable rectangles are inset by the exact road + curb + sidewalk band:
+	# 8.46 m on each edge (6.00 + 0.26 + 2.20).
+	# The imported GLB authored footprint is 42.24 x 17.18 m and its
+	# authored scale is preserved; only the six southern-arm instances rotate 90 degrees.
+	var asset_path := "res://assets/tevy/city/korean-apartment-tower_lod2.glb"
+	if not ResourceLoader.exists(asset_path):
+		push_warning("MIKA CITY: B01 Korean apartment tower asset is missing: " + asset_path)
+		return
+	var packed_scene := load(asset_path) as PackedScene
+	if packed_scene == null:
+		push_warning("MIKA CITY: B01 Korean apartment tower asset could not be loaded: " + asset_path)
+		return
+
+	var original_footprint := Vector3(42.24, 63.20, 17.18)
+	var imported_mesh_offset := Vector3(0.0, 31.60, 1.91)
+	var placements: Array[Dictionary] = []
+
+	# North-west corner: 3 buildings, original orientation.
+	for z in [-297.18, -270.00, -242.82]:
+		placements.append({"position": Vector3(-270.00, 0.0, float(z)), "yaw": 0.0})
+
+	# North/east arm: 6 buildings, original orientation (2 columns x 3 rows).
+	for x in [-166.40, -113.60]:
+		for z in [-297.18, -270.00, -242.82]:
+			placements.append({"position": Vector3(float(x), 0.0, float(z)), "yaw": 0.0})
+
+	# West/southern arm: 6 buildings, rotated 90 degrees (3 columns x 2 rows).
+	for x in [-297.18, -270.00, -242.82]:
+		for z in [-166.50, -113.50]:
+			placements.append({"position": Vector3(float(x), 0.0, float(z)), "yaw": 90.0})
+
+	var placed_count := 0
+	for index in range(placements.size()):
+		var spec: Dictionary = placements[index]
+		var tower_position: Vector3 = spec["position"]
+		var yaw_degrees := float(spec["yaw"])
+		var footprint := original_footprint
+		if is_equal_approx(yaw_degrees, 90.0):
+			footprint = Vector3(original_footprint.z, original_footprint.y, original_footprint.x)
+
+		if _city_building_overlaps_road_corridor(tower_position, footprint, 9.5):
+			push_warning("MIKA CITY: B01 tower %02d rejected by road/sidewalk clearance at %s" % [index + 1, str(tower_position)])
+			continue
+
+		var building := StaticBody3D.new()
+		building.name = "B01_KoreanTower_%02d" % (index + 1)
+		building.position = tower_position
+		var visual := packed_scene.instantiate() as Node3D
+		if visual == null:
+			push_warning("MIKA CITY: B01 tower instance is not Node3D.")
+			building.queue_free()
+			continue
+		# Do not assign visual.scale or call _fit_city_building_visual:
+		# preserve the GLB's authored scale and exact 42.24 x 17.18 m footprint.
+		visual.rotation.y = deg_to_rad(yaw_degrees)
+		_disable_shadows_recursive(visual)
+		building.add_child(visual)
+
+		var collision := CollisionShape3D.new()
+		var collision_box := BoxShape3D.new()
+		collision_box.size = footprint
+		collision.shape = collision_box
+		collision.position = imported_mesh_offset
+		building.add_child(collision)
+		building.set_meta("mika_b01_asset", asset_path)
+		building.set_meta("mika_b01_authored_scale_preserved", true)
+		building.set_meta("mika_b01_yaw_degrees", yaw_degrees)
+		add_child(building, true)
+		placed_count += 1
+
+	print("MIKA CITY: placed %d/15 full-scale Korean apartment towers in B01; 10 m visual gaps; southern arm rotated 90 degrees." % placed_count)
 
 
 func _build_b05_office_towers() -> void:
