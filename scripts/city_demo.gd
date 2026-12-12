@@ -2697,13 +2697,19 @@ func _build_b02_hospital() -> void:
 	building.name = "B02_Hospital"
 	building.position = hospital_position
 	visual.rotation.y = deg_to_rad(hospital_yaw_degrees)
-	# Center the measured source bounds AFTER applying the 90-degree yaw.
-	# The source bounds are asymmetric in Z (center Z=4.75 m); subtracting the
-	# unrotated center after rotating the visual shifts the hospital 4.75 m
-	# east and 4.75 m south, causing the east road-clearance check to reject it.
-	# Rotate the complete center offset with the same basis as the visual.
-	# This changes only the node transform; the GLB authored scale remains intact.
-	visual.position = hospital_basis * (-source_bounds.get_center())
+	# Center X/Z using the measured source bounds after the 90-degree yaw.
+	# The source model's mesh AABB begins at Y=-0.001572 m before placement,
+	# while its center is Y=16.15097 m. Centering the entire AABB on Y=0
+	# therefore buried half of the six-storey hospital below the terrain.
+	# Keep the original GLB/root scale and yaw, but lift the mesh so its
+	# measured lowest point rests on the city ground surface (Y=0.08 m).
+	var horizontal_center_offset := hospital_basis * (-source_bounds.get_center())
+	var hospital_ground_y := 0.08
+	visual.position = Vector3(
+		horizontal_center_offset.x,
+		hospital_ground_y - rotated_bounds.position.y,
+		horizontal_center_offset.z
+	)
 	_disable_shadows_recursive(visual)
 	building.add_child(visual)
 
@@ -2711,7 +2717,7 @@ func _build_b02_hospital() -> void:
 	var collision_box := BoxShape3D.new()
 	collision_box.size = footprint
 	collision.shape = collision_box
-	collision.position.y = footprint.y * 0.5
+	collision.position.y = hospital_ground_y + footprint.y * 0.5
 	building.add_child(collision)
 
 	building.set_meta("mika_block_id", "B02")
