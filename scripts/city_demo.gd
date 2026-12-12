@@ -1739,7 +1739,7 @@ func _get_model_local_mesh_bounds(root: Node3D) -> Dictionary:
 		if current is MeshInstance3D:
 			var mesh_instance := current as MeshInstance3D
 			if mesh_instance.mesh != null:
-				var mesh_bounds: AABB = mesh_instance.get_aabb() * relative_transform
+				var mesh_bounds: AABB = relative_transform * mesh_instance.get_aabb()
 				bounds = bounds.merge(mesh_bounds) if has_bounds else mesh_bounds
 				has_bounds = true
 		for child in current.get_children():
@@ -2612,7 +2612,7 @@ func _build_b02_hospital() -> void:
 	var source_bounds: AABB = bounds_result["bounds"]
 	var hospital_yaw_degrees := 90.0
 	var hospital_basis := Basis(Vector3.UP, deg_to_rad(hospital_yaw_degrees))
-	var rotated_bounds: AABB = source_bounds * Transform3D(hospital_basis, Vector3.ZERO)
+	var rotated_bounds: AABB = Transform3D(hospital_basis, Vector3.ZERO) * source_bounds
 	var footprint := rotated_bounds.size
 
 	# Measured B02 road axes and the exact 8.46 m street/curb/sidewalk exclusion.
@@ -2676,9 +2676,9 @@ func _build_b02_hospital() -> void:
 	# Center the authored mesh over the block position and rest its measured base on Y=0.
 	# This adjusts only the node transform, never the GLB's authored scale.
 	visual.position = Vector3(
-		-rotated_bounds.get_center().x,
-		-rotated_bounds.position.y,
-		-rotated_bounds.get_center().z
+		-source_bounds.get_center().x,
+		-source_bounds.position.y,
+		-source_bounds.get_center().z
 	)
 	_disable_shadows_recursive(visual)
 	building.add_child(visual)
