@@ -20,6 +20,18 @@ func _run_validation() -> void:
 	root.add_child(gameplay)
 	await process_frame
 
+	# Diagnostic-only pass: inspect the imported hospital scene's actual node transforms
+	# and each mesh-local AABB. This does not alter gameplay placement or asset scale.
+	var diagnostic_scene := load("res://assets/tevy/city/hospital-building_lod1.glb") as PackedScene
+	if diagnostic_scene != null:
+		var diagnostic_root := diagnostic_scene.instantiate() as Node3D
+		if diagnostic_root != null:
+			root.add_child(diagnostic_root)
+			await process_frame
+			_dump_hospital_mesh_tree(diagnostic_root, diagnostic_root.name)
+			diagnostic_root.queue_free()
+			await process_frame
+
 	var hospital := gameplay.get_node_or_null("B02_Hospital") as StaticBody3D
 	if hospital == null:
 		push_error("B02 validation failed: B02_Hospital was not created by gameplay _ready().")
@@ -72,3 +84,17 @@ func _run_validation() -> void:
 	print("B02 VALIDATION PASSED: exactly one hospital; authored root scale preserved; yaw=90 degrees; east-facing entrance; ambulance access=%.2f m; center=%s." % [ambulance_lane, str(pos)])
 	gameplay.queue_free()
 	quit(0)
+
+
+func _dump_hospital_mesh_tree(node: Node, node_path: String) -> void:
+	if node is Node3D:
+		var spatial := node as Node3D
+		if node is MeshInstance3D:
+			var mesh_instance := node as MeshInstance3D
+			var local_aabb := mesh_instance.get_aabb()
+			var world_aabb := mesh_instance.global_transform * local_aabb
+			print("B02_HOSPITAL_MESH_DIAG path=%s local_transform=%s global_transform=%s local_aabb=%s world_aabb=%s" % [node_path, str(mesh_instance.transform), str(mesh_instance.global_transform), str(local_aabb), str(world_aabb)])
+		else:
+			print("B02_HOSPITAL_NODE_DIAG path=%s local_transform=%s global_transform=%s" % [node_path, str(spatial.transform), str(spatial.global_transform)])
+	for child in node.get_children():
+		_dump_hospital_mesh_tree(child, node_path + "/" + child.name)
