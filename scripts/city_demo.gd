@@ -1739,12 +1739,36 @@ func _get_model_local_mesh_bounds(root: Node3D) -> Dictionary:
 		if current is MeshInstance3D:
 			var mesh_instance := current as MeshInstance3D
 			if mesh_instance.mesh != null:
-				var mesh_bounds: AABB = relative_transform * mesh_instance.get_aabb()
+				var mesh_bounds: AABB = mesh_instance.get_aabb() * relative_transform
 				bounds = bounds.merge(mesh_bounds) if has_bounds else mesh_bounds
 				has_bounds = true
 		for child in current.get_children():
 			if child is Node3D:
 				pending.append({"node": child, "transform": relative_transform * (child as Node3D).transform})
+	return {"bounds": bounds, "valid": has_bounds}
+
+
+func _get_b02_hospital_mesh_bounds(root: Node3D) -> Dictionary:
+	# B02-only forward local-to-root bounds. Keep the legacy shared helper untouched
+	# because other gameplay systems still depend on its current behaviour.
+	var bounds := AABB()
+	var has_bounds := false
+	var pending: Array[Dictionary] = [{"node": root, "transform": Transform3D.IDENTITY}]
+	while not pending.is_empty():
+		var entry: Dictionary = pending.pop_back()
+		var current := entry["node"] as Node3D
+		var parent_transform: Transform3D = entry["transform"]
+		var current_transform := parent_transform * current.transform
+		if current is MeshInstance3D:
+			var mesh_instance := current as MeshInstance3D
+			if mesh_instance.mesh != null:
+				# Transform3D * AABB applies the forward local-to-parent transform.
+				var transformed_bounds: AABB = current_transform * mesh_instance.get_aabb()
+				bounds = bounds.merge(transformed_bounds) if has_bounds else transformed_bounds
+				has_bounds = true
+		for child in current.get_children():
+			if child is Node3D:
+				pending.append({"node": child, "transform": current_transform})
 	return {"bounds": bounds, "valid": has_bounds}
 
 
@@ -2603,7 +2627,7 @@ func _build_b02_hospital() -> void:
 		push_warning("MIKA CITY: B02 hospital scene root is not Node3D.")
 		return
 
-	var bounds_result := _get_model_local_mesh_bounds(visual)
+	var bounds_result := _get_b02_hospital_mesh_bounds(visual)
 	if not bool(bounds_result.get("valid", false)):
 		push_warning("MIKA CITY: B02 hospital mesh bounds could not be measured; placement cancelled.")
 		visual.free()
