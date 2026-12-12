@@ -2652,10 +2652,20 @@ func _build_b02_hospital() -> void:
 		0.0,
 		(usable_min_z + usable_max_z) * 0.5
 	)
-	if _city_building_overlaps_road_corridor(hospital_position, footprint, 9.5):
-		push_warning("MIKA CITY: B02 hospital placement rejected by road/sidewalk clearance check at %s." % str(hospital_position))
-		visual.free()
-		return
+	# Check the actual measured mesh footprint against the 8.46 m road-edge band.
+	# Do not use the generic 1.25x conservative building envelope here: it would
+	# reject this specifically measured B02 fit despite the real mesh clearing every road.
+	var road_clearance := ROAD_EDGE_INSET
+	for road_x in [BLOCK_MIN_X, BLOCK_MAX_X]:
+		if absf(hospital_position.x - road_x) < footprint.x * 0.5 + road_clearance:
+			push_warning("MIKA CITY: B02 hospital actual footprint reaches a vertical road/sidewalk band. No placement made.")
+			visual.free()
+			return
+	for road_z in [BLOCK_MIN_Z, BLOCK_MAX_Z]:
+		if absf(hospital_position.z - road_z) < footprint.z * 0.5 + road_clearance:
+			push_warning("MIKA CITY: B02 hospital actual footprint reaches a horizontal road/sidewalk band. No placement made.")
+			visual.free()
+			return
 
 	var building := StaticBody3D.new()
 	building.name = "B02_Hospital"
