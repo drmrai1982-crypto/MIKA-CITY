@@ -61,6 +61,41 @@ func _run_validation() -> void:
 		quit(1)
 		return
 
+	# Verify the imported mesh's final world-space bounds, not only the parent center.
+	var bounds_result := _get_subtree_global_mesh_bounds(visual)
+	if not bool(bounds_result.get("valid", false)):
+		push_error("B02 validation failed: final hospital mesh bounds could not be measured.")
+		quit(1)
+		return
+	var actual_bounds: AABB = bounds_result["bounds"]
+	var actual_center := actual_bounds.get_center()
+	if absf(actual_center.x - hospital.position.x) > 0.05 or absf(actual_center.z - hospital.position.z) > 0.05:
+		push_error("B02 validation failed: rotated hospital mesh is not centered on its placement. mesh_center=%s placement=%s" % [str(actual_center), str(hospital.position)])
+		quit(1)
+		return
+
+	# The B02 street/curb/sidewalk exclusion is 8.46 m from each road axis.
+	# Check every side against the actual imported mesh, after the 90-degree turn.
+	var safe_min_x := -60.0 + 8.46
+	var safe_max_x := 0.0 - 8.46
+	var safe_min_z := -320.0 + 8.46
+	var safe_max_z := -220.0 - 8.46
+	var bounds_tolerance := 0.02
+	if actual_bounds.position.x < safe_min_x - bounds_tolerance or actual_bounds.end.x > safe_max_x + bounds_tolerance:
+		push_error("B02 validation failed: actual hospital mesh overlaps an X road/sidewalk exclusion. bounds=%s safe=[%.2f, %.2f]" % [str(actual_bounds), safe_min_x, safe_max_x])
+		quit(1)
+		return
+	if actual_bounds.position.z < safe_min_z - bounds_tolerance or actual_bounds.end.z > safe_max_z + bounds_tolerance:
+		push_error("B02 validation failed: actual hospital mesh overlaps a Z road/sidewalk exclusion. bounds=%s safe=[%.2f, %.2f]" % [str(actual_bounds), safe_min_z, safe_max_z])
+		quit(1)
+		return
+
+	var measured_ambulance_lane := safe_max_x - actual_bounds.end.x
+	if measured_ambulance_lane < 4.5 - bounds_tolerance:
+		push_error("B02 validation failed: measured entrance-side ambulance lane is below 4.5 m: %.3f" % measured_ambulance_lane)
+		quit(1)
+		return
+
 	var ambulance_lane := float(hospital.get_meta("mika_ambulance_lane_width_m", 0.0))
 	if ambulance_lane < 4.5:
 		push_error("B02 validation failed: ambulance lane is below 4.5 m: %.3f" % ambulance_lane)
@@ -81,7 +116,7 @@ func _run_validation() -> void:
 		quit(1)
 		return
 
-	print("B02 VALIDATION PASSED: exactly one hospital; authored root scale preserved; yaw=90 degrees; east-facing entrance; ambulance access=%.2f m; center=%s." % [ambulance_lane, str(pos)])
+	print("B02 VALIDATION PASSED: exactly one hospital; authored scale preserved; yaw=90 degrees; entrance east; measured ambulance lane=%.2f m; actual mesh bounds=%s; center=%s." % [measured_ambulance_lane, str(actual_bounds), str(pos)])
 	gameplay.queue_free()
 	quit(0)
 
@@ -98,3 +133,20 @@ func _dump_hospital_mesh_tree(node: Node, node_path: String) -> void:
 			print("B02_HOSPITAL_NODE_DIAG path=%s local_transform=%s global_transform=%s" % [node_path, str(spatial.transform), str(spatial.global_transform)])
 	for child in node.get_children():
 		_dump_hospital_mesh_tree(child, node_path + "/" + child.name)
+
+
+func _get_subtree_global_mesh_bounds(node: Node) -> Dictionary:
+	var bounds := AABB()
+	var has_bounds := false
+	var pending: Array[Node] = [node]
+	while not pending.is_empty():
+		var current: Node = pending.pop_back()
+		if current is MeshInstance3D:
+			var mesh_instance := current as MeshInstance3D
+			if mesh_instance.mesh != null:
+				var mesh_bounds: AABB = mesh_instance.global_transform * mesh_instance.get_aabb()
+				bounds = bounds.merge(mesh_bounds) if has_bounds else mesh_bounds
+				has_bounds = true
+		for child in current.get_children():
+			pending.append(child)
+	return {"bounds": bounds, "valid": has_bounds}
