@@ -2529,9 +2529,11 @@ func _build_b01_korean_towers() -> void:
 		for z in [-297.18, -270.00, -242.82]:
 			placements.append({"position": Vector3(float(x), 0.0, float(z)), "yaw": 0.0})
 
-	# West/southern arm: 6 buildings, rotated 90 degrees (3 columns x 2 rows).
+	# West/southern arm: 9 buildings, rotated 90 degrees (3 columns x 3 rows).
+	# The three rows are centered with 2 m end margins inside the usable block span.
+	# Their 6.18 m clear gaps are intentionally tighter only in this B01 section.
 	for x in [-297.18, -270.00, -242.82]:
-		for z in [-166.50, -113.50]:
+		for z in [-188.42, -140.00, -91.58]:
 			placements.append({"position": Vector3(float(x), 0.0, float(z)), "yaw": 90.0})
 
 	var placed_count := 0
@@ -2543,7 +2545,12 @@ func _build_b01_korean_towers() -> void:
 		if is_equal_approx(yaw_degrees, 90.0):
 			footprint = Vector3(original_footprint.z, original_footprint.y, original_footprint.x)
 
-		if _city_building_overlaps_road_corridor(tower_position, footprint, 9.5):
+		var overlaps_road := false
+		if is_equal_approx(yaw_degrees, 90.0) and tower_position.z > -220.0 and tower_position.z < -60.0:
+			overlaps_road = _b01_southern_arm_overlaps_road_corridor(tower_position, footprint)
+		else:
+			overlaps_road = _city_building_overlaps_road_corridor(tower_position, footprint, 9.5)
+		if overlaps_road:
 			push_warning("MIKA CITY: B01 tower %02d rejected by road/sidewalk clearance at %s" % [index + 1, str(tower_position)])
 			continue
 
@@ -2565,7 +2572,7 @@ func _build_b01_korean_towers() -> void:
 		var collision_box := BoxShape3D.new()
 		collision_box.size = footprint
 		collision.shape = collision_box
-		collision.position = imported_mesh_offset
+		collision.position = imported_mesh_offset.rotated(Vector3.UP, deg_to_rad(yaw_degrees))
 		building.add_child(collision)
 		building.set_meta("mika_b01_asset", asset_path)
 		building.set_meta("mika_b01_authored_scale_preserved", true)
@@ -2573,7 +2580,24 @@ func _build_b01_korean_towers() -> void:
 		add_child(building, true)
 		placed_count += 1
 
-	print("MIKA CITY: placed %d/15 full-scale Korean apartment towers in B01; 10 m visual gaps; southern arm rotated 90 degrees." % placed_count)
+	print("MIKA CITY: placed %d/18 full-scale Korean apartment towers in B01; southern arm has 3 columns x 3 rows with 6.18 m gaps." % placed_count)
+
+
+func _b01_southern_arm_overlaps_road_corridor(building_position: Vector3, footprint: Vector3) -> bool:
+	# B01's southern arm uses the exact authored collision footprint, not the
+	# 1.25x conservative envelope used for generic later-phase building assets.
+	# Keep the measured 8.46 m road/curb/sidewalk band clear; row endpoints also
+	# retain a 2 m inset from the block's usable north/south limits.
+	var half_x := footprint.x * 0.5
+	var half_z := footprint.z * 0.5
+	var road_and_sidewalk_half_width := CITY_ROAD_WIDTH * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH
+	for road_x in [-320.0, -220.0, -60.0, 0.0, 60.0, 220.0, 320.0]:
+		if absf(building_position.x - road_x) < half_x + road_and_sidewalk_half_width:
+			return true
+	for road_z in [-320.0, -220.0, -60.0, 0.0, 60.0, 120.0]:
+		if absf(building_position.z - road_z) < half_z + road_and_sidewalk_half_width:
+			return true
+	return false
 
 
 func _build_b05_office_towers() -> void:
