@@ -2697,13 +2697,13 @@ func _build_b02_hospital() -> void:
 	building.name = "B02_Hospital"
 	building.position = hospital_position
 	visual.rotation.y = deg_to_rad(hospital_yaw_degrees)
-	# Center the authored mesh over the block position and rest its measured base on Y=0.
-	# This adjusts only the node transform, never the GLB's authored scale.
-	visual.position = Vector3(
-		-source_bounds.get_center().x,
-		-source_bounds.position.y,
-		-source_bounds.get_center().z
-	)
+	# Center the measured source bounds AFTER applying the 90-degree yaw.
+	# The source bounds are asymmetric in Z (center Z=4.75 m); subtracting the
+	# unrotated center after rotating the visual shifts the hospital 4.75 m
+	# east and 4.75 m south, causing the east road-clearance check to reject it.
+	# Rotate the complete center offset with the same basis as the visual.
+	# This changes only the node transform; the GLB authored scale remains intact.
+	visual.position = hospital_basis * (-source_bounds.get_center())
 	_disable_shadows_recursive(visual)
 	building.add_child(visual)
 
