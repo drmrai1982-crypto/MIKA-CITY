@@ -81,8 +81,15 @@ func _run_validation() -> void:
 		quit(1)
 		return
 	var hospital_collision := hospital.get_node_or_null("CollisionShape3D") as CollisionShape3D
-	if hospital_collision == null or absf(hospital_collision.position.y - (expected_ground_y + actual_bounds.size.y * 0.5)) > 0.05:
-		push_error("B02 validation failed: hospital collision is not vertically aligned with the grounded mesh.")
+	if hospital_collision == null:
+		push_error("B02 validation failed: hospital CollisionShape3D is missing.")
+		quit(1)
+		return
+	var collision_center_world_y := hospital_collision.global_position.y
+	var mesh_center_world_y := actual_center.y
+	print("B02_HOSPITAL_VERTICAL_ALIGNMENT mesh_min_y=%.6f mesh_max_y=%.6f mesh_center_y=%.6f collision_local_y=%.6f collision_world_y=%.6f collision_shape_size=%s" % [actual_bounds.position.y, actual_bounds.end.y, mesh_center_world_y, hospital_collision.position.y, collision_center_world_y, str((hospital_collision.shape as BoxShape3D).size) if hospital_collision.shape is BoxShape3D else "non-box"])
+	if absf(collision_center_world_y - mesh_center_world_y) > 0.05:
+		push_error("B02 validation failed: hospital collision center Y=%.4f does not match actual mesh center Y=%.4f." % [collision_center_world_y, mesh_center_world_y])
 		quit(1)
 		return
 	if absf(actual_center.x - hospital.position.x) > 0.05 or absf(actual_center.z - hospital.position.z) > 0.05:
