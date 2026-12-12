@@ -3,7 +3,7 @@ name: Import Tevy CC0 city assets
 on:
   workflow_dispatch:
   push:
-    branches: [fix/harbour-roads-vehicle-grounding]
+    branches: [rebuild/block-by-block-city]
     paths:
       - docs/TEVY_ASSET_IMPORT.md
       - .github/workflows/import-tevy-assets.yml
@@ -30,7 +30,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p assets/tevy/airport assets/tevy/city assets/tevy/harbour assets/tevy/people assets/tevy/vehicles assets/tevy/park assets/tevy/civic assets/tevy/roadside assets/tevy/landscape assets/tevy/road assets/tevy/rocks assets/tevy/landmarks assets/tevy/props
+          mkdir -p assets/tevy/airport assets/tevy/city assets/tevy/harbour assets/tevy/people assets/tevy/vehicles assets/tevy/park assets/tevy/civic assets/tevy/roadside assets/tevy/landscape assets/tevy/road assets/tevy/rocks assets/tevy/landmarks assets/tevy/props assets/tevy/industrial
           mkdir -p assets/fonts
           curl --fail --location --retry 3 "https://raw.githubusercontent.com/google/fonts/main/ofl/vazirmatn/Vazirmatn%5Bwght%5D.ttf" --output assets/fonts/Vazirmatn.ttf
           curl --fail --location --retry 3 "https://raw.githubusercontent.com/google/fonts/main/ofl/vazirmatn/OFL.txt" --output assets/fonts/OFL-Vazirmatn.txt
@@ -113,8 +113,6 @@ jobs:
           download_model corner-shop-block v2 2 assets/tevy/city/corner-shop-block_lod2.glb
           download_model police-station v1 2 assets/tevy/civic/police-station_lod2.glb
           download_model school-building v1 2 assets/tevy/civic/school-building_lod2.glb
-          download_model roadside-motel v2 2 assets/tevy/roadside/roadside-motel_lod2.glb
-          download_model truck-stop-canopy v1 2 assets/tevy/roadside/truck-stop-canopy_lod2.glb
           download_model korean-villa-block v1 2 assets/tevy/city/korean-villa-block_lod2.glb
 
           # Player hero vehicle: LOD1 balances close-up detail and mobile performance.
@@ -177,22 +175,15 @@ jobs:
           download_external_model oval-stock-car https://vinish-models.pages.dev/touring-and-stock-racers/oval-stock-car.glb assets/tevy/vehicles/oval-stock-car.glb
 
           # Player-selectable cars: LOD1 for close-up player vehicles, with LOD2 reserved for future distant traffic.
-          download_model family-sedan v1 1 assets/tevy/vehicles/family-sedan_lod1.glb
-          download_model muscle-car v1 1 assets/tevy/vehicles/muscle-car_lod1.glb
-          download_model classic-coupe v1 1 assets/tevy/vehicles/classic-coupe_lod1.glb
           download_model electric-gt v1 1 assets/tevy/vehicles/electric-gt_lod1.glb
 
           # Player-selectable motorcycles: LOD1 balances visible detail and mobile cost.
           download_model dirt-bike v1 1 assets/tevy/vehicles/dirt-bike_lod1.glb
-          download_model cruiser-motorcycle v1 1 assets/tevy/vehicles/cruiser-motorcycle_lod1.glb
-          download_model sport-motorcycle v1 1 assets/tevy/vehicles/sport-motorcycle_lod1.glb
 
-          # Scenic mountain route, tunnel portals and a low-poly stone bridge.
+          # Scenic mountain route and tunnel portals.
           # All are LOD2 to keep the Android asset budget modest.
           download_model mountain-ridge v1 2 assets/tevy/landscape/mountain-ridge_lod2.glb
           download_model tunnel-portal v1 2 assets/tevy/road/tunnel-portal_lod2.glb
-          download_model stone-arch-bridge v1 2 assets/tevy/road/stone-arch-bridge_lod2.glb
-          download_model road-cutting v1 2 assets/tevy/landscape/road-cutting_lod2.glb
 
           # Harbour: use LOD1 for the control office and LOD2 for large distant vessels.
           download_model rowboat v1 2 assets/tevy/harbour/rowboat_lod2.glb
@@ -200,6 +191,7 @@ jobs:
           download_model container-ship v1 2 assets/tevy/harbour/container-ship_lod2.glb
           download_model car-ferry v1 2 assets/tevy/harbour/car-ferry_lod2.glb
           download_model speedboat v1 2 assets/tevy/harbour/speedboat_lod2.glb
+          download_model wooden-jetty v1 2 assets/tevy/harbour/wooden-jetty_lod2.glb
 
           # Park vegetation: LOD1 focal trees and ferns; LOD2 for lighter background planting.
           download_model aspen v1 1 assets/tevy/park/aspen_lod1.glb
@@ -212,16 +204,14 @@ jobs:
           download_model juniper-shrub v1 2 assets/tevy/park/juniper-shrub_lod2.glb
           download_model plane-tree v1 2 assets/tevy/park/plane-tree_lod2.glb
           download_model young-spruce v1 2 assets/tevy/park/young-spruce_lod2.glb
-          download_model split-leaf-monstera v1 2 assets/tevy/park/split-leaf-monstera_lod2.glb
 
           # Additional reviewed city, park and mountain assets (mobile-friendly LOD2).
           download_model town-hall v1 2 assets/tevy/civic/town-hall_lod2.glb
           download_model public-housing-slab v1 2 assets/tevy/city/public-housing-slab_lod2.glb
           download_model hazel-shrub v1 2 assets/tevy/park/hazel-shrub_lod2.glb
           download_model lawn-tufts v1 2 assets/tevy/park/lawn-tufts_lod2.glb
-          download_model road-cutting v1 2 assets/tevy/landscape/road-cutting_lod2.glb
 
-          # New coastal geology, city skyline landmark, amusement park and micro-planters.
+          # New coastal geology, city skyline landmark and amusement park.
           # LOD2 keeps the large natural forms and tower inexpensive; the Ferris wheel uses LOD1 for a clean park focal point.
           download_model rock-outcrop v1 2 assets/tevy/rocks/rock-outcrop_lod2.glb
           download_model red-sandstone-mesa v1 2 assets/tevy/rocks/red-sandstone-mesa_lod2.glb
@@ -229,7 +219,24 @@ jobs:
           download_model red-sandstone-arch v1 2 assets/tevy/rocks/red-sandstone-arch_lod2.glb
           download_model lattice-tv-tower v1 2 assets/tevy/landmarks/lattice-tv-tower_lod2.glb
           download_model ferris-wheel v2 1 assets/tevy/landmarks/ferris-wheel_lod1.glb
-          download_model foam-box-herb-planter v1 2 assets/tevy/props/foam-box-herb-planter_lod2.glb
+
+          # New B08 park attractions and outdoor fitness equipment (CC0, mobile-friendly LOD2).
+          # These are imported as source assets only; no scene placement or scale changes are made here.
+          download_model swing-ride v2 2 assets/tevy/park/swing-ride_lod2.glb
+          download_model playground-slide-tower v1 2 assets/tevy/park/playground-slide-tower_lod2.glb
+          download_model outdoor-shoulder-wheel v1 2 assets/tevy/park/outdoor-shoulder-wheel_lod2.glb
+          download_model playground-two-seat-swing v1 2 assets/tevy/park/playground-two-seat-swing_lod2.glb
+          download_model outdoor-leg-swing v1 2 assets/tevy/park/outdoor-leg-swing_lod2.glb
+          download_model outdoor-back-stretcher v1 2 assets/tevy/park/outdoor-back-stretcher_lod2.glb
+          download_model outdoor-waist-twister v1 2 assets/tevy/park/outdoor-waist-twister_lod2.glb
+          download_model drop-tower v2 2 assets/tevy/park/drop-tower_lod2.glb
+
+          # Industrial facilities: mobile-friendly LOD2 source assets (CC0 1.0).
+          # These are imported only; scene placement and scale are intentionally unchanged.
+          download_model substation v2 2 assets/tevy/industrial/substation_lod2.glb
+          download_model gas-tanks v2 2 assets/tevy/industrial/gas-tanks_lod2.glb
+          download_model grain-silos v2 2 assets/tevy/industrial/grain-silos_lod2.glb
+          download_model refinery-unit v2 2 assets/tevy/industrial/refinery-unit_lod2.glb
 
           # Pedestrian: one animated character prototype, not a full crowd.
           download_model casual-walker v1 1 assets/tevy/people/casual-walker_lod1.glb
@@ -286,6 +293,7 @@ jobs:
           - Car Ferry v1 LOD2
           - Rowing Boat v1 LOD2
           - Speedboat v1 LOD2 (3,261 triangles; 150 KB)
+          - Wooden Lake Jetty v1 LOD2 (CC0 1.0; low-poly shoreline mooring pier)
 
           ## Park vegetation
           - Aspen v1 LOD1 (6,126 triangles)
@@ -296,14 +304,12 @@ jobs:
           - Common Juniper v1 LOD2 (1,184 triangles; shrubs and planting borders)
           - Plane Tree v1 LOD2 (4,736 triangles; street and park perimeter trees)
           - Young Norway Spruce v1 LOD2 (532 triangles; lightweight accent planting)
-          - Split Leaf Monstera v1 LOD2 (382 triangles; tropical accent planting)
 
           ## Newly reviewed assets (2026-11-30)
           - Town Hall v1 LOD2 (1,531 triangles; civic landmark)
           - Public Housing Slab v1 LOD2 (1,205 triangles; use sparingly on large plots)
           - Hazel Shrub v1 LOD2 (1,070 triangles; park/roadside shrub)
           - Lawn Grass Tufts v1 LOD2 (256 triangles; ground cover)
-          - Blasted Road Cutting v1 LOD2 (1,799 triangles; mountain road scenery)
 
           ## Coastal rocks, city landmark and park/street props (2026-12-01)
           - Mossy Granite Outcrop v1 LOD2 (900 triangles; 242 KB)
@@ -312,7 +318,15 @@ jobs:
           - Red Sandstone Arch v1 LOD2 (599 triangles; 137 KB)
           - Lattice TV Tower v1 LOD2 (6,290 triangles; 139 KB)
           - Ferris Wheel v2 LOD1 (23,676 triangles; 639 KB; 24 independently pivoted gondolas)
-          - Foam Box of Herbs v1 LOD2 (48 triangles; 31 KB)
+          - Chain Swing Ride v2 LOD2 (2,438 triangles; 141 KB; 19.7 × 15.2 × 19.77 m)
+          - Playground Slide Tower v1 LOD2 (1,204 triangles; 150 KB; 3.42 × 3.6 × 4.94 m)
+          - Outdoor Shoulder Wheel v1 LOD2 (392 triangles; 48 KB; 0.76 × 1.94 × 0.67 m)
+          - Two-Seat Playground Swing v1 LOD2 (372 triangles; 148 KB; 3.86 × 2.5 × 2.12 m)
+          - Outdoor Leg Swing v1 LOD2 (416 triangles; 47 KB; 1.5 × 1.68 × 0.76 m)
+          - Outdoor Back Stretcher v1 LOD2 (1,004 triangles; 46 KB; 1.76 × 1.07 × 0.54 m)
+          - Outdoor Waist Twister v1 LOD2 (LOD2; dimensions and triangle count verified by Tevy metadata)
+          - Drop Tower v2 LOD2 (3,018 triangles; 185 KB; 16 × 61.98 × 16 m)
+          All eight models are CC0 1.0. The Chain Swing Ride and Drop Tower are large attractions; keep their original meter scale and place only after checking clearances in the B08 park layout.
           All seven assets are CC0 1.0. Coastal rocks are placed only on the dry harbour/beach rim; the TV tower is a skyline landmark, the Ferris wheel occupies a cleared park pocket, and compact planters are placed at street-facing block edges.
 
           ## People and race staff
@@ -343,6 +357,10 @@ jobs:
             exit 0
           fi
           git commit -m "Add validated Tevy CC0 airport city and harbour assets"
+          # Other validation/import workflows may update the same branch while assets are downloading.
+          # Rebase onto the latest branch tip before pushing to avoid a non-fast-forward race.
+          git fetch origin "${GITHUB_REF_NAME}"
+          git rebase "origin/${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
 
       - name: Trigger Godot validation on imported assets
