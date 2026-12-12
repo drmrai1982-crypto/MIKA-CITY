@@ -111,6 +111,7 @@ func _ready() -> void:
 	_load_city_surface_materials()
 	_build_world()
 	_build_b01_korean_towers()
+	_build_b02_hospital()
 	# Legacy traffic fleets are intentionally not spawned during the road rebuild.
 	# Their source models and implementation remain in the repository for the later vehicle phase.
 	_build_vehicle()
@@ -2581,6 +2582,113 @@ func _build_b01_korean_towers() -> void:
 		placed_count += 1
 
 	print("MIKA CITY: placed %d/21 full-scale Korean apartment towers in B01; southern arm has 3 columns x 4 rows with 10 m gaps." % placed_count)
+
+
+func _build_b02_hospital() -> void:
+	# B02 is the 60 x 100 m block immediately east of B01:
+	# X=-60..0, Z=-320..-220. Keep the 8.46 m road/curb/sidewalk band clear.
+	# The hospital is the only building in this block; its imported scale stays untouched.
+	var asset_path := "res://assets/tevy/city/hospital-building_lod1.glb"
+	if not ResourceLoader.exists(asset_path):
+		push_warning("MIKA CITY: B02 hospital asset is missing: " + asset_path)
+		return
+
+	var packed_scene := load(asset_path) as PackedScene
+	if packed_scene == null:
+		push_warning("MIKA CITY: B02 hospital asset could not be loaded: " + asset_path)
+		return
+
+	var visual := packed_scene.instantiate() as Node3D
+	if visual == null:
+		push_warning("MIKA CITY: B02 hospital scene root is not Node3D.")
+		return
+
+	var bounds_result := _get_model_local_mesh_bounds(visual)
+	if not bool(bounds_result.get("valid", false)):
+		push_warning("MIKA CITY: B02 hospital mesh bounds could not be measured; placement cancelled.")
+		visual.free()
+		return
+
+	var source_bounds: AABB = bounds_result["bounds"]
+	const HOSPITAL_YAW_DEGREES := 90.0
+	var hospital_basis := Basis(Vector3.UP, deg_to_rad(HOSPITAL_YAW_DEGREES))
+	var rotated_bounds: AABB = source_bounds * Transform3D(hospital_basis, Vector3.ZERO)
+	var footprint := rotated_bounds.size
+
+	# Measured B02 road axes and the exact 8.46 m street/curb/sidewalk exclusion.
+	const BLOCK_MIN_X := -60.0
+	const BLOCK_MAX_X := 0.0
+	const BLOCK_MIN_Z := -320.0
+	const BLOCK_MAX_Z := -220.0
+	const ROAD_EDGE_INSET := 8.46
+	const WEST_CLEARANCE := 1.0
+	const MIN_AMBULANCE_ACCESS := 3.5
+	var usable_min_x := BLOCK_MIN_X + ROAD_EDGE_INSET
+	var usable_max_x := BLOCK_MAX_X - ROAD_EDGE_INSET
+	var usable_min_z := BLOCK_MIN_Z + ROAD_EDGE_INSET
+	var usable_max_z := BLOCK_MAX_Z - ROAD_EDGE_INSET
+	var usable_width := usable_max_x - usable_min_x
+	var usable_length := usable_max_z - usable_min_z
+
+	# The GLB's entrance node is on local +Z; +90 degrees turns it toward east (+X).
+	# Reserve a continuous 3.5 m minimum access lane along that entrance facade.
+	if footprint.x + WEST_CLEARANCE + MIN_AMBULANCE_ACCESS > usable_width:
+		push_warning("MIKA CITY: B02 hospital does not fit at authored scale with the required ambulance lane. No placement made. Footprint=%s usable=%s" % [str(footprint), str(Vector2(usable_width, usable_length))])
+		visual.free()
+		return
+	if footprint.z > usable_length:
+		push_warning("MIKA CITY: B02 hospital length exceeds the usable block depth. No placement made.")
+		visual.free()
+		return
+
+	var ambulance_lane_width := usable_width - footprint.x - WEST_CLEARANCE
+	if ambulance_lane_width < MIN_AMBULANCE_ACCESS:
+		push_warning("MIKA CITY: B02 ambulance access lane is too narrow. No placement made.")
+		visual.free()
+		return
+
+	var hospital_position := Vector3(
+		usable_min_x + WEST_CLEARANCE + footprint.x * 0.5,
+		0.0,
+		(usable_min_z + usable_max_z) * 0.5
+	)
+	if _city_building_overlaps_road_corridor(hospital_position, footprint, 9.5):
+		push_warning("MIKA CITY: B02 hospital placement rejected by road/sidewalk clearance check at %s." % str(hospital_position))
+		visual.free()
+		return
+
+	var building := StaticBody3D.new()
+	building.name = "B02_Hospital"
+	building.position = hospital_position
+	visual.rotation.y = deg_to_rad(HOSPITAL_YAW_DEGREES)
+	# Center the authored mesh over the block position and rest its measured base on Y=0.
+	# This adjusts only the node transform, never the GLB's authored scale.
+	visual.position = Vector3(
+		-rotated_bounds.get_center().x,
+		-rotated_bounds.position.y,
+		-rotated_bounds.get_center().z
+	)
+	_disable_shadows_recursive(visual)
+	building.add_child(visual)
+
+	var collision := CollisionShape3D.new()
+	var collision_box := BoxShape3D.new()
+	collision_box.size = footprint
+	collision.shape = collision_box
+	collision.position.y = footprint.y * 0.5
+	building.add_child(collision)
+
+	building.set_meta("mika_block_id", "B02")
+	building.set_meta("mika_building_role", "single_hospital")
+	building.set_meta("mika_asset_path", asset_path)
+	building.set_meta("mika_authored_scale_preserved", true)
+	building.set_meta("mika_yaw_degrees", HOSPITAL_YAW_DEGREES)
+	building.set_meta("mika_entrance_faces_east", true)
+	building.set_meta("mika_ambulance_lane_width_m", ambulance_lane_width)
+	building.set_meta("mika_measured_footprint_m", footprint)
+	add_child(building, true)
+
+	print("MIKA CITY: B02 hospital placed at %s, authored scale preserved, yaw=90, east-facing entrance, ambulance access=%.2f m, footprint=%s." % [str(hospital_position), ambulance_lane_width, str(footprint)])
 
 
 func _b01_southern_arm_overlaps_road_corridor(building_position: Vector3, footprint: Vector3) -> bool:
