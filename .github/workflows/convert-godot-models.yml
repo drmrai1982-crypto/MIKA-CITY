@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: mika-convert-selected-models
@@ -31,8 +32,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl --fail --location --retry 3 \
-            "https://github.com/zeux/meshoptimizer/releases/download/v1.3/gltfpack-ubuntu.zip" \
+          curl --fail --location --retry 3 \\
+            "https://github.com/zeux/meshoptimizer/releases/download/v1.3/gltfpack-ubuntu.zip" \\
             --output /tmp/gltfpack.zip
           mkdir -p /tmp/gltfpack
           unzip -q /tmp/gltfpack.zip -d /tmp/gltfpack
@@ -50,9 +51,9 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add \
-            assets/tevy/city/korean-villa-block-v1-lod1.godot.glb \
-            "assets/tevy/vehicles/supercar-v2-lod0 (2).godot.glb" \
+          git add \\
+            assets/tevy/city/korean-villa-block-v1-lod1.godot.glb \\
+            "assets/tevy/vehicles/supercar-v2-lod0 (2).godot.glb" \\
             assets/tevy/converted-models-report.json
           if git diff --cached --quiet; then
             echo "Converted copies are already up to date."
@@ -62,3 +63,13 @@ jobs:
           git fetch origin rebuild/block-by-block-city
           git rebase origin/rebuild/block-by-block-city
           git push origin HEAD:rebuild/block-by-block-city
+
+      # Commits created with GITHUB_TOKEN do not start other push-triggered
+      # workflows. Dispatch validation explicitly after conversion/push.
+      - name: Trigger Godot validation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh workflow run validate-godot.yml --ref rebuild/block-by-block-city
