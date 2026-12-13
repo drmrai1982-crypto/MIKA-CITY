@@ -2895,7 +2895,8 @@ func _build_b19_korean_villas() -> void:
 func _build_b22_red_cottages() -> void:
 	# B22 is the south-east horizontal block: X=60..220, Z=60..120.
 	# Keep the original red-cottage GLB scale and all authored node transforms.
-	# Arrange 16 homes as 8 columns x 2 rows, with a measured 2 m clear gap.
+	# Arrange 48 homes as 12 columns x 4 rows, with a measured 2 m clear gap.
+	# The layout fills the measured usable plot while preserving the original GLB scale.
 	var asset_path := "res://assets/tevy/city/red-cottage-v2-lod1.godot.glb"
 	if not ResourceLoader.exists(asset_path):
 		push_warning("MIKA CITY: B22 converted red-cottage asset is missing: " + asset_path)
@@ -2933,8 +2934,8 @@ func _build_b22_red_cottages() -> void:
 	var usable_width := usable_max_x - usable_min_x
 	var usable_depth := usable_max_z - usable_min_z
 
-	var columns := 8
-	var rows := 2
+	var columns := 12
+	var rows := 4
 	var required_gap := 2.0
 	var footprint := source_bounds.size
 	var total_width := float(columns) * footprint.x + float(columns - 1) * required_gap
@@ -3019,7 +3020,7 @@ func _build_b22_red_cottages() -> void:
 		cottage.set_meta("mika_grid_layout", "8x2")
 		add_child(cottage, true)
 
-	print("MIKA CITY: placed %d full-scale red cottages in B22 (8 columns x 2 rows), measured footprint=%s, clear gaps=%.2f m, road/sidewalk inset=%.2f m, usable plot=%.2fx%.2f m." % [placements.size(), str(footprint), required_gap, road_edge_inset, usable_width, usable_depth])
+	print("MIKA CITY: placed %d full-scale red cottages in B22 (12 columns x 4 rows), measured footprint=%s, clear gaps=%.2f m, road/sidewalk inset=%.2f m, usable plot=%.2fx%.2f m." % [placements.size(), str(footprint), required_gap, road_edge_inset, usable_width, usable_depth])
 
 
 func _build_b03_school_buildings() -> void:
