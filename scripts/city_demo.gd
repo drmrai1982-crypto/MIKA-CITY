@@ -116,6 +116,7 @@ func _ready() -> void:
 	_build_b03_school_buildings()
 	_build_b04_office_towers()
 	_build_b19_korean_villas()
+	_build_b22_red_cottages()
 	# Legacy traffic fleets are intentionally not spawned during the road rebuild.
 	# Their source models and implementation remain in the repository for the later vehicle phase.
 	_build_vehicle()
@@ -2889,6 +2890,136 @@ func _build_b19_korean_villas() -> void:
 		add_child(villa, true)
 
 	print("MIKA CITY: placed %d full-scale Korean villas in B19 (7 columns x 2 rows), measured footprint=%s, clear gaps=%.2f m, road/sidewalk inset=%.2f m." % [placements.size(), str(footprint), required_gap, road_edge_inset])
+
+
+func _build_b22_red_cottages() -> void:
+	# B22 is the south-east horizontal block: X=60..220, Z=60..120.
+	# Keep the original red-cottage GLB scale and all authored node transforms.
+	# Arrange 16 homes as 8 columns x 2 rows, with a measured 2 m clear gap.
+	var asset_path := "res://assets/tevy/city/red-cottage-v2-lod1.godot.glb"
+	if not ResourceLoader.exists(asset_path):
+		push_warning("MIKA CITY: B22 converted red-cottage asset is missing: " + asset_path)
+		return
+
+	var packed_scene := load(asset_path) as PackedScene
+	if packed_scene == null:
+		push_warning("MIKA CITY: B22 converted red-cottage scene could not be loaded; no placement made.")
+		return
+
+	var source_visual := packed_scene.instantiate() as Node3D
+	if source_visual == null:
+		push_warning("MIKA CITY: B22 red-cottage scene root is not Node3D; no placement made.")
+		return
+	var bounds_result := _get_b02_hospital_mesh_bounds(source_visual)
+	if not bool(bounds_result.get("valid", false)):
+		push_warning("MIKA CITY: B22 red-cottage mesh bounds could not be measured; no placement made.")
+		source_visual.free()
+		return
+	var source_bounds: AABB = bounds_result["bounds"]
+	source_visual.free()
+	if source_bounds.size.x <= 0.01 or source_bounds.size.y <= 0.01 or source_bounds.size.z <= 0.01:
+		push_warning("MIKA CITY: B22 red-cottage measured bounds are invalid: %s" % str(source_bounds))
+		return
+
+	var block_min_x := 60.0
+	var block_max_x := 220.0
+	var block_min_z := 60.0
+	var block_max_z := 120.0
+	var road_edge_inset := CITY_ROAD_WIDTH * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH
+	var usable_min_x := block_min_x + road_edge_inset
+	var usable_max_x := block_max_x - road_edge_inset
+	var usable_min_z := block_min_z + road_edge_inset
+	var usable_max_z := block_max_z - road_edge_inset
+	var usable_width := usable_max_x - usable_min_x
+	var usable_depth := usable_max_z - usable_min_z
+
+	var columns := 8
+	var rows := 2
+	var required_gap := 2.0
+	var footprint := source_bounds.size
+	var total_width := float(columns) * footprint.x + float(columns - 1) * required_gap
+	var total_depth := float(rows) * footprint.z + float(rows - 1) * required_gap
+	if total_width > usable_width + 0.001 or total_depth > usable_depth + 0.001:
+		push_warning("MIKA CITY: B22 cannot fit 16 full-scale red cottages in an 8x2 layout. Footprint=%s usable=%s required=%.2fx%.2f m; no placement made." % [str(footprint), str(Vector2(usable_width, usable_depth)), total_width, total_depth])
+		return
+
+	var margin_x := (usable_width - total_width) * 0.5
+	var margin_z := (usable_depth - total_depth) * 0.5
+	var first_center_x := usable_min_x + margin_x + footprint.x * 0.5
+	var first_center_z := usable_min_z + margin_z + footprint.z * 0.5
+	var placements: Array[Vector3] = []
+	for row_index in range(rows):
+		for column_index in range(columns):
+			placements.append(Vector3(
+				first_center_x + float(column_index) * (footprint.x + required_gap),
+				0.0,
+				first_center_z + float(row_index) * (footprint.z + required_gap)
+			))
+
+	# Check all 16 actual mesh footprints against every road/sidewalk band.
+	for index in range(placements.size()):
+		var center: Vector3 = placements[index]
+		var half_x := footprint.x * 0.5
+		var half_z := footprint.z * 0.5
+		if center.x - half_x < usable_min_x - 0.001 or center.x + half_x > usable_max_x + 0.001 or center.z - half_z < usable_min_z - 0.001 or center.z + half_z > usable_max_z + 0.001:
+			push_warning("MIKA CITY: B22 red cottage %02d exceeds the measured usable plot; no placement made." % (index + 1))
+			return
+		for road_x in [block_min_x, block_max_x]:
+			if absf(center.x - road_x) < half_x + road_edge_inset - 0.001:
+				push_warning("MIKA CITY: B22 red cottage %02d reaches a vertical road/sidewalk band; no placement made." % (index + 1))
+				return
+		for road_z in [block_min_z, block_max_z]:
+			if absf(center.z - road_z) < half_z + road_edge_inset - 0.001:
+				push_warning("MIKA CITY: B22 red cottage %02d reaches a horizontal road/sidewalk band; no placement made." % (index + 1))
+				return
+
+	for row_index in range(rows):
+		for column_index in range(columns - 1):
+			var left_center: Vector3 = placements[row_index * columns + column_index]
+			var right_center: Vector3 = placements[row_index * columns + column_index + 1]
+			var actual_gap_x: float = right_center.x - footprint.x * 0.5 - (left_center.x + footprint.x * 0.5)
+			if absf(actual_gap_x - required_gap) > 0.001:
+				push_warning("MIKA CITY: B22 horizontal red-cottage gap validation failed (%.3f m); no placement made." % actual_gap_x)
+				return
+	var first_row_center: Vector3 = placements[0]
+	var second_row_center: Vector3 = placements[columns]
+	var actual_gap_z: float = second_row_center.z - footprint.z * 0.5 - (first_row_center.z + footprint.z * 0.5)
+	if absf(actual_gap_z - required_gap) > 0.001:
+		push_warning("MIKA CITY: B22 row gap validation failed (%.3f m); no placement made." % actual_gap_z)
+		return
+
+	var ground_y := 0.08
+	var horizontal_center_offset := -source_bounds.get_center()
+	for index in range(placements.size()):
+		var cottage := StaticBody3D.new()
+		cottage.name = "B22_RedCottage_%02d" % (index + 1)
+		cottage.position = placements[index]
+		var visual := packed_scene.instantiate() as Node3D
+		if visual == null:
+			push_warning("MIKA CITY: B22 red cottage %02d instance failed; aborting remaining placement." % (index + 1))
+			cottage.free()
+			return
+		visual.position = Vector3(horizontal_center_offset.x, ground_y - source_bounds.position.y, horizontal_center_offset.z)
+		_disable_shadows_recursive(visual)
+		cottage.add_child(visual)
+
+		var collision := CollisionShape3D.new()
+		var collision_box := BoxShape3D.new()
+		collision_box.size = footprint
+		collision.shape = collision_box
+		collision.position.y = ground_y + footprint.y * 0.5
+		cottage.add_child(collision)
+
+		cottage.set_meta("mika_block_id", "B22")
+		cottage.set_meta("mika_building_role", "red_cottage")
+		cottage.set_meta("mika_asset_path", asset_path)
+		cottage.set_meta("mika_authored_scale_preserved", true)
+		cottage.set_meta("mika_measured_footprint_m", footprint)
+		cottage.set_meta("mika_clear_gap_m", required_gap)
+		cottage.set_meta("mika_grid_layout", "8x2")
+		add_child(cottage, true)
+
+	print("MIKA CITY: placed %d full-scale red cottages in B22 (8 columns x 2 rows), measured footprint=%s, clear gaps=%.2f m, road/sidewalk inset=%.2f m, usable plot=%.2fx%.2f m." % [placements.size(), str(footprint), required_gap, road_edge_inset, usable_width, usable_depth])
 
 
 func _build_b03_school_buildings() -> void:
