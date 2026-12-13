@@ -2852,7 +2852,7 @@ func _build_b03_school_buildings() -> void:
 	# Exact AABB separation check; require at least 10 m clear between buildings.
 	var north_center: Vector3 = placements[0]["center"]
 	var south_center: Vector3 = placements[1]["center"]
-	var actual_gap := (south_center.z - placements[1]["footprint"].z * 0.5) - (north_center.z + placements[0]["footprint"].z * 0.5)
+	var actual_gap: float = (south_center.z - (placements[1]["footprint"] as Vector3).z * 0.5) - (north_center.z + (placements[0]["footprint"] as Vector3).z * 0.5)
 	if actual_gap < required_gap - 0.001:
 		push_warning("MIKA CITY: B03 school-to-school gap is below 10 m. No placement made.")
 		return
