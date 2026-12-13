@@ -2941,7 +2941,7 @@ func _build_b22_red_cottages() -> void:
 	var total_width := float(columns) * footprint.x + float(columns - 1) * required_gap
 	var total_depth := float(rows) * footprint.z + float(rows - 1) * required_gap
 	if total_width > usable_width + 0.001 or total_depth > usable_depth + 0.001:
-		push_warning("MIKA CITY: B22 cannot fit 16 full-scale red cottages in an 8x2 layout. Footprint=%s usable=%s required=%.2fx%.2f m; no placement made." % [str(footprint), str(Vector2(usable_width, usable_depth)), total_width, total_depth])
+		push_warning("MIKA CITY: B22 cannot fit the requested 48 full-scale red cottages in a 12x4 layout. Footprint=%s usable=%s required=%.2fx%.2f m; no placement made." % [str(footprint), str(Vector2(usable_width, usable_depth)), total_width, total_depth])
 		return
 
 	var margin_x := (usable_width - total_width) * 0.5
@@ -2957,7 +2957,7 @@ func _build_b22_red_cottages() -> void:
 				first_center_z + float(row_index) * (footprint.z + required_gap)
 			))
 
-	# Check all 16 actual mesh footprints against every road/sidewalk band.
+	# Check all 48 actual mesh footprints against every road/sidewalk band.
 	for index in range(placements.size()):
 		var center: Vector3 = placements[index]
 		var half_x := footprint.x * 0.5
@@ -3017,7 +3017,7 @@ func _build_b22_red_cottages() -> void:
 		cottage.set_meta("mika_authored_scale_preserved", true)
 		cottage.set_meta("mika_measured_footprint_m", footprint)
 		cottage.set_meta("mika_clear_gap_m", required_gap)
-		cottage.set_meta("mika_grid_layout", "8x2")
+		cottage.set_meta("mika_grid_layout", "12x4")
 		add_child(cottage, true)
 
 	print("MIKA CITY: placed %d full-scale red cottages in B22 (12 columns x 4 rows), measured footprint=%s, clear gaps=%.2f m, road/sidewalk inset=%.2f m, usable plot=%.2fx%.2f m." % [placements.size(), str(footprint), required_gap, road_edge_inset, usable_width, usable_depth])
