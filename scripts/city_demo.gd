@@ -112,6 +112,7 @@ func _ready() -> void:
 	_build_world()
 	_build_b01_korean_towers()
 	_build_b02_hospital()
+	_build_b03_school_buildings()
 	_build_b04_office_towers()
 	# Legacy traffic fleets are intentionally not spawned during the road rebuild.
 	# Their source models and implementation remain in the repository for the later vehicle phase.
@@ -2758,6 +2759,143 @@ func _b01_southern_arm_overlaps_road_corridor(building_position: Vector3, footpr
 			return true
 	return false
 
+
+
+func _build_b03_school_buildings() -> void:
+	# B03 is the 60 x 100 m plot: X=0..60, Z=-320..-220.
+	# Both school instances retain the exact authored GLB transforms and scale.
+	# The north school is yaw=90 (entrance faces east); the south school is
+	# yaw=0 (entrance faces south). A measured 10 m clear gap separates them.
+	var asset_path := "res://assets/tevy/civic/school-building_lod2.glb"
+	if not ResourceLoader.exists(asset_path):
+		push_warning("MIKA CITY: B03 school asset is missing: " + asset_path)
+		return
+	var packed_scene := load(asset_path) as PackedScene
+	if packed_scene == null:
+		push_warning("MIKA CITY: B03 school asset could not be loaded: " + asset_path)
+		return
+
+	var block_min_x := 0.0
+	var block_max_x := 60.0
+	var block_min_z := -320.0
+	var block_max_z := -220.0
+	var road_edge_inset := CITY_ROAD_WIDTH * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH
+	var usable_min_x := block_min_x + road_edge_inset
+	var usable_max_x := block_max_x - road_edge_inset
+	var usable_min_z := block_min_z + road_edge_inset
+	var usable_max_z := block_max_z - road_edge_inset
+	var usable_width := usable_max_x - usable_min_x
+	var usable_length := usable_max_z - usable_min_z
+	var ground_y := 0.08
+	var required_gap := 10.0
+
+	# Measure every mesh in the imported scene, including child-node transforms.
+	var source_visual := packed_scene.instantiate() as Node3D
+	if source_visual == null:
+		push_warning("MIKA CITY: B03 school scene root is not Node3D.")
+		return
+	var bounds_result := _get_b02_hospital_mesh_bounds(source_visual)
+	if not bool(bounds_result.get("valid", false)):
+		push_warning("MIKA CITY: B03 school mesh bounds could not be measured; placement cancelled.")
+		source_visual.free()
+		return
+	var source_bounds: AABB = bounds_result["bounds"]
+	source_visual.free()
+	if source_bounds.size.x <= 0.0 or source_bounds.size.y <= 0.0 or source_bounds.size.z <= 0.0:
+		push_warning("MIKA CITY: B03 school mesh bounds are invalid; placement cancelled.")
+		return
+
+	var north_yaw := 90.0
+	var south_yaw := 0.0
+	var north_basis := Basis(Vector3.UP, deg_to_rad(north_yaw))
+	var south_basis := Basis(Vector3.UP, deg_to_rad(south_yaw))
+	var north_bounds: AABB = Transform3D(north_basis, Vector3.ZERO) * source_bounds
+	var south_bounds: AABB = Transform3D(south_basis, Vector3.ZERO) * source_bounds
+	var north_footprint := north_bounds.size
+	var south_footprint := south_bounds.size
+
+	# The mixed orientation is the only two-school arrangement that fills
+	# the usable depth while preserving a 10 m gap and the road/sidewalk bands.
+	var total_depth := north_footprint.z + required_gap + south_footprint.z
+	if north_footprint.x > usable_width or south_footprint.x > usable_width or total_depth > usable_length:
+		push_warning("MIKA CITY: Two full-scale B03 schools do not fit the measured usable plot. No placement made. North=%s south=%s usable=%s" % [str(north_footprint), str(south_footprint), str(Vector2(usable_width, usable_length))])
+		return
+
+	var end_margin := (usable_length - total_depth) * 0.5
+	var shared_center_x := (usable_min_x + usable_max_x) * 0.5
+	var north_center_z := usable_min_z + end_margin + north_footprint.z * 0.5
+	var south_center_z := north_center_z + north_footprint.z * 0.5 + required_gap + south_footprint.z * 0.5
+	var placements: Array[Dictionary] = [
+		{"name": "B03_School_North", "yaw": north_yaw, "basis": north_basis, "bounds": north_bounds, "footprint": north_footprint, "center": Vector3(shared_center_x, 0.0, north_center_z), "entrance": "east"},
+		{"name": "B03_School_South", "yaw": south_yaw, "basis": south_basis, "bounds": south_bounds, "footprint": south_footprint, "center": Vector3(shared_center_x, 0.0, south_center_z), "entrance": "south"}
+	]
+
+	# Validate both measured AABBs against all four road/sidewalk corridors
+	# before creating either building, so a failed check leaves B03 untouched.
+	for spec in placements:
+		var center: Vector3 = spec["center"]
+		var footprint: Vector3 = spec["footprint"]
+		var half_x := footprint.x * 0.5
+		var half_z := footprint.z * 0.5
+		if center.x - half_x < usable_min_x - 0.001 or center.x + half_x > usable_max_x + 0.001 or center.z - half_z < usable_min_z - 0.001 or center.z + half_z > usable_max_z + 0.001:
+			push_warning("MIKA CITY: B03 school %s exceeds the measured usable plot. No placement made." % str(spec["name"]))
+			return
+		for road_x in [block_min_x, block_max_x]:
+			if absf(center.x - road_x) < half_x + road_edge_inset - 0.001:
+				push_warning("MIKA CITY: B03 school %s reaches a vertical road/sidewalk band. No placement made." % str(spec["name"]))
+				return
+		for road_z in [block_min_z, block_max_z]:
+			if absf(center.z - road_z) < half_z + road_edge_inset - 0.001:
+				push_warning("MIKA CITY: B03 school %s reaches a horizontal road/sidewalk band. No placement made." % str(spec["name"]))
+				return
+
+	# Exact AABB separation check; require at least 10 m clear between buildings.
+	var north_center: Vector3 = placements[0]["center"]
+	var south_center: Vector3 = placements[1]["center"]
+	var actual_gap := (south_center.z - placements[1]["footprint"].z * 0.5) - (north_center.z + placements[0]["footprint"].z * 0.5)
+	if actual_gap < required_gap - 0.001:
+		push_warning("MIKA CITY: B03 school-to-school gap is below 10 m. No placement made.")
+		return
+
+	for spec in placements:
+		var building := StaticBody3D.new()
+		building.name = str(spec["name"])
+		building.position = spec["center"]
+		var visual := packed_scene.instantiate() as Node3D
+		if visual == null:
+			push_warning("MIKA CITY: B03 school instance could not be created; aborting remaining placement.")
+			building.free()
+			return
+		var yaw_degrees := float(spec["yaw"])
+		var basis: Basis = spec["basis"]
+		var rotated_bounds: AABB = spec["bounds"]
+		var horizontal_center_offset := basis * (-source_bounds.get_center())
+		visual.rotation.y = deg_to_rad(yaw_degrees)
+		visual.position = Vector3(
+			horizontal_center_offset.x,
+			ground_y - rotated_bounds.position.y,
+			horizontal_center_offset.z
+		)
+		_disable_shadows_recursive(visual)
+		building.add_child(visual)
+
+		var collision := CollisionShape3D.new()
+		var collision_box := BoxShape3D.new()
+		collision_box.size = spec["footprint"]
+		collision.shape = collision_box
+		collision.position.y = ground_y + float(spec["footprint"].y) * 0.5
+		building.add_child(collision)
+
+		building.set_meta("mika_block_id", "B03")
+		building.set_meta("mika_building_role", "school")
+		building.set_meta("mika_asset_path", asset_path)
+		building.set_meta("mika_authored_scale_preserved", true)
+		building.set_meta("mika_yaw_degrees", yaw_degrees)
+		building.set_meta("mika_entrance_direction", str(spec["entrance"]))
+		building.set_meta("mika_measured_footprint_m", spec["footprint"])
+		add_child(building, true)
+
+	print("MIKA CITY: B03 placed 2 full-scale schools; north yaw=90 east-facing, south yaw=0 south-facing; measured gap=%.2f m; road/sidewalk clearance=%.2f m; usable plot=%s." % [actual_gap, road_edge_inset, str(Vector2(usable_width, usable_length))])
 
 
 func _build_b04_office_towers() -> void:
