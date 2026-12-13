@@ -32,8 +32,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl --fail --location --retry 3 \\
-            "https://github.com/zeux/meshoptimizer/releases/download/v1.3/gltfpack-ubuntu.zip" \\
+          curl --fail --location --retry 3 \
+            "https://github.com/zeux/meshoptimizer/releases/download/v1.3/gltfpack-ubuntu.zip" \
             --output /tmp/gltfpack.zip
           mkdir -p /tmp/gltfpack
           unzip -q /tmp/gltfpack.zip -d /tmp/gltfpack
@@ -51,9 +51,9 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add \\
-            assets/tevy/city/korean-villa-block-v1-lod1.godot.glb \\
-            "assets/tevy/vehicles/supercar-v2-lod0 (2).godot.glb" \\
+          git add \
+            assets/tevy/city/korean-villa-block-v1-lod1.godot.glb \
+            "assets/tevy/vehicles/supercar-v2-lod0 (2).godot.glb" \
             assets/tevy/converted-models-report.json
           if git diff --cached --quiet; then
             echo "Converted copies are already up to date."
