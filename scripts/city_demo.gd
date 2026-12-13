@@ -2545,21 +2545,27 @@ func _build_b01_korean_towers() -> void:
 	var imported_mesh_offset := Vector3(0.0, 31.60, 1.91)
 	var placements: Array[Dictionary] = []
 
-	# North-west corner: 3 buildings, original orientation.
-	for z in [-297.18, -270.00, -242.82]:
+	# North row: the three buildings inside the red horizontal rectangle
+	# are turned exactly 180 degrees from their previous 0-degree orientation.
+	# The two rows below remain unchanged.
+	placements.append({"position": Vector3(-270.00, 0.0, -297.18), "yaw": 180.0})
+	for z in [-270.00, -242.82]:
 		placements.append({"position": Vector3(-270.00, 0.0, float(z)), "yaw": 0.0})
 
-	# North/east arm: 6 buildings, original orientation (2 columns x 3 rows).
+	# North/east arm: only the northernmost two buildings join the red top row.
 	for x in [-166.40, -113.60]:
 		for z in [-297.18, -270.00, -242.82]:
-			placements.append({"position": Vector3(float(x), 0.0, float(z)), "yaw": 0.0})
+			var yaw_degrees := 180.0 if is_equal_approx(float(z), -297.18) else 0.0
+			placements.append({"position": Vector3(float(x), 0.0, float(z)), "yaw": yaw_degrees})
 
-	# West/southern arm: 12 buildings, rotated 90 degrees (3 columns x 4 rows).
-	# The four rows keep 10 m clear visual gaps and are centered in the full B01 leg,
-	# from the Z=-220 collector down to the Z=0 southern street.
+	# West/southern arm: 12 buildings, originally rotated 90 degrees.
+	# Only the four buildings in the red left-hand column turn a further 180 degrees
+	# (90 -> 270); the other two columns retain their existing 90-degree orientation.
+	# The four rows keep their existing positions and spacing.
 	for x in [-297.18, -270.00, -242.82]:
 		for z in [-188.36, -136.12, -83.88, -31.64]:
-			placements.append({"position": Vector3(float(x), 0.0, float(z)), "yaw": 90.0})
+			var yaw_degrees := 270.0 if is_equal_approx(float(x), -297.18) else 90.0
+			placements.append({"position": Vector3(float(x), 0.0, float(z)), "yaw": yaw_degrees})
 
 	var placed_count := 0
 	for index in range(placements.size()):
