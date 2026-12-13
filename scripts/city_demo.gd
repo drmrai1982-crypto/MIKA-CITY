@@ -96,7 +96,7 @@ var street_light_world_positions: Array[Vector3] = []
 var street_light_update_timer := 0.0
 const MAX_ACTIVE_STREET_LIGHTS := 6
 const PLAYER_CARS := [
-	{"name": "سوپراسپرت", "path": "res://assets/tevy/vehicles/supercar-v2-lod0 (2).glb"},
+	{"name": "سوپراسپرت", "path": "res://assets/tevy/vehicles/supercar-v2-lod0 (2).godot.glb"},
 	{"name": "رالی‌کراس", "path": "res://assets/tevy/vehicles/rallycross-car.glb", "preserve_source_scale": true},
 	{"name": "گرندتورر برقی", "path": "res://assets/tevy/vehicles/electric-gt_lod1.glb"},
 ]
@@ -2767,7 +2767,7 @@ func _build_b19_korean_villas() -> void:
 	# B19 is the south-west horizontal block: X=-220..-60, Z=60..120.
 	# Preserve the complete authored GLB scale and all imported child transforms.
 	# Seven villas per row, two rows, with a 9 m clear gap between footprints.
-	var asset_path := "res://assets/tevy/city/korean-villa-block-v1-lod1.glb"
+	var asset_path := "res://assets/tevy/city/korean-villa-block-v1-lod1.godot.glb"
 	if not ResourceLoader.exists(asset_path):
 		push_warning("MIKA CITY: B19 Korean villa LOD1 asset is missing: " + asset_path)
 		return
