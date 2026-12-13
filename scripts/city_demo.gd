@@ -326,6 +326,8 @@ func _build_world() -> void:
 	add_child(ground)
 
 	_build_road()
+	# B07: three full-scale parking garages, 90-degree yaw, validated against the measured plot.
+	_build_b07_parking_garages()
 	# Restore the harbour south of the coastal boulevard and the airport beyond the north-east perimeter.
 	_build_terminal_marker(Vector3(-128.0, 0.0, 300.0), "بندر")
 	# Restore the road-only perimeter collectors before placing industrial assets.
@@ -2618,6 +2620,133 @@ func _build_b01_korean_towers() -> void:
 		placed_count += 1
 
 	print("MIKA CITY: placed %d/21 full-scale Korean apartment towers in B01; southern arm has 3 columns x 4 rows with 10 m gaps." % placed_count)
+
+
+func _build_b07_parking_garages() -> void:
+	# B07 is the vertical block between B06 and B11 on the authored city-block map.
+	# Its road-axis bounds are X=0..60 and Z=-220..-60. Keep the exact
+	# 8.46 m road/curb/sidewalk exclusion on all four sides.
+	# Preserve the imported GLB scale and all authored child transforms.
+	var asset_path := "res://assets/tevy/city/parking-garage-v2-lod0.godot.glb"
+	if not ResourceLoader.exists(asset_path):
+		push_warning("MIKA CITY: B07 parking-garage asset is missing: " + asset_path)
+		return
+
+	var packed_scene := load(asset_path) as PackedScene
+	if packed_scene == null:
+		push_warning("MIKA CITY: B07 parking-garage asset could not be loaded as PackedScene; no placement made.")
+		return
+
+	var source_visual := packed_scene.instantiate() as Node3D
+	if source_visual == null:
+		push_warning("MIKA CITY: B07 parking-garage root is not Node3D; no placement made.")
+		return
+	var bounds_result := _get_b02_hospital_mesh_bounds(source_visual)
+	if not bool(bounds_result.get("valid", false)):
+		push_warning("MIKA CITY: B07 parking-garage mesh bounds could not be measured; no placement made.")
+		source_visual.free()
+		return
+	var source_bounds: AABB = bounds_result["bounds"]
+	source_visual.free()
+	if source_bounds.size.x <= 0.01 or source_bounds.size.y <= 0.01 or source_bounds.size.z <= 0.01:
+		push_warning("MIKA CITY: B07 parking-garage measured bounds are invalid: %s" % str(source_bounds))
+		return
+
+	var block_min_x := 0.0
+	var block_max_x := 60.0
+	var block_min_z := -220.0
+	var block_max_z := -60.0
+	var road_edge_inset := CITY_ROAD_WIDTH * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH
+	var usable_min_x := block_min_x + road_edge_inset
+	var usable_max_x := block_max_x - road_edge_inset
+	var usable_min_z := block_min_z + road_edge_inset
+	var usable_max_z := block_max_z - road_edge_inset
+	var usable_width := usable_max_x - usable_min_x
+	var usable_depth := usable_max_z - usable_min_z
+
+	var yaw_degrees := 90.0
+	var rotation_basis := Basis(Vector3.UP, deg_to_rad(yaw_degrees))
+	var rotated_bounds: AABB = Transform3D(rotation_basis, Vector3.ZERO) * source_bounds
+	var footprint := rotated_bounds.size
+	var building_count := 3
+	# Four identical clear spaces: one at each end and two between buildings.
+	# This makes the row symmetric and the inter-building gaps exactly equal.
+	var required_gap := (usable_depth - float(building_count) * footprint.z) / float(building_count + 1)
+	if footprint.x > usable_width + 0.001 or required_gap < -0.001:
+		push_warning("MIKA CITY: B07 cannot fit three full-scale parking garages at 90 degrees. Footprint=%s usable=%s; no placement made." % [str(footprint), str(Vector2(usable_width, usable_depth))])
+		return
+	required_gap = maxf(0.0, required_gap)
+
+	var center_x := (usable_min_x + usable_max_x) * 0.5
+	var first_center_z := usable_min_z + required_gap + footprint.z * 0.5
+	var placements: Array[Vector3] = []
+	for index in range(building_count):
+		placements.append(Vector3(
+			center_x,
+			0.0,
+			first_center_z + float(index) * (footprint.z + required_gap)
+		))
+
+	# Validate every measured footprint against all four road/sidewalk exclusion bands.
+	for index in range(placements.size()):
+		var center: Vector3 = placements[index]
+		if center.x - footprint.x * 0.5 < usable_min_x - 0.001 or center.x + footprint.x * 0.5 > usable_max_x + 0.001 or center.z - footprint.z * 0.5 < usable_min_z - 0.001 or center.z + footprint.z * 0.5 > usable_max_z + 0.001:
+			push_warning("MIKA CITY: B07 parking garage %02d exceeds the measured usable plot; no placement made." % (index + 1))
+			return
+		for road_x in [block_min_x, block_max_x]:
+			if absf(center.x - road_x) < footprint.x * 0.5 + road_edge_inset - 0.001:
+				push_warning("MIKA CITY: B07 parking garage %02d reaches a vertical road/sidewalk band; no placement made." % (index + 1))
+				return
+		for road_z in [block_min_z, block_max_z]:
+			if absf(center.z - road_z) < footprint.z * 0.5 + road_edge_inset - 0.001:
+				push_warning("MIKA CITY: B07 parking garage %02d reaches a horizontal road/sidewalk band; no placement made." % (index + 1))
+				return
+
+	for index in range(building_count - 1):
+		var current_center: Vector3 = placements[index]
+		var next_center: Vector3 = placements[index + 1]
+		var actual_gap := next_center.z - footprint.z * 0.5 - (current_center.z + footprint.z * 0.5)
+		if absf(actual_gap - required_gap) > 0.001:
+			push_warning("MIKA CITY: B07 parking-garage gap validation failed (%.3f m); no placement made." % actual_gap)
+			return
+
+	var ground_y := 0.08
+	var horizontal_center_offset := rotation_basis * (-source_bounds.get_center())
+	for index in range(building_count):
+		var garage := StaticBody3D.new()
+		garage.name = "B07_ParkingGarage_%02d" % (index + 1)
+		garage.position = placements[index]
+		var visual := packed_scene.instantiate() as Node3D
+		if visual == null:
+			push_warning("MIKA CITY: B07 parking-garage %02d instance failed; aborting placement." % (index + 1))
+			garage.free()
+			return
+		visual.rotation.y = deg_to_rad(yaw_degrees)
+		visual.position = Vector3(
+			horizontal_center_offset.x,
+			ground_y - rotated_bounds.position.y,
+			horizontal_center_offset.z
+		)
+		_disable_shadows_recursive(visual)
+		garage.add_child(visual)
+
+		var collision := CollisionShape3D.new()
+		var collision_box := BoxShape3D.new()
+		collision_box.size = footprint
+		collision.shape = collision_box
+		collision.position.y = ground_y + footprint.y * 0.5
+		garage.add_child(collision)
+
+		garage.set_meta("mika_block_id", "B07")
+		garage.set_meta("mika_building_role", "parking_garage")
+		garage.set_meta("mika_asset_path", asset_path)
+		garage.set_meta("mika_authored_scale_preserved", true)
+		garage.set_meta("mika_yaw_degrees", yaw_degrees)
+		garage.set_meta("mika_measured_footprint_m", footprint)
+		garage.set_meta("mika_clear_gap_m", required_gap)
+		add_child(garage, true)
+
+	print("MIKA CITY: placed %d full-scale parking garages in B07, yaw=%.1f degrees, footprint=%s, equal end/inter-building clearances=%.3f m, road/sidewalk inset=%.2f m." % [building_count, yaw_degrees, str(footprint), required_gap, road_edge_inset])
 
 
 func _build_b02_hospital() -> void:
