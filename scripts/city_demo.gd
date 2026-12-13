@@ -768,14 +768,21 @@ func _build_industrial_facilities() -> void:
 	#   refinery:  rotated footprint 90.00 x 132.00 m; centre X=378.460, Z=52.
 	# West:
 	#   substation: rotated footprint 93.00 x 93.00 m; centre X=-379.960, Z=-80.
-	#   grain silos: rotated footprint 28.80 x 57.90 m; centre X=-347.860, Z=15.
-	# The two eastern models retain 5.125 m clearance between their Z footprints;
-	# the two western models retain 19.55 m. All remain within X=+/-453 m.
+	#   grain silos: four identical copies, each rotated 90 degrees and scaled 3x.
+	#   Measured authored footprint after rotation/scale: X=28.80 m, Z=57.90 m.
+	#   Arrange as a 2x2 grid with a clear 5.00 m gap between neighbouring footprints.
+	#   Existing north-east silo remains at (-347.860, 15.000).
+	#   West column centre X=-381.660; south row centre Z=77.900.
+	#   Outer extents: X=-396.060..-333.460, Z=-13.950..106.850.
+	#   The western substation remains separated to the north by 82.45 m.
 	var industrial_specs: Array[Dictionary] = [
 		{"name": "Industrial_GasTanks_East", "path": "res://assets/tevy/industrial/gas-tanks_lod2.glb", "position": Vector3(375.835, 0.0, -90.0), "size": Vector3(47.25, 22.5, 28.25)},
 		{"name": "Industrial_Refinery_East", "path": "res://assets/tevy/industrial/refinery-unit_lod2.glb", "position": Vector3(378.46, 0.0, 52.0), "size": Vector3(44.0, 53.8, 30.0)},
 		{"name": "Industrial_Substation_West", "path": "res://assets/tevy/industrial/substation_lod2.glb", "position": Vector3(-379.96, 0.0, -80.0), "size": Vector3(31.0, 14.53, 31.0)},
-		{"name": "Industrial_GrainSilos_West", "path": "res://assets/tevy/industrial/grain-silos_lod2.glb", "position": Vector3(-347.86, 0.0, 15.0), "size": Vector3(19.3, 15.2, 9.6)}
+		{"name": "Industrial_GrainSilos_NE", "path": "res://assets/tevy/industrial/grain-silos_lod2.glb", "position": Vector3(-347.86, 0.0, 15.0), "size": Vector3(19.3, 15.2, 9.6)},
+		{"name": "Industrial_GrainSilos_NW", "path": "res://assets/tevy/industrial/grain-silos_lod2.glb", "position": Vector3(-381.66, 0.0, 15.0), "size": Vector3(19.3, 15.2, 9.6)},
+		{"name": "Industrial_GrainSilos_SE", "path": "res://assets/tevy/industrial/grain-silos_lod2.glb", "position": Vector3(-347.86, 0.0, 77.9), "size": Vector3(19.3, 15.2, 9.6)},
+		{"name": "Industrial_GrainSilos_SW", "path": "res://assets/tevy/industrial/grain-silos_lod2.glb", "position": Vector3(-381.66, 0.0, 77.9), "size": Vector3(19.3, 15.2, 9.6)}
 	]
 	for spec in industrial_specs:
 		var asset_path := str(spec["path"])
