@@ -78,6 +78,46 @@
     "conversion": "gltfpack -noq -kn -km; no decimation or scale operation requested"
   },
   {
+    "source": "assets/tevy/city/parking-garage-v2-lod0.glb",
+    "converted_copy": "assets/tevy/city/parking-garage-v2-lod0.godot.glb",
+    "source_report": {
+      "bytes": 485000,
+      "sha256": "68777d32134cef2ac0259b7ec62e9391b98e35b6d41e5d768289c88ca66e180c",
+      "nodes": 6,
+      "meshes": 4,
+      "materials": 2,
+      "extensions_used": [
+        "EXT_meshopt_compression",
+        "KHR_materials_emissive_strength",
+        "KHR_materials_specular",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "EXT_meshopt_compression",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ]
+    },
+    "converted_report": {
+      "bytes": 1334880,
+      "sha256": "29b696819067ed9303cbce6e57cdc1eb3c3b086033299ab07192552be224d11c",
+      "nodes": 6,
+      "meshes": 4,
+      "materials": 2,
+      "extensions_used": [
+        "KHR_materials_emissive_strength",
+        "KHR_materials_specular",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "KHR_texture_basisu"
+      ]
+    },
+    "source_preserved": true,
+    "conversion": "gltfpack -noq -kn -km; no decimation or scale operation requested"
+  },
+  {
     "source": "assets/tevy/vehicles/supercar-v2-lod0 (2).glb",
     "converted_copy": "assets/tevy/vehicles/supercar-v2-lod0 (2).godot.glb",
     "source_report": {
