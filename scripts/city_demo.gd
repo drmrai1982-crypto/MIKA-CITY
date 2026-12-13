@@ -2761,58 +2761,59 @@ func _b01_southern_arm_overlaps_road_corridor(building_position: Vector3, footpr
 
 
 func _build_b04_office_towers() -> void:
-	# B04 follows the red L-shaped boundary in docs/reference/city-block-map.png.
-	# The road/curb/sidewalk exclusion is 8.46 m from each road centreline.
-	# office-tower_lod1.glb mesh bounds were read from its GLB accessors and node
-	# transforms: 46.60 x 70.90 x 28.30 m. Imported scale remains untouched.
-	# Top arm: 3 columns in X=60..220 (1.50 m gaps) plus 1 column in X=220..320.
-	# East arm: 2 columns x 3 rows, rotated 90 degrees, with 10 m clear gaps.
-	var asset_path := "res://assets/tevy/city/office-tower_lod1.glb"
+	# B04 uses public-housing-slab_lod2.glb (measured from its GLB accessors).
+	# Authored mesh dimensions: 54.24 x 16.35 x 12.35 m; no scale is overridden.
+	# Keep the 8.46 m road/curb/sidewalk exclusion from each road centreline.
+	# The slab's long axis runs along X in the top arm and along Z in the east arm.
+	# Exact fit permits 2 columns in X=60..220 and 1 in X=220..320;
+	# the east arm fits 2 columns x 3 rows. Total: 12 full-scale slabs.
+	var asset_path := "res://assets/tevy/city/public-housing-slab_lod2.glb"
 	if not ResourceLoader.exists(asset_path):
-		push_warning("MIKA CITY: B04 office tower asset is missing: " + asset_path)
+		push_warning("MIKA CITY: B04 public-housing slab asset is missing: " + asset_path)
 		return
 	var packed_scene := load(asset_path) as PackedScene
 	if packed_scene == null:
-		push_warning("MIKA CITY: B04 office tower asset could not be loaded: " + asset_path)
+		push_warning("MIKA CITY: B04 public-housing slab asset could not be loaded: " + asset_path)
 		return
 
-	var source_footprint := Vector3(46.60, 70.90, 28.30)
-	var imported_mesh_offset := Vector3(0.0, 35.45, 1.85)
+	var source_footprint := Vector3(54.24, 16.35, 12.35)
+	# GLB node translation is the measured centre of the authored mesh bounds.
+	var imported_mesh_offset := Vector3(0.0, 8.175, -0.525)
 	var placements: Array[Dictionary] = []
 
-	# Horizontal/top arm: 4 columns x 2 rows. The first 3 columns fit in
-	# the 143.08 m clear span with 1.50 m gaps and 0.14 m end margins.
-	for x in [91.90, 140.00, 188.10, 270.00]:
-		for z in [-289.17, -250.83]:
+	# Top/horizontal arm: two columns in the 143.08 m clear western span,
+	# and one column in the 83.08 m clear eastern span; two rows with 10 m gap.
+	for x in [110.76, 169.24, 270.00]:
+		for z in [-287.325, -252.675]:
 			placements.append({"position": Vector3(float(x), 0.0, float(z)), "yaw": 0.0})
 
-	# Vertical/east arm: 2 columns x 3 rows, all rotated exactly 90 degrees.
-	for x in [250.83, 289.17]:
-		for z in [-166.60, -110.00, -53.40]:
+	# East/vertical arm: 2 columns x 3 rows, rotated 90 degrees; all gaps 10 m.
+	for x in [251.175, 288.825]:
+		for z in [-175.12, -110.00, -44.88]:
 			placements.append({"position": Vector3(float(x), 0.0, float(z)), "yaw": 90.0})
 
 	var placed_count := 0
 	for index in range(placements.size()):
 		var spec: Dictionary = placements[index]
-		var tower_position: Vector3 = spec["position"]
+		var slab_position: Vector3 = spec["position"]
 		var yaw_degrees := float(spec["yaw"])
 		var footprint := source_footprint
 		if is_equal_approx(yaw_degrees, 90.0):
 			footprint = Vector3(source_footprint.z, source_footprint.y, source_footprint.x)
 
-		if _b04_overlaps_road_corridor(tower_position, footprint):
-			push_warning("MIKA CITY: B04 tower %02d rejected by measured road/sidewalk clearance at %s" % [index + 1, str(tower_position)])
+		if _b04_overlaps_road_corridor(slab_position, footprint):
+			push_warning("MIKA CITY: B04 slab %02d rejected by measured road/sidewalk clearance at %s" % [index + 1, str(slab_position)])
 			continue
 
 		var building := StaticBody3D.new()
-		building.name = "B04_OfficeTower_%02d" % (index + 1)
-		building.position = tower_position
+		building.name = "B04_PublicHousingSlab_%02d" % (index + 1)
+		building.position = slab_position
 		var visual := packed_scene.instantiate() as Node3D
 		if visual == null:
-			push_warning("MIKA CITY: B04 tower instance is not Node3D.")
+			push_warning("MIKA CITY: B04 public-housing slab instance is not Node3D.")
 			building.queue_free()
 			continue
-		# Do not assign visual.scale: preserve the GLB's authored node transforms.
+		# Preserve the original GLB node scale and transforms exactly.
 		visual.rotation.y = deg_to_rad(yaw_degrees)
 		_disable_shadows_recursive(visual)
 		building.add_child(visual)
@@ -2830,14 +2831,14 @@ func _build_b04_office_towers() -> void:
 		placed_count += 1
 
 	if placed_count != placements.size():
-		push_warning("MIKA CITY: B04 placement incomplete: %d/%d towers passed road-clearance validation." % [placed_count, placements.size()])
+		push_warning("MIKA CITY: B04 public-housing placement incomplete: %d/%d slabs passed road-clearance validation." % [placed_count, placements.size()])
 	else:
-		print("MIKA CITY: placed all %d full-scale office towers in B04; top arm 4x2 (1.50 m column gaps), east arm 2x3 (10 m gaps), authored GLB scale preserved." % placed_count)
+		print("MIKA CITY: placed all %d full-scale public-housing slabs in B04; top arm 3 columns x 2 rows, east arm 2 columns x 3 rows, 10 m gaps, authored GLB scale preserved." % placed_count)
 
 
 func _b04_overlaps_road_corridor(building_position: Vector3, footprint: Vector3) -> bool:
-	# Exact GLB footprint; no 1.25x collider expansion. The road/curb/sidewalk
-	# exclusion band is 6.00 + 0.26 + 2.20 = 8.46 m from centreline.
+	# Exact GLB footprint; no conservative collider expansion.
+	# Road/curb/sidewalk exclusion = 6.00 + 0.26 + 2.20 = 8.46 m.
 	var half_x := footprint.x * 0.5
 	var half_z := footprint.z * 0.5
 	var road_edge_half_width := CITY_ROAD_WIDTH * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH
@@ -2849,9 +2850,7 @@ func _b04_overlaps_road_corridor(building_position: Vector3, footprint: Vector3)
 		if absf(building_position.z - road_z) < half_z + road_edge_half_width:
 			return true
 
-	# The outer north-east collector is a quarter-circle (centre 286,-286,
-	# radius 34 m). Test its sampled centreline against the full building AABB
-	# so the corner road and pedestrian margin are not silently ignored.
+	# Check the curved north-east collector against the complete slab AABB.
 	var rect_min_x := building_position.x - half_x
 	var rect_max_x := building_position.x + half_x
 	var rect_min_z := building_position.z - half_z
