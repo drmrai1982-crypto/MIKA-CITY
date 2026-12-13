@@ -112,6 +112,7 @@ func _ready() -> void:
 	_build_world()
 	_build_b01_korean_towers()
 	_build_b02_hospital()
+	_build_b04_office_towers()
 	# Legacy traffic fleets are intentionally not spawned during the road rebuild.
 	# Their source models and implementation remain in the repository for the later vehicle phase.
 	_build_vehicle()
@@ -2756,6 +2757,91 @@ func _b01_southern_arm_overlaps_road_corridor(building_position: Vector3, footpr
 		if absf(building_position.z - road_z) < half_z + road_and_sidewalk_half_width:
 			return true
 	return false
+
+
+func _build_b04_office_towers() -> void:
+	# B04 is the exact east-side mirror of B01:
+	# north arm X=60..320, Z=-320..-220; east arm X=220..320, Z=-220..0.
+	# Use the requested LOD1 asset at its authored scale; no visual scaling or fitting.
+	# Measured main office_tower mesh footprint: 46.60 x 28.34 m; height 70.90 m.
+	# The separate office_lit mesh is contained within the same overall footprint.
+	var asset_path := "res://assets/tevy/city/office-tower_lod1.glb"
+	if not ResourceLoader.exists(asset_path):
+		push_warning("MIKA CITY: B04 office tower asset is missing: " + asset_path)
+		return
+	var packed_scene := load(asset_path) as PackedScene
+	if packed_scene == null:
+		push_warning("MIKA CITY: B04 office tower asset could not be loaded: " + asset_path)
+		return
+
+	var original_footprint := Vector3(46.60, 70.90, 28.34)
+	var imported_mesh_offset := Vector3(0.0, 35.40, 1.85)
+	var placements: Array[Dictionary] = []
+
+	# North horizontal arm: 4 columns x 2 rows, unrotated.
+	# 10 m clear gaps; positions are centered within the 8.46 m inset usable plot.
+	for z in [-289.17, -250.83]:
+		for x in [105.10, 161.70, 218.30, 274.90]:
+			placements.append({"position": Vector3(float(x), 0.0, float(z)), "yaw": 0.0})
+
+	# East vertical arm: 2 columns x 3 rows, rotated 90 degrees.
+	# The footprint swaps to 28.34 x 46.60 m; gaps remain exactly 10 m.
+	for z in [-166.60, -100.00, -33.40]:
+		for x in [250.83, 289.17]:
+			placements.append({"position": Vector3(float(x), 0.0, float(z)), "yaw": 90.0})
+
+	var placed_count := 0
+	for index in range(placements.size()):
+		var spec: Dictionary = placements[index]
+		var tower_position: Vector3 = spec["position"]
+		var yaw_degrees := float(spec["yaw"])
+		var footprint := original_footprint
+		if is_equal_approx(yaw_degrees, 90.0):
+			footprint = Vector3(original_footprint.z, original_footprint.y, original_footprint.x)
+
+		# Validate against the measured road/curb/sidewalk corridor using the
+		# actual model footprint (not the oversized generic collider envelope).
+		var half_x := footprint.x * 0.5
+		var half_z := footprint.z * 0.5
+		var road_clearance := CITY_ROAD_WIDTH * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH
+		var overlaps_road := false
+		for road_x in [60.0, 220.0, 320.0]:
+			if absf(tower_position.x - road_x) < half_x + road_clearance:
+				overlaps_road = true
+		for road_z in [-320.0, -220.0, 0.0]:
+			if absf(tower_position.z - road_z) < half_z + road_clearance:
+				overlaps_road = true
+		if overlaps_road:
+			push_warning("MIKA CITY: B04 office tower %02d rejected by road/sidewalk clearance at %s" % [index + 1, str(tower_position)])
+			continue
+
+		var building := StaticBody3D.new()
+		building.name = "B04_OfficeTower_%02d" % (index + 1)
+		building.position = tower_position
+		var visual := packed_scene.instantiate() as Node3D
+		if visual == null:
+			push_warning("MIKA CITY: B04 office tower instance is not Node3D.")
+			building.queue_free()
+			continue
+		visual.rotation.y = deg_to_rad(yaw_degrees)
+		_disable_shadows_recursive(visual)
+		building.add_child(visual)
+
+		var collision := CollisionShape3D.new()
+		var collision_box := BoxShape3D.new()
+		collision_box.size = footprint
+		collision.shape = collision_box
+		collision.position = imported_mesh_offset.rotated(Vector3.UP, deg_to_rad(yaw_degrees))
+		building.add_child(collision)
+		building.set_meta("mika_b04_asset", asset_path)
+		building.set_meta("mika_b04_authored_scale_preserved", true)
+		building.set_meta("mika_b04_yaw_degrees", yaw_degrees)
+		building.set_meta("mika_b04_measured_footprint_m", footprint)
+		add_child(building, true)
+		placed_count += 1
+
+	print("MIKA CITY: placed %d/14 full-scale office_tower_lod1 buildings in B04; horizontal arm 4x2 at 0 degrees, east arm 2x3 at 90 degrees; 10 m gaps." % placed_count)
+
 
 
 func _build_b05_office_towers() -> void:
