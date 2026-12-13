@@ -2783,13 +2783,13 @@ func _build_b04_office_towers() -> void:
 
 	# Top/horizontal arm: two columns in the 143.08 m clear western span,
 	# and one column in the 83.08 m clear eastern span; two rows with 10 m gap.
-	for x in [110.76, 169.24, 270.00]:
-		for z in [-287.325, -252.675]:
+	for x in [107.88, 172.12, 270.00]:
+		for z in [-281.175, -258.825]:
 			placements.append({"position": Vector3(float(x), 0.0, float(z)), "yaw": 0.0})
 
 	# East/vertical arm: 2 columns x 3 rows, rotated 90 degrees; all gaps 10 m.
-	for x in [251.175, 288.825]:
-		for z in [-175.12, -110.00, -44.88]:
+	for x in [252.675, 287.325]:
+		for z in [-174.24, -110.00, -45.76]:
 			placements.append({"position": Vector3(float(x), 0.0, float(z)), "yaw": 90.0})
 
 	var placed_count := 0
