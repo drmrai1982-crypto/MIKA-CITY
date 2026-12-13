@@ -789,18 +789,7 @@ func _build_industrial_facilities() -> void:
 
 
 func _build_terminal_marker(position: Vector3, caption: String) -> void:
-	var label := Label3D.new()
-	label.text = caption
-	_configure_persian_sign_label(label, 66, 0.008)
-	var label_position := position
-	if caption.begins_with("بندر"):
-		label_position = position + Vector3(52.0, 0.0, -125.0)
-	label.position = label_position + Vector3(0.0, 8.0, 0.0)
-	label.font_size = 72
-	label.pixel_size = 0.012
-	label.modulate = Color(0.95, 0.88, 0.62)
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	add_child(label)
+	# Keep the airport/harbour geometry, but omit the old Persian location markers.
 	if caption.begins_with("فرودگاه"):
 		_build_airport_terminal(position)
 	else:
@@ -946,16 +935,6 @@ func _build_airport_passenger_terminal(position: Vector3) -> void:
 	canopy_support.material_override = dark_roof
 	terminal.add_child(canopy_support)
 
-	var terminal_sign := Label3D.new()
-	terminal_sign.name = "AirportTerminalSign"
-	terminal_sign.text = "فرودگاه شهر میکا"
-	_configure_persian_sign_label(terminal_sign, 58, 0.007)
-	terminal_sign.width = 900.0
-	terminal_sign.modulate = Color(0.95, 0.88, 0.66)
-	terminal_sign.position = Vector3(0.0, 9.0, 10.35)
-	terminal_sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	terminal.add_child(terminal_sign)
-
 	var collision := CollisionShape3D.new()
 	collision.name = "AirportPassengerTerminalCollision"
 	var collision_box := BoxShape3D.new()
@@ -1080,15 +1059,6 @@ func _build_harbour_terminal(center: Vector3) -> void:
 	_add_city_box(Vector3(2.0, 0.12, 54.0), center + Vector3(94.0, 0.06, -111.0), Color(0.30, 0.34, 0.34))
 	_add_city_box(Vector3(82.0, 0.12, 2.0), center + Vector3(52.0, 0.06, -84.0), Color(0.30, 0.34, 0.34))
 	_add_city_box(Vector3(18.0, 0.10, 4.0), center + Vector3(52.0, 0.05, -84.0), Color(0.82, 0.78, 0.64))
-	var customs_label := Label3D.new()
-	customs_label.text = "گمرک بندر | محوطه کانتینری"
-	customs_label.position = center + Vector3(52.0, 9.0, -112.0)
-	customs_label.font_size = 48
-	customs_label.pixel_size = 0.014
-	customs_label.modulate = Color(0.96, 0.88, 0.62)
-	customs_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	add_child(customs_label)
-
 	_build_harbour_coastal_vegetation(center)
 	_build_coastal_rock_landmarks(center)
 	_build_southern_coast_extension()
@@ -2308,17 +2278,8 @@ func _configure_persian_sign_label(label: Label3D, size: int, pixel_size: float 
 
 
 func _build_traffic_signs() -> void:
-	# Persian regulatory, warning and information signs for the main intersections.
-	# Every sign sits on the sidewalk verge, outside the 14 m carriageway.
-	_add_persian_traffic_sign(Vector3(-8.8, 0.0, -36.0), "۳۰", "speed", 0.0)
-	_add_persian_traffic_sign(Vector3(8.8, 0.0, 36.0), "۵۰", "speed", PI)
-	_add_persian_traffic_sign(Vector3(-68.0, 0.0, 8.8), "ایست", "stop", PI * 0.5)
-	_add_persian_traffic_sign(Vector3(68.0, 0.0, -8.8), "ورود ممنوع", "no_entry", -PI * 0.5)
-	_add_persian_traffic_sign(Vector3(-8.8, 0.0, 84.0), "عابر", "pedestrian", 0.0)
-	_add_persian_traffic_sign(Vector3(8.8, 0.0, -84.0), "مدرسه", "school", PI)
+	# Remove the misplaced Persian text signs. Keep the non-Persian parking marker.
 	_add_persian_traffic_sign(Vector3(228.0, 0.0, -180.0), "P", "parking", PI * 0.5)
-	_add_persian_traffic_sign(Vector3(228.0, 0.0, 252.0), "۳۰", "speed", PI * 0.5)
-	_add_persian_traffic_sign(Vector3(68.0, 0.0, -184.0), "عابر", "pedestrian", PI * 0.5)
 
 
 func _add_persian_traffic_sign(sign_position: Vector3, caption: String, sign_kind: String, facing_y: float) -> void:
