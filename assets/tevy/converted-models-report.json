@@ -40,6 +40,44 @@
     "conversion": "gltfpack -noq -kn -km; no decimation or scale operation requested"
   },
   {
+    "source": "assets/tevy/city/red-cottage-v2-lod1.glb",
+    "converted_copy": "assets/tevy/city/red-cottage-v2-lod1.godot.glb",
+    "source_report": {
+      "bytes": 349080,
+      "sha256": "dac0e43774d04006eee740d2f6b59d6080cfd57800c78241389f34e73e9774f2",
+      "nodes": 1,
+      "meshes": 1,
+      "materials": 1,
+      "extensions_used": [
+        "EXT_meshopt_compression",
+        "KHR_materials_specular",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "EXT_meshopt_compression",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ]
+    },
+    "converted_report": {
+      "bytes": 513020,
+      "sha256": "64afddc55d3cb5c948060354e124f0901a4d582823be4a0cfaf5a875c5873ba1",
+      "nodes": 1,
+      "meshes": 1,
+      "materials": 1,
+      "extensions_used": [
+        "KHR_materials_specular",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "KHR_texture_basisu"
+      ]
+    },
+    "source_preserved": true,
+    "conversion": "gltfpack -noq -kn -km; no decimation or scale operation requested"
+  },
+  {
     "source": "assets/tevy/vehicles/supercar-v2-lod0 (2).glb",
     "converted_copy": "assets/tevy/vehicles/supercar-v2-lod0 (2).godot.glb",
     "source_report": {
