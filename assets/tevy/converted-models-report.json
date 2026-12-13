@@ -88,4 +88,4 @@
     "source_preserved": true,
     "conversion": "gltfpack -noq -kn -km; no decimation or scale operation requested"
   }
-]\n
+]
