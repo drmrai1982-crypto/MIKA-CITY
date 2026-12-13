@@ -2573,11 +2573,12 @@ func _build_b01_korean_towers() -> void:
 		var tower_position: Vector3 = spec["position"]
 		var yaw_degrees := float(spec["yaw"])
 		var footprint := original_footprint
-		if is_equal_approx(yaw_degrees, 90.0):
+		var is_southern_arm_orientation := is_equal_approx(yaw_degrees, 90.0) or is_equal_approx(yaw_degrees, 270.0)
+		if is_southern_arm_orientation:
 			footprint = Vector3(original_footprint.z, original_footprint.y, original_footprint.x)
 
 		var overlaps_road := false
-		if is_equal_approx(yaw_degrees, 90.0) and tower_position.z > -220.0 and tower_position.z < 0.0:
+		if is_southern_arm_orientation and tower_position.z > -220.0 and tower_position.z < 0.0:
 			overlaps_road = _b01_southern_arm_overlaps_road_corridor(tower_position, footprint)
 		else:
 			overlaps_road = _city_building_overlaps_road_corridor(tower_position, footprint, 9.5)
