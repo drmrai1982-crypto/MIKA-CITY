@@ -335,7 +335,7 @@ func _build_world() -> void:
 	_build_industrial_facilities()
 	_build_terminal_marker(Vector3(340.0, 0.0, -520.0), "فرودگاه")
 	# Road-rebuild phase: keep the central park, mountain route/meadow and playable boundary.
-	# City-building placement, traffic and decorative street furniture remain deferred.
+	# B07 is the only city-building placement activated in this road-rebuild phase.
 	_build_northeast_block_park()
 	_build_b05_office_towers()
 	_build_middle_street_connectors()
