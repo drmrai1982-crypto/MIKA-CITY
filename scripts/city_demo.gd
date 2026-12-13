@@ -781,7 +781,7 @@ func _build_industrial_facilities() -> void:
 		{"name": "Industrial_GasTanks_East", "path": "res://assets/tevy/industrial/gas-tanks_lod2.glb", "position": Vector3(375.835, 0.0, -90.0), "size": Vector3(47.25, 22.5, 28.25)},
 		{"name": "Industrial_Refinery_East", "path": "res://assets/tevy/industrial/refinery-unit_lod2.glb", "position": Vector3(378.46, 0.0, 52.0), "size": Vector3(44.0, 53.8, 30.0)},
 		{"name": "Industrial_Substation_West", "path": "res://assets/tevy/industrial/substation_lod2.glb", "position": Vector3(-379.96, 0.0, -80.0), "size": Vector3(31.0, 14.53, 31.0)},
-		{"name": "Industrial_Substation_West_North", "path": "res://assets/tevy/industrial/substation_lod2.glb", "position": Vector3(-379.96, 0.0, -178.0), "size": Vector3(31.0, 14.53, 31.0), "rotation_degrees": 180.0},
+		{"name": "Industrial_Substation_West_North", "path": "res://assets/tevy/industrial/substation_lod2.glb", "position": Vector3(-379.96, 0.0, -178.0), "size": Vector3(31.0, 14.53, 31.0), "rotation_degrees": 270.0},
 		{"name": "Industrial_GrainSilos_NE", "path": "res://assets/tevy/industrial/grain-silos_lod2.glb", "position": Vector3(-347.86, 0.0, 15.0), "size": Vector3(19.3, 15.2, 9.6)},
 		{"name": "Industrial_GrainSilos_NW", "path": "res://assets/tevy/industrial/grain-silos_lod2.glb", "position": Vector3(-381.66, 0.0, 15.0), "size": Vector3(19.3, 15.2, 9.6)},
 		{"name": "Industrial_GrainSilos_SE", "path": "res://assets/tevy/industrial/grain-silos_lod2.glb", "position": Vector3(-347.86, 0.0, 77.9), "size": Vector3(19.3, 15.2, 9.6)},
