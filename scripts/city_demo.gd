@@ -113,6 +113,7 @@ func _ready() -> void:
 	_build_world()
 	_build_b01_korean_towers()
 	_build_b02_hospital()
+	_build_b06_public_services()
 	_build_b03_school_buildings()
 	_build_b04_office_towers()
 	_build_b19_korean_villas()
@@ -7166,3 +7167,165 @@ func _unhandled_input(event: InputEvent) -> void:
 				_start_race()
 			KEY_F4:
 				_toggle_performance_overlay()
+
+func _build_b06_public_services() -> void:
+	# B06 is bounded by the road axes X=-60..0 and Z=-220..-60.
+	# Preserve the exact 8.46 m road/curb/sidewalk exclusion on all sides.
+	# All three authored +Z entrances are rotated 90 degrees to face east (+X),
+	# toward the street along X=0. Original imported scale is never overridden.
+	var block_min_x := -60.0
+	var block_max_x := 0.0
+	var block_min_z := -220.0
+	var block_max_z := -60.0
+	var road_edge_inset := CITY_ROAD_WIDTH * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH
+	var usable_min_x := block_min_x + road_edge_inset
+	var usable_max_x := block_max_x - road_edge_inset
+	var usable_min_z := block_min_z + road_edge_inset
+	var usable_max_z := block_max_z - road_edge_inset
+	var usable_width := usable_max_x - usable_min_x
+	var usable_depth := usable_max_z - usable_min_z
+	var yaw_degrees := 90.0
+	var rotation_basis := Basis(Vector3.UP, deg_to_rad(yaw_degrees))
+	var ground_y := 0.08
+	var minimum_front_access := 4.5
+	var model_specs: Array[Dictionary] = [
+		{"name": "B06_FireStation", "role": "fire_station", "path": "res://assets/tevy/city/fire-station_lod1.glb"},
+		{"name": "B06_PoliceStation", "role": "police_station", "path": "res://assets/tevy/civic/police-station_lod2.glb"},
+		{"name": "B06_TownHall", "role": "town_hall", "path": "res://assets/tevy/civic/town-hall_lod2.glb"}
+	]
+	var placements: Array[Dictionary] = []
+	var total_depth := 0.0
+	var maximum_width := 0.0
+
+	# Measure the actual imported mesh bounds, including every child transform.
+	# No placement is made unless all three models load and pass the fit checks.
+	for spec in model_specs:
+		var asset_path := str(spec["path"])
+		if not ResourceLoader.exists(asset_path):
+			push_warning("MIKA CITY: B06 asset is missing: " + asset_path + "; no B06 placement made.")
+			return
+		var packed_scene := load(asset_path) as PackedScene
+		if packed_scene == null:
+			push_warning("MIKA CITY: B06 asset could not be loaded: " + asset_path + "; no B06 placement made.")
+			return
+		var source_visual := packed_scene.instantiate() as Node3D
+		if source_visual == null:
+			push_warning("MIKA CITY: B06 asset root is not Node3D: " + asset_path + "; no B06 placement made.")
+			return
+		var bounds_result := _get_b02_hospital_mesh_bounds(source_visual)
+		if not bool(bounds_result.get("valid", false)):
+			push_warning("MIKA CITY: B06 mesh bounds could not be measured: " + asset_path + "; no B06 placement made.")
+			source_visual.free()
+			return
+		var source_bounds: AABB = bounds_result["bounds"]
+		source_visual.free()
+		if source_bounds.size.x <= 0.01 or source_bounds.size.y <= 0.01 or source_bounds.size.z <= 0.01:
+			push_warning("MIKA CITY: B06 mesh bounds are invalid: " + asset_path + "; no B06 placement made.")
+			return
+		var rotated_bounds: AABB = Transform3D(rotation_basis, Vector3.ZERO) * source_bounds
+		var footprint := rotated_bounds.size
+		if footprint.x > usable_width + 0.001:
+			push_warning("MIKA CITY: B06 building is wider than the usable plot at authored scale: %s footprint=%s usable_width=%.3f m; no placement made." % [asset_path, str(footprint), usable_width])
+			return
+		total_depth += footprint.z
+		maximum_width = maxf(maximum_width, footprint.x)
+		placements.append({
+			"name": str(spec["name"]),
+			"role": str(spec["role"]),
+			"path": asset_path,
+			"source_bounds": source_bounds,
+			"rotated_bounds": rotated_bounds,
+			"footprint": footprint,
+			"packed_scene": packed_scene
+		})
+
+	# Equal clearances at both ends and between each adjacent pair.
+	var required_gap := (usable_depth - total_depth) / float(placements.size() + 1)
+	var side_clearance := (usable_width - maximum_width) * 0.5
+	if required_gap < -0.001:
+		push_warning("MIKA CITY: Three full-scale B06 public-service buildings exceed usable depth. Required=%.3f m available=%.3f m; no placement made." % [total_depth, usable_depth])
+		return
+	if side_clearance < minimum_front_access - 0.001:
+		push_warning("MIKA CITY: B06 east-facing entrance apron would be narrower than %.2f m. Actual=%.3f m; no placement made." % [minimum_front_access, side_clearance])
+		return
+	required_gap = maxf(0.0, required_gap)
+
+	var center_x := (usable_min_x + usable_max_x) * 0.5
+	var cursor_z := usable_min_z + required_gap
+	for spec in placements:
+		var footprint: Vector3 = spec["footprint"]
+		var center := Vector3(center_x, 0.0, cursor_z + footprint.z * 0.5)
+		spec["center"] = center
+		cursor_z += footprint.z + required_gap
+
+	# Validate every measured AABB against the usable plot before creating nodes.
+	for spec in placements:
+		var center: Vector3 = spec["center"]
+		var footprint: Vector3 = spec["footprint"]
+		if center.x - footprint.x * 0.5 < usable_min_x - 0.001 or center.x + footprint.x * 0.5 > usable_max_x + 0.001 or center.z - footprint.z * 0.5 < usable_min_z - 0.001 or center.z + footprint.z * 0.5 > usable_max_z + 0.001:
+			push_warning("MIKA CITY: B06 measured footprint exceeds the usable plot for %s; no placement made." % str(spec["name"]))
+			return
+		for road_x in [block_min_x, block_max_x]:
+			if absf(center.x - road_x) < footprint.x * 0.5 + road_edge_inset - 0.001:
+				push_warning("MIKA CITY: B06 building reaches a vertical road/sidewalk band: %s; no placement made." % str(spec["name"]))
+				return
+		for road_z in [block_min_z, block_max_z]:
+			if absf(center.z - road_z) < footprint.z * 0.5 + road_edge_inset - 0.001:
+				push_warning("MIKA CITY: B06 building reaches a horizontal road/sidewalk band: %s; no placement made." % str(spec["name"]))
+				return
+
+	# Confirm the exact clear gap between every pair before creating any building.
+	for index in range(placements.size() - 1):
+		var current: Dictionary = placements[index]
+		var next: Dictionary = placements[index + 1]
+		var current_center: Vector3 = current["center"]
+		var next_center: Vector3 = next["center"]
+		var current_footprint: Vector3 = current["footprint"]
+		var next_footprint: Vector3 = next["footprint"]
+		var actual_gap := next_center.z - next_footprint.z * 0.5 - (current_center.z + current_footprint.z * 0.5)
+		if absf(actual_gap - required_gap) > 0.001:
+			push_warning("MIKA CITY: B06 inter-building clearance validation failed (%.3f m); no placement made." % actual_gap)
+			return
+
+	for spec in placements:
+		var building := StaticBody3D.new()
+		building.name = str(spec["name"])
+		building.position = spec["center"]
+		var visual := (spec["packed_scene"] as PackedScene).instantiate() as Node3D
+		if visual == null:
+			push_warning("MIKA CITY: B06 model instance failed for %s; aborting placement." % str(spec["name"]))
+			building.free()
+			return
+		var source_bounds: AABB = spec["source_bounds"]
+		var rotated_bounds: AABB = spec["rotated_bounds"]
+		var horizontal_center_offset := rotation_basis * (-source_bounds.get_center())
+		visual.rotation.y = deg_to_rad(yaw_degrees)
+		visual.position = Vector3(
+			horizontal_center_offset.x,
+			ground_y - rotated_bounds.position.y,
+			horizontal_center_offset.z
+		)
+		# Keep visual.scale and every authored child scale unchanged.
+		_disable_shadows_recursive(visual)
+		building.add_child(visual)
+
+		var collision := CollisionShape3D.new()
+		var collision_box := BoxShape3D.new()
+		var footprint: Vector3 = spec["footprint"]
+		collision_box.size = footprint
+		collision.shape = collision_box
+		collision.position.y = ground_y + footprint.y * 0.5
+		building.add_child(collision)
+
+		building.set_meta("mika_block_id", "B06")
+		building.set_meta("mika_building_role", str(spec["role"]))
+		building.set_meta("mika_asset_path", str(spec["path"]))
+		building.set_meta("mika_authored_scale_preserved", true)
+		building.set_meta("mika_yaw_degrees", yaw_degrees)
+		building.set_meta("mika_entrance_faces_east", true)
+		building.set_meta("mika_measured_footprint_m", footprint)
+		building.set_meta("mika_clear_gap_m", required_gap)
+		building.set_meta("mika_front_access_apron_m", side_clearance)
+		add_child(building, true)
+
+	print("MIKA CITY: B06 placed fire station, police station, town hall in approved north-to-south order; yaw=%.1f east-facing; authored scales preserved; footprints measured; equal end/inter-building gaps=%.3f m; side/front apron=%.3f m; road/sidewalk inset=%.2f m." % [yaw_degrees, required_gap, side_clearance, road_edge_inset])
