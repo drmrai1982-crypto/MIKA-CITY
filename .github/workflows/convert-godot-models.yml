@@ -1,0 +1,64 @@
+name: Convert selected GLB models for Godot
+
+on:
+  push:
+    branches:
+      - rebuild/block-by-block-city
+    paths:
+      - '.github/workflows/convert-godot-models.yml'
+      - 'tools/convert_godot_models.py'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mika-convert-selected-models
+  cancel-in-progress: false
+
+jobs:
+  convert:
+    name: Convert and verify selected GLB copies
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out target branch
+        uses: actions/checkout@v4
+        with:
+          ref: rebuild/block-by-block-city
+          fetch-depth: 0
+
+      - name: Download gltfpack
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            "https://github.com/zeux/meshoptimizer/releases/download/v1.3/gltfpack-ubuntu.zip" \
+            --output /tmp/gltfpack.zip
+          mkdir -p /tmp/gltfpack
+          unzip -q /tmp/gltfpack.zip -d /tmp/gltfpack
+          GLTFPACK="$(find /tmp/gltfpack -type f -name gltfpack -print -quit)"
+          test -n "$GLTFPACK"
+          chmod +x "$GLTFPACK"
+          echo "GLTFPACK=$GLTFPACK" >> "$GITHUB_ENV"
+
+      - name: Convert selected models to separate Godot-compatible copies
+        run: python3 tools/convert_godot_models.py
+
+      - name: Commit converted copies and verification report
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add \
+            assets/tevy/city/korean-villa-block-v1-lod1.godot.glb \
+            "assets/tevy/vehicles/supercar-v2-lod0 (2).godot.glb" \
+            assets/tevy/converted-models-report.json
+          if git diff --cached --quiet; then
+            echo "Converted copies are already up to date."
+            exit 0
+          fi
+          git commit -m "Add Godot-compatible copies of B19 villa and player supercar"
+          git fetch origin rebuild/block-by-block-city
+          git rebase origin/rebuild/block-by-block-city
+          git push origin HEAD:rebuild/block-by-block-city
