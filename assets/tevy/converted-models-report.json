@@ -1,0 +1,91 @@
+[
+  {
+    "source": "assets/tevy/city/korean-villa-block-v1-lod1.glb",
+    "converted_copy": "assets/tevy/city/korean-villa-block-v1-lod1.godot.glb",
+    "source_report": {
+      "bytes": 368972,
+      "sha256": "5642a358bfc121e3ab1ad4993521a3145d3cd6d0995d0c30933a8bc00b2e8578",
+      "nodes": 2,
+      "meshes": 2,
+      "materials": 2,
+      "extensions_used": [
+        "EXT_meshopt_compression",
+        "KHR_materials_emissive_strength",
+        "KHR_materials_specular",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "EXT_meshopt_compression",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ]
+    },
+    "converted_report": {
+      "bytes": 1041816,
+      "sha256": "840ca2597fb9091ce8e30112b828bf620135b6652ac6780ec5f9ec032c07b68f",
+      "nodes": 2,
+      "meshes": 2,
+      "materials": 2,
+      "extensions_used": [
+        "KHR_materials_emissive_strength",
+        "KHR_materials_specular",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "KHR_texture_basisu"
+      ]
+    },
+    "source_preserved": true,
+    "conversion": "gltfpack -noq -kn -km; no decimation or scale operation requested"
+  },
+  {
+    "source": "assets/tevy/vehicles/supercar-v2-lod0 (2).glb",
+    "converted_copy": "assets/tevy/vehicles/supercar-v2-lod0 (2).godot.glb",
+    "source_report": {
+      "bytes": 6942580,
+      "sha256": "60b2270427220e045af1fa8368b9107021c473178045eb8fa2395698b4e183ab",
+      "nodes": 36,
+      "meshes": 23,
+      "materials": 34,
+      "extensions_used": [
+        "EXT_meshopt_compression",
+        "KHR_materials_clearcoat",
+        "KHR_materials_emissive_strength",
+        "KHR_materials_ior",
+        "KHR_materials_sheen",
+        "KHR_materials_transmission",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu",
+        "KHR_texture_transform"
+      ],
+      "extensions_required": [
+        "EXT_meshopt_compression",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu",
+        "KHR_texture_transform"
+      ]
+    },
+    "converted_report": {
+      "bytes": 10765500,
+      "sha256": "aa09ab5fa1f802a10e95f1ef946c642362d863f44c344adccb77acf2254517c1",
+      "nodes": 36,
+      "meshes": 23,
+      "materials": 34,
+      "extensions_used": [
+        "KHR_materials_clearcoat",
+        "KHR_materials_emissive_strength",
+        "KHR_materials_ior",
+        "KHR_materials_sheen",
+        "KHR_materials_transmission",
+        "KHR_texture_basisu",
+        "KHR_texture_transform"
+      ],
+      "extensions_required": [
+        "KHR_texture_basisu"
+      ]
+    },
+    "source_preserved": true,
+    "conversion": "gltfpack -noq -kn -km; no decimation or scale operation requested"
+  }
+]\n
