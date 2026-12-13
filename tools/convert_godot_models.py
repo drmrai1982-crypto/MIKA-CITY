@@ -14,6 +14,7 @@ ROOT = pathlib.Path(".").resolve()
 GLTFPACK = os.environ.get("GLTFPACK", "").strip()
 INPUTS = [
     ROOT / "assets/tevy/city/korean-villa-block-v1-lod1.glb",
+    ROOT / "assets/tevy/city/red-cottage-v2-lod1.glb",
     ROOT / "assets/tevy/vehicles/supercar-v2-lod0 (2).glb",
 ]
 UNSUPPORTED = {"EXT_meshopt_compression", "KHR_mesh_quantization"}
