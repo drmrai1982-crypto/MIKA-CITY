@@ -8129,12 +8129,16 @@ func _build_b15_mixed_tenant_buildings() -> void:
 			push_warning("MIKA CITY: B15 mixed-tenant instance %02d failed; aborting placement." % (index + 1))
 			building.free()
 			return
-		# Keep the source model at 0-degree yaw and do not assign visual.scale.
-		visual.rotation.y = 0.0
+		# The northern row (first three placements) faces the opposite direction.
+		# Preserve the authored scale and recenter the rotated mesh bounds without changing its footprint.
+		var yaw_degrees := 180.0 if index < columns else 0.0
+		var rotation_basis := Basis(Vector3.UP, deg_to_rad(yaw_degrees))
+		var oriented_bounds: AABB = Transform3D(rotation_basis, Vector3.ZERO) * source_bounds
+		visual.rotation.y = deg_to_rad(yaw_degrees)
 		visual.position = Vector3(
-				-source_bounds.get_center().x,
-				ground_y - source_bounds.position.y,
-				-source_bounds.get_center().z
+				-oriented_bounds.get_center().x,
+				ground_y - oriented_bounds.position.y,
+				-oriented_bounds.get_center().z
 		)
 		_disable_shadows_recursive(visual)
 		building.add_child(visual)
@@ -8150,11 +8154,11 @@ func _build_b15_mixed_tenant_buildings() -> void:
 		building.set_meta("mika_building_role", "mixed_tenant_block")
 		building.set_meta("mika_asset_path", asset_path)
 		building.set_meta("mika_authored_scale_preserved", true)
-		building.set_meta("mika_yaw_degrees", 0.0)
+		building.set_meta("mika_yaw_degrees", yaw_degrees)
 		building.set_meta("mika_measured_footprint_m", footprint)
 		building.set_meta("mika_clear_gap_m", required_gap)
 		building.set_meta("mika_grid_layout", "3x3_without_center")
 		building.set_meta("mika_road_edge_inset_m", road_edge_inset)
 		add_child(building, true)
 
-	print("MIKA CITY: placed exactly %d full-scale mixed-tenant buildings in B15 (3x3 grid without centre); yaw=0 degrees; measured footprint=%s, clear gap=%.2f m, road/sidewalk inset=%.2f m, usable plot=%.2fx%.2f m; authored scale preserved." % [placements.size(), str(footprint), required_gap, road_edge_inset, usable_width, usable_depth])
+	print("MIKA CITY: placed exactly %d full-scale mixed-tenant buildings in B15 (3x3 grid without centre); northern row yaw=180 degrees, remaining rows yaw=0 degrees; measured footprint=%s, clear gap=%.2f m, road/sidewalk inset=%.2f m, usable plot=%.2fx%.2f m; authored scale preserved." % [placements.size(), str(footprint), required_gap, road_edge_inset, usable_width, usable_depth])
