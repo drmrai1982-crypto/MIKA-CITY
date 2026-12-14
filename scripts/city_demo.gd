@@ -3614,8 +3614,12 @@ func _build_b11_pencil_buildings() -> void:
 			push_warning("MIKA CITY: B11 pencil-building instance failed at index %d; aborting placement." % index)
 			building.free()
 			return
-		# Center the imported mesh without changing any authored transform.
+		# Center the imported mesh without changing any authored scale.
 		visual.position = Vector3(-source_bounds.get_center().x, 0.08 - source_bounds.position.y, -source_bounds.get_center().z)
+		# The first three placements are the northern row (negative-Z side).
+		# Turn only those three models by 180 degrees around their own centers.
+		var yaw_degrees := 180.0 if index < 3 else 0.0
+		visual.rotation.y = deg_to_rad(yaw_degrees)
 		_disable_shadows_recursive(visual)
 		building.add_child(visual)
 
@@ -3629,14 +3633,14 @@ func _build_b11_pencil_buildings() -> void:
 		building.set_meta("mika_block_id", "B11")
 		building.set_meta("mika_asset_path", asset_path)
 		building.set_meta("mika_authored_scale_preserved", true)
-		building.set_meta("mika_yaw_degrees", 0.0)
+		building.set_meta("mika_yaw_degrees", 180.0 if index < 3 else 0.0)
 		building.set_meta("mika_measured_footprint_m", footprint)
 		building.set_meta("mika_clear_gap_x_m", gap_x)
 		building.set_meta("mika_clear_gap_z_m", gap_z)
 		building.set_meta("mika_road_edge_inset_m", road_edge_inset)
 		add_child(building, true)
 
-	print("MIKA CITY: B11 placed %d full-scale pencil buildings in a 3x2 grid; measured footprint=%s; clear gaps X=%.3f m, Z=%.3f m; rotation=0 degrees; authored scales preserved; road/sidewalk inset=%.2f m." % [placements.size(), str(footprint), gap_x, gap_z, road_edge_inset])
+	print("MIKA CITY: B11 placed %d full-scale pencil buildings in a 3x2 grid; measured footprint=%s; clear gaps X=%.3f m, Z=%.3f m; north row rotation=180 degrees, south row rotation=0 degrees; authored scales preserved; road/sidewalk inset=%.2f m." % [placements.size(), str(footprint), gap_x, gap_z, road_edge_inset])
 
 
 func _build_northeast_block_park() -> void:
