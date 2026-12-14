@@ -236,6 +236,48 @@
     "conversion": "gltfpack -noq -kn -km; no decimation or scale operation requested"
   },
   {
+    "source": "assets/tevy/city/supermarket-shell-v2-lod0.glb",
+    "converted_copy": "assets/tevy/city/supermarket-shell-v2-lod0.godot.glb",
+    "source_report": {
+      "bytes": 764228,
+      "sha256": "a98ae07387ff34c9fca53b112b7414a20eff78f27fdf3919e2767cfc86a34ace",
+      "nodes": 19,
+      "meshes": 11,
+      "materials": 4,
+      "extensions_used": [
+        "EXT_meshopt_compression",
+        "KHR_materials_emissive_strength",
+        "KHR_materials_specular",
+        "KHR_materials_transmission",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "EXT_meshopt_compression",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ]
+    },
+    "converted_report": {
+      "bytes": 1410304,
+      "sha256": "d7eb2c512d9c178bdb0dc51981f7df77e4da49819061a1c247bace505a2776dd",
+      "nodes": 19,
+      "meshes": 11,
+      "materials": 4,
+      "extensions_used": [
+        "KHR_materials_emissive_strength",
+        "KHR_materials_specular",
+        "KHR_materials_transmission",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "KHR_texture_basisu"
+      ]
+    },
+    "source_preserved": true,
+    "conversion": "gltfpack -noq -kn -km; no decimation or scale operation requested"
+  },
+  {
     "source": "assets/tevy/vehicles/supercar-v2-lod0 (2).glb",
     "converted_copy": "assets/tevy/vehicles/supercar-v2-lod0 (2).godot.glb",
     "source_report": {
