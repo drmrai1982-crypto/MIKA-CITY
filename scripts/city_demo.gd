@@ -7980,7 +7980,9 @@ func _build_b14_supermarkets() -> void:
 		building.set_meta("mika_road_edge_inset_m", road_edge_inset)
 		add_child(building, true)
 
-	print("MIKA CITY: placed exactly 4 full-scale supermarkets in B14 (2x2); north row yaw=180 degrees, south row yaw=0 degrees; measured footprint=%s; gaps=%.2f m; full road/sidewalk inset=%.2f m; safe usable area=%.2fx%.2f m." % [str(footprint), required_gap, road_edge_ifunc _build_b15_mixed_tenant_buildings() -> void:
+	print("MIKA CITY: placed exactly 4 full-scale supermarkets in B14 (2x2); north row yaw=180 degrees, south row yaw=0 degrees; measured footprint=%s; gaps=%.2f m; full road/sidewalk inset=%.2f m; safe usable area=%.2fx%.2f m." % [str(footprint), required_gap, road_edge_inset, usable_width, usable_depth])
+
+func _build_b15_mixed_tenant_buildings() -> void:
 	# B15 is the 60 x 60 m block: X=-60..0, Z=0..60.
 	# Preserve the converted Godot GLB's authored scale.
 	# The approved 3x3 grid omits only its centre cell, producing exactly 8 buildings.
