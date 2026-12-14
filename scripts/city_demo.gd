@@ -3114,8 +3114,13 @@ func _build_b20_karaoke_buildings() -> void:
 			push_warning("MIKA CITY: B20 karaoke-building instance %02d failed; aborting placement." % (index + 1))
 			building.free()
 			return
-		visual.position = Vector3(horizontal_center_offset.x, ground_y - source_bounds.position.y, horizontal_center_offset.z)
-		# Deliberately do not modify visual.scale or visual.rotation.
+		# The first four placements are the northern row (negative-Z side).
+		# Rotate only that row by 180 degrees; preserve the authored model scale.
+		var visual_yaw_degrees := 180.0 if index < columns else 0.0
+		var visual_basis := Basis(Vector3.UP, deg_to_rad(visual_yaw_degrees))
+		var oriented_bounds: AABB = Transform3D(visual_basis, Vector3.ZERO) * source_bounds
+		visual.rotation.y = deg_to_rad(visual_yaw_degrees)
+		visual.position = Vector3(-oriented_bounds.get_center().x, ground_y - oriented_bounds.position.y, -oriented_bounds.get_center().z)
 		_disable_shadows_recursive(visual)
 		building.add_child(visual)
 
@@ -3130,14 +3135,14 @@ func _build_b20_karaoke_buildings() -> void:
 		building.set_meta("mika_building_role", "karaoke_building")
 		building.set_meta("mika_asset_path", asset_path)
 		building.set_meta("mika_authored_scale_preserved", true)
-		building.set_meta("mika_yaw_degrees", 0.0)
+		building.set_meta("mika_yaw_degrees", visual_yaw_degrees)
 		building.set_meta("mika_measured_footprint_m", footprint)
 		building.set_meta("mika_clear_gap_m", required_gap)
 		building.set_meta("mika_grid_layout", "4x2")
 		building.set_meta("mika_road_edge_inset_m", road_edge_inset)
 		add_child(building, true)
 
-	print("MIKA CITY: placed %d full-scale karaoke buildings in B20 (4 columns x 2 rows), measured footprint=%s, clear gaps=%.2f m, road/sidewalk inset=%.2f m, usable plot=%.2fx%.2f m; authored scale and 0-degree rotation preserved." % [building_count, str(footprint), required_gap, road_edge_inset, usable_width, usable_depth])
+	print("MIKA CITY: placed %d full-scale karaoke buildings in B20 (4 columns x 2 rows); northern row yaw=180 degrees, southern row yaw=0 degrees; measured footprint=%s, clear gaps=%.2f m, road/sidewalk inset=%.2f m, usable plot=%.2fx%.2f m; authored scales preserved." % [building_count, str(footprint), required_gap, road_edge_inset, usable_width, usable_depth])
 
 
 func _build_b21_karaoke_buildings() -> void:
