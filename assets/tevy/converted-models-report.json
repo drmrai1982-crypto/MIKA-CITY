@@ -198,6 +198,44 @@
     "conversion": "gltfpack -noq -kn -km; no decimation or scale operation requested"
   },
   {
+    "source": "assets/tevy/city/karaoke-building-v1-lod1.glb",
+    "converted_copy": "assets/tevy/city/karaoke-building-v1-lod1.godot.glb",
+    "source_report": {
+      "bytes": 250856,
+      "sha256": "045c0f201941527822eb11b438c2f2e8a77d73882dcc5d61ca2883a8c5ebb94e",
+      "nodes": 2,
+      "meshes": 1,
+      "materials": 1,
+      "extensions_used": [
+        "EXT_meshopt_compression",
+        "KHR_materials_specular",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "EXT_meshopt_compression",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ]
+    },
+    "converted_report": {
+      "bytes": 346956,
+      "sha256": "85e751a0650e21122ae4e5c096077411c059e033ac392db8bf2d1fedcfb6996b",
+      "nodes": 2,
+      "meshes": 1,
+      "materials": 1,
+      "extensions_used": [
+        "KHR_materials_specular",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "KHR_texture_basisu"
+      ]
+    },
+    "source_preserved": true,
+    "conversion": "gltfpack -noq -kn -km; no decimation or scale operation requested"
+  },
+  {
     "source": "assets/tevy/vehicles/supercar-v2-lod0 (2).glb",
     "converted_copy": "assets/tevy/vehicles/supercar-v2-lod0 (2).godot.glb",
     "source_report": {
