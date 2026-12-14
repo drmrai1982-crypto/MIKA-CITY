@@ -2875,9 +2875,9 @@ func _b01_southern_arm_overlaps_road_corridor(building_position: Vector3, footpr
 
 
 func _build_b18_village_houses() -> void:
-	# B18 is the eastern vertical block: X=220..280, Z=0..120.
+	# B18 is the eastern block: X=220..320, Z=0..120.
 	# Preserve the converted GLB's complete authored scale and original orientation.
-	# Approved layout: 3 columns x 6 rows, with exactly 5 m clear gaps.
+	# Layout: 4 columns x 6 rows, with exactly 5 m clear gaps.
 	# Keep the full road + curb + sidewalk exclusion (8.46 m) on all four sides.
 	var asset_path := "res://assets/tevy/city/village-house-v2-lod0.godot.glb"
 	if not ResourceLoader.exists(asset_path):
@@ -2905,7 +2905,7 @@ func _build_b18_village_houses() -> void:
 		return
 
 	var block_min_x := 220.0
-	var block_max_x := 280.0
+	var block_max_x := 320.0
 	var block_min_z := 0.0
 	var block_max_z := 120.0
 	var road_edge_inset := CITY_ROAD_WIDTH * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH
@@ -2916,7 +2916,7 @@ func _build_b18_village_houses() -> void:
 	var usable_width := usable_max_x - usable_min_x
 	var usable_depth := usable_max_z - usable_min_z
 
-	var columns := 3
+	var columns := 4
 	var rows := 6
 	var required_gap := 5.0
 	var footprint := source_bounds.size
@@ -2991,10 +2991,10 @@ func _build_b18_village_houses() -> void:
 		house.set_meta("mika_authored_scale_preserved", true)
 		house.set_meta("mika_measured_footprint_m", footprint)
 		house.set_meta("mika_clear_gap_m", required_gap)
-		house.set_meta("mika_grid_layout", "3x6")
+		house.set_meta("mika_grid_layout", "4x6")
 		add_child(house, true)
 
-	print("MIKA CITY: placed %d full-scale village houses in B18 (3 columns x 6 rows); measured footprint=%s, clear gaps=%.2f m, road/sidewalk inset=%.2f m, usable plot=%.2fx%.2f m; authored scales and rotations preserved." % [placements.size(), str(footprint), required_gap, road_edge_inset, usable_width, usable_depth])
+	print("MIKA CITY: placed %d full-scale village houses in B18 (4 columns x 6 rows); measured footprint=%s, clear gaps=%.2f m, road/sidewalk inset=%.2f m, usable plot=%.2fx%.2f m; authored scales and rotations preserved." % [placements.size(), str(footprint), required_gap, road_edge_inset, usable_width, usable_depth])
 
 
 func _build_b19_korean_villas() -> void:
