@@ -58,13 +58,14 @@ jobs:
             assets/tevy/city/village-shop-v2-lod0.godot.glb \
             assets/tevy/city/pencil-building-v1-lod0.godot.glb \
             assets/tevy/city/karaoke-building-v1-lod1.godot.glb \
+            assets/tevy/city/supermarket-shell-v2-lod0.godot.glb \
             "assets/tevy/vehicles/supercar-v2-lod0 (2).godot.glb" \
             assets/tevy/converted-models-report.json
           if git diff --cached --quiet; then
             echo "Converted copies are already up to date."
             exit 0
           fi
-          git commit -m "Add Godot-compatible copies of B19 villa and player supercar"
+          git commit -m "Add Godot-compatible copies including B14 supermarket"
           git fetch origin rebuild/block-by-block-city
           git rebase origin/rebuild/block-by-block-city
           git push origin HEAD:rebuild/block-by-block-city
