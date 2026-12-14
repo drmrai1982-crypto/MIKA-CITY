@@ -55,6 +55,7 @@ jobs:
             assets/tevy/city/korean-villa-block-v1-lod1.godot.glb \
             assets/tevy/city/red-cottage-v2-lod1.godot.glb \
             assets/tevy/city/parking-garage-v2-lod0.godot.glb \
+            assets/tevy/city/village-shop-v2-lod0.godot.glb \
             "assets/tevy/vehicles/supercar-v2-lod0 (2).godot.glb" \
             assets/tevy/converted-models-report.json
           if git diff --cached --quiet; then
