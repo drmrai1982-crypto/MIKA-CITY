@@ -3141,7 +3141,7 @@ func _build_b20_karaoke_buildings() -> void:
 
 
 func _build_b21_karaoke_buildings() -> void:
-	# B21 is the 60 x 60 m block between B19 and B21:
+	# B21 is the 60 x 60 m block between B20 and B22:
 	# X=0..60, Z=60..120. Preserve the converted model's authored scale
 	# and 0-degree yaw; keep the full 8.46 m road/curb/sidewalk band clear.
 	var asset_path := "res://assets/tevy/city/karaoke-building-v1-lod1.godot.glb"
