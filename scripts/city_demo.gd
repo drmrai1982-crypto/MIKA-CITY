@@ -116,6 +116,7 @@ func _ready() -> void:
 	_build_b06_public_services()
 	_build_b03_school_buildings()
 	_build_b04_office_towers()
+	_build_b14_supermarkets()
 	_build_b19_korean_villas()
 	_build_b20_karaoke_buildings()
 	_build_b21_karaoke_buildings()
@@ -7864,3 +7865,154 @@ func _build_b06_public_services() -> void:
 		add_child(building, true)
 
 	print("MIKA CITY: B06 placed fire station, police station, town hall in approved north-to-south order; yaw=%.1f east-facing; authored scales preserved; footprints measured; equal end/inter-building gaps=%.3f m; side/front apron=%.3f m; road/sidewalk inset=%.2f m." % [yaw_degrees, required_gap, side_clearance, road_edge_inset])
+
+
+func _build_b14_supermarkets() -> void:
+	# B14 is the 160 x 60 m west-central block: X=-220..-60, Z=0..60.
+	# Four columns x two rows; preserve the converted GLB's authored scale.
+	# Northern row faces north (180 degrees); southern row keeps 0-degree yaw.
+	# User-approved adjustment: reduce only the north/south building clearance
+	# from 8.46 m to 7.57 m (0.89 m each side) to achieve a 1 m row gap.
+	var asset_path := "res://assets/tevy/city/supermarket-shell-v2-lod0.godot.glb"
+	if not ResourceLoader.exists(asset_path):
+		push_warning("MIKA CITY: B14 converted supermarket asset is missing: " + asset_path)
+		return
+
+	var packed_scene := load(asset_path) as PackedScene
+	if packed_scene == null:
+		push_warning("MIKA CITY: B14 supermarket asset could not be loaded as PackedScene; no placement made.")
+		return
+
+	var source_visual := packed_scene.instantiate() as Node3D
+	if source_visual == null:
+		push_warning("MIKA CITY: B14 supermarket root is not Node3D; no placement made.")
+		return
+	var bounds_result := _get_b02_hospital_mesh_bounds(source_visual)
+	if not bool(bounds_result.get("valid", false)):
+		push_warning("MIKA CITY: B14 supermarket mesh bounds could not be measured; no placement made.")
+		source_visual.free()
+		return
+	var source_bounds: AABB = bounds_result["bounds"]
+	source_visual.free()
+	if source_bounds.size.x <= 0.01 or source_bounds.size.y <= 0.01 or source_bounds.size.z <= 0.01:
+		push_warning("MIKA CITY: B14 supermarket measured bounds are invalid: %s" % str(source_bounds))
+		return
+
+	var block_min_x := -220.0
+	var block_max_x := -60.0
+	var block_min_z := 0.0
+	var block_max_z := 60.0
+	var standard_road_edge_inset := CITY_ROAD_WIDTH * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH
+	var north_south_clearance_reduction := 0.89
+	var x_edge_inset := standard_road_edge_inset
+	var z_edge_inset := standard_road_edge_inset - north_south_clearance_reduction
+	if z_edge_inset <= 0.0:
+		push_warning("MIKA CITY: B14 approved clearance reduction produces an invalid setback; no placement made.")
+		return
+
+	var usable_min_x := block_min_x + x_edge_inset
+	var usable_max_x := block_max_x - x_edge_inset
+	var usable_min_z := block_min_z + z_edge_inset
+	var usable_max_z := block_max_z - z_edge_inset
+	var usable_width := usable_max_x - usable_min_x
+	var usable_depth := usable_max_z - usable_min_z
+	var required_gap := 1.0
+	var footprint := source_bounds.size
+	var columns := floori((usable_width + required_gap) / (footprint.x + required_gap))
+	var rows := floori((usable_depth + required_gap) / (footprint.z + required_gap))
+	if columns != 4 or rows != 2:
+		push_warning("MIKA CITY: B14 measured fit is not the approved 4x2 plan. Footprint=%s, usable=%.3fx%.3f m, computed grid=%dx%d; no placement made." % [str(footprint), usable_width, usable_depth, columns, rows])
+		return
+
+	var total_width := float(columns) * footprint.x + float(columns - 1) * required_gap
+	var total_depth := float(rows) * footprint.z + float(rows - 1) * required_gap
+	if total_width > usable_width + 0.001 or total_depth > usable_depth + 0.001:
+		push_warning("MIKA CITY: B14 4x2 full-scale supermarket layout exceeds its approved usable plot; no placement made.")
+		return
+
+	var margin_x := (usable_width - total_width) * 0.5
+	var margin_z := (usable_depth - total_depth) * 0.5
+	var first_center_x := usable_min_x + margin_x + footprint.x * 0.5
+	var first_center_z := usable_min_z + margin_z + footprint.z * 0.5
+	var placements: Array[Vector3] = []
+	for row_index in range(rows):
+		for column_index in range(columns):
+			placements.append(Vector3(
+				first_center_x + float(column_index) * (footprint.x + required_gap),
+				0.0,
+				first_center_z + float(row_index) * (footprint.z + required_gap)
+			))
+
+	# Validate every footprint against the block's road/sidewalk boundaries.
+	for index in range(placements.size()):
+		var center: Vector3 = placements[index]
+		var half_x := footprint.x * 0.5
+		var half_z := footprint.z * 0.5
+		if center.x - half_x < usable_min_x - 0.001 or center.x + half_x > usable_max_x + 0.001 or center.z - half_z < usable_min_z - 0.001 or center.z + half_z > usable_max_z + 0.001:
+			push_warning("MIKA CITY: B14 supermarket %02d exceeds the measured usable plot; no placement made." % (index + 1))
+			return
+		for road_x in [block_min_x, block_max_x]:
+			if absf(center.x - road_x) < half_x + x_edge_inset - 0.001:
+				push_warning("MIKA CITY: B14 supermarket %02d reaches a west/east road or sidewalk band; no placement made." % (index + 1))
+				return
+		for road_z in [block_min_z, block_max_z]:
+			if absf(center.z - road_z) < half_z + z_edge_inset - 0.001:
+				push_warning("MIKA CITY: B14 supermarket %02d reaches a north/south road or sidewalk band; no placement made." % (index + 1))
+				return
+
+	# Confirm the exact clear gap between every adjacent pair before instancing.
+	for row_index in range(rows):
+		for column_index in range(columns - 1):
+			var left_center: Vector3 = placements[row_index * columns + column_index]
+			var right_center: Vector3 = placements[row_index * columns + column_index + 1]
+			var actual_gap_x := right_center.x - footprint.x * 0.5 - (left_center.x + footprint.x * 0.5)
+			if absf(actual_gap_x - required_gap) > 0.001:
+				push_warning("MIKA CITY: B14 horizontal supermarket gap validation failed (%.3f m); no placement made." % actual_gap_x)
+				return
+	for column_index in range(columns):
+		var north_center: Vector3 = placements[column_index]
+		var south_center: Vector3 = placements[columns + column_index]
+		var actual_gap_z := south_center.z - footprint.z * 0.5 - (north_center.z + footprint.z * 0.5)
+		if absf(actual_gap_z - required_gap) > 0.001:
+			push_warning("MIKA CITY: B14 row gap validation failed (%.3f m); no placement made." % actual_gap_z)
+			return
+
+	var ground_y := 0.08
+	for index in range(placements.size()):
+		var building := StaticBody3D.new()
+		building.name = "B14_Supermarket_%02d" % (index + 1)
+		building.position = placements[index]
+		var visual := packed_scene.instantiate() as Node3D
+		if visual == null:
+			push_warning("MIKA CITY: B14 supermarket %02d instance failed; aborting placement." % (index + 1))
+			building.free()
+			return
+		var yaw_degrees := 180.0 if index < columns else 0.0
+		var visual_basis := Basis(Vector3.UP, deg_to_rad(yaw_degrees))
+		var oriented_bounds: AABB = Transform3D(visual_basis, Vector3.ZERO) * source_bounds
+		visual.rotation.y = deg_to_rad(yaw_degrees)
+		visual.position = Vector3(-oriented_bounds.get_center().x, ground_y - oriented_bounds.position.y, -oriented_bounds.get_center().z)
+		_disable_shadows_recursive(visual)
+		building.add_child(visual)
+
+		var collision := CollisionShape3D.new()
+		var collision_box := BoxShape3D.new()
+		collision_box.size = footprint
+		collision.shape = collision_box
+		collision.position.y = ground_y + footprint.y * 0.5
+		building.add_child(collision)
+
+		building.set_meta("mika_block_id", "B14")
+		building.set_meta("mika_building_role", "supermarket")
+		building.set_meta("mika_asset_path", asset_path)
+		building.set_meta("mika_authored_scale_preserved", true)
+		building.set_meta("mika_yaw_degrees", yaw_degrees)
+		building.set_meta("mika_measured_footprint_m", footprint)
+		building.set_meta("mika_clear_gap_m", required_gap)
+		building.set_meta("mika_grid_layout", "4x2")
+		building.set_meta("mika_standard_road_edge_inset_m", standard_road_edge_inset)
+		building.set_meta("mika_north_south_clearance_reduction_m", north_south_clearance_reduction)
+		building.set_meta("mika_north_south_road_edge_inset_m", z_edge_inset)
+		add_child(building, true)
+
+	print("MIKA CITY: placed %d full-scale supermarkets in B14 (4 columns x 2 rows); northern row yaw=180 degrees, southern row yaw=0 degrees; measured footprint=%s, clear gaps=%.2f m, north/south inset=%.2f m (reduced %.2f m), authored scales preserved." % [placements.size(), str(footprint), required_gap, z_edge_inset, north_south_clearance_reduction])
