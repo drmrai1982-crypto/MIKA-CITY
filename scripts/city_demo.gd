@@ -8083,11 +8083,13 @@ func _build_b15_mixed_tenant_buildings() -> void:
 			if row_index == 1 and column_index == 1:
 				continue
 			var placement_z := first_center_z + float(row_index) * (footprint.z + required_gap)
-			# Rotating both east-side targets swaps their X/Z footprint. Move only
-			# the south-east building south by the measured depth difference so
-			# its 1 m clearance from the east-middle building is preserved.
-			if row_index == 2 and column_index == 2:
-				placement_z += footprint.x - footprint.z
+			# The rotated east-middle and south-east footprints are deeper.
+			# Offset the east-middle by half the measured depth delta and the
+			# south-east by 1.5 deltas to retain 1 m gaps to both neighbours.
+			if row_index == 1 and column_index == 2:
+				placement_z += (footprint.x - footprint.z) * 0.5
+			elif row_index == 2 and column_index == 2:
+				placement_z += (footprint.x - footprint.z) * 1.5
 			placements.append(Vector3(
 					first_center_x + float(column_index) * (footprint.x + required_gap),
 					0.0,
