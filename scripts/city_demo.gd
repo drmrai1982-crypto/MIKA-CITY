@@ -119,6 +119,7 @@ func _ready() -> void:
 	_build_b14_supermarkets()
 	_build_b15_mixed_tenant_buildings()
 	_build_b16_mixed_tenant_buildings()
+	_build_b18_village_houses()
 	_build_b19_korean_villas()
 	_build_b20_karaoke_buildings()
 	_build_b21_karaoke_buildings()
@@ -2870,6 +2871,130 @@ func _b01_southern_arm_overlaps_road_corridor(building_position: Vector3, footpr
 			return true
 	return false
 
+
+
+
+func _build_b18_village_houses() -> void:
+	# B18 is the eastern vertical block: X=220..280, Z=0..120.
+	# Preserve the converted GLB's complete authored scale and original orientation.
+	# Approved layout: 3 columns x 6 rows, with exactly 5 m clear gaps.
+	# Keep the full road + curb + sidewalk exclusion (8.46 m) on all four sides.
+	var asset_path := "res://assets/tevy/city/village-house-v2-lod0.godot.glb"
+	if not ResourceLoader.exists(asset_path):
+		push_warning("MIKA CITY: B18 village-house asset is missing: " + asset_path)
+		return
+
+	var packed_scene := load(asset_path) as PackedScene
+	if packed_scene == null:
+		push_warning("MIKA CITY: B18 village-house scene could not be loaded; no placement made.")
+		return
+
+	var source_visual := packed_scene.instantiate() as Node3D
+	if source_visual == null:
+		push_warning("MIKA CITY: B18 village-house scene root is not Node3D; no placement made.")
+		return
+	var bounds_result := _get_b02_hospital_mesh_bounds(source_visual)
+	if not bool(bounds_result.get("valid", false)):
+		push_warning("MIKA CITY: B18 village-house mesh bounds could not be measured; no placement made.")
+		source_visual.free()
+		return
+	var source_bounds: AABB = bounds_result["bounds"]
+	source_visual.free()
+	if source_bounds.size.x <= 0.01 or source_bounds.size.y <= 0.01 or source_bounds.size.z <= 0.01:
+		push_warning("MIKA CITY: B18 village-house measured bounds are invalid: %s" % str(source_bounds))
+		return
+
+	var block_min_x := 220.0
+	var block_max_x := 280.0
+	var block_min_z := 0.0
+	var block_max_z := 120.0
+	var road_edge_inset := CITY_ROAD_WIDTH * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH
+	var usable_min_x := block_min_x + road_edge_inset
+	var usable_max_x := block_max_x - road_edge_inset
+	var usable_min_z := block_min_z + road_edge_inset
+	var usable_max_z := block_max_z - road_edge_inset
+	var usable_width := usable_max_x - usable_min_x
+	var usable_depth := usable_max_z - usable_min_z
+
+	var columns := 3
+	var rows := 6
+	var required_gap := 5.0
+	var footprint := source_bounds.size
+	var total_width := float(columns) * footprint.x + float(columns - 1) * required_gap
+	var total_depth := float(rows) * footprint.z + float(rows - 1) * required_gap
+	if total_width > usable_width + 0.001 or total_depth > usable_depth + 0.001:
+		push_warning("MIKA CITY: B18 cannot fit the approved 18 full-scale village houses. Measured footprint=%s, usable plot=%.2fx%.2f m, required layout=%.2fx%.2f m; no placement made." % [str(footprint), usable_width, usable_depth, total_width, total_depth])
+		return
+
+	var margin_x := (usable_width - total_width) * 0.5
+	var margin_z := (usable_depth - total_depth) * 0.5
+	var first_center_x := usable_min_x + margin_x + footprint.x * 0.5
+	var first_center_z := usable_min_z + margin_z + footprint.z * 0.5
+	var placements: Array[Vector3] = []
+	for row_index in range(rows):
+		for column_index in range(columns):
+			placements.append(Vector3(
+				first_center_x + float(column_index) * (footprint.x + required_gap),
+				0.0,
+				first_center_z + float(row_index) * (footprint.z + required_gap)
+			))
+
+	# Validate every house footprint against the measured usable plot before creating any node.
+	for index in range(placements.size()):
+		var center: Vector3 = placements[index]
+		if center.x - footprint.x * 0.5 < usable_min_x - 0.001 or center.x + footprint.x * 0.5 > usable_max_x + 0.001 or center.z - footprint.z * 0.5 < usable_min_z - 0.001 or center.z + footprint.z * 0.5 > usable_max_z + 0.001:
+			push_warning("MIKA CITY: B18 village house %02d exceeds the measured usable plot; no placement made." % (index + 1))
+			return
+
+	for row_index in range(rows):
+		for column_index in range(columns - 1):
+			var left_center: Vector3 = placements[row_index * columns + column_index]
+			var right_center: Vector3 = placements[row_index * columns + column_index + 1]
+			var actual_gap_x := right_center.x - footprint.x * 0.5 - (left_center.x + footprint.x * 0.5)
+			if absf(actual_gap_x - required_gap) > 0.001:
+				push_warning("MIKA CITY: B18 horizontal house gap validation failed (%.3f m); no placement made." % actual_gap_x)
+				return
+	for row_index in range(rows - 1):
+		var near_center: Vector3 = placements[row_index * columns]
+		var far_center: Vector3 = placements[(row_index + 1) * columns]
+		var actual_gap_z := far_center.z - footprint.z * 0.5 - (near_center.z + footprint.z * 0.5)
+		if absf(actual_gap_z - required_gap) > 0.001:
+			push_warning("MIKA CITY: B18 row gap validation failed (%.3f m); no placement made." % actual_gap_z)
+			return
+
+	var ground_y := 0.08
+	var horizontal_center_offset := -source_bounds.get_center()
+	for index in range(placements.size()):
+		var house := StaticBody3D.new()
+		house.name = "B18_VillageHouse_%02d" % (index + 1)
+		house.position = placements[index]
+		var visual := packed_scene.instantiate() as Node3D
+		if visual == null:
+			push_warning("MIKA CITY: B18 village house %02d instance failed; aborting remaining placement." % (index + 1))
+			house.free()
+			return
+		# Only translate the visual to centre its measured mesh; do not alter its authored scale or rotation.
+		visual.position = Vector3(horizontal_center_offset.x, ground_y - source_bounds.position.y, horizontal_center_offset.z)
+		_disable_shadows_recursive(visual)
+		house.add_child(visual)
+
+		var collision := CollisionShape3D.new()
+		var collision_box := BoxShape3D.new()
+		collision_box.size = footprint
+		collision.shape = collision_box
+		collision.position.y = ground_y + footprint.y * 0.5
+		house.add_child(collision)
+
+		house.set_meta("mika_block_id", "B18")
+		house.set_meta("mika_building_role", "village_house")
+		house.set_meta("mika_asset_path", asset_path)
+		house.set_meta("mika_authored_scale_preserved", true)
+		house.set_meta("mika_measured_footprint_m", footprint)
+		house.set_meta("mika_clear_gap_m", required_gap)
+		house.set_meta("mika_grid_layout", "3x6")
+		add_child(house, true)
+
+	print("MIKA CITY: placed %d full-scale village houses in B18 (3 columns x 6 rows); measured footprint=%s, clear gaps=%.2f m, road/sidewalk inset=%.2f m, usable plot=%.2fx%.2f m; authored scales and rotations preserved." % [placements.size(), str(footprint), required_gap, road_edge_inset, usable_width, usable_depth])
 
 
 func _build_b19_korean_villas() -> void:
