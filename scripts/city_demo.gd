@@ -2993,7 +2993,8 @@ func _build_b19_korean_villas() -> void:
 		villa.set_meta("mika_clear_gap_m", required_gap)
 		add_child(villa, true)
 
-	print("MIKA CITY: placed %d full-scale Korean villas in B19 (7 columns x 2 rows), measured footprint=%s, clear gaps=%.2f m, road/sidewalk inset=%.2f m." % [placements.size(), str(footprint), r
+	print("MIKA CITY: placed %d full-scale Korean villas in B19 (7 columns x 2 rows), measured footprint=%s, clear gaps=%.2f m, road/sidewalk inset=%.2f m." % [placements.size(), str(footprint), required_gap, road_edge_inset])
+
 
 func _build_b20_karaoke_buildings() -> void:
 	# B20 is the 60 x 60 m block between B19 and B21:
