@@ -330,6 +330,7 @@ func _build_world() -> void:
 	# B07: three full-scale parking garages, 90-degree yaw, validated against the measured plot.
 	_build_b07_parking_garages()
 	_build_b10_village_shops()
+	_build_b11_pencil_buildings()
 	# Restore the harbour south of the coastal boulevard and the airport beyond the north-east perimeter.
 	_build_terminal_marker(Vector3(-128.0, 0.0, 300.0), "بندر")
 	# Restore the road-only perimeter collectors before placing industrial assets.
@@ -3529,6 +3530,113 @@ func _build_b10_village_shops() -> void:
 		add_child(building, true)
 
 	print("MIKA CITY: B10 placed %d full-scale village shops in a 2x2 grid; measured footprint=%s; clear gaps X=%.3f m, Z=%.3f m; road/sidewalk inset=%.2f m; authored scales preserved." % [placements.size(), str(footprint), gap_x, gap_z, road_edge_inset])
+
+
+func _build_b11_pencil_buildings() -> void:
+	# B11 is the 60 x 60 m block bounded by road axes X=0/60 and Z=-60/0.
+	# Preserve the model's authored scale and 0-degree rotation; keep the full
+	# road + curb + sidewalk exclusion clear on all four sides.
+	var asset_path := "res://assets/tevy/city/pencil-building-v1-lod0.godot.glb"
+	if not ResourceLoader.exists(asset_path):
+		push_warning("MIKA CITY: B11 converted pencil-building asset is missing: " + asset_path)
+		return
+
+	var packed_scene := load(asset_path) as PackedScene
+	if packed_scene == null:
+		push_warning("MIKA CITY: B11 pencil-building asset could not be loaded as PackedScene; no placement made.")
+		return
+
+	var source_visual := packed_scene.instantiate() as Node3D
+	if source_visual == null:
+		push_warning("MIKA CITY: B11 pencil-building root is not Node3D; no placement made.")
+		return
+	var bounds_result := _get_b02_hospital_mesh_bounds(source_visual)
+	if not bool(bounds_result.get("valid", false)):
+		push_warning("MIKA CITY: B11 pencil-building mesh bounds could not be measured; no placement made.")
+		source_visual.free()
+		return
+	var source_bounds: AABB = bounds_result["bounds"]
+	source_visual.free()
+	if source_bounds.size.x <= 0.01 or source_bounds.size.y <= 0.01 or source_bounds.size.z <= 0.01:
+		push_warning("MIKA CITY: B11 pencil-building measured bounds are invalid: %s" % str(source_bounds))
+		return
+
+	var block_min_x := 0.0
+	var block_max_x := 60.0
+	var block_min_z := -60.0
+	var block_max_z := 0.0
+	var road_edge_inset := CITY_ROAD_WIDTH * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH
+	var usable_min_x := block_min_x + road_edge_inset
+	var usable_max_x := block_max_x - road_edge_inset
+	var usable_min_z := block_min_z + road_edge_inset
+	var usable_max_z := block_max_z - road_edge_inset
+	var usable_width := usable_max_x - usable_min_x
+	var usable_depth := usable_max_z - usable_min_z
+	var footprint := source_bounds.size
+
+	# A symmetric 3-column x 2-row layout maximizes practical clear spacing
+	# without changing the model scale or rotating it.
+	var columns := 3
+	var rows := 2
+	var gap_x := (usable_width - float(columns) * footprint.x) / float(columns + 1)
+	var gap_z := (usable_depth - float(rows) * footprint.z) / float(rows + 1)
+	if gap_x < -0.001 or gap_z < -0.001:
+		push_warning("MIKA CITY: B11 cannot fit six full-scale pencil buildings. Footprint=%s usable=%s; no placement made." % [str(footprint), str(Vector2(usable_width, usable_depth))])
+		return
+
+	var placements: Array[Vector3] = []
+	for row_index in range(rows):
+		for column_index in range(columns):
+			var center_x := usable_min_x + gap_x + footprint.x * 0.5 + float(column_index) * (footprint.x + gap_x)
+			var center_z := usable_min_z + gap_z + footprint.z * 0.5 + float(row_index) * (footprint.z + gap_z)
+			placements.append(Vector3(center_x, 0.0, center_z))
+
+	# Validate each complete measured mesh footprint against the usable plot.
+	for center in placements:
+		if center.x - footprint.x * 0.5 < usable_min_x - 0.001 or center.x + footprint.x * 0.5 > usable_max_x + 0.001 or center.z - footprint.z * 0.5 < usable_min_z - 0.001 or center.z + footprint.z * 0.5 > usable_max_z + 0.001:
+			push_warning("MIKA CITY: B11 pencil-building footprint failed the usable-plot boundary check; no placement made.")
+			return
+		for road_x in [block_min_x, block_max_x]:
+			if absf(center.x - road_x) < footprint.x * 0.5 + road_edge_inset - 0.001:
+				push_warning("MIKA CITY: B11 pencil-building reaches a vertical road/sidewalk band; no placement made.")
+				return
+		for road_z in [block_min_z, block_max_z]:
+			if absf(center.z - road_z) < footprint.z * 0.5 + road_edge_inset - 0.001:
+				push_warning("MIKA CITY: B11 pencil-building reaches a horizontal road/sidewalk band; no placement made.")
+				return
+
+	for index in range(placements.size()):
+		var building := StaticBody3D.new()
+		building.name = "B11_PencilBuilding_%02d" % (index + 1)
+		building.position = placements[index]
+		var visual := packed_scene.instantiate() as Node3D
+		if visual == null:
+			push_warning("MIKA CITY: B11 pencil-building instance failed at index %d; aborting placement." % index)
+			building.free()
+			return
+		# Center the imported mesh without changing any authored transform.
+		visual.position = Vector3(-source_bounds.get_center().x, 0.08 - source_bounds.position.y, -source_bounds.get_center().z)
+		_disable_shadows_recursive(visual)
+		building.add_child(visual)
+
+		var collision := CollisionShape3D.new()
+		var collision_box := BoxShape3D.new()
+		collision_box.size = footprint
+		collision.shape = collision_box
+		collision.position = Vector3(0.0, 0.08 + footprint.y * 0.5, 0.0)
+		building.add_child(collision)
+
+		building.set_meta("mika_block_id", "B11")
+		building.set_meta("mika_asset_path", asset_path)
+		building.set_meta("mika_authored_scale_preserved", true)
+		building.set_meta("mika_yaw_degrees", 0.0)
+		building.set_meta("mika_measured_footprint_m", footprint)
+		building.set_meta("mika_clear_gap_x_m", gap_x)
+		building.set_meta("mika_clear_gap_z_m", gap_z)
+		building.set_meta("mika_road_edge_inset_m", road_edge_inset)
+		add_child(building, true)
+
+	print("MIKA CITY: B11 placed %d full-scale pencil buildings in a 3x2 grid; measured footprint=%s; clear gaps X=%.3f m, Z=%.3f m; rotation=0 degrees; authored scales preserved; road/sidewalk inset=%.2f m." % [placements.size(), str(footprint), gap_x, gap_z, road_edge_inset])
 
 
 func _build_northeast_block_park() -> void:
