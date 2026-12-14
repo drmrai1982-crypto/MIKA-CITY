@@ -1,5 +1,45 @@
 [
   {
+    "source": "assets/tevy/city/mixed-tenant-block-v1-lod1.glb",
+    "converted_copy": "assets/tevy/city/mixed-tenant-block-v1-lod1.godot.glb",
+    "source_report": {
+      "bytes": 376688,
+      "sha256": "c34f3bfac6da3cac7b99cf3c86d62106706d01b2737d3e514f51dd50a165e458",
+      "nodes": 2,
+      "meshes": 2,
+      "materials": 2,
+      "extensions_used": [
+        "EXT_meshopt_compression",
+        "KHR_materials_emissive_strength",
+        "KHR_materials_specular",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "EXT_meshopt_compression",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ]
+    },
+    "converted_report": {
+      "bytes": 927264,
+      "sha256": "a1e7b4ee457a1f45ddaf5f1375557e5891b458c985a84859230d390b16959b6e",
+      "nodes": 2,
+      "meshes": 2,
+      "materials": 2,
+      "extensions_used": [
+        "KHR_materials_emissive_strength",
+        "KHR_materials_specular",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "KHR_texture_basisu"
+      ]
+    },
+    "source_preserved": true,
+    "conversion": "gltfpack -noq -kn -km; no decimation or scale operation requested"
+  },
+  {
     "source": "assets/tevy/city/korean-villa-block-v1-lod1.glb",
     "converted_copy": "assets/tevy/city/korean-villa-block-v1-lod1.godot.glb",
     "source_report": {
