@@ -7869,9 +7869,9 @@ func _build_b06_public_services() -> void:
 
 
 func _build_b14_supermarkets() -> void:
-	# B14 is the 160 x 60 m west-central block: X=-220..-60, Z=0..60.
-	# Place exactly four full-scale supermarkets in one northern row.
-	# Every building faces north (180-degree yaw); retain the full road/sidewalk setback.
+	# B14: exactly 2 columns x 2 rows when the full road/sidewalk setbacks permit it.
+	# North row: both buildings face 180 degrees. South row: both remain at 0 degrees.
+	# Never reduce model scale or intrude into road/sidewalk exclusion bands.
 	var asset_path := "res://assets/tevy/city/supermarket-shell-v2-lod0.godot.glb"
 	if not ResourceLoader.exists(asset_path):
 		push_warning("MIKA CITY: B14 converted supermarket asset is missing: " + asset_path)
@@ -7893,8 +7893,9 @@ func _build_b14_supermarkets() -> void:
 		return
 	var source_bounds: AABB = bounds_result["bounds"]
 	source_visual.free()
-	if source_bounds.size.x <= 0.01 or source_bounds.size.y <= 0.01 or source_bounds.size.z <= 0.01:
-		push_warning("MIKA CITY: B14 supermarket measured bounds are invalid: %s" % str(source_bounds))
+	var footprint := source_bounds.size
+	if footprint.x <= 0.01 or footprint.y <= 0.01 or footprint.z <= 0.01:
+		push_warning("MIKA CITY: B14 supermarket measured footprint is invalid: %s" % str(footprint))
 		return
 
 	var block_min_x := -220.0
@@ -7909,68 +7910,50 @@ func _build_b14_supermarkets() -> void:
 	var usable_width := usable_max_x - usable_min_x
 	var usable_depth := usable_max_z - usable_min_z
 	var required_gap := 1.0
-	var building_count := 4
-	var footprint := source_bounds.size
+	var required_width := 2.0 * footprint.x + required_gap
+	var required_depth := 2.0 * footprint.z + required_gap
 
-	# Four buildings fit across X at the authored scale. Keep the row at the
-	# northern edge of the usable plot, exactly 8.46 m clear of the north sidewalk.
-	var total_width := float(building_count) * footprint.x + float(building_count - 1) * required_gap
-	if total_width > usable_width + 0.001 or footprint.z > usable_depth + 0.001:
-		push_warning("MIKA CITY: B14 four-building northern row does not fit at authored scale. Footprint=%s, usable=%.3fx%.3f m, required row=%.3f m; no placement made." % [str(footprint), usable_width, usable_depth, total_width])
+	# A 180-degree yaw does not swap the X/Z footprint.
+	if required_width > usable_width + 0.001 or required_depth > usable_depth + 0.001:
+		push_warning("MIKA CITY: B14 requested 2x2 plan cannot fit safely at authored scale. North row yaw=180, south row yaw=0. Measured footprint=%s; required 2x2 footprint=%.3fx%.3f m (with %.2f m gaps); safe usable area=%.3fx%.3f m (full %.2f m road/sidewalk inset). No buildings placed." % [str(footprint), required_width, required_depth, required_gap, usable_width, usable_depth, road_edge_inset])
 		return
 
-	var margin_x := (usable_width - total_width) * 0.5
-	var first_center_x := usable_min_x + margin_x + footprint.x * 0.5
-	var north_row_center_z := usable_min_z + footprint.z * 0.5
-	var placements: Array[Vector3] = []
-	for column_index in range(building_count):
-		placements.append(Vector3(
-			first_center_x + float(column_index) * (footprint.x + required_gap),
-			0.0,
-			north_row_center_z
-		))
+	var start_x := usable_min_x + (usable_width - required_width) * 0.5 + footprint.x * 0.5
+	var south_center_z := usable_min_z + footprint.z * 0.5
+	var north_center_z := south_center_z + footprint.z + required_gap
+	var centers: Array[Vector3] = [
+		Vector3(start_x, 0.0, north_center_z),
+		Vector3(start_x + footprint.x + required_gap, 0.0, north_center_z),
+		Vector3(start_x, 0.0, south_center_z),
+		Vector3(start_x + footprint.x + required_gap, 0.0, south_center_z)
+	]
+	var yaws: Array[float] = [180.0, 180.0, 0.0, 0.0]
 
-	if placements.size() != building_count:
-		push_warning("MIKA CITY: B14 placement plan did not produce exactly four buildings; no placement made.")
+	# Validate every measured footprint and both row/column clear gaps before creating anything.
+	for index in range(centers.size()):
+		var center: Vector3 = centers[index]
+		if center.x - footprint.x * 0.5 < usable_min_x - 0.001 or center.x + footprint.x * 0.5 > usable_max_x + 0.001 or center.z - footprint.z * 0.5 < usable_min_z - 0.001 or center.z + footprint.z * 0.5 > usable_max_z + 0.001:
+			push_warning("MIKA CITY: B14 2x2 placement %02d violates the safe usable area; no placement made." % (index + 1))
+			return
+	for index in [0, 2]:
+		if absf((centers[index + 1].x - footprint.x * 0.5) - (centers[index].x + footprint.x * 0.5) - required_gap) > 0.001:
+			push_warning("MIKA CITY: B14 column gap validation failed; no placement made.")
+			return
+	if absf((centers[0].z - footprint.z * 0.5) - (centers[2].z + footprint.z * 0.5) - required_gap) > 0.001:
+		push_warning("MIKA CITY: B14 row gap validation failed; no placement made.")
 		return
-
-	# Validate each complete measured footprint against all four road/sidewalk bands.
-	for index in range(placements.size()):
-		var center: Vector3 = placements[index]
-		var half_x := footprint.x * 0.5
-		var half_z := footprint.z * 0.5
-		if center.x - half_x < usable_min_x - 0.001 or center.x + half_x > usable_max_x + 0.001 or center.z - half_z < usable_min_z - 0.001 or center.z + half_z > usable_max_z + 0.001:
-			push_warning("MIKA CITY: B14 supermarket %02d exceeds the full-setback usable plot; no placement made." % (index + 1))
-			return
-		for road_x in [block_min_x, block_max_x]:
-			if absf(center.x - road_x) < half_x + road_edge_inset - 0.001:
-				push_warning("MIKA CITY: B14 supermarket %02d reaches a west/east road or sidewalk band; no placement made." % (index + 1))
-				return
-		for road_z in [block_min_z, block_max_z]:
-			if absf(center.z - road_z) < half_z + road_edge_inset - 0.001:
-				push_warning("MIKA CITY: B14 supermarket %02d reaches a north/south road or sidewalk band; no placement made." % (index + 1))
-				return
-
-	# Validate the actual clear gap between every adjacent pair.
-	for column_index in range(building_count - 1):
-		var left_center: Vector3 = placements[column_index]
-		var right_center: Vector3 = placements[column_index + 1]
-		var actual_gap_x := right_center.x - footprint.x * 0.5 - (left_center.x + footprint.x * 0.5)
-		if absf(actual_gap_x - required_gap) > 0.001:
-			push_warning("MIKA CITY: B14 horizontal supermarket gap validation failed (%.3f m); no placement made." % actual_gap_x)
-			return
 
 	var ground_y := 0.08
-	for index in range(placements.size()):
+	for index in range(centers.size()):
 		var building := StaticBody3D.new()
 		building.name = "B14_Supermarket_%02d" % (index + 1)
-		building.position = placements[index]
+		building.position = centers[index]
 		var visual := packed_scene.instantiate() as Node3D
 		if visual == null:
 			push_warning("MIKA CITY: B14 supermarket %02d instance failed; aborting placement." % (index + 1))
 			building.free()
 			return
-		var yaw_degrees := 180.0
+		var yaw_degrees: float = yaws[index]
 		var visual_basis := Basis(Vector3.UP, deg_to_rad(yaw_degrees))
 		var oriented_bounds: AABB = Transform3D(visual_basis, Vector3.ZERO) * source_bounds
 		visual.rotation.y = deg_to_rad(yaw_degrees)
@@ -7992,12 +7975,11 @@ func _build_b14_supermarkets() -> void:
 		building.set_meta("mika_yaw_degrees", yaw_degrees)
 		building.set_meta("mika_measured_footprint_m", footprint)
 		building.set_meta("mika_clear_gap_m", required_gap)
-		building.set_meta("mika_grid_layout", "4x1_northern_row")
+		building.set_meta("mika_grid_layout", "2x2_north_south_rows")
 		building.set_meta("mika_road_edge_inset_m", road_edge_inset)
-		building.set_meta("mika_north_edge_clearance_m", road_edge_inset)
 		add_child(building, true)
 
-	print("MIKA CITY: placed exactly %d full-scale supermarkets in B14 (single northern row); all yaw=180 degrees; measured footprint=%s; clear inter-building gap=%.2f m; full road/sidewalk inset=%.2f m on all sides; usable plot=%.2fx%.2f m; authored scales preserved." % [placements.size(), str(footprint), required_gap, road_edge_inset, usable_width, usable_depth])
+	print("MIKA CITY: placed exactly 4 full-scale supermarkets in B14 (2x2); north row yaw=180 degrees, south row yaw=0 degrees; measured footprint=%s; gaps=%.2f m; full road/sidewalk inset=%.2f m; safe usable area=%.2fx%.2f m." % [str(footprint), required_gap, road_edge_inset, usable_width, usable_depth])
 
 
 func _build_b15_mixed_tenant_buildings() -> void:
