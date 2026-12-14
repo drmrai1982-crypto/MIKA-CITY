@@ -318,6 +318,44 @@
     "conversion": "gltfpack -noq -kn -km; no decimation or scale operation requested"
   },
   {
+    "source": "assets/tevy/city/village-house-v2-lod0.glb",
+    "converted_copy": "assets/tevy/city/village-house-v2-lod0.godot.glb",
+    "source_report": {
+      "bytes": 843060,
+      "sha256": "b74fe4032fc34e8a70bccae675baad5cf67d0de10675de3930d2462651d49266",
+      "nodes": 1,
+      "meshes": 1,
+      "materials": 1,
+      "extensions_used": [
+        "EXT_meshopt_compression",
+        "KHR_materials_specular",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "EXT_meshopt_compression",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ]
+    },
+    "converted_report": {
+      "bytes": 1372524,
+      "sha256": "aa39f05555f5d64c6cd9bbe58e330a9ea35e8690eece9da1a0ce56b532eed232",
+      "nodes": 1,
+      "meshes": 1,
+      "materials": 1,
+      "extensions_used": [
+        "KHR_materials_specular",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "KHR_texture_basisu"
+      ]
+    },
+    "source_preserved": true,
+    "conversion": "gltfpack -noq -kn -km; no decimation or scale operation requested"
+  },
+  {
     "source": "assets/tevy/vehicles/supercar-v2-lod0 (2).glb",
     "converted_copy": "assets/tevy/vehicles/supercar-v2-lod0 (2).godot.glb",
     "source_report": {
