@@ -7986,7 +7986,7 @@ func _build_b15_mixed_tenant_buildings() -> void:
 	# B15 is the 60 x 60 m block: X=-60..0, Z=0..60.
 	# Preserve the converted Godot GLB's authored scale.
 	# The approved 3x3 grid omits only its centre cell, producing exactly 8 buildings.
-	# North row faces 180 degrees; east-middle and south-east buildings face 90 degrees.
+	# North row faces 180 degrees except the north-west building at 270 degrees; east-middle and south-east buildings face 90 degrees.
 	# Maintain a 1.0 m minimum clear gap and the full 8.46 m road/sidewalk exclusion.
 	var asset_path := "res://assets/tevy/city/mixed-tenant-block-v1-lod1.godot.glb"
 	if not ResourceLoader.exists(asset_path):
@@ -8046,7 +8046,7 @@ func _build_b15_mixed_tenant_buildings() -> void:
 			if row_index == 1 and column_index == 1:
 				continue
 			var placement_z := first_center_z + float(row_index) * (footprint.z + required_gap)
-			# The rotated east-middle and south-east footprints are deeper.
+			# The rotated north-west, east-middle and south-east footprints swap their measured X/Z footprint.
 			# Offset the east-middle by half the measured depth delta and the
 			# south-east by 1.5 deltas to retain 1 m gaps to both neighbours.
 			if row_index == 1 and column_index == 2:
@@ -8063,10 +8063,14 @@ func _build_b15_mixed_tenant_buildings() -> void:
 		push_warning("MIKA CITY: B15 placement plan did not produce exactly 8 buildings; no placement made.")
 		return
 
+	# The north-west building is rotated from the model's original orientation to 270 degrees.
+	# Move it 0.351 m north (negative Z) to restore the 1.0 m clear gap to the building immediately south.
+	placements[0].z -= 0.351
+
 	# Validate every measured footprint against all four road/sidewalk exclusion bands.
 	for index in range(placements.size()):
 		var center: Vector3 = placements[index]
-		var actual_footprint := Vector3(footprint.z, footprint.y, footprint.x) if index == 4 or index == 7 else footprint
+		var actual_footprint := Vector3(footprint.z, footprint.y, footprint.x) if index == 0 or index == 4 or index == 7 else footprint
 		var half_x := actual_footprint.x * 0.5
 		var half_z := actual_footprint.z * 0.5
 		if center.x - half_x < usable_min_x - 0.001 or center.x + half_x > usable_max_x + 0.001 or center.z - half_z < usable_min_z - 0.001 or center.z + half_z > usable_max_z + 0.001:
@@ -8086,8 +8090,8 @@ func _build_b15_mixed_tenant_buildings() -> void:
 		for second_index in range(first_index + 1, placements.size()):
 			var first_center: Vector3 = placements[first_index]
 			var second_center: Vector3 = placements[second_index]
-			var first_footprint := Vector3(footprint.z, footprint.y, footprint.x) if first_index == 4 or first_index == 7 else footprint
-			var second_footprint := Vector3(footprint.z, footprint.y, footprint.x) if second_index == 4 or second_index == 7 else footprint
+			var first_footprint := Vector3(footprint.z, footprint.y, footprint.x) if first_index == 0 or first_index == 4 or first_index == 7 else footprint
+			var second_footprint := Vector3(footprint.z, footprint.y, footprint.x) if second_index == 0 or second_index == 4 or second_index == 7 else footprint
 			var clear_x := absf(second_center.x - first_center.x) - (first_footprint.x + second_footprint.x) * 0.5
 			var clear_z := absf(second_center.z - first_center.z) - (first_footprint.z + second_footprint.z) * 0.5
 			if clear_x < required_gap - 0.001 and clear_z < required_gap - 0.001:
@@ -8106,7 +8110,7 @@ func _build_b15_mixed_tenant_buildings() -> void:
 			return
 		# The northern row (first three placements) faces the opposite direction.
 		# Preserve the authored scale and recenter the rotated mesh bounds without changing its footprint.
-		var yaw_degrees := 180.0 if index < columns else (90.0 if index == 4 or index == 7 else 0.0)
+		var yaw_degrees := 270.0 if index == 0 else (180.0 if index < columns else (90.0 if index == 4 or index == 7 else 0.0))
 		var rotation_basis := Basis(Vector3.UP, deg_to_rad(yaw_degrees))
 		var oriented_bounds: AABB = Transform3D(rotation_basis, Vector3.ZERO) * source_bounds
 		visual.rotation.y = deg_to_rad(yaw_degrees)
@@ -8120,7 +8124,7 @@ func _build_b15_mixed_tenant_buildings() -> void:
 
 		var collision := CollisionShape3D.new()
 		var collision_box := BoxShape3D.new()
-		var collision_footprint := Vector3(footprint.z, footprint.y, footprint.x) if index == 4 or index == 7 else footprint
+		var collision_footprint := Vector3(footprint.z, footprint.y, footprint.x) if index == 0 or index == 4 or index == 7 else footprint
 		collision_box.size = collision_footprint
 		collision.shape = collision_box
 		collision.position.y = ground_y + collision_footprint.y * 0.5
@@ -8138,4 +8142,4 @@ func _build_b15_mixed_tenant_buildings() -> void:
 		building.set_meta("mika_road_edge_inset_m", road_edge_inset)
 		add_child(building, true)
 
-	print("MIKA CITY: placed exactly %d full-scale mixed-tenant buildings in B15 (3x3 grid without centre); north row yaw=180 degrees, east-middle and south-east yaw=90 degrees; east-side collision footprints rotated, south-east offset by measured footprint delta; 1 m minimum gap and road/sidewalk setback validated; source footprint=%s, usable plot=%.2fx%.2f m; authored scale preserved." % [placements.size(), str(footprint), usable_width, usable_depth])
+	print("MIKA CITY: placed exactly %d full-scale mixed-tenant buildings in B15 (3x3 grid without centre); north-west yaw=270 degrees (shifted 0.351 m north), remaining north row yaw=180 degrees, east-middle and south-east yaw=90 degrees; rotated collision footprints validated; 1 m minimum gap and road/sidewalk setback validated; source footprint=%s, usable plot=%.2fx%.2f m; authored scale preserved." % [placements.size(), str(footprint), usable_width, usable_depth])
