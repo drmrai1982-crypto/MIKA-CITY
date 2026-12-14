@@ -3508,9 +3508,15 @@ func _build_b10_village_shops() -> void:
 			push_warning("MIKA CITY: B10 village-shop instance failed at index %d; aborting remaining placements." % index)
 			building.free()
 			return
-		# Center the imported mesh on its measured footprint and rest its lowest
-		# point on the city ground. visual.scale and authored child scales remain intact.
-		visual.position = Vector3(-source_bounds.get_center().x, 0.08 - source_bounds.position.y, -source_bounds.get_center().z)
+		# The first row is the northern row (negative-Z side). Rotate only
+		# those two shops by 180 degrees around each measured mesh center.
+		# Rotating the centering offset as well keeps each shop centered in its
+		# original footprint; the 180-degree turn does not change footprint size.
+		var yaw_degrees := 180.0 if index < columns else 0.0
+		var rotation_basis := Basis(Vector3.UP, deg_to_rad(yaw_degrees))
+		var horizontal_center_offset := rotation_basis * Vector3(-source_bounds.get_center().x, 0.0, -source_bounds.get_center().z)
+		visual.rotation.y = deg_to_rad(yaw_degrees)
+		visual.position = Vector3(horizontal_center_offset.x, 0.08 - source_bounds.position.y, horizontal_center_offset.z)
 		_disable_shadows_recursive(visual)
 		building.add_child(visual)
 
@@ -3523,13 +3529,14 @@ func _build_b10_village_shops() -> void:
 		building.set_meta("mika_block_id", "B10")
 		building.set_meta("mika_asset_path", asset_path)
 		building.set_meta("mika_authored_scale_preserved", true)
+		building.set_meta("mika_yaw_degrees", 180.0 if index < columns else 0.0)
 		building.set_meta("mika_measured_footprint_m", footprint)
 		building.set_meta("mika_clear_gap_x_m", gap_x)
 		building.set_meta("mika_clear_gap_z_m", gap_z)
 		building.set_meta("mika_road_edge_inset_m", road_edge_inset)
 		add_child(building, true)
 
-	print("MIKA CITY: B10 placed %d full-scale village shops in a 2x2 grid; measured footprint=%s; clear gaps X=%.3f m, Z=%.3f m; road/sidewalk inset=%.2f m; authored scales preserved." % [placements.size(), str(footprint), gap_x, gap_z, road_edge_inset])
+	print("MIKA CITY: B10 placed %d full-scale village shops in a 2x2 grid; northern row yaw=180 degrees, southern row yaw=0 degrees; measured footprint=%s; clear gaps X=%.3f m, Z=%.3f m; road/sidewalk inset=%.2f m; authored scales preserved." % [placements.size(), str(footprint), gap_x, gap_z, road_edge_inset])
 
 
 func _build_b11_pencil_buildings() -> void:
