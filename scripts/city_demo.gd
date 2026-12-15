@@ -8139,19 +8139,21 @@ func _build_b06_public_services() -> void:
 
 
 func _build_b12_corner_shops_and_fuel_station() -> void:
-	# B12 is the east-central 160 x 60 m block: X=60..220, Z=-60..0.
-	# Keep the full 8.46 m road/curb/sidewalk exclusion on every edge.
-	# Four original-scale corner shops surround one original-scale fuel station.
-	# The shop and station models retain their authored orientation and scale.
+	# B12: 160 x 60 m, X=60..220, Z=-60..0.
+	# Four full-scale shops in two paired rows and two 1.5x fuel stations.
+	# Preserve 1 m minimum shop-row clearance and 4.5 m station access aprons.
 	const SHOP_PATH := "res://assets/tevy/city/corner-shop-block_lod2.glb"
 	const FUEL_PATH := "res://assets/tevy/city/fuel-station_lod1.glb"
+	const FUEL_SCALE := 1.5
 	const ACCESS_APRON := 4.5
-	const MIN_SHOP_GAP := 1.0
+	const MIN_CLEAR_GAP := 1.0
+	const ROUNDABOUT_CENTER := Vector2(60.0, -60.0)
+	const ROUNDABOUT_KEEP_OUT := 17.26 # 16.26 m sidewalk/curb edge + 1 m clearance.
 	var block_min_x := 60.0
 	var block_max_x := 220.0
 	var block_min_z := -60.0
 	var block_max_z := 0.0
-	var road_edge_inset := CITY_ROAD_WIDTH * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH
+	var road_edge_inset := CITY_ROAD_WIDTH * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH + 1.0
 	var usable_min_x := block_min_x + road_edge_inset
 	var usable_max_x := block_max_x - road_edge_inset
 	var usable_min_z := block_min_z + road_edge_inset
@@ -8167,7 +8169,6 @@ func _build_b12_corner_shops_and_fuel_station() -> void:
 	if shop_scene == null or fuel_scene == null:
 		push_warning("MIKA CITY: B12 shop or fuel-station asset could not be loaded; no B12 placement made.")
 		return
-
 	var shop_probe := shop_scene.instantiate() as Node3D
 	var fuel_probe := fuel_scene.instantiate() as Node3D
 	if shop_probe == null or fuel_probe == null:
@@ -8177,77 +8178,87 @@ func _build_b12_corner_shops_and_fuel_station() -> void:
 			fuel_probe.free()
 		push_warning("MIKA CITY: B12 asset root is not Node3D; no B12 placement made.")
 		return
-	var shop_bounds_result := _get_b02_hospital_mesh_bounds(shop_probe)
-	var fuel_bounds_result := _get_b02_hospital_mesh_bounds(fuel_probe)
+	var shop_result := _get_b02_hospital_mesh_bounds(shop_probe)
+	var fuel_result := _get_b02_hospital_mesh_bounds(fuel_probe)
 	shop_probe.free()
 	fuel_probe.free()
-	if not bool(shop_bounds_result.get("valid", false)) or not bool(fuel_bounds_result.get("valid", false)):
+	if not bool(shop_result.get("valid", false)) or not bool(fuel_result.get("valid", false)):
 		push_warning("MIKA CITY: B12 actual model bounds could not be measured; no B12 placement made.")
 		return
-
-	var shop_bounds: AABB = shop_bounds_result["bounds"]
-	var fuel_bounds: AABB = fuel_bounds_result["bounds"]
+	var shop_bounds: AABB = shop_result["bounds"]
+	var fuel_bounds: AABB = fuel_result["bounds"]
 	var shop_footprint := shop_bounds.size
-	var fuel_footprint := fuel_bounds.size
-	if shop_footprint.x <= 0.01 or shop_footprint.y <= 0.01 or shop_footprint.z <= 0.01 or fuel_footprint.x <= 0.01 or fuel_footprint.y <= 0.01 or fuel_footprint.z <= 0.01:
+	var fuel_footprint := fuel_bounds.size * FUEL_SCALE
+	if shop_footprint.x <= 0.01 or shop_footprint.z <= 0.01 or fuel_footprint.x <= 0.01 or fuel_footprint.z <= 0.01:
 		push_warning("MIKA CITY: B12 measured model footprint is invalid; no B12 placement made.")
 		return
 
-	# The measured shop footprint is 19.17 x 19.17 m. Two rows fit in
-	# the 43.08 m usable depth, leaving a verified 4.74 m gap between rows.
-	if shop_footprint.x > usable_width * 0.5 or shop_footprint.z * 2.0 + MIN_SHOP_GAP > usable_depth:
-		push_warning("MIKA CITY: B12 four corner shops do not fit at authored scale. Shop=%s usable=%.2fx%.2f m; no placement made." % [str(shop_footprint), usable_width, usable_depth])
+	# West-to-east: fuel station, shop column, fuel station, shop column.
+	# This is the requested east-to-west order when read in reverse.
+	var total_width := 2.0 * shop_footprint.x + 2.0 * fuel_footprint.x
+	var equal_outer_and_inter_unit_gap := (usable_width - total_width) / 5.0
+	if equal_outer_and_inter_unit_gap < MIN_CLEAR_GAP - 0.001:
+		push_warning("MIKA CITY: B12 four shops and two 1.5x stations do not fit with 1 m clear gaps. Required width=%.3f m; usable=%.3f m." % [total_width + 5.0 * MIN_CLEAR_GAP, usable_width])
 		return
+	var shop_row_gap := MIN_CLEAR_GAP
+	var shop_row_margin := (usable_depth - 2.0 * shop_footprint.z - shop_row_gap) * 0.5
+	if shop_row_margin < -0.001:
+		push_warning("MIKA CITY: B12 two full-scale shop rows do not fit inside the 9.46 m road/sidewalk setback.")
+		return
+	var north_shop_z := usable_min_z + shop_row_margin + shop_footprint.z * 0.5
+	var south_shop_z := north_shop_z + shop_footprint.z + shop_row_gap
+	var station_z := (usable_min_z + usable_max_z) * 0.5
+	var x_cursor := usable_min_x + equal_outer_and_inter_unit_gap
+	var fuel_centers: Array[Vector3] = []
+	var shop_column_centers: Array[float] = []
+	# Western fuel station.
+	fuel_centers.append(Vector3(x_cursor + fuel_footprint.x * 0.5, 0.0, station_z))
+	x_cursor += fuel_footprint.x + equal_outer_and_inter_unit_gap
+	# Western shop column.
+	shop_column_centers.append(x_cursor + shop_footprint.x * 0.5)
+	x_cursor += shop_footprint.x + equal_outer_and_inter_unit_gap
+	# Eastern fuel station.
+	fuel_centers.append(Vector3(x_cursor + fuel_footprint.x * 0.5, 0.0, station_z))
+	x_cursor += fuel_footprint.x + equal_outer_and_inter_unit_gap
+	# Eastern shop column.
+	shop_column_centers.append(x_cursor + shop_footprint.x * 0.5)
 
-	var west_x := usable_min_x + shop_footprint.x * 0.5
-	var east_x := usable_max_x - shop_footprint.x * 0.5
-	var north_z := usable_min_z + shop_footprint.z * 0.5
-	var south_z := usable_max_z - shop_footprint.z * 0.5
 	var shop_centers: Array[Vector3] = [
-		Vector3(west_x, 0.0, north_z),
-		Vector3(east_x, 0.0, north_z),
-		Vector3(west_x, 0.0, south_z),
-		Vector3(east_x, 0.0, south_z)
+		Vector3(shop_column_centers[0], 0.0, north_shop_z),
+		Vector3(shop_column_centers[0], 0.0, south_shop_z),
+		Vector3(shop_column_centers[1], 0.0, north_shop_z),
+		Vector3(shop_column_centers[1], 0.0, south_shop_z)
 	]
-	var shop_names: Array[String] = [
-		"B12_CornerShop_NW",
-		"B12_CornerShop_NE",
-		"B12_CornerShop_SW",
-		"B12_CornerShop_SE"
-	]
-	var shop_gap_z := usable_depth - 2.0 * shop_footprint.z
-	if shop_gap_z < MIN_SHOP_GAP - 0.001:
-		push_warning("MIKA CITY: B12 shop-to-shop clearance is below the %.2f m minimum; no placement made." % MIN_SHOP_GAP)
-		return
-
-	# Keep the fuel station centered in the block. Reserve a 4.5 m vehicle
-	# approach apron around its measured footprint on all four sides.
-	var fuel_center := Vector3((block_min_x + block_max_x) * 0.5, 0.0, (block_min_z + block_max_z) * 0.5)
-	if fuel_center.x - fuel_footprint.x * 0.5 - ACCESS_APRON < usable_min_x - 0.001 or fuel_center.x + fuel_footprint.x * 0.5 + ACCESS_APRON > usable_max_x + 0.001 or fuel_center.z - fuel_footprint.z * 0.5 - ACCESS_APRON < usable_min_z - 0.001 or fuel_center.z + fuel_footprint.z * 0.5 + ACCESS_APRON > usable_max_z + 0.001:
-		push_warning("MIKA CITY: B12 fuel station lacks the required 4.5 m vehicle access apron at authored scale; no placement made.")
-		return
-
-	# Confirm the station's access apron does not intersect any shop footprint.
-	for shop_center in shop_centers:
-		var dx := absf(fuel_center.x - shop_center.x)
-		var dz := absf(fuel_center.z - shop_center.z)
-		if dx < fuel_footprint.x * 0.5 + ACCESS_APRON + shop_footprint.x * 0.5 - 0.001 and dz < fuel_footprint.z * 0.5 + ACCESS_APRON + shop_footprint.z * 0.5 - 0.001:
-			push_warning("MIKA CITY: B12 fuel-station access apron conflicts with a corner shop; no placement made.")
+	var all_rects: Array[Dictionary] = []
+	for center in shop_centers:
+		all_rects.append({"center": Vector2(center.x, center.z), "half": Vector2(shop_footprint.x * 0.5, shop_footprint.z * 0.5), "role": "shop"})
+	for center in fuel_centers:
+		all_rects.append({"center": Vector2(center.x, center.z), "half": Vector2(fuel_footprint.x * 0.5, fuel_footprint.z * 0.5), "role": "fuel"})
+	# Validate every building against the plot edge, the roundabout's curved keep-out,
+	# all other buildings, and each fuel station's full 4.5 m vehicle apron.
+	for index in range(all_rects.size()):
+		var rect: Dictionary = all_rects[index]
+		var center: Vector2 = rect["center"]
+		var half: Vector2 = rect["half"]
+		if center.x - half.x < usable_min_x - 0.001 or center.x + half.x > usable_max_x + 0.001 or center.y - half.y < usable_min_z - 0.001 or center.y + half.y > usable_max_z + 0.001:
+			push_warning("MIKA CITY: B12 building exceeds the protected road/sidewalk setback; no placement made.")
 			return
-
-	# Validate every shop's complete measured AABB against the usable plot.
-	for index in range(shop_centers.size()):
-		var center: Vector3 = shop_centers[index]
-		if center.x - shop_footprint.x * 0.5 < usable_min_x - 0.001 or center.x + shop_footprint.x * 0.5 > usable_max_x + 0.001 or center.z - shop_footprint.z * 0.5 < usable_min_z - 0.001 or center.z + shop_footprint.z * 0.5 > usable_max_z + 0.001:
-			push_warning("MIKA CITY: B12 corner shop %02d exceeds the usable plot; no placement made." % (index + 1))
+		var nearest := Vector2(clampf(ROUNDABOUT_CENTER.x, center.x - half.x, center.x + half.x), clampf(ROUNDABOUT_CENTER.y, center.y - half.y, center.y + half.y))
+		if nearest.distance_to(ROUNDABOUT_CENTER) < ROUNDABOUT_KEEP_OUT - 0.001:
+			push_warning("MIKA CITY: B12 building enters the roundabout curved keep-out; no placement made.")
 			return
 		for other_index in range(index):
-			var other: Vector3 = shop_centers[other_index]
-			if absf(center.x - other.x) < shop_footprint.x - 0.001 and absf(center.z - other.z) < shop_footprint.z - 0.001:
-				push_warning("MIKA CITY: B12 corner shop footprints overlap; no placement made.")
+			var other: Dictionary = all_rects[other_index]
+			var other_center: Vector2 = other["center"]
+			var other_half: Vector2 = other["half"]
+			var required_x := half.x + other_half.x + (ACCESS_APRON if rect["role"] == "fuel" or other["role"] == "fuel" else MIN_CLEAR_GAP)
+			var required_z := half.y + other_half.y + (ACCESS_APRON if rect["role"] == "fuel" or other["role"] == "fuel" else MIN_CLEAR_GAP)
+			if absf(center.x - other_center.x) < required_x - 0.001 and absf(center.y - other_center.y) < required_z - 0.001:
+				push_warning("MIKA CITY: B12 buildings or fuel vehicle-access aprons overlap; no placement made.")
 				return
 
 	var ground_y := 0.08
+	var shop_names: Array[String] = ["B12_CornerShop_West_North", "B12_CornerShop_West_South", "B12_CornerShop_East_North", "B12_CornerShop_East_South"]
 	for index in range(shop_centers.size()):
 		var shop := StaticBody3D.new()
 		shop.name = shop_names[index]
@@ -8255,7 +8266,7 @@ func _build_b12_corner_shops_and_fuel_station() -> void:
 		var visual := shop_scene.instantiate() as Node3D
 		if visual == null:
 			shop.free()
-			push_warning("MIKA CITY: B12 corner shop instance failed; placement cancelled.")
+			push_warning("MIKA CITY: B12 shop instance failed; placement cancelled.")
 			return
 		visual.position = Vector3(-shop_bounds.get_center().x, ground_y - shop_bounds.position.y, -shop_bounds.get_center().z)
 		_disable_shadows_recursive(visual)
@@ -8271,35 +8282,38 @@ func _build_b12_corner_shops_and_fuel_station() -> void:
 		shop.set_meta("mika_asset_path", SHOP_PATH)
 		shop.set_meta("mika_authored_scale_preserved", true)
 		shop.set_meta("mika_measured_footprint_m", shop_footprint)
-		shop.set_meta("mika_shop_row_gap_m", shop_gap_z)
+		shop.set_meta("mika_clear_gap_m", MIN_CLEAR_GAP)
 		add_child(shop, true)
 
-	var fuel := StaticBody3D.new()
-	fuel.name = "B12_FuelStation"
-	fuel.position = fuel_center
-	var fuel_visual := fuel_scene.instantiate() as Node3D
-	if fuel_visual == null:
-		fuel.free()
-		push_warning("MIKA CITY: B12 fuel-station instance failed.")
-		return
-	fuel_visual.position = Vector3(-fuel_bounds.get_center().x, ground_y - fuel_bounds.position.y, -fuel_bounds.get_center().z)
-	_disable_shadows_recursive(fuel_visual)
-	fuel.add_child(fuel_visual)
-	var fuel_collision := CollisionShape3D.new()
-	var fuel_collision_box := BoxShape3D.new()
-	fuel_collision_box.size = fuel_footprint
-	fuel_collision.shape = fuel_collision_box
-	fuel_collision.position.y = ground_y + fuel_footprint.y * 0.5
-	fuel.add_child(fuel_collision)
-	fuel.set_meta("mika_block_id", "B12")
-	fuel.set_meta("mika_building_role", "single_fuel_station")
-	fuel.set_meta("mika_asset_path", FUEL_PATH)
-	fuel.set_meta("mika_authored_scale_preserved", true)
-	fuel.set_meta("mika_measured_footprint_m", fuel_footprint)
-	fuel.set_meta("mika_vehicle_access_apron_m", ACCESS_APRON)
-	add_child(fuel, true)
+	for index in range(fuel_centers.size()):
+		var fuel := StaticBody3D.new()
+		fuel.name = "B12_FuelStation_West" if index == 0 else "B12_FuelStation_East"
+		fuel.position = fuel_centers[index]
+		var visual := fuel_scene.instantiate() as Node3D
+		if visual == null:
+			fuel.free()
+			push_warning("MIKA CITY: B12 fuel-station instance failed; placement cancelled.")
+			return
+		visual.scale = Vector3.ONE * FUEL_SCALE
+		var scaled_bounds := AABB(fuel_bounds.position * FUEL_SCALE, fuel_bounds.size * FUEL_SCALE)
+		visual.position = Vector3(-scaled_bounds.get_center().x, ground_y - scaled_bounds.position.y, -scaled_bounds.get_center().z)
+		_disable_shadows_recursive(visual)
+		fuel.add_child(visual)
+		var collision := CollisionShape3D.new()
+		var collision_box := BoxShape3D.new()
+		collision_box.size = fuel_footprint
+		collision.shape = collision_box
+		collision.position.y = ground_y + fuel_footprint.y * 0.5
+		fuel.add_child(collision)
+		fuel.set_meta("mika_block_id", "B12")
+		fuel.set_meta("mika_building_role", "fuel_station")
+		fuel.set_meta("mika_asset_path", FUEL_PATH)
+		fuel.set_meta("mika_scale_multiplier", FUEL_SCALE)
+		fuel.set_meta("mika_measured_footprint_m", fuel_footprint)
+		fuel.set_meta("mika_vehicle_access_apron_m", ACCESS_APRON)
+		add_child(fuel, true)
 
-	print("MIKA CITY: B12 placed 4 original-scale corner shops plus 1 centered fuel station; shop footprint=%s; fuel footprint=%s; shop-row clear gap=%.3f m; fuel vehicle apron=%.2f m; road/sidewalk inset=%.2f m; all AABB and clearance checks passed." % [str(shop_footprint), str(fuel_footprint), shop_gap_z, ACCESS_APRON, road_edge_inset])
+	print("MIKA CITY: B12 placed 4 original-scale shops and 2 fuel stations at 1.5x; shop footprint=%s; fuel footprint at 1.5x=%s; shop-row gap=%.2f m; equal X margins/gaps=%.3f m; vehicle apron=%.2f m; road/sidewalk inset=%.2f m; roundabout keep-out=%.2f m; all geometry checks passed." % [str(shop_footprint), str(fuel_footprint), shop_row_gap, equal_outer_and_inter_unit_gap, ACCESS_APRON, road_edge_inset, ROUNDABOUT_KEEP_OUT])
 
 
 func _build_b14_supermarkets() -> void:
