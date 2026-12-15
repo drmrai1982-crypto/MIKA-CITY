@@ -120,6 +120,7 @@ func _ready() -> void:
 	_build_b14_supermarkets()
 	_build_b15_mixed_tenant_buildings()
 	_build_b16_mixed_tenant_buildings()
+	_build_b17_office_floor_shells()
 	_build_b18_village_houses()
 	_build_b19_korean_villas()
 	_build_b20_karaoke_buildings()
@@ -2873,6 +2874,129 @@ func _b01_southern_arm_overlaps_road_corridor(building_position: Vector3, footpr
 	return false
 
 
+
+
+func _build_b17_office_floor_shells() -> void:
+	# B17 is the east-central 160 x 60 m block: X=60..220, Z=0..60.
+	# Place ten original-scale office-floor-shell models in two rows of five.
+	# The required clear gap is 5.0 m in both directions; no model rotation or scale change.
+	const ASSET_PATH := "res://assets/tevy/city/office-floor-shell-v2-lod1.godot.glb"
+	const REQUIRED_GAP := 5.0
+	const BLOCK_MIN_X := 60.0
+	const BLOCK_MAX_X := 220.0
+	const BLOCK_MIN_Z := 0.0
+	const BLOCK_MAX_Z := 60.0
+	var road_edge_inset := CITY_ROAD_WIDTH * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH
+	var usable_min_x := BLOCK_MIN_X + road_edge_inset
+	var usable_max_x := BLOCK_MAX_X - road_edge_inset
+	var usable_min_z := BLOCK_MIN_Z + road_edge_inset
+	var usable_max_z := BLOCK_MAX_Z - road_edge_inset
+	var usable_width := usable_max_x - usable_min_x
+	var usable_depth := usable_max_z - usable_min_z
+
+	if not ResourceLoader.exists(ASSET_PATH):
+		push_warning("MIKA CITY: B17 office-floor-shell asset is missing; no placement made.")
+		return
+	var packed_scene := load(ASSET_PATH) as PackedScene
+	if packed_scene == null:
+		push_warning("MIKA CITY: B17 office-floor-shell asset could not be loaded; no placement made.")
+		return
+	var probe := packed_scene.instantiate() as Node3D
+	if probe == null:
+		push_warning("MIKA CITY: B17 office-floor-shell root is not Node3D; no placement made.")
+		return
+	var bounds_result := _get_b02_hospital_mesh_bounds(probe)
+	probe.free()
+	if not bool(bounds_result.get("valid", false)):
+		push_warning("MIKA CITY: B17 office-floor-shell mesh bounds could not be measured; no placement made.")
+		return
+	var source_bounds: AABB = bounds_result["bounds"]
+	var footprint := source_bounds.size
+	if footprint.x <= 0.01 or footprint.y <= 0.01 or footprint.z <= 0.01:
+		push_warning("MIKA CITY: B17 office-floor-shell measured footprint is invalid: %s; no placement made." % str(footprint))
+		return
+
+	# Fit check: 5 * 24.20 + 4 * 5.00 = 141.00 m across X.
+	# Two rows require 2 * 16.199311 + 5.00 = 37.398622 m across Z.
+	var columns := 5
+	var rows := 2
+	var total_width := float(columns) * footprint.x + float(columns - 1) * REQUIRED_GAP
+	var total_depth := float(rows) * footprint.z + float(rows - 1) * REQUIRED_GAP
+	if total_width > usable_width + 0.001 or total_depth > usable_depth + 0.001:
+		push_warning("MIKA CITY: B17 ten office shells do not fit at authored scale with %.2f m gaps. Footprint=%s usable=%.3fx%.3f m required=%.3fx%.3f m; no placement made." % [REQUIRED_GAP, str(footprint), usable_width, usable_depth, total_width, total_depth])
+		return
+
+	var margin_x := (usable_width - total_width) * 0.5
+	var margin_z := (usable_depth - total_depth) * 0.5
+	var first_center_x := usable_min_x + margin_x + footprint.x * 0.5
+	var first_center_z := usable_min_z + margin_z + footprint.z * 0.5
+	var placements: Array[Vector3] = []
+	for row_index in range(rows):
+		for column_index in range(columns):
+			placements.append(Vector3(
+				first_center_x + float(column_index) * (footprint.x + REQUIRED_GAP),
+				0.0,
+				first_center_z + float(row_index) * (footprint.z + REQUIRED_GAP)
+			))
+
+	# Validate every measured AABB against the full road/curb/sidewalk exclusion.
+	for index in range(placements.size()):
+		var center: Vector3 = placements[index]
+		var half_x := footprint.x * 0.5
+		var half_z := footprint.z * 0.5
+		if center.x - half_x < usable_min_x - 0.001 or center.x + half_x > usable_max_x + 0.001 or center.z - half_z < usable_min_z - 0.001 or center.z + half_z > usable_max_z + 0.001:
+			push_warning("MIKA CITY: B17 office shell %02d exceeds the measured usable plot; no placement made." % (index + 1))
+			return
+		for road_x in [BLOCK_MIN_X, BLOCK_MAX_X]:
+			if absf(center.x - road_x) < half_x + road_edge_inset - 0.001:
+				push_warning("MIKA CITY: B17 office shell %02d reaches a vertical road/sidewalk band; no placement made." % (index + 1))
+				return
+		for road_z in [BLOCK_MIN_Z, BLOCK_MAX_Z]:
+			if absf(center.z - road_z) < half_z + road_edge_inset - 0.001:
+				push_warning("MIKA CITY: B17 office shell %02d reaches a horizontal road/sidewalk band; no placement made." % (index + 1))
+				return
+
+	# Pairwise AABB validation: all adjacent footprints must retain 5.0 m clearance.
+	for first_index in range(placements.size()):
+		for second_index in range(first_index + 1, placements.size()):
+			var first_center: Vector3 = placements[first_index]
+			var second_center: Vector3 = placements[second_index]
+			var clear_x := absf(second_center.x - first_center.x) - footprint.x
+			var clear_z := absf(second_center.z - first_center.z) - footprint.z
+			if clear_x < REQUIRED_GAP - 0.001 and clear_z < REQUIRED_GAP - 0.001:
+				push_warning("MIKA CITY: B17 office shell footprints %02d and %02d overlap or violate the %.2f m minimum gap; no placement made." % [first_index + 1, second_index + 1, REQUIRED_GAP])
+				return
+
+	var ground_y := 0.08
+	for index in range(placements.size()):
+		var building := StaticBody3D.new()
+		building.name = "B17_OfficeFloorShell_%02d" % (index + 1)
+		building.position = placements[index]
+		var visual := packed_scene.instantiate() as Node3D
+		if visual == null:
+			push_warning("MIKA CITY: B17 office shell instance %02d failed; aborting placement." % (index + 1))
+			building.free()
+			return
+		# Recenter only the imported mesh origin; preserve the model's authored scale and rotation.
+		visual.position = Vector3(-source_bounds.get_center().x, ground_y - source_bounds.position.y, -source_bounds.get_center().z)
+		_disable_shadows_recursive(visual)
+		building.add_child(visual)
+		var collision := CollisionShape3D.new()
+		var collision_box := BoxShape3D.new()
+		collision_box.size = footprint
+		collision.shape = collision_box
+		collision.position.y = ground_y + footprint.y * 0.5
+		building.add_child(collision)
+		building.set_meta("mika_block_id", "B17")
+		building.set_meta("mika_building_role", "office_floor_shell")
+		building.set_meta("mika_asset_path", ASSET_PATH)
+		building.set_meta("mika_authored_scale_preserved", true)
+		building.set_meta("mika_measured_footprint_m", footprint)
+		building.set_meta("mika_clear_gap_m", REQUIRED_GAP)
+		building.set_meta("mika_grid_layout", "5x2")
+		add_child(building, true)
+
+	print("MIKA CITY: B17 placed %d original-scale office floor shells (5 columns x 2 rows); measured footprint=%s, clear gaps=%.2f m, road/sidewalk inset=%.2f m, usable plot=%.2fx%.2f m, outer margins X=%.3f m Z=%.3f m; all AABB and clearance checks passed." % [placements.size(), str(footprint), REQUIRED_GAP, road_edge_inset, usable_width, usable_depth, margin_x, margin_z])
 
 
 func _build_b18_village_houses() -> void:
