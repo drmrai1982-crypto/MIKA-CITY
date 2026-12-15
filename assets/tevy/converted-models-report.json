@@ -396,6 +396,44 @@
     "conversion": "gltfpack -noq -kn -km; no decimation or scale operation requested"
   },
   {
+    "source": "assets/tevy/city/concrete-frame-build-v1-lod1.glb",
+    "converted_copy": "assets/tevy/city/concrete-frame-build-v1-lod1.godot.glb",
+    "source_report": {
+      "bytes": 1077072,
+      "sha256": "97863c9ce2c232c5684af42f6ed00bd34c4de7bf0c57246c563372e5b64358fb",
+      "nodes": 4,
+      "meshes": 2,
+      "materials": 15,
+      "extensions_used": [
+        "EXT_meshopt_compression",
+        "KHR_materials_emissive_strength",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "EXT_meshopt_compression",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ]
+    },
+    "converted_report": {
+      "bytes": 1947064,
+      "sha256": "4ea0dc4d5347b8cfc3c064d6d7b8e23251ac028d6895692ed24aa3494c4ba08a",
+      "nodes": 4,
+      "meshes": 2,
+      "materials": 15,
+      "extensions_used": [
+        "KHR_materials_emissive_strength",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "KHR_texture_basisu"
+      ]
+    },
+    "source_preserved": true,
+    "conversion": "gltfpack -noq -kn -km; no decimation or scale operation requested"
+  },
+  {
     "source": "assets/tevy/vehicles/supercar-v2-lod0 (2).glb",
     "converted_copy": "assets/tevy/vehicles/supercar-v2-lod0 (2).godot.glb",
     "source_report": {
