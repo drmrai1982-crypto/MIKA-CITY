@@ -8259,6 +8259,8 @@ func _build_b12_corner_shops_and_fuel_station() -> void:
 
 	var ground_y := 0.08
 	var shop_names: Array[String] = ["B12_CornerShop_West_North", "B12_CornerShop_West_South", "B12_CornerShop_East_North", "B12_CornerShop_East_South"]
+	# Requested orientations: NW=180, SW=270, NE=90; SE remains unchanged.
+	var shop_yaws: Array[float] = [180.0, 270.0, 90.0, 0.0]
 	for index in range(shop_centers.size()):
 		var shop := StaticBody3D.new()
 		shop.name = shop_names[index]
@@ -8268,7 +8270,11 @@ func _build_b12_corner_shops_and_fuel_station() -> void:
 			shop.free()
 			push_warning("MIKA CITY: B12 shop instance failed; placement cancelled.")
 			return
-		visual.position = Vector3(-shop_bounds.get_center().x, ground_y - shop_bounds.position.y, -shop_bounds.get_center().z)
+		var yaw_degrees: float = shop_yaws[index]
+		var visual_basis := Basis(Vector3.UP, deg_to_rad(yaw_degrees))
+		var oriented_bounds: AABB = Transform3D(visual_basis, Vector3.ZERO) * shop_bounds
+		visual.rotation.y = deg_to_rad(yaw_degrees)
+		visual.position = Vector3(-oriented_bounds.get_center().x, ground_y - oriented_bounds.position.y, -oriented_bounds.get_center().z)
 		_disable_shadows_recursive(visual)
 		shop.add_child(visual)
 		var collision := CollisionShape3D.new()
@@ -8283,6 +8289,7 @@ func _build_b12_corner_shops_and_fuel_station() -> void:
 		shop.set_meta("mika_authored_scale_preserved", true)
 		shop.set_meta("mika_measured_footprint_m", shop_footprint)
 		shop.set_meta("mika_clear_gap_m", MIN_CLEAR_GAP)
+		shop.set_meta("mika_yaw_degrees", shop_yaws[index])
 		add_child(shop, true)
 
 	for index in range(fuel_centers.size()):
