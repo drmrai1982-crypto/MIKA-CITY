@@ -4000,7 +4000,7 @@ func _build_b09_concrete_frame_buildings() -> void:
 	# Keep the complete 8.46 m road/curb/sidewalk exclusion on every edge.
 	# Three buildings are rotated 90 degrees so their narrower footprint runs
 	# east-west; preserve the imported model scale and keep exactly 5 m gaps.
-	const ASSET_PATH := "res://assets/tevy/city/concrete-frame-build-v1-lod1.glb"
+	const ASSET_PATH := "res://assets/tevy/city/concrete-frame-build-v1-lod1.godot.glb"
 	const REQUIRED_GAP := 5.0
 	const BUILDING_COUNT := 3
 	const YAW_DEGREES := 90.0
