@@ -434,6 +434,207 @@
     "conversion": "gltfpack -noq -kn -km; no decimation or scale operation requested"
   },
   {
+    "source": "assets/tevy/city/izakaya-front-v1-lod1.glb",
+    "converted_copy": "assets/tevy/city/izakaya-front-v1-lod1.godot.glb",
+    "source_report": {
+      "bytes": 199404,
+      "sha256": "4fe87b2c5772c36e476e5a508b40f8e37ac9d8eefbf5eb367ccf072164a337ff",
+      "nodes": 5,
+      "meshes": 4,
+      "materials": 2,
+      "extensions_used": [
+        "EXT_meshopt_compression",
+        "KHR_materials_emissive_strength",
+        "KHR_materials_specular",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "EXT_meshopt_compression",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ]
+    },
+    "converted_report": {
+      "bytes": 305644,
+      "sha256": "36e5ec8592f6aa3ac31f572762b5ed56409bef6359143e89906170c827bb9d9f",
+      "nodes": 5,
+      "meshes": 4,
+      "materials": 2,
+      "extensions_used": [
+        "KHR_materials_emissive_strength",
+        "KHR_materials_specular",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "KHR_texture_basisu"
+      ]
+    },
+    "source_preserved": true,
+    "conversion": "gltfpack -noq -kn -km; no decimation or scale operation requested"
+  },
+  {
+    "source": "assets/tevy/city/noodle-kiosk-v1-lod1.glb",
+    "converted_copy": "assets/tevy/city/noodle-kiosk-v1-lod1.godot.glb",
+    "source_report": {
+      "bytes": 521448,
+      "sha256": "4a45314d1476146115fda3180ae24792c4cbc4177a6fca46839d9e549bc7edfc",
+      "nodes": 3,
+      "meshes": 2,
+      "materials": 9,
+      "extensions_used": [
+        "EXT_meshopt_compression",
+        "KHR_materials_emissive_strength",
+        "KHR_materials_transmission",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "EXT_meshopt_compression",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ]
+    },
+    "converted_report": {
+      "bytes": 610712,
+      "sha256": "394f88169828693fdebdf87e97f77889f299a5cc060b9c63643e32b8e65eb461",
+      "nodes": 3,
+      "meshes": 2,
+      "materials": 9,
+      "extensions_used": [
+        "KHR_materials_emissive_strength",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "KHR_texture_basisu"
+      ]
+    },
+    "source_preserved": true,
+    "conversion": "gltfpack -noq -kn -km; no decimation or scale operation requested"
+  },
+  {
+    "source": "assets/tevy/city/noodle-shop-v1-lod1.glb",
+    "converted_copy": "assets/tevy/city/noodle-shop-v1-lod1.godot.glb",
+    "source_report": {
+      "bytes": 212244,
+      "sha256": "b483c1b89d59de26023b0b38317e3563e44fe8f58aa6b7ec3f6a85f5208ed793",
+      "nodes": 6,
+      "meshes": 5,
+      "materials": 3,
+      "extensions_used": [
+        "EXT_meshopt_compression",
+        "KHR_materials_emissive_strength",
+        "KHR_materials_specular",
+        "KHR_materials_transmission",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "EXT_meshopt_compression",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ]
+    },
+    "converted_report": {
+      "bytes": 327228,
+      "sha256": "4df6125b03d324137bd890468775b9eb60a84b1b7b1d7c469e62f76bd4a6f4ce",
+      "nodes": 6,
+      "meshes": 5,
+      "materials": 3,
+      "extensions_used": [
+        "KHR_materials_emissive_strength",
+        "KHR_materials_specular",
+        "KHR_materials_transmission",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "KHR_texture_basisu"
+      ]
+    },
+    "source_preserved": true,
+    "conversion": "gltfpack -noq -kn -km; no decimation or scale operation requested"
+  },
+  {
+    "source": "assets/tevy/city/roadside-diner-v2-lod1.glb",
+    "converted_copy": "assets/tevy/city/roadside-diner-v2-lod1.godot.glb",
+    "source_report": {
+      "bytes": 570500,
+      "sha256": "1c44221125a7994d15453afc7f6f38a2d822edda7c7fe2b84e80e7420fa75d8a",
+      "nodes": 5,
+      "meshes": 5,
+      "materials": 5,
+      "extensions_used": [
+        "EXT_meshopt_compression",
+        "KHR_materials_emissive_strength",
+        "KHR_materials_specular",
+        "KHR_materials_transmission",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "EXT_meshopt_compression",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ]
+    },
+    "converted_report": {
+      "bytes": 975444,
+      "sha256": "67c5882cbc160fbf7e17d7a3cdff29b1f0905327974bda9ab145b84b456c675e",
+      "nodes": 5,
+      "meshes": 5,
+      "materials": 5,
+      "extensions_used": [
+        "KHR_materials_emissive_strength",
+        "KHR_materials_specular",
+        "KHR_materials_transmission",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "KHR_texture_basisu"
+      ]
+    },
+    "source_preserved": true,
+    "conversion": "gltfpack -noq -kn -km; no decimation or scale operation requested"
+  },
+  {
+    "source": "assets/tevy/vehicles/pit-garage-v1-lod0.glb",
+    "converted_copy": "assets/tevy/vehicles/pit-garage-v1-lod0.godot.glb",
+    "source_report": {
+      "bytes": 296504,
+      "sha256": "3466da70d1fdcec6f0673059cf5d8e6a04d156ef5dec82992c8cc6ceb1164696",
+      "nodes": 3,
+      "meshes": 2,
+      "materials": 1,
+      "extensions_used": [
+        "EXT_meshopt_compression",
+        "KHR_materials_specular",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "EXT_meshopt_compression",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ]
+    },
+    "converted_report": {
+      "bytes": 380760,
+      "sha256": "c44b34d65c3d67be77cc86a2b39a129071bc27b24c0a9b641a863ab93601ffd4",
+      "nodes": 3,
+      "meshes": 2,
+      "materials": 1,
+      "extensions_used": [
+        "KHR_materials_specular",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "KHR_texture_basisu"
+      ]
+    },
+    "source_preserved": true,
+    "conversion": "gltfpack -noq -kn -km; no decimation or scale operation requested"
+  },
+  {
     "source": "assets/tevy/vehicles/supercar-v2-lod0 (2).glb",
     "converted_copy": "assets/tevy/vehicles/supercar-v2-lod0 (2).godot.glb",
     "source_report": {
