@@ -356,6 +356,46 @@
     "conversion": "gltfpack -noq -kn -km; no decimation or scale operation requested"
   },
   {
+    "source": "assets/tevy/city/office-floor-shell-v2-lod1.glb",
+    "converted_copy": "assets/tevy/city/office-floor-shell-v2-lod1.godot.glb",
+    "source_report": {
+      "bytes": 472312,
+      "sha256": "6a4ab3951a59076dfe09066229775d06b15c1f9fd7411c6783b5ea60f02dcf9f",
+      "nodes": 16,
+      "meshes": 11,
+      "materials": 4,
+      "extensions_used": [
+        "EXT_meshopt_compression",
+        "KHR_materials_emissive_strength",
+        "KHR_materials_transmission",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "EXT_meshopt_compression",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ]
+    },
+    "converted_report": {
+      "bytes": 1273392,
+      "sha256": "08d60c3d7008011cf40c3158f3e4478d0dae7887e855fe500d5a5029bd59c535",
+      "nodes": 16,
+      "meshes": 9,
+      "materials": 4,
+      "extensions_used": [
+        "KHR_materials_emissive_strength",
+        "KHR_materials_transmission",
+        "KHR_texture_basisu"
+      ],
+      "extensions_required": [
+        "KHR_texture_basisu"
+      ]
+    },
+    "source_preserved": true,
+    "conversion": "gltfpack -noq -kn -km; no decimation or scale operation requested"
+  },
+  {
     "source": "assets/tevy/vehicles/supercar-v2-lod0 (2).glb",
     "converted_copy": "assets/tevy/vehicles/supercar-v2-lod0 (2).godot.glb",
     "source_report": {
