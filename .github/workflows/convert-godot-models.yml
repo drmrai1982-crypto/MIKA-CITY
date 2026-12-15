@@ -63,6 +63,11 @@ jobs:
             assets/tevy/city/village-house-v2-lod0.godot.glb \
             assets/tevy/city/office-floor-shell-v2-lod1.godot.glb \
             assets/tevy/city/concrete-frame-build-v1-lod1.godot.glb \
+            assets/tevy/city/izakaya-front-v1-lod1.godot.glb \
+            assets/tevy/city/noodle-kiosk-v1-lod1.godot.glb \
+            assets/tevy/city/noodle-shop-v1-lod1.godot.glb \
+            assets/tevy/city/roadside-diner-v2-lod1.godot.glb \
+            assets/tevy/vehicles/pit-garage-v1-lod0.godot.glb \
             "assets/tevy/vehicles/supercar-v2-lod0 (2).godot.glb" \
             assets/tevy/converted-models-report.json
           if git diff --cached --quiet; then
