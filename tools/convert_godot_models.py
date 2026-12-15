@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Create Godot-compatible copies of selected source GLBs without changing originals."""
+# Includes the B17 office-floor-shell source asset.
 from __future__ import annotations
 
 import hashlib
