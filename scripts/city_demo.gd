@@ -3710,11 +3710,20 @@ func _build_b04_office_towers() -> void:
 	var imported_mesh_offset := Vector3(0.0, 8.175, -0.525)
 	var placements: Array[Dictionary] = []
 
-	# Top/horizontal arm: two columns in the 143.08 m clear western span,
-	# and one column in the 83.08 m clear eastern span; two rows with 10 m gap.
+	# Top/horizontal arm: 3 columns x 3 rows; preserve the existing X centres.
+	# Usable Z span = (-220 - 8.46) - (-320 + 8.46) = 83.08 m.
+	# Long-axis-aligned slab depth = 12.35 m.
+	# Equal outer margins and two internal gaps:
+	# gap_z = (83.08 - 3 * 12.35) / 4 = 11.5075 m.
+	var horizontal_usable_min_z := -320.0 + 8.46
+	var horizontal_usable_depth := (-220.0 - 8.46) - horizontal_usable_min_z
+	var horizontal_rows := 3
+	var horizontal_gap_z := (horizontal_usable_depth - float(horizontal_rows) * source_footprint.z) / float(horizontal_rows + 1)
+	var horizontal_first_center_z := horizontal_usable_min_z + horizontal_gap_z + source_footprint.z * 0.5
 	for x in [107.88, 172.12, 270.00]:
-		for z in [-281.175, -258.825]:
-			placements.append({"position": Vector3(float(x), 0.0, float(z)), "yaw": 0.0})
+		for row_index in range(horizontal_rows):
+			var z := horizontal_first_center_z + float(row_index) * (source_footprint.z + horizontal_gap_z)
+			placements.append({"position": Vector3(float(x), 0.0, z), "yaw": 0.0})
 
 	# East/vertical arm: 3 columns x 3 rows, rotated 90 degrees.
 	# Usable X span = (320 - 8.46) - (220 + 8.46) = 83.08 m.
@@ -3772,7 +3781,7 @@ func _build_b04_office_towers() -> void:
 	if placed_count != placements.size():
 		push_warning("MIKA CITY: B04 public-housing placement incomplete: %d/%d slabs passed road-clearance validation." % [placed_count, placements.size()])
 	else:
-		print("MIKA CITY: placed all %d full-scale public-housing slabs in B04; top arm 3 columns x 2 rows, east arm 3 columns x 3 rows, east-arm equal X gaps=%.4f m, north-south clear gaps=10 m, authored GLB scale preserved." % [placed_count, vertical_gap_x])
+		print("MIKA CITY: placed all %d full-scale public-housing slabs in B04; top arm 3 columns x 3 rows (equal Z gaps=%.4f m), east arm 3 columns x 3 rows (equal X gaps=%.4f m), authored GLB scale preserved." % [placed_count, horizontal_gap_z, vertical_gap_x])
 
 
 func _b04_overlaps_road_corridor(building_position: Vector3, footprint: Vector3) -> bool:
