@@ -3716,10 +3716,20 @@ func _build_b04_office_towers() -> void:
 		for z in [-281.175, -258.825]:
 			placements.append({"position": Vector3(float(x), 0.0, float(z)), "yaw": 0.0})
 
-	# East/vertical arm: 2 columns x 3 rows, rotated 90 degrees; all gaps 10 m.
-	for x in [252.675, 287.325]:
+	# East/vertical arm: 3 columns x 3 rows, rotated 90 degrees.
+	# Usable X span = (320 - 8.46) - (220 + 8.46) = 83.08 m.
+	# Rotated slab width = 12.35 m. Equal outer margins and two internal gaps:
+	# gap_x = (83.08 - 3 * 12.35) / 4 = 11.5075 m.
+	# Keep the existing 3 north-south rows and their exact 10 m clear gaps.
+	var vertical_usable_min_x := 220.0 + 8.46
+	var vertical_usable_width := (320.0 - 8.46) - vertical_usable_min_x
+	var vertical_columns := 3
+	var vertical_gap_x := (vertical_usable_width - float(vertical_columns) * source_footprint.z) / float(vertical_columns + 1)
+	var vertical_first_center_x := vertical_usable_min_x + vertical_gap_x + source_footprint.z * 0.5
+	for column_index in range(vertical_columns):
+		var x := vertical_first_center_x + float(column_index) * (source_footprint.z + vertical_gap_x)
 		for z in [-174.24, -110.00, -45.76]:
-			placements.append({"position": Vector3(float(x), 0.0, float(z)), "yaw": 90.0})
+			placements.append({"position": Vector3(x, 0.0, float(z)), "yaw": 90.0})
 
 	var placed_count := 0
 	for index in range(placements.size()):
@@ -3762,7 +3772,7 @@ func _build_b04_office_towers() -> void:
 	if placed_count != placements.size():
 		push_warning("MIKA CITY: B04 public-housing placement incomplete: %d/%d slabs passed road-clearance validation." % [placed_count, placements.size()])
 	else:
-		print("MIKA CITY: placed all %d full-scale public-housing slabs in B04; top arm 3 columns x 2 rows, east arm 2 columns x 3 rows, 10 m gaps, authored GLB scale preserved." % placed_count)
+		print("MIKA CITY: placed all %d full-scale public-housing slabs in B04; top arm 3 columns x 2 rows, east arm 3 columns x 3 rows, east-arm equal X gaps=%.4f m, north-south clear gaps=10 m, authored GLB scale preserved." % [placed_count, vertical_gap_x])
 
 
 func _b04_overlaps_road_corridor(building_position: Vector3, footprint: Vector3) -> bool:
