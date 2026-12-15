@@ -22,6 +22,7 @@ INPUTS = [
     ROOT / "assets/tevy/city/karaoke-building-v1-lod1.glb",
     ROOT / "assets/tevy/city/supermarket-shell-v2-lod0.glb",
     ROOT / "assets/tevy/city/village-house-v2-lod0.glb",
+    ROOT / "assets/tevy/city/office-floor-shell-v2-lod1.glb",
     ROOT / "assets/tevy/vehicles/supercar-v2-lod0 (2).glb",
 ]
 UNSUPPORTED = {"EXT_meshopt_compression", "KHR_mesh_quantization"}
