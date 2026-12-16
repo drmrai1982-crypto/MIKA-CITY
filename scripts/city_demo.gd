@@ -7299,6 +7299,9 @@ func _build_pedestrian() -> void:
 	capsule.radius = 0.34
 	capsule.height = 1.8
 	collision.shape = capsule
+	# The hidden pedestrian is parked near the spawn point; it must not block
+	# the player's car until the player actually exits the vehicle.
+	collision.disabled = true
 	pedestrian.add_child(collision)
 
 	pedestrian_camera = Camera3D.new()
@@ -7387,6 +7390,10 @@ func _toggle_on_foot() -> void:
 		pedestrian.global_position = vehicle.global_position + side * 2.8
 		pedestrian.global_position.y = 0.95
 		pedestrian.rotation.y = vehicle.rotation.y
+		# Re-enable the walking capsule only after moving it to the safe exit point.
+		var pedestrian_collision := pedestrian.get_node_or_null("CollisionShape3D") as CollisionShape3D
+		if pedestrian_collision != null:
+			pedestrian_collision.set_deferred("disabled", false)
 		# Keep the parked motorcycle visible, but remove its seated rider model.
 		# The walking character is the only player avatar while dismounted.
 		vehicle.visible = true
@@ -7399,6 +7406,10 @@ func _toggle_on_foot() -> void:
 
 
 func _enter_vehicle() -> void:
+	# A hidden pedestrian must never remain as an invisible obstacle to the car.
+	var pedestrian_collision := pedestrian.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if pedestrian_collision != null:
+		pedestrian_collision.set_deferred("disabled", true)
 	pedestrian.visible = false
 	pedestrian.velocity = Vector3.ZERO
 	vehicle.rotation.y = pedestrian.rotation.y
