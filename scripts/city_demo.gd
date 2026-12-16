@@ -4049,7 +4049,7 @@ func _build_b09_concrete_frame_buildings() -> void:
 	var footprint := scaled_rotated_bounds.size
 	var total_width := float(BUILDING_COUNT) * footprint.x + float(BUILDING_COUNT - 1) * REQUIRED_GAP
 	if total_width > usable_width + 0.001 or footprint.z > usable_depth + 0.001:
-		push_warning("MIKA CITY: B09 cannot fit three concrete-frame buildings at %.3f scale with 5 m gaps and %.2f m extra sidewalk clearance. Footprint=%s; usable plot=%s; required row width=%.3f m." % [BUILDING_SCALE, ADDITIONAL_SIDEWALK_CLEARANCE, str(footprint), str(Vector2(usable_width, usable_depth)), total_width])
+		push_warning("MIKA CITY: B09 cannot fit %d concrete-frame buildings at %.3f scale with 5 m gaps and %.2f m extra sidewalk clearance. Footprint=%s; usable plot=%s; required row width=%.3f m." % [BUILDING_COUNT, BUILDING_SCALE, ADDITIONAL_SIDEWALK_CLEARANCE, str(footprint), str(Vector2(usable_width, usable_depth)), total_width])
 		return
 
 	var margin_x := (usable_width - total_width) * 0.5
