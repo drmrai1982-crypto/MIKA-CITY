@@ -3998,12 +3998,13 @@ func _build_b05_office_towers() -> void:
 
 func _build_b09_concrete_frame_buildings() -> void:
 	# B09 is the 100 x 60 m block: X=-160..-60, Z=-60..0.
-	# Keep the complete 8.46 m road/curb/sidewalk exclusion on every edge.
-	# Three buildings are rotated 90 degrees so their narrower footprint runs
-	# east-west; preserve the imported model scale and keep exactly 5 m gaps.
+	# Keep 3.0 m clear beyond the outer sidewalk edge on every side.
+	# Three buildings retain a 5 m clear gap; the model is enlarged uniformly by 2%.
 	const ASSET_PATH := "res://assets/tevy/city/concrete-frame-build-v1-lod1.godot.glb"
 	const REQUIRED_GAP := 5.0
 	const BUILDING_COUNT := 3
+	const BUILDING_SCALE := 1.02
+	const ADDITIONAL_SIDEWALK_CLEARANCE := 3.0
 	const YAW_DEGREES := 90.0
 	if not ResourceLoader.exists(ASSET_PATH):
 		push_warning("MIKA CITY: B09 concrete-frame asset is missing; no placement made.")
@@ -4033,7 +4034,7 @@ func _build_b09_concrete_frame_buildings() -> void:
 	var block_max_x := -60.0
 	var block_min_z := -60.0
 	var block_max_z := 0.0
-	var road_edge_inset := CITY_ROAD_WIDTH * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH
+	var road_edge_inset := CITY_ROAD_WIDTH * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH + ADDITIONAL_SIDEWALK_CLEARANCE
 	var usable_min_x := block_min_x + road_edge_inset
 	var usable_max_x := block_max_x - road_edge_inset
 	var usable_min_z := block_min_z + road_edge_inset
@@ -4043,10 +4044,11 @@ func _build_b09_concrete_frame_buildings() -> void:
 
 	var rotation_basis := Basis(Vector3.UP, deg_to_rad(YAW_DEGREES))
 	var rotated_bounds: AABB = Transform3D(rotation_basis, Vector3.ZERO) * source_bounds
-	var footprint := rotated_bounds.size
+	var scaled_rotated_bounds := AABB(rotated_bounds.position * BUILDING_SCALE, rotated_bounds.size * BUILDING_SCALE)
+	var footprint := scaled_rotated_bounds.size
 	var total_width := float(BUILDING_COUNT) * footprint.x + float(BUILDING_COUNT - 1) * REQUIRED_GAP
 	if total_width > usable_width + 0.001 or footprint.z > usable_depth + 0.001:
-		push_warning("MIKA CITY: B09 cannot fit three full-scale concrete-frame buildings with 5 m gaps. Rotated footprint=%s; usable plot=%s; required row width=%.3f m." % [str(footprint), str(Vector2(usable_width, usable_depth)), total_width])
+		push_warning("MIKA CITY: B09 cannot fit three concrete-frame buildings at %.3f scale with 5 m gaps and %.2f m extra sidewalk clearance. Footprint=%s; usable plot=%s; required row width=%.3f m." % [BUILDING_SCALE, ADDITIONAL_SIDEWALK_CLEARANCE, str(footprint), str(Vector2(usable_width, usable_depth)), total_width])
 		return
 
 	var margin_x := (usable_width - total_width) * 0.5
@@ -4057,7 +4059,7 @@ func _build_b09_concrete_frame_buildings() -> void:
 	for index in range(BUILDING_COUNT):
 		placements.append(Vector3(first_center_x + float(index) * (footprint.x + REQUIRED_GAP), 0.0, center_z))
 
-	# Validate the complete rotated mesh footprint against the inner plot and all four street edges.
+	# Validate every scaled mesh footprint against the protected plot and street-side clearance.
 	for index in range(placements.size()):
 		var center: Vector3 = placements[index]
 		if center.x - footprint.x * 0.5 < usable_min_x - 0.001 or center.x + footprint.x * 0.5 > usable_max_x + 0.001 or center.z - footprint.z * 0.5 < usable_min_z - 0.001 or center.z + footprint.z * 0.5 > usable_max_z + 0.001:
@@ -4065,11 +4067,11 @@ func _build_b09_concrete_frame_buildings() -> void:
 			return
 		for road_x in [block_min_x, block_max_x]:
 			if absf(center.x - road_x) < footprint.x * 0.5 + road_edge_inset - 0.001:
-				push_warning("MIKA CITY: B09 concrete-frame building %02d reaches a vertical road/sidewalk band; no placement made." % (index + 1))
+				push_warning("MIKA CITY: B09 concrete-frame building %02d reaches a vertical road/sidewalk clearance band; no placement made." % (index + 1))
 				return
 		for road_z in [block_min_z, block_max_z]:
 			if absf(center.z - road_z) < footprint.z * 0.5 + road_edge_inset - 0.001:
-				push_warning("MIKA CITY: B09 concrete-frame building %02d reaches a horizontal road/sidewalk band; no placement made." % (index + 1))
+				push_warning("MIKA CITY: B09 concrete-frame building %02d reaches a horizontal road/sidewalk clearance band; no placement made." % (index + 1))
 				return
 
 	for index in range(placements.size() - 1):
@@ -4090,7 +4092,8 @@ func _build_b09_concrete_frame_buildings() -> void:
 			push_warning("MIKA CITY: B09 concrete-frame instance %02d failed; placement cancelled." % (index + 1))
 			return
 		visual.rotation.y = deg_to_rad(YAW_DEGREES)
-		visual.position = Vector3(horizontal_center_offset.x, ground_y - rotated_bounds.position.y, horizontal_center_offset.z)
+		visual.scale = Vector3.ONE * BUILDING_SCALE
+		visual.position = Vector3(horizontal_center_offset.x * BUILDING_SCALE, ground_y - scaled_rotated_bounds.position.y, horizontal_center_offset.z * BUILDING_SCALE)
 		_disable_shadows_recursive(visual)
 		building.add_child(visual)
 
@@ -4104,16 +4107,18 @@ func _build_b09_concrete_frame_buildings() -> void:
 		building.set_meta("mika_block_id", "B09")
 		building.set_meta("mika_building_role", "concrete_frame_construction")
 		building.set_meta("mika_asset_path", ASSET_PATH)
-		building.set_meta("mika_authored_scale_preserved", true)
+		building.set_meta("mika_authored_scale_preserved", false)
+		building.set_meta("mika_applied_uniform_scale", BUILDING_SCALE)
 		building.set_meta("mika_yaw_degrees", YAW_DEGREES)
 		building.set_meta("mika_measured_source_footprint_m", source_bounds.size)
 		building.set_meta("mika_measured_footprint_m", footprint)
 		building.set_meta("mika_clear_gap_m", REQUIRED_GAP)
+		building.set_meta("mika_extra_sidewalk_clearance_m", ADDITIONAL_SIDEWALK_CLEARANCE)
 		building.set_meta("mika_grid_layout", "1x3_east_west")
 		building.set_meta("mika_road_edge_inset_m", road_edge_inset)
 		add_child(building, true)
 
-	print("MIKA CITY: placed exactly %d full-scale concrete-frame buildings in B09, yaw=%.1f degrees, rotated footprint=%s, clear gaps=%.2f m, road/sidewalk inset=%.2f m, horizontal margins=%.3f m, depth margins=%.3f m; authored scale preserved." % [placements.size(), YAW_DEGREES, str(footprint), REQUIRED_GAP, road_edge_inset, margin_x, margin_z])
+	print("MIKA CITY: placed exactly %d concrete-frame buildings in B09, yaw=%.1f degrees, uniform scale=%.3f, rotated footprint=%s, clear gaps=%.2f m, extra sidewalk clearance=%.2f m, horizontal margins=%.3f m, depth margins=%.3f m." % [placements.size(), YAW_DEGREES, BUILDING_SCALE, str(footprint), REQUIRED_GAP, ADDITIONAL_SIDEWALK_CLEARANCE, margin_x, margin_z])
 
 
 func _build_b10_village_shops() -> void:
