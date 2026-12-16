@@ -6773,13 +6773,6 @@ func _build_race_course() -> void:
 		trigger.body_entered.connect(_on_race_checkpoint_entered.bind(i))
 		race_checkpoint_areas.append(trigger)
 
-	# The user's requested Pit Crew model is a permanent visual feature of the race area.
-	_spawn_animated_character("res://assets/tevy/people/pit-crew_lod1.glb", Vector3(-12.0, 0.0, -27.0), PI, 1.0, "idle", "PitCrew_MikaCity_01")
-	_spawn_animated_character("res://assets/tevy/people/pit-crew_lod2.glb", Vector3(-6.0, 0.0, -27.0), PI, 1.0, "look_around", "PitCrew_MikaCity_02")
-	_spawn_animated_character("res://assets/tevy/people/race-marshal_lod2.glb", Vector3(70.0, 0.0, 34.0), -PI * 0.5, 1.0, "wave", "RaceMarshal_01")
-	_spawn_animated_character("res://assets/tevy/people/race-marshal_lod2.glb", Vector3(70.0, 0.0, -34.0), -PI * 0.5, 1.0, "look_around", "RaceMarshal_02")
-
-
 func _on_race_checkpoint_entered(body: Node3D, checkpoint_index: int) -> void:
 	if body != vehicle or not race_active or checkpoint_index != race_next_checkpoint:
 		return
@@ -7260,7 +7253,14 @@ func _build_fallback_player_car() -> void:
 func _build_pedestrian() -> void:
 	pedestrian = CharacterBody3D.new()
 	pedestrian.name = "PlayerCharacter"
-	pedestrian.position = Vector3(-20.0, 0.95, 0.0)
+	# The player avatar collides with the world only; it is not an invisible
+	# obstacle for the vehicle while parked or driving.
+	pedestrian.collision_layer = 2
+	pedestrian.collision_mask = 1
+	pedestrian.safe_margin = 0.02
+	pedestrian.floor_snap_length = 0.5
+	pedestrian.max_slides = 6
+	pedestrian.position = Vector3(-20.0, 1.02, 0.0)
 	pedestrian.visible = false
 	add_child(pedestrian)
 
@@ -7318,32 +7318,6 @@ func _build_pedestrian() -> void:
 	pedestrian.add_child(pedestrian_camera)
 
 
-func _spawn_animated_character(asset_path: String, character_position: Vector3, rotation_y: float, character_scale: float, animation_name: String, node_name: String) -> Node3D:
-	var packed_character := load(asset_path) as PackedScene
-	if packed_character == null:
-		push_warning("MIKA CITY: Character asset could not be loaded: " + asset_path)
-		return null
-	var character := packed_character.instantiate()
-	if not character is Node3D:
-		character.queue_free()
-		return null
-	character.name = node_name
-	character.position = character_position
-	character.rotation.y = rotation_y
-	character.scale = Vector3.ONE * character_scale
-	# Imported character roots are not consistently located at shoe level.
-	# Measure mesh bounds and lift the model until its lowest visible geometry
-	# meets the sidewalk surface, with a small anti-clipping clearance.
-	var character_bounds := _get_model_local_mesh_bounds(character)
-	if bool(character_bounds["valid"]):
-		var bounds: AABB = character_bounds["bounds"]
-		character.position.y += maxf(0.0, -bounds.position.y * character_scale) + 0.035
-	_disable_shadows_recursive(character)
-	add_child(character)
-	_play_character_animation(character, animation_name)
-	return character
-
-
 func _set_pedestrian_animation(animation_name: String) -> void:
 	if pedestrian_animation_name == animation_name:
 		return
@@ -7393,13 +7367,32 @@ func _toggle_on_foot() -> void:
 			mode_label.text = "ابتدا خودرو را متوقف کنید"
 			return
 		var side := vehicle.global_transform.basis.x.normalized()
-		pedestrian.global_position = vehicle.global_position + side * 2.8
-		pedestrian.global_position.y = 0.95
-		pedestrian.rotation.y = vehicle.rotation.y
-		# Re-enable the walking capsule only after moving it to the safe exit point.
+		var exit_position := vehicle.global_position + side * 2.8
+		# Find the actual walkable surface under the exit point. Never enable the
+		# player's capsule at a guessed world height.
+		var ray_origin := exit_position + Vector3.UP * 5.0
+		var ray_end := exit_position - Vector3.UP * 20.0
+		var ray_query := PhysicsRayQueryParameters3D.create(ray_origin, ray_end)
+		ray_query.collision_mask = 1
+		ray_query.exclude = [vehicle.get_rid()]
+		var floor_hit := get_world_3d().direct_space_state.intersect_ray(ray_query)
+		if floor_hit.is_empty():
+			mode_label.text = "سطح امن برای پیاده‌شدن پیدا نشد"
+			return
 		var pedestrian_collision := pedestrian.get_node_or_null("CollisionShape3D") as CollisionShape3D
-		if pedestrian_collision != null:
-			pedestrian_collision.set_deferred("disabled", false)
+		if pedestrian_collision == null:
+			mode_label.text = "برخورد شخصیت بازیکن آماده نیست"
+			return
+		var capsule := pedestrian_collision.shape as CapsuleShape3D
+		if capsule == null:
+			mode_label.text = "شکل برخورد شخصیت بازیکن معتبر نیست"
+			return
+		# CharacterBody3D origin is the capsule center; place its bottom just
+		# above the measured floor, then enable collision for the next physics tick.
+		pedestrian.global_position = floor_hit["position"] + Vector3.UP * (capsule.height * 0.5 + 0.04)
+		pedestrian.velocity = Vector3.ZERO
+		pedestrian.rotation.y = vehicle.rotation.y
+		pedestrian_collision.set_deferred("disabled", false)
 		# Keep the parked motorcycle visible, but remove its seated rider model.
 		# The walking character is the only player avatar while dismounted.
 		vehicle.visible = true
