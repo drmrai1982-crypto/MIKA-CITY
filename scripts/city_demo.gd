@@ -7376,9 +7376,14 @@ func _toggle_on_foot() -> void:
 		ray_query.collision_mask = 1
 		ray_query.exclude = [vehicle.get_rid()]
 		var floor_hit := get_world_3d().direct_space_state.intersect_ray(ray_query)
+		# The world has a full-area ground collider whose top is exactly Y=0.08.
+		# If a narrow edge or temporary collision gap makes the ray miss, use that
+		# verified base-ground height rather than cancelling the exit action.
+		var floor_position: Vector3
 		if floor_hit.is_empty():
-			mode_label.text = "سطح امن برای پیاده‌شدن پیدا نشد"
-			return
+			floor_position = Vector3(exit_position.x, 0.08, exit_position.z)
+		else:
+			floor_position = floor_hit["position"]
 		var pedestrian_collision := pedestrian.get_node_or_null("CollisionShape3D") as CollisionShape3D
 		if pedestrian_collision == null:
 			mode_label.text = "برخورد شخصیت بازیکن آماده نیست"
@@ -7389,7 +7394,7 @@ func _toggle_on_foot() -> void:
 			return
 		# CharacterBody3D origin is the capsule center; place its bottom just
 		# above the measured floor, then enable collision for the next physics tick.
-		pedestrian.global_position = floor_hit["position"] + Vector3.UP * (capsule.height * 0.5 + 0.04)
+		pedestrian.global_position = floor_position + Vector3.UP * (capsule.height * 0.5 + 0.04)
 		pedestrian.velocity = Vector3.ZERO
 		pedestrian.rotation.y = vehicle.rotation.y
 		pedestrian_collision.set_deferred("disabled", false)
@@ -8083,7 +8088,7 @@ func _update_vehicle_safety() -> void:
 		last_safe_vehicle_transform = vehicle.global_transform
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_camera"):
 		_toggle_camera()
 	if event is InputEventKey and event.pressed and not event.echo:
