@@ -3997,14 +3997,15 @@ func _build_b05_office_towers() -> void:
 
 
 func _build_b09_concrete_frame_buildings() -> void:
-	# B09 is the 100 x 60 m block: X=-160..-60, Z=-60..0.
-	# Keep 3.0 m clear beyond the outer sidewalk edge on every side.
-	# Three buildings retain a 5 m clear gap; the model is enlarged uniformly by 2%.
+	# B09 is the 160 x 60 m block directly south of B05: X=-220..-60, Z=-60..0.
+	# Its western 60 m section was omitted by the previous 100 m boundary.
+	# Five original-scale buildings fit in one east-west row with 5 m clear gaps.
+	# Preserve the complete road + curb + sidewalk exclusion (8.46 m); add no extra setback.
 	const ASSET_PATH := "res://assets/tevy/city/concrete-frame-build-v1-lod1.godot.glb"
 	const REQUIRED_GAP := 5.0
-	const BUILDING_COUNT := 3
-	const BUILDING_SCALE := 1.02
-	const ADDITIONAL_SIDEWALK_CLEARANCE := 3.0
+	const BUILDING_COUNT := 5
+	const BUILDING_SCALE := 1.0
+	const ADDITIONAL_SIDEWALK_CLEARANCE := 0.0
 	const YAW_DEGREES := 90.0
 	if not ResourceLoader.exists(ASSET_PATH):
 		push_warning("MIKA CITY: B09 concrete-frame asset is missing; no placement made.")
@@ -4030,7 +4031,7 @@ func _build_b09_concrete_frame_buildings() -> void:
 		push_warning("MIKA CITY: B09 concrete-frame measured bounds are invalid: %s" % str(source_bounds))
 		return
 
-	var block_min_x := -160.0
+	var block_min_x := -220.0
 	var block_max_x := -60.0
 	var block_min_z := -60.0
 	var block_max_z := 0.0
@@ -4107,18 +4108,18 @@ func _build_b09_concrete_frame_buildings() -> void:
 		building.set_meta("mika_block_id", "B09")
 		building.set_meta("mika_building_role", "concrete_frame_construction")
 		building.set_meta("mika_asset_path", ASSET_PATH)
-		building.set_meta("mika_authored_scale_preserved", false)
+		building.set_meta("mika_authored_scale_preserved", true)
 		building.set_meta("mika_applied_uniform_scale", BUILDING_SCALE)
 		building.set_meta("mika_yaw_degrees", YAW_DEGREES)
 		building.set_meta("mika_measured_source_footprint_m", source_bounds.size)
 		building.set_meta("mika_measured_footprint_m", footprint)
 		building.set_meta("mika_clear_gap_m", REQUIRED_GAP)
 		building.set_meta("mika_extra_sidewalk_clearance_m", ADDITIONAL_SIDEWALK_CLEARANCE)
-		building.set_meta("mika_grid_layout", "1x3_east_west")
+		building.set_meta("mika_grid_layout", "1x5_east_west")
 		building.set_meta("mika_road_edge_inset_m", road_edge_inset)
 		add_child(building, true)
 
-	print("MIKA CITY: placed exactly %d concrete-frame buildings in B09, yaw=%.1f degrees, uniform scale=%.3f, rotated footprint=%s, clear gaps=%.2f m, extra sidewalk clearance=%.2f m, horizontal margins=%.3f m, depth margins=%.3f m." % [placements.size(), YAW_DEGREES, BUILDING_SCALE, str(footprint), REQUIRED_GAP, ADDITIONAL_SIDEWALK_CLEARANCE, margin_x, margin_z])
+	print("MIKA CITY: placed exactly %d original-scale concrete-frame buildings in B09 (160x60 m, X=-220..-60), yaw=%.1f degrees, rotated footprint=%s, clear gaps=%.2f m, standard road/sidewalk inset=%.2f m, horizontal margins=%.3f m, depth margins=%.3f m; western and eastern sections both occupied." % [placements.size(), YAW_DEGREES, str(footprint), REQUIRED_GAP, road_edge_inset, margin_x, margin_z])
 
 
 func _build_b10_village_shops() -> void:
@@ -8463,14 +8464,15 @@ func _build_b12_corner_shops_and_fuel_station() -> void:
 
 func _build_b13_food_and_service_block() -> void:
 	# B13: five distinct original-scale commercial/service assets.
-	# Block boundaries: X=-320..-220, Z=60..120.
+	# B13 is the 100 x 120 m western block directly south of B01: X=-320..-220, Z=0..120.
+	# The previous Z=60..120 range described only its southern half and misplaced the diner row.
 	# Road/curb/sidewalk exclusion is 8.46 m on all four sides.
 	# Unknown storefront facings are intentionally left at the initial yaw;
 	# the user will review the downloaded build and request any later rotations.
 	const REQUIRED_CLEAR_GAP := 3.0
 	const BLOCK_MIN_X := -320.0
 	const BLOCK_MAX_X := -220.0
-	const BLOCK_MIN_Z := 60.0
+	const BLOCK_MIN_Z := 0.0
 	const BLOCK_MAX_Z := 120.0
 	const ROAD_EDGE_INSET := CITY_ROAD_WIDTH * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH
 	const GROUND_Y := 0.08
@@ -8485,21 +8487,21 @@ func _build_b13_food_and_service_block() -> void:
 			"name": "B13_RoadsideDiner_North_West",
 			"role": "roadside_diner",
 			"path": "res://assets/tevy/city/roadside-diner-v2-lod1.godot.glb",
-			"center": Vector3(-291.6, 0.0, 75.5855),
+			"center": Vector3(-291.6, 0.0, 17.5855),
 			"yaw": 180.0
 		},
 		{
 			"name": "B13_RoadsideDiner_North_Center",
 			"role": "roadside_diner",
 			"path": "res://assets/tevy/city/roadside-diner-v2-lod1.godot.glb",
-			"center": Vector3(-270.0, 0.0, 75.5855),
+			"center": Vector3(-270.0, 0.0, 17.5855),
 			"yaw": 180.0
 		},
 		{
 			"name": "B13_RoadsideDiner_North_East",
 			"role": "roadside_diner",
 			"path": "res://assets/tevy/city/roadside-diner-v2-lod1.godot.glb",
-			"center": Vector3(-248.4, 0.0, 75.5855),
+			"center": Vector3(-248.4, 0.0, 17.5855),
 			"yaw": 180.0
 		},
 		{
@@ -8594,7 +8596,7 @@ func _build_b13_food_and_service_block() -> void:
 				push_warning("MIKA CITY: B13 gap between %s and %s is %.3f m; required %.2f m. No B13 buildings placed." % [first["entry"]["name"], second["entry"]["name"], actual_clearance, REQUIRED_CLEAR_GAP])
 				return
 
-	# All five measured footprints and pairwise gaps passed; now instantiate.
+	# All seven measured footprints and pairwise gaps passed; now instantiate.
 	for item in prepared:
 		var entry: Dictionary = item["entry"]
 		var source_bounds: AABB = item["source_bounds"]
