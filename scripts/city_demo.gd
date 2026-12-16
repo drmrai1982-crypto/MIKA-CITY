@@ -8513,7 +8513,7 @@ func _build_b13_food_and_service_block() -> void:
 			"name": "B13_PitGarage_West",
 			"role": "pit_garage",
 			"path": "res://assets/tevy/vehicles/pit-garage-v1-lod0.godot.glb",
-			"center": Vector3(-302.53, 0.0, 90.7105),
+			"center": Vector3(-302.53, 0.0, 90.9105),
 			"yaw": -90.0
 		},
 		{
