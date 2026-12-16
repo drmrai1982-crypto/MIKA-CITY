@@ -340,6 +340,7 @@ func _build_world() -> void:
 	_build_b07_parking_garages()
 	_build_b10_village_shops()
 	_build_b11_pencil_buildings()
+	_build_b13_food_and_service_block()
 	# Restore the harbour south of the coastal boulevard and the airport beyond the north-east perimeter.
 	_build_terminal_marker(Vector3(-128.0, 0.0, 300.0), "بندر")
 	# Restore the road-only perimeter collectors before placing industrial assets.
@@ -8442,6 +8443,168 @@ func _build_b12_corner_shops_and_fuel_station() -> void:
 		add_child(fuel, true)
 
 	print("MIKA CITY: B12 placed 4 original-scale shops and 2 fuel stations at 1.5x; shop footprint=%s; fuel footprint at 1.5x=%s; shop-row gap=%.2f m; equal X margins/gaps=%.3f m; vehicle apron=%.2f m; road/sidewalk inset=%.2f m; roundabout keep-out=%.2f m; all geometry checks passed." % [str(shop_footprint), str(fuel_footprint), shop_row_gap, equal_outer_and_inter_unit_gap, ACCESS_APRON, road_edge_inset, ROUNDABOUT_KEEP_OUT])
+
+
+func _build_b13_food_and_service_block() -> void:
+	# B13: five distinct original-scale commercial/service assets.
+	# Block boundaries: X=-320..-220, Z=60..120.
+	# Road/curb/sidewalk exclusion is 8.46 m on all four sides.
+	# Unknown storefront facings are intentionally left at the initial yaw;
+	# the user will review the downloaded build and request any later rotations.
+	const REQUIRED_CLEAR_GAP := 3.0
+	const BLOCK_MIN_X := -320.0
+	const BLOCK_MAX_X := -220.0
+	const BLOCK_MIN_Z := 60.0
+	const BLOCK_MAX_Z := 120.0
+	const ROAD_EDGE_INSET := CITY_ROAD_WIDTH * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH
+	const GROUND_Y := 0.08
+
+	var usable_min_x := BLOCK_MIN_X + ROAD_EDGE_INSET
+	var usable_max_x := BLOCK_MAX_X - ROAD_EDGE_INSET
+	var usable_min_z := BLOCK_MIN_Z + ROAD_EDGE_INSET
+	var usable_max_z := BLOCK_MAX_Z - ROAD_EDGE_INSET
+
+	var placements: Array[Dictionary] = [
+		{
+			"name": "B13_RoadsideDiner_North",
+			"role": "roadside_diner",
+			"path": "res://assets/tevy/city/roadside-diner-v2-lod1.godot.glb",
+			"center": Vector3(-270.0, 0.0, 75.5855),
+			"yaw": 0.0
+		},
+		{
+			"name": "B13_Izakaya_South",
+			"role": "izakaya_front",
+			"path": "res://assets/tevy/city/izakaya-front-v1-lod1.godot.glb",
+			"center": Vector3(-270.0, 0.0, 104.669),
+			"yaw": 0.0
+		},
+		{
+			"name": "B13_PitGarage_West",
+			"role": "pit_garage",
+			"path": "res://assets/tevy/vehicles/pit-garage-v1-lod0.godot.glb",
+			"center": Vector3(-302.53, 0.0, 89.5),
+			"yaw": -90.0
+		},
+		{
+			"name": "B13_NoodleShop_East",
+			"role": "noodle_shop",
+			"path": "res://assets/tevy/city/noodle-shop-v1-lod1.godot.glb",
+			"center": Vector3(-235.225, 0.0, 89.5),
+			"yaw": 90.0
+		},
+		{
+			"name": "B13_NoodleKiosk_Center",
+			"role": "noodle_kiosk",
+			"path": "res://assets/tevy/city/noodle-kiosk-v1-lod1.godot.glb",
+			"center": Vector3(-270.0, 0.0, 89.5),
+			"yaw": 0.0
+		}
+	]
+
+	var prepared: Array[Dictionary] = []
+	for entry in placements:
+		var asset_path: String = entry["path"]
+		if not ResourceLoader.exists(asset_path):
+			push_warning("MIKA CITY: B13 asset is missing: " + asset_path + "; no B13 buildings placed.")
+			return
+		var packed_scene := load(asset_path) as PackedScene
+		if packed_scene == null:
+			push_warning("MIKA CITY: B13 asset could not be loaded as PackedScene: " + asset_path)
+			return
+		var probe := packed_scene.instantiate() as Node3D
+		if probe == null:
+			push_warning("MIKA CITY: B13 asset root is not Node3D: " + asset_path)
+			return
+		var bounds_result := _get_b02_hospital_mesh_bounds(probe)
+		probe.free()
+		if not bool(bounds_result.get("valid", false)):
+			push_warning("MIKA CITY: B13 could not measure imported mesh bounds: " + asset_path)
+			return
+		var source_bounds: AABB = bounds_result["bounds"]
+		if source_bounds.size.x <= 0.01 or source_bounds.size.y <= 0.01 or source_bounds.size.z <= 0.01:
+			push_warning("MIKA CITY: B13 measured invalid mesh bounds for " + asset_path)
+			return
+		var yaw_degrees: float = entry["yaw"]
+		var rotation_basis := Basis(Vector3.UP, deg_to_rad(yaw_degrees))
+		var rotated_bounds: AABB = Transform3D(rotation_basis, Vector3.ZERO) * source_bounds
+		var footprint := rotated_bounds.size
+		var center: Vector3 = entry["center"]
+		var min_x := center.x - footprint.x * 0.5
+		var max_x := center.x + footprint.x * 0.5
+		var min_z := center.z - footprint.z * 0.5
+		var max_z := center.z + footprint.z * 0.5
+		if min_x < usable_min_x - 0.001 or max_x > usable_max_x + 0.001 or min_z < usable_min_z - 0.001 or max_z > usable_max_z + 0.001:
+			push_warning("MIKA CITY: B13 %s exceeds its measured usable plot; no B13 buildings placed. Bounds=%s" % [entry["name"], str(rotated_bounds)])
+			return
+		prepared.append({
+			"entry": entry,
+			"scene": packed_scene,
+			"source_bounds": source_bounds,
+			"rotated_bounds": rotated_bounds,
+			"footprint": footprint
+		})
+
+	# Pairwise axis-aligned footprint clearance check before adding any node.
+	for first_index in range(prepared.size()):
+		var first: Dictionary = prepared[first_index]
+		var first_center: Vector3 = first["entry"]["center"]
+		var first_size: Vector3 = first["footprint"]
+		for second_index in range(first_index + 1, prepared.size()):
+			var second: Dictionary = prepared[second_index]
+			var second_center: Vector3 = second["entry"]["center"]
+			var second_size: Vector3 = second["footprint"]
+			var clear_x := absf(second_center.x - first_center.x) - (first_size.x + second_size.x) * 0.5
+			var clear_z := absf(second_center.z - first_center.z) - (first_size.z + second_size.z) * 0.5
+			var actual_clearance := Vector2(maxf(clear_x, 0.0), maxf(clear_z, 0.0)).length()
+			if clear_x < -0.001 and clear_z < -0.001:
+				push_warning("MIKA CITY: B13 footprints %s and %s overlap; no B13 buildings placed." % [first["entry"]["name"], second["entry"]["name"]])
+				return
+			if actual_clearance < REQUIRED_CLEAR_GAP - 0.001:
+				push_warning("MIKA CITY: B13 gap between %s and %s is %.3f m; required %.2f m. No B13 buildings placed." % [first["entry"]["name"], second["entry"]["name"], actual_clearance, REQUIRED_CLEAR_GAP])
+				return
+
+	# All five measured footprints and pairwise gaps passed; now instantiate.
+	for item in prepared:
+		var entry: Dictionary = item["entry"]
+		var source_bounds: AABB = item["source_bounds"]
+		var rotated_bounds: AABB = item["rotated_bounds"]
+		var footprint: Vector3 = item["footprint"]
+		var yaw_degrees: float = entry["yaw"]
+		var rotation_basis := Basis(Vector3.UP, deg_to_rad(yaw_degrees))
+		var rotated_center: Vector3 = rotation_basis * source_bounds.get_center()
+		var building := StaticBody3D.new()
+		building.name = entry["name"]
+		building.position = entry["center"]
+		var visual := (item["scene"] as PackedScene).instantiate() as Node3D
+		if visual == null:
+			building.free()
+			push_warning("MIKA CITY: B13 instance failed during final creation; check the five asset imports.")
+			return
+		visual.rotation.y = deg_to_rad(yaw_degrees)
+		visual.position = Vector3(
+			-rotated_center.x,
+			GROUND_Y - rotated_bounds.position.y,
+			-rotated_center.z
+		)
+		_disable_shadows_recursive(visual)
+		building.add_child(visual)
+		var collision := CollisionShape3D.new()
+		var collision_box := BoxShape3D.new()
+		collision_box.size = footprint
+		collision.shape = collision_box
+		collision.position.y = GROUND_Y + footprint.y * 0.5
+		building.add_child(collision)
+		building.set_meta("mika_block_id", "B13")
+		building.set_meta("mika_building_role", entry["role"])
+		building.set_meta("mika_asset_path", entry["path"])
+		building.set_meta("mika_authored_scale_preserved", true)
+		building.set_meta("mika_measured_footprint_m", footprint)
+		building.set_meta("mika_clear_gap_m", REQUIRED_CLEAR_GAP)
+		building.set_meta("mika_yaw_degrees", yaw_degrees)
+		add_child(building, true)
+
+	print("MIKA CITY: B13 placed 5 original-scale buildings; required clear gap=%.2f m; road/sidewalk inset=%.2f m; measured bounds and all pairwise clearances passed. Unknown storefront facings left for user review." % [REQUIRED_CLEAR_GAP, ROAD_EDGE_INSET])
 
 
 func _build_b14_supermarkets() -> void:
