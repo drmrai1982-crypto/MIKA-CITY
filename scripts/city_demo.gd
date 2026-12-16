@@ -8482,11 +8482,25 @@ func _build_b13_food_and_service_block() -> void:
 
 	var placements: Array[Dictionary] = [
 		{
-			"name": "B13_RoadsideDiner_North",
+			"name": "B13_RoadsideDiner_North_West",
+			"role": "roadside_diner",
+			"path": "res://assets/tevy/city/roadside-diner-v2-lod1.godot.glb",
+			"center": Vector3(-291.6, 0.0, 75.5855),
+			"yaw": 180.0
+		},
+		{
+			"name": "B13_RoadsideDiner_North_Center",
 			"role": "roadside_diner",
 			"path": "res://assets/tevy/city/roadside-diner-v2-lod1.godot.glb",
 			"center": Vector3(-270.0, 0.0, 75.5855),
-			"yaw": 0.0
+			"yaw": 180.0
+		},
+		{
+			"name": "B13_RoadsideDiner_North_East",
+			"role": "roadside_diner",
+			"path": "res://assets/tevy/city/roadside-diner-v2-lod1.godot.glb",
+			"center": Vector3(-248.4, 0.0, 75.5855),
+			"yaw": 180.0
 		},
 		{
 			"name": "B13_Izakaya_South",
@@ -8499,21 +8513,21 @@ func _build_b13_food_and_service_block() -> void:
 			"name": "B13_PitGarage_West",
 			"role": "pit_garage",
 			"path": "res://assets/tevy/vehicles/pit-garage-v1-lod0.godot.glb",
-			"center": Vector3(-302.53, 0.0, 89.5),
+			"center": Vector3(-302.53, 0.0, 90.7105),
 			"yaw": -90.0
 		},
 		{
 			"name": "B13_NoodleShop_East",
 			"role": "noodle_shop",
 			"path": "res://assets/tevy/city/noodle-shop-v1-lod1.godot.glb",
-			"center": Vector3(-235.225, 0.0, 89.5),
+			"center": Vector3(-235.225, 0.0, 90.7105),
 			"yaw": 90.0
 		},
 		{
 			"name": "B13_NoodleKiosk_Center",
 			"role": "noodle_kiosk",
 			"path": "res://assets/tevy/city/noodle-kiosk-v1-lod1.godot.glb",
-			"center": Vector3(-270.0, 0.0, 89.5),
+			"center": Vector3(-270.0, 0.0, 90.7105),
 			"yaw": 0.0
 		}
 	]
@@ -8620,7 +8634,7 @@ func _build_b13_food_and_service_block() -> void:
 		building.set_meta("mika_yaw_degrees", yaw_degrees)
 		add_child(building, true)
 
-	print("MIKA CITY: B13 placed 5 original-scale buildings; required clear gap=%.2f m; road/sidewalk inset=%.2f m; measured bounds and all pairwise clearances passed. Unknown storefront facings left for user review." % [REQUIRED_CLEAR_GAP, ROAD_EDGE_INSET])
+	print("MIKA CITY: B13 placed 7 instances from 5 original-scale models (3 Roadside Diners at 180 degrees); required clear gap=%.2f m; road/sidewalk inset=%.2f m; measured bounds and all pairwise clearances passed." % [REQUIRED_CLEAR_GAP, ROAD_EDGE_INSET])
 
 
 func _build_b14_supermarkets() -> void:
