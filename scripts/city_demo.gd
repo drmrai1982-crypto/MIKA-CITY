@@ -80,6 +80,7 @@ var crosswalk_marking_material: StandardMaterial3D
 var city_environment: Environment
 var city_sun: DirectionalLight3D
 var night_mode := false
+var b13_neon_signs: Array[Node3D] = []
 var night_accent_lights: Array[Light3D] = []
 var park_night_materials: Array[StandardMaterial3D] = []
 var street_light_pool_material: ShaderMaterial
@@ -2980,6 +2981,8 @@ func _build_b17_office_floor_shells() -> void:
 		visual.position = Vector3(-source_bounds.get_center().x, ground_y - source_bounds.position.y, -source_bounds.get_center().z)
 		_disable_shadows_recursive(visual)
 		building.add_child(visual)
+		if String(entry["role"]) == "roadside_diner":
+			_add_b13_neon_diner_sign(visual, source_bounds)
 		var collision := CollisionShape3D.new()
 		var collision_box := BoxShape3D.new()
 		collision_box.size = footprint
@@ -7764,6 +7767,7 @@ func _set_night_mode(enabled: bool) -> void:
 			foliage_material.emission_enabled = enabled
 			foliage_material.emission = Color.WHITE if has_emission_texture else foliage_material.albedo_color
 			foliage_material.emission_energy_multiplier = float(foliage_material.get_meta("mika_night_emission_strength", 0.24))
+	_update_b13_neon_signs(enabled)
 	if is_instance_valid(night_street_glow_batch):
 		night_street_glow_batch.visible = false
 	for candidate in find_children("*", "MeshInstance3D", true, false):
@@ -8622,6 +8626,97 @@ func _build_b13_food_and_service_block() -> void:
 		add_child(building, true)
 
 	print("MIKA CITY: B13 placed %d instances from 5 original-scale model assets, including 10 Izakaya Front and %d west-side Pit Garage buildings; measured west-street clearance=%.2f m; Roadside Diner north and Izakaya south clearances are at least 3 m; 3 m garage-to-garage gaps and all pairwise clearances passed." % [prepared.size(), pit_garage_count, WEST_STREET_CLEARANCE])
+
+
+func _add_b13_neon_diner_sign(building_visual: Node3D, source_bounds: AABB) -> void:
+	# The three B13 Roadside Diners use the same authored-scale facade orientation.
+	# Their 180-degree placement yaw turns the model's local +Z frontage toward the north street.
+	# The sign is positioned from the imported mesh bounds; no building transform or scale is changed.
+	var sign_width := minf(source_bounds.size.x * 0.72, 5.2)
+	var sign_height := 0.92
+	if sign_width < 1.8 or source_bounds.size.y <= 0.1 or source_bounds.size.z <= 0.1:
+		push_warning("MIKA CITY: B13 Roadside Diner measured bounds are too small for a readable neon sign.")
+		return
+
+	var sign_root := Node3D.new()
+	sign_root.name = "B13_PersianNeonRestaurantSign"
+	sign_root.position = Vector3(
+		0.0,
+		source_bounds.position.y + source_bounds.size.y * 0.68,
+		source_bounds.position.z + source_bounds.size.z + 0.10
+	)
+	sign_root.set_meta("mika_b13_neon_sign", true)
+
+	var panel := MeshInstance3D.new()
+	panel.name = "NeonPanel"
+	var panel_mesh := BoxMesh.new()
+	panel_mesh.size = Vector3(sign_width, sign_height, 0.12)
+	panel.mesh = panel_mesh
+	var panel_material := StandardMaterial3D.new()
+	panel_material.albedo_color = Color(0.018, 0.045, 0.075)
+	panel_material.metallic = 0.28
+	panel_material.roughness = 0.38
+	panel_material.emission_enabled = night_mode
+	panel_material.emission = Color(0.015, 0.42, 0.62)
+	panel_material.emission_energy_multiplier = 1.35
+	panel.material_override = panel_material
+	panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sign_root.add_child(panel)
+
+	# A soft, slightly larger text layer creates a restrained neon halo without screen-space bloom.
+	var halo := Label3D.new()
+	halo.name = "NeonTextHalo"
+	halo.text = "رستوران"
+	_configure_persian_sign_label(halo, 64, 0.0092)
+	halo.position = Vector3(0.0, 0.0, 0.071)
+	halo.modulate = Color(0.05, 0.78, 1.0, 0.30) if night_mode else Color(0.05, 0.78, 1.0, 0.0)
+	halo.outline_size = 18
+	halo.outline_modulate = Color(0.02, 0.55, 0.9, 0.22)
+	sign_root.add_child(halo)
+
+	var lettering := Label3D.new()
+	lettering.name = "NeonPersianLettering"
+	lettering.text = "رستوران"
+	_configure_persian_sign_label(lettering, 64, 0.0082)
+	lettering.position = Vector3(0.0, 0.0, 0.082)
+	lettering.modulate = Color(0.82, 0.98, 1.0) if night_mode else Color(0.76, 0.84, 0.89)
+	lettering.outline_size = 7
+	lettering.outline_modulate = Color(0.015, 0.12, 0.20)
+	sign_root.add_child(lettering)
+
+	# One small, shadowless light per restaurant adds a little real facade spill at night.
+	var neon_light := OmniLight3D.new()
+	neon_light.name = "NeonFacadeLight"
+	neon_light.position = Vector3(0.0, -0.12, 0.48)
+	neon_light.light_color = Color(0.12, 0.72, 1.0)
+	neon_light.light_energy = 0.48
+	neon_light.omni_range = 4.5
+	neon_light.shadow_enabled = false
+	neon_light.visible = night_mode
+	sign_root.add_child(neon_light)
+
+	building_visual.add_child(sign_root)
+	b13_neon_signs.append(sign_root)
+
+
+func _update_b13_neon_signs(enabled: bool) -> void:
+	for sign_root in b13_neon_signs:
+		if not is_instance_valid(sign_root):
+			continue
+		var panel := sign_root.get_node_or_null("NeonPanel") as MeshInstance3D
+		if panel != null:
+			var panel_material := panel.material_override as StandardMaterial3D
+			if panel_material != null:
+				panel_material.emission_enabled = enabled
+		var halo := sign_root.get_node_or_null("NeonTextHalo") as Label3D
+		if halo != null:
+			halo.modulate = Color(0.05, 0.78, 1.0, 0.30) if enabled else Color(0.05, 0.78, 1.0, 0.0)
+		var lettering := sign_root.get_node_or_null("NeonPersianLettering") as Label3D
+		if lettering != null:
+			lettering.modulate = Color(0.82, 0.98, 1.0) if enabled else Color(0.76, 0.84, 0.89)
+		var neon_light := sign_root.get_node_or_null("NeonFacadeLight") as OmniLight3D
+		if neon_light != null:
+			neon_light.visible = enabled
 
 
 func _build_b14_supermarkets() -> void:
