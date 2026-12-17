@@ -60,10 +60,6 @@ var pedestrian_collision: CollisionShape3D
 var pedestrian_camera: Camera3D
 var pedestrian_visual: Node3D
 var pedestrian_animation_name := ""
-var ambient_traffic: Array[Node3D] = []
-var ambient_traffic_speeds: Array[float] = []
-var ambient_traffic_roundabout: Array[bool] = []
-var ambient_traffic_angles: Array[float] = []
 var harbour_service_truck: AnimatableBody3D
 var harbour_truck_waypoints: Array[Vector3] = []
 var harbour_truck_target_index := 1
@@ -6119,55 +6115,6 @@ func _build_street_lights() -> void:
 	print("STREET_LIGHTING_ZONE_COUNTS: " + JSON.stringify(night_street_lamp_zone_counts))
 
 
-func _build_ambient_traffic() -> void:
-	# Use imported low-cost LOD2 traffic vehicles; keep primitive fallback for resilience.
-	var traffic_specs: Array[Dictionary] = [
-		{"x": -48.0, "z": -62.0, "direction": 1.0, "speed": 7.0, "asset": "res://assets/tevy/city/city-taxi_lod2.glb", "color": Color(0.72, 0.20, 0.16)},
-		{"x": 22.0, "z": -58.0, "direction": -1.0, "speed": 8.0, "asset": "res://assets/tevy/city/family-minivan_lod2.glb", "color": Color(0.78, 0.78, 0.72)},
-		{"x": -10.5, "z": 0.0, "direction": 1.0, "speed": 6.5, "roundabout": true, "asset": "res://assets/tevy/city/city-taxi_lod2.glb", "color": Color(0.16, 0.38, 0.58)},
-		{"x": 55.0, "z": -2.0, "direction": -1.0, "speed": 7.5, "roundabout": true, "asset": "res://assets/tevy/city/family-minivan_lod2.glb", "color": Color(0.68, 0.55, 0.20)},
-		{"x": 84.0, "z": 62.0, "direction": -1.0, "speed": 6.8, "asset": "res://assets/tevy/city/city-taxi_lod2.glb", "color": Color(0.20, 0.42, 0.62)},
-		{"x": -82.0, "z": 58.0, "direction": 1.0, "speed": 7.2, "asset": "res://assets/tevy/city/family-minivan_lod2.glb", "color": Color(0.72, 0.72, 0.66)},
-		{"x": -55.0, "z": 2.0, "direction": 1.0, "speed": 7.0, "roundabout": true, "asset": "res://assets/tevy/city/city-taxi_lod2.glb", "color": Color(0.64, 0.22, 0.17)}
-	]
-	for spec in traffic_specs:
-		var traffic_car := AnimatableBody3D.new()
-		traffic_car.name = "AmbientTrafficCar"
-		traffic_car.collision_layer = 2
-		traffic_car.collision_mask = 1
-		traffic_car.sync_to_physics = true
-		traffic_car.position = Vector3(float(spec["x"]), 0.0, float(spec["z"]))
-		# Godot's local forward axis is -Z; rotate toward the actual X travel
-		# direction rather than pointing each linear traffic model backwards.
-		traffic_car.rotation.y = -PI * 0.5 if float(spec["direction"]) > 0.0 else PI * 0.5
-		var packed_vehicle := load(str(spec["asset"])) as PackedScene
-		if packed_vehicle != null:
-			var vehicle_visual_node := packed_vehicle.instantiate()
-			if vehicle_visual_node is Node3D:
-				traffic_car.add_child(vehicle_visual_node)
-			else:
-				vehicle_visual_node.queue_free()
-				_add_traffic_fallback(traffic_car, spec["color"])
-		else:
-			push_warning("MIKA CITY: traffic model unavailable; using fallback: " + str(spec["asset"]))
-			_add_traffic_fallback(traffic_car, spec["color"])
-		var traffic_collision := CollisionShape3D.new()
-		var traffic_shape := BoxShape3D.new()
-		traffic_shape.size = Vector3(2.15, 1.45, 4.35)
-		traffic_collision.shape = traffic_shape
-		traffic_collision.position.y = 0.78
-		traffic_car.add_child(traffic_collision)
-		add_child(traffic_car)
-		for child in traffic_car.get_children():
-			if child is Node3D and child != traffic_collision:
-				_align_traffic_model_to_origin(child as Node3D)
-		ambient_traffic.append(traffic_car)
-		ambient_traffic_speeds.append(float(spec["speed"]) * float(spec["direction"]))
-		var follows_roundabout := bool(spec.get("roundabout", false))
-		ambient_traffic_roundabout.append(follows_roundabout)
-		ambient_traffic_angles.append(PI if follows_roundabout else 0.0)
-
-
 func _build_harbour_service_truck() -> void:
 	# One lightweight service truck follows a closed loop around the container yard.
 	# Its route stays on the marked apron/loading lanes and clear of container stacks.
@@ -6239,106 +6186,6 @@ func _update_harbour_service_truck(delta: float) -> void:
 	var direction := offset.normalized()
 	harbour_service_truck.position += direction * minf(4.0 * delta, offset.length())
 	harbour_service_truck.rotation.y = atan2(-direction.x, -direction.z)
-
-
-func _align_traffic_model_to_origin(model: Node3D) -> void:
-	# Imported traffic GLBs can have an off-centre root pivot. Centre the
-	# complete visual in X/Z, but set height from the tyre geometry.
-	var overall_result := _get_model_local_mesh_bounds(model)
-	if not bool(overall_result["valid"]):
-		return
-	var overall_bounds: AABB = overall_result["bounds"]
-	model.position.x -= overall_bounds.get_center().x
-	model.position.z -= overall_bounds.get_center().z
-	model.force_update_transform()
-	for descendant in model.find_children("*", "Node3D", true, false):
-		(descendant as Node3D).force_update_transform()
-
-	var wheel_bottom_y := INF
-	var wheel_count := 0
-	for mesh_node in model.find_children("*", "MeshInstance3D", true, false):
-		var mesh_instance := mesh_node as MeshInstance3D
-		if mesh_instance.mesh == null:
-			continue
-		var mesh_name := String(mesh_instance.name).to_lower()
-		if not (mesh_name.contains("wheel") or mesh_name.contains("tire") or mesh_name.contains("tyre")):
-			continue
-		var mesh_bounds: AABB = mesh_instance.mesh.get_aabb()
-		var local_center: Vector3 = mesh_bounds.position + mesh_bounds.size * 0.5
-		var world_center: Vector3 = mesh_instance.global_transform * local_center
-		var basis := mesh_instance.global_transform.basis
-		var scale_lengths := Vector3(basis.x.length(), basis.y.length(), basis.z.length())
-		var scaled_size := Vector3(mesh_bounds.size.x * scale_lengths.x, mesh_bounds.size.y * scale_lengths.y, mesh_bounds.size.z * scale_lengths.z)
-		var tyre_radius := maxf(scaled_size.x, maxf(scaled_size.y, scaled_size.z)) * 0.5
-		wheel_bottom_y = minf(wheel_bottom_y, world_center.y - tyre_radius)
-		wheel_count += 1
-
-	if wheel_count >= 4 and is_finite(wheel_bottom_y):
-		var correction := 0.08 - wheel_bottom_y
-		var parent_3d := model.get_parent_node_3d()
-		if parent_3d != null:
-			model.position += parent_3d.global_transform.basis.inverse() * Vector3(0.0, correction, 0.0)
-		else:
-			model.position.y += correction
-		model.force_update_transform()
-		print("TRAFFIC_GROUNDING_DIAGNOSTIC model=", model.name, " wheel_meshes=", wheel_count, " tyre_bottom_y=", wheel_bottom_y, " correction=", correction)
-		return
-
-	# If the low-detail GLB combines its tyres with the chassis mesh, use the
-	# complete visual bounds as a conservative fallback after X/Z centring.
-	var result := _get_model_local_mesh_bounds(model)
-	if not bool(result["valid"]):
-		return
-	var bounds: AABB = result["bounds"]
-	model.position.y += 0.08 - bounds.position.y
-	model.force_update_transform()
-	print("TRAFFIC_GROUNDING_DIAGNOSTIC model=", model.name, " wheel_meshes=", wheel_count, " mode=whole_model_fallback")
-
-
-func _add_traffic_fallback(traffic_car: Node3D, body_color: Color) -> void:
-	var body := MeshInstance3D.new()
-	var body_mesh := BoxMesh.new()
-	body_mesh.size = Vector3(1.85, 0.72, 3.6)
-	body.mesh = body_mesh
-	body.position.y = 0.72
-	var body_material := StandardMaterial3D.new()
-	body_material.albedo_color = body_color
-	body_material.metallic = 0.28
-	body_material.roughness = 0.34
-	body.material_override = body_material
-	traffic_car.add_child(body)
-	var cabin := MeshInstance3D.new()
-	var cabin_mesh := BoxMesh.new()
-	cabin_mesh.size = Vector3(1.48, 0.62, 1.75)
-	cabin.mesh = cabin_mesh
-	cabin.position = Vector3(0.0, 1.36, -0.12)
-	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color(0.10, 0.19, 0.24)
-	glass.metallic = 0.35
-	glass.roughness = 0.2
-	cabin.material_override = glass
-	traffic_car.add_child(cabin)
-
-
-func _update_ambient_traffic(delta: float) -> void:
-	for index in range(ambient_traffic.size()):
-		var traffic_car := ambient_traffic[index]
-		if ambient_traffic_roundabout[index]:
-			# Keep this vehicle on the marked circulating lane instead of cutting
-			# across the planted island at the central junction.
-			const ROUNDABOUT_LANE_RADIUS := 12.4
-			var angular_speed := ambient_traffic_speeds[index] / ROUNDABOUT_LANE_RADIUS
-			ambient_traffic_angles[index] = fposmod(ambient_traffic_angles[index] + angular_speed * delta, TAU)
-			var angle := ambient_traffic_angles[index]
-			traffic_car.position = Vector3(cos(angle) * ROUNDABOUT_LANE_RADIUS, 0.0, sin(angle) * ROUNDABOUT_LANE_RADIUS)
-			var tangent := Vector3(-sin(angle), 0.0, cos(angle)) * signf(ambient_traffic_speeds[index])
-			traffic_car.rotation.y = atan2(-tangent.x, -tangent.z)
-		else:
-			traffic_car.position.x += ambient_traffic_speeds[index] * delta
-			if traffic_car.position.x > 108.0:
-				traffic_car.position.x = -108.0
-			elif traffic_car.position.x < -108.0:
-				traffic_car.position.x = 108.0
 
 
 func _scatter_mountain_meadow_woodland(target_count: int) -> int:
@@ -8004,7 +7851,6 @@ func _process(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	# Update moving traffic on the physics tick, not the render tick.
-	_update_ambient_traffic(delta)
 	_update_harbour_service_truck(delta)
 	if on_foot:
 		var walk_input := Vector2(

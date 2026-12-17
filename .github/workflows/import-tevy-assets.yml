@@ -104,8 +104,6 @@ jobs:
           download_model hospital-building v2 1 assets/tevy/city/hospital-building_lod1.glb
           download_model fire-station v1 1 assets/tevy/city/fire-station_lod1.glb
           download_model fuel-station v2 1 assets/tevy/city/fuel-station_lod1.glb
-          download_model city-taxi v1 2 assets/tevy/city/city-taxi_lod2.glb
-          download_model family-minivan v1 2 assets/tevy/city/family-minivan_lod2.glb
 
           # New city district landmarks and civic buildings: low-cost LOD2 for mobile. Re-run after each asset manifest update.
           download_model korean-apartment-tower v1 2 assets/tevy/city/korean-apartment-tower_lod2.glb
