@@ -8666,7 +8666,7 @@ func _add_b13_neon_diner_sign(building_visual: Node3D, source_bounds: AABB) -> v
 	# A soft, slightly larger text layer creates a restrained neon halo without screen-space bloom.
 	var halo := Label3D.new()
 	halo.name = "NeonTextHalo"
-	halo.text = "رستوران"
+	halo.text = "رستوران میکا"
 	_configure_persian_sign_label(halo, 64, 0.0092)
 	halo.position = Vector3(0.0, 0.0, 0.071)
 	halo.modulate = Color(0.05, 0.78, 1.0, 0.30) if night_mode else Color(0.05, 0.78, 1.0, 0.0)
@@ -8676,7 +8676,7 @@ func _add_b13_neon_diner_sign(building_visual: Node3D, source_bounds: AABB) -> v
 
 	var lettering := Label3D.new()
 	lettering.name = "NeonPersianLettering"
-	lettering.text = "رستوران"
+	lettering.text = "رستوران میکا"
 	_configure_persian_sign_label(lettering, 64, 0.0082)
 	lettering.position = Vector3(0.0, 0.0, 0.082)
 	lettering.modulate = Color(0.82, 0.98, 1.0) if night_mode else Color(0.76, 0.84, 0.89)
