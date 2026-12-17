@@ -8530,13 +8530,6 @@ func _build_b13_food_and_service_block() -> void:
 			"center": Vector3(-248.4, 0.0, 17.5855),
 			"yaw": 180.0
 		},
-		{
-			"name": "B13_NoodleKiosk_Center",
-			"role": "noodle_kiosk",
-			"path": "res://assets/tevy/city/noodle-kiosk-v1-lod1.godot.glb",
-			"center": Vector3(-270.0, 0.0, 90.7105),
-			"yaw": 0.0
-		}
 	]
 
 	# Measure the west-side garage and the north-west diner at their authored scale.
