@@ -56,6 +56,7 @@ var race_status_label: Label
 var race_time_label: Label
 var on_foot := false
 var pedestrian: CharacterBody3D
+var pedestrian_collision: CollisionShape3D
 var pedestrian_camera: Camera3D
 var pedestrian_visual: Node3D
 var pedestrian_animation_name := ""
@@ -7300,15 +7301,16 @@ func _build_pedestrian() -> void:
 		head.material_override = skin
 		pedestrian_visual.add_child(head)
 
-	var collision := CollisionShape3D.new()
+	pedestrian_collision = CollisionShape3D.new()
+	pedestrian_collision.name = "PlayerCollisionShape"
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.34
 	capsule.height = 1.8
-	collision.shape = capsule
+	pedestrian_collision.shape = capsule
 	# The hidden pedestrian is parked near the spawn point; it must not block
 	# the player's car until the player actually exits the vehicle.
-	collision.disabled = true
-	pedestrian.add_child(collision)
+	pedestrian_collision.disabled = true
+	pedestrian.add_child(pedestrian_collision)
 
 	pedestrian_camera = Camera3D.new()
 	pedestrian_camera.name = "WalkingCamera"
@@ -7384,9 +7386,9 @@ func _toggle_on_foot() -> void:
 			floor_position = Vector3(exit_position.x, 0.08, exit_position.z)
 		else:
 			floor_position = floor_hit["position"]
-		var pedestrian_collision := pedestrian.get_node_or_null("CollisionShape3D") as CollisionShape3D
-		if pedestrian_collision == null:
+		if not is_instance_valid(pedestrian_collision) or pedestrian_collision.get_parent() != pedestrian:
 			mode_label.text = "برخورد شخصیت بازیکن آماده نیست"
+			push_warning("MIKA CITY: Player collision shape reference is missing or detached.")
 			return
 		var capsule := pedestrian_collision.shape as CapsuleShape3D
 		if capsule == null:
@@ -7411,8 +7413,7 @@ func _toggle_on_foot() -> void:
 
 func _enter_vehicle() -> void:
 	# A hidden pedestrian must never remain as an invisible obstacle to the car.
-	var pedestrian_collision := pedestrian.get_node_or_null("CollisionShape3D") as CollisionShape3D
-	if pedestrian_collision != null:
+	if is_instance_valid(pedestrian_collision) and pedestrian_collision.get_parent() == pedestrian:
 		pedestrian_collision.set_deferred("disabled", true)
 	pedestrian.visible = false
 	pedestrian.velocity = Vector3.ZERO
