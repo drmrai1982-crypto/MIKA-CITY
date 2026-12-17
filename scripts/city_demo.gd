@@ -8531,13 +8531,6 @@ func _build_b13_food_and_service_block() -> void:
 			"yaw": 180.0
 		},
 		{
-			"name": "B13_PitGarage_West",
-			"role": "pit_garage",
-			"path": "res://assets/tevy/vehicles/pit-garage-v1-lod0.godot.glb",
-			"center": Vector3(-302.53, 0.0, 90.9105),
-			"yaw": -90.0
-		},
-		{
 			"name": "B13_NoodleShop_East",
 			"role": "noodle_shop",
 			"path": "res://assets/tevy/city/noodle-shop-v1-lod1.godot.glb",
@@ -8552,6 +8545,77 @@ func _build_b13_food_and_service_block() -> void:
 			"yaw": 0.0
 		}
 	]
+
+	# Measure the west-side garage and the north-west diner at their authored scale.
+	# Their bounds determine the maximum garage count and all clearances; no guessed dimensions.
+	const PIT_GARAGE_PATH := "res://assets/tevy/vehicles/pit-garage-v1-lod0.godot.glb"
+	const PIT_GARAGE_YAW := -90.0
+	const WEST_STREET_CLEARANCE := 3.0
+	const DINER_NORTH_CLEARANCE := 3.0
+	var diner_packed := load("res://assets/tevy/city/roadside-diner-v2-lod1.godot.glb") as PackedScene
+	var pit_packed := load(PIT_GARAGE_PATH) as PackedScene
+	if diner_packed == null or pit_packed == null:
+		push_warning("MIKA CITY: B13 could not load Roadside Diner or Pit Garage for measured west-side layout; no B13 buildings placed.")
+		return
+	var diner_probe := diner_packed.instantiate() as Node3D
+	var pit_probe := pit_packed.instantiate() as Node3D
+	if diner_probe == null or pit_probe == null:
+		if is_instance_valid(diner_probe):
+			diner_probe.free()
+		if is_instance_valid(pit_probe):
+			pit_probe.free()
+		push_warning("MIKA CITY: B13 Roadside Diner or Pit Garage root is not Node3D; no B13 buildings placed.")
+		return
+	var diner_measurement := _get_b02_hospital_mesh_bounds(diner_probe)
+	var pit_measurement := _get_b02_hospital_mesh_bounds(pit_probe)
+	diner_probe.free()
+	pit_probe.free()
+	if not bool(diner_measurement.get("valid", false)) or not bool(pit_measurement.get("valid", false)):
+		push_warning("MIKA CITY: B13 could not measure Roadside Diner or Pit Garage bounds; no B13 buildings placed.")
+		return
+	var diner_source_bounds: AABB = diner_measurement["bounds"]
+	var pit_source_bounds: AABB = pit_measurement["bounds"]
+	var diner_rotated_bounds: AABB = Transform3D(Basis(Vector3.UP, deg_to_rad(180.0)), Vector3.ZERO) * diner_source_bounds
+	var pit_rotated_bounds: AABB = Transform3D(Basis(Vector3.UP, deg_to_rad(PIT_GARAGE_YAW)), Vector3.ZERO) * pit_source_bounds
+	var diner_footprint := diner_rotated_bounds.size
+	var pit_garage_footprint := pit_rotated_bounds.size
+	if diner_footprint.x <= 0.01 or diner_footprint.z <= 0.01 or pit_garage_footprint.x <= 0.01 or pit_garage_footprint.z <= 0.01:
+		push_warning("MIKA CITY: B13 Roadside Diner or Pit Garage measured footprint is invalid; no B13 buildings placed.")
+		return
+
+	# The west-most diner is the north boundary relevant to the garage column.
+	# The south boundary is the measured north edge of the ten-Izakaya row.
+	var diner_south_edge_z := 17.5855 + diner_footprint.z * 0.5
+	var garage_north_limit_z := diner_south_edge_z + DINER_NORTH_CLEARANCE
+	var izakaya_north_edge_z := izakaya_row_center_z - izakaya_footprint.z * 0.5
+	var garage_south_limit_z := izakaya_north_edge_z - REQUIRED_CLEAR_GAP
+	var available_garage_depth := garage_south_limit_z - garage_north_limit_z
+	var pit_garage_count := floori((available_garage_depth + REQUIRED_CLEAR_GAP) / (pit_garage_footprint.z + REQUIRED_CLEAR_GAP))
+	if pit_garage_count < 1:
+		push_warning("MIKA CITY: B13 west-side Pit Garage row has insufficient measured depth; no B13 buildings placed.")
+		return
+	var pit_garage_row_depth := float(pit_garage_count) * pit_garage_footprint.z + float(pit_garage_count - 1) * REQUIRED_CLEAR_GAP
+	var pit_garage_extra_depth := available_garage_depth - pit_garage_row_depth
+	if pit_garage_extra_depth < -0.001:
+		push_warning("MIKA CITY: B13 measured Pit Garage row exceeds the available west-side depth; no B13 buildings placed.")
+		return
+	var pit_garage_center_x := usable_min_x + WEST_STREET_CLEARANCE + pit_garage_footprint.x * 0.5
+	var pit_garage_first_center_z := garage_north_limit_z + pit_garage_extra_depth * 0.5 + pit_garage_footprint.z * 0.5
+
+	# Pack the maximum number of full-scale garages into the west-side corridor.
+	# Both end clearances are at least 3 m; the remaining depth is shared evenly.
+	for pit_index in range(pit_garage_count):
+		placements.append({
+			"name": "B13_PitGarage_West_%02d" % (pit_index + 1),
+			"role": "pit_garage",
+			"path": PIT_GARAGE_PATH,
+			"center": Vector3(
+				pit_garage_center_x,
+				0.0,
+				pit_garage_first_center_z + float(pit_index) * (pit_garage_footprint.z + REQUIRED_CLEAR_GAP)
+			),
+			"yaw": PIT_GARAGE_YAW
+		})
 	# Ten buildings fit across the southern frontage with exact 3 m gaps and 3 m
 	# clearance from the outer edge of the southern sidewalk.
 	for izakaya_index in range(10):
@@ -8592,12 +8656,6 @@ func _build_b13_food_and_service_block() -> void:
 		var rotated_bounds: AABB = Transform3D(rotation_basis, Vector3.ZERO) * source_bounds
 		var footprint := rotated_bounds.size
 		var center: Vector3 = entry["center"]
-		if String(entry["role"]) == "pit_garage":
-			# The original garage position would overlap the first southern Izakaya.
-			# Move only this existing B13 garage north by a bounds-derived amount,
-			# preserving its scale and yaw while maintaining the required 3 m gap.
-			center.z = izakaya_row_center_z - izakaya_footprint.z * 0.5 - REQUIRED_CLEAR_GAP - footprint.z * 0.5
-			entry["center"] = center
 		var min_x := center.x - footprint.x * 0.5
 		var max_x := center.x + footprint.x * 0.5
 		var min_z := center.z - footprint.z * 0.5
@@ -8672,7 +8730,7 @@ func _build_b13_food_and_service_block() -> void:
 		building.set_meta("mika_yaw_degrees", yaw_degrees)
 		add_child(building, true)
 
-	print("MIKA CITY: B13 placed 16 instances from 5 original-scale model assets, including 10 Izakaya Front buildings; 3 m southern sidewalk clearance, 3 m required gaps, measured bounds, and pairwise clearances passed.")
+	print("MIKA CITY: B13 placed %d instances from 5 original-scale model assets, including 10 Izakaya Front and %d west-side Pit Garage buildings; measured west-street clearance=%.2f m; Roadside Diner north and Izakaya south clearances are at least 3 m; 3 m garage-to-garage gaps and all pairwise clearances passed." % [prepared.size(), pit_garage_count, WEST_STREET_CLEARANCE])
 
 
 func _build_b14_supermarkets() -> void:
