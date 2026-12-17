@@ -40,7 +40,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import hashlib, json, pathlib, struct, subprocess, tempfile
+          import hashlib, json, os, pathlib, struct, subprocess, tempfile
 
           root = pathlib.Path("assets/tevy/vehicles")
           names = [
@@ -80,7 +80,7 @@ jobs:
               with tempfile.TemporaryDirectory(prefix="mika-motorcycle-") as tmp:
                   temp_output = pathlib.Path(tmp) / target.name
                   subprocess.run(
-                      ["$GLTFPACK", "-i", str(source), "-o", str(temp_output), "-noq", "-kn", "-km"],
+                      [os.environ["GLTFPACK"], "-i", str(source), "-o", str(temp_output), "-noq", "-kn", "-km"],
                       check=True, timeout=300
                   )
                   converted_bytes, converted_doc = inspect(temp_output)
