@@ -31,9 +31,6 @@ These are pinned CC0 GLB assets converted with the official meshoptimizer gltfpa
 - Truck Stop Canopy v1 LOD2
 - Korean Villa Block v1 LOD2
 
-## Hero vehicle
-- Mid-Engine Supercar v2 LOD1 (44,632 triangles; CC0 1.0)
-
 ## Harbour
 - Harbour Control Office v1 LOD1
 - Container Ship v1 LOD2
