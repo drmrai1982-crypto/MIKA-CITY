@@ -2981,8 +2981,6 @@ func _build_b17_office_floor_shells() -> void:
 		visual.position = Vector3(-source_bounds.get_center().x, ground_y - source_bounds.position.y, -source_bounds.get_center().z)
 		_disable_shadows_recursive(visual)
 		building.add_child(visual)
-		if String(entry["role"]) == "roadside_diner":
-			_add_b13_neon_diner_sign(visual, source_bounds)
 		var collision := CollisionShape3D.new()
 		var collision_box := BoxShape3D.new()
 		collision_box.size = footprint
@@ -8610,6 +8608,8 @@ func _build_b13_food_and_service_block() -> void:
 		)
 		_disable_shadows_recursive(visual)
 		building.add_child(visual)
+		if String(entry["role"]) == "roadside_diner":
+			_add_b13_neon_diner_sign(visual, source_bounds)
 		var collision := CollisionShape3D.new()
 		var collision_box := BoxShape3D.new()
 		collision_box.size = footprint
