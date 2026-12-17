@@ -8480,6 +8480,34 @@ func _build_b13_food_and_service_block() -> void:
 	var usable_min_z := BLOCK_MIN_Z + ROAD_EDGE_INSET
 	var usable_max_z := BLOCK_MAX_Z - ROAD_EDGE_INSET
 
+	# Measure the original-scale Izakaya model first; all ten positions are derived from its imported mesh bounds.
+	const IZAKAYA_PATH := "res://assets/tevy/city/izakaya-front-v1-lod1.godot.glb"
+	const IZAKAYA_YAW := 0.0
+	const SOUTH_SIDEWALK_CLEARANCE := 3.0
+	var izakaya_packed := load(IZAKAYA_PATH) as PackedScene
+	if izakaya_packed == null:
+		push_warning("MIKA CITY: B13 Izakaya model could not be loaded; no B13 buildings placed.")
+		return
+	var izakaya_probe := izakaya_packed.instantiate() as Node3D
+	if izakaya_probe == null:
+		push_warning("MIKA CITY: B13 Izakaya root is not Node3D; no B13 buildings placed.")
+		return
+	var izakaya_measurement := _get_b02_hospital_mesh_bounds(izakaya_probe)
+	izakaya_probe.free()
+	if not bool(izakaya_measurement.get("valid", false)):
+		push_warning("MIKA CITY: B13 could not measure the original Izakaya mesh bounds; no B13 buildings placed.")
+		return
+	var izakaya_source_bounds: AABB = izakaya_measurement["bounds"]
+	var izakaya_rotation_basis := Basis(Vector3.UP, deg_to_rad(IZAKAYA_YAW))
+	var izakaya_rotated_bounds: AABB = Transform3D(izakaya_rotation_basis, Vector3.ZERO) * izakaya_source_bounds
+	var izakaya_footprint := izakaya_rotated_bounds.size
+	var available_row_width := usable_max_x - usable_min_x
+	var required_row_width := 10.0 * izakaya_footprint.x + 9.0 * REQUIRED_CLEAR_GAP
+	if required_row_width > available_row_width + 0.001:
+		push_warning("MIKA CITY: B13 ten-Izakaya row needs %.3f m but only %.3f m is available; no B13 buildings placed." % [required_row_width, available_row_width])
+		return
+	var row_side_margin := (available_row_width - required_row_width) * 0.5
+	var izakaya_row_center_z := usable_max_z - SOUTH_SIDEWALK_CLEARANCE - izakaya_footprint.z * 0.5
 	var placements: Array[Dictionary] = [
 		{
 			"name": "B13_RoadsideDiner_North_West",
@@ -8503,13 +8531,6 @@ func _build_b13_food_and_service_block() -> void:
 			"yaw": 180.0
 		},
 		{
-			"name": "B13_Izakaya_South",
-			"role": "izakaya_front",
-			"path": "res://assets/tevy/city/izakaya-front-v1-lod1.godot.glb",
-			"center": Vector3(-270.0, 0.0, 104.669),
-			"yaw": 0.0
-		},
-		{
 			"name": "B13_PitGarage_West",
 			"role": "pit_garage",
 			"path": "res://assets/tevy/vehicles/pit-garage-v1-lod0.godot.glb",
@@ -8531,6 +8552,17 @@ func _build_b13_food_and_service_block() -> void:
 			"yaw": 0.0
 		}
 	]
+	# Ten buildings fit across the southern frontage with exact 3 m gaps and 3 m
+	# clearance from the outer edge of the southern sidewalk.
+	for izakaya_index in range(10):
+		var izakaya_center_x := usable_min_x + row_side_margin + izakaya_footprint.x * 0.5 + float(izakaya_index) * (izakaya_footprint.x + REQUIRED_CLEAR_GAP)
+		placements.append({
+			"name": "B13_Izakaya_South_%02d" % (izakaya_index + 1),
+			"role": "izakaya_front",
+			"path": IZAKAYA_PATH,
+			"center": Vector3(izakaya_center_x, 0.0, izakaya_row_center_z),
+			"yaw": IZAKAYA_YAW
+		})
 
 	var prepared: Array[Dictionary] = []
 	for entry in placements:
