@@ -8663,6 +8663,9 @@ func _build_b13_food_and_service_block() -> void:
 		if min_x < usable_min_x - 0.001 or max_x > usable_max_x + 0.001 or min_z < usable_min_z - 0.001 or max_z > usable_max_z + 0.001:
 			push_warning("MIKA CITY: B13 %s exceeds its measured usable plot; no B13 buildings placed. Bounds=%s" % [entry["name"], str(rotated_bounds)])
 			return
+		if String(entry["role"]) == "pit_garage" and absf((min_x - usable_min_x) - WEST_STREET_CLEARANCE) > 0.001:
+			push_warning("MIKA CITY: B13 %s does not preserve the exact west-side street clearance; no B13 buildings placed." % entry["name"])
+			return
 		prepared.append({
 			"entry": entry,
 			"scene": packed_scene,
@@ -8690,7 +8693,7 @@ func _build_b13_food_and_service_block() -> void:
 				push_warning("MIKA CITY: B13 gap between %s and %s is %.3f m; required %.2f m. No B13 buildings placed." % [first["entry"]["name"], second["entry"]["name"], actual_clearance, REQUIRED_CLEAR_GAP])
 				return
 
-	# All sixteen measured footprints, sidewalk margins, and pairwise gaps passed; now instantiate.
+	# All planned measured footprints, sidewalk margins, west-street setback, and pairwise gaps passed; now instantiate.
 	for item in prepared:
 		var entry: Dictionary = item["entry"]
 		var source_bounds: AABB = item["source_bounds"]
