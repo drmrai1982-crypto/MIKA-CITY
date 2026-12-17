@@ -8531,13 +8531,6 @@ func _build_b13_food_and_service_block() -> void:
 			"yaw": 180.0
 		},
 		{
-			"name": "B13_NoodleShop_East",
-			"role": "noodle_shop",
-			"path": "res://assets/tevy/city/noodle-shop-v1-lod1.godot.glb",
-			"center": Vector3(-235.225, 0.0, 90.7105),
-			"yaw": 90.0
-		},
-		{
 			"name": "B13_NoodleKiosk_Center",
 			"role": "noodle_kiosk",
 			"path": "res://assets/tevy/city/noodle-kiosk-v1-lod1.godot.glb",
@@ -8626,6 +8619,62 @@ func _build_b13_food_and_service_block() -> void:
 			"path": IZAKAYA_PATH,
 			"center": Vector3(izakaya_center_x, 0.0, izakaya_row_center_z),
 			"yaw": IZAKAYA_YAW
+		})
+
+	# Measure and pack full-scale Noodle Shops along the east frontage.
+	# Their 90-degree rotation puts the 4.80 m model width along the north-south row.
+	const NOODLE_SHOP_PATH := "res://assets/tevy/city/noodle-shop-v1-lod1.godot.glb"
+	const NOODLE_SHOP_YAW := 90.0
+	const EAST_STREET_CLEARANCE := 3.0
+	const DINER_NORTH_CLEARANCE := 3.0
+	const IZAKAYA_SOUTH_CLEARANCE := 3.0
+	var noodle_packed := load(NOODLE_SHOP_PATH) as PackedScene
+	if noodle_packed == null:
+		push_warning("MIKA CITY: B13 Noodle Shop could not be loaded; no B13 buildings placed.")
+		return
+	var noodle_probe := noodle_packed.instantiate() as Node3D
+	if noodle_probe == null:
+		push_warning("MIKA CITY: B13 Noodle Shop root is not Node3D; no B13 buildings placed.")
+		return
+	var noodle_measurement := _get_b02_hospital_mesh_bounds(noodle_probe)
+	noodle_probe.free()
+	if not bool(noodle_measurement.get("valid", false)):
+		push_warning("MIKA CITY: B13 could not measure the original Noodle Shop mesh bounds; no B13 buildings placed.")
+		return
+	var noodle_source_bounds: AABB = noodle_measurement["bounds"]
+	var noodle_rotation_basis := Basis(Vector3.UP, deg_to_rad(NOODLE_SHOP_YAW))
+	var noodle_rotated_bounds: AABB = Transform3D(noodle_rotation_basis, Vector3.ZERO) * noodle_source_bounds
+	var noodle_footprint := noodle_rotated_bounds.size
+	if noodle_footprint.x <= 0.01 or noodle_footprint.z <= 0.01:
+		push_warning("MIKA CITY: B13 measured Noodle Shop footprint is invalid; no B13 buildings placed.")
+		return
+
+	# Use the measured north diner edge and measured south Izakaya edge as hard limits.
+	var east_row_north_limit_z := diner_south_edge_z + DINER_NORTH_CLEARANCE
+	var east_row_south_limit_z := izakaya_north_edge_z - IZAKAYA_SOUTH_CLEARANCE
+	var available_east_depth := east_row_south_limit_z - east_row_north_limit_z
+	var noodle_shop_count := floori((available_east_depth + REQUIRED_CLEAR_GAP) / (noodle_footprint.z + REQUIRED_CLEAR_GAP))
+	if noodle_shop_count < 1:
+		push_warning("MIKA CITY: B13 east-side Noodle Shop corridor has insufficient measured depth; no B13 buildings placed.")
+		return
+	var noodle_row_depth := float(noodle_shop_count) * noodle_footprint.z + float(noodle_shop_count - 1) * REQUIRED_CLEAR_GAP
+	var noodle_row_extra_depth := available_east_depth - noodle_row_depth
+	if noodle_row_extra_depth < -0.001:
+		push_warning("MIKA CITY: B13 measured Noodle Shop row exceeds the available east-side depth; no B13 buildings placed.")
+		return
+	var noodle_shop_center_x := usable_max_x - EAST_STREET_CLEARANCE - noodle_footprint.x * 0.5
+	var noodle_shop_first_center_z := east_row_north_limit_z + noodle_row_extra_depth * 0.5 + noodle_footprint.z * 0.5
+	for noodle_index in range(noodle_shop_count):
+		placements.append({
+			"name": "B13_NoodleShop_East_%02d" % (noodle_index + 1),
+			"role": "noodle_shop",
+			"path": NOODLE_SHOP_PATH,
+			"center": Vector3(
+				noodle_shop_center_x,
+				0.0,
+				noodle_shop_first_center_z + float(noodle_index) * (noodle_footprint.z + REQUIRED_CLEAR_GAP)
+			),
+			"yaw": NOODLE_SHOP_YAW
 		})
 
 	var prepared: Array[Dictionary] = []
