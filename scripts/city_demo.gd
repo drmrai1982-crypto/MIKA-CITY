@@ -8592,6 +8592,12 @@ func _build_b13_food_and_service_block() -> void:
 		var rotated_bounds: AABB = Transform3D(rotation_basis, Vector3.ZERO) * source_bounds
 		var footprint := rotated_bounds.size
 		var center: Vector3 = entry["center"]
+		if String(entry["role"]) == "pit_garage":
+			# The original garage position would overlap the first southern Izakaya.
+			# Move only this existing B13 garage north by a bounds-derived amount,
+			# preserving its scale and yaw while maintaining the required 3 m gap.
+			center.z = izakaya_row_center_z - izakaya_footprint.z * 0.5 - REQUIRED_CLEAR_GAP - footprint.z * 0.5
+			entry["center"] = center
 		var min_x := center.x - footprint.x * 0.5
 		var max_x := center.x + footprint.x * 0.5
 		var min_z := center.z - footprint.z * 0.5
