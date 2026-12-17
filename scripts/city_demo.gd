@@ -8626,7 +8626,6 @@ func _build_b13_food_and_service_block() -> void:
 	const NOODLE_SHOP_PATH := "res://assets/tevy/city/noodle-shop-v1-lod1.godot.glb"
 	const NOODLE_SHOP_YAW := 90.0
 	const EAST_STREET_CLEARANCE := 3.0
-	const DINER_NORTH_CLEARANCE := 3.0
 	const IZAKAYA_SOUTH_CLEARANCE := 3.0
 	var noodle_packed := load(NOODLE_SHOP_PATH) as PackedScene
 	if noodle_packed == null:
