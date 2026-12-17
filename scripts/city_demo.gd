@@ -8461,7 +8461,7 @@ func _build_b12_corner_shops_and_fuel_station() -> void:
 
 
 func _build_b13_food_and_service_block() -> void:
-	# B13: five distinct original-scale commercial/service assets.
+	# B13: ten original-scale Izakaya Front models along the south frontage, plus the existing diner and service models.
 	# B13 is the 100 x 120 m western block directly south of B01: X=-320..-220, Z=0..120.
 	# The previous Z=60..120 range described only its southern half and misplaced the diner row.
 	# Road/curb/sidewalk exclusion is 8.46 m on all four sides.
@@ -8632,7 +8632,7 @@ func _build_b13_food_and_service_block() -> void:
 				push_warning("MIKA CITY: B13 gap between %s and %s is %.3f m; required %.2f m. No B13 buildings placed." % [first["entry"]["name"], second["entry"]["name"], actual_clearance, REQUIRED_CLEAR_GAP])
 				return
 
-	# All seven measured footprints and pairwise gaps passed; now instantiate.
+	# All sixteen measured footprints, sidewalk margins, and pairwise gaps passed; now instantiate.
 	for item in prepared:
 		var entry: Dictionary = item["entry"]
 		var source_bounds: AABB = item["source_bounds"]
@@ -8647,7 +8647,7 @@ func _build_b13_food_and_service_block() -> void:
 		var visual := (item["scene"] as PackedScene).instantiate() as Node3D
 		if visual == null:
 			building.free()
-			push_warning("MIKA CITY: B13 instance failed during final creation; check the five asset imports.")
+			push_warning("MIKA CITY: B13 instance failed during final creation; check the five model assets.")
 			return
 		visual.rotation.y = deg_to_rad(yaw_degrees)
 		visual.position = Vector3(
@@ -8672,7 +8672,7 @@ func _build_b13_food_and_service_block() -> void:
 		building.set_meta("mika_yaw_degrees", yaw_degrees)
 		add_child(building, true)
 
-	print("MIKA CITY: B13 placed 7 instances from 5 original-scale models (3 Roadside Diners at 180 degrees); required clear gap=%.2f m; road/sidewalk inset=%.2f m; measured bounds and all pairwise clearances passed." % [REQUIRED_CLEAR_GAP, ROAD_EDGE_INSET])
+	print("MIKA CITY: B13 placed 16 instances from 5 original-scale model assets, including 10 Izakaya Front buildings; 3 m southern sidewalk clearance, 3 m required gaps, measured bounds, and pairwise clearances passed.")
 
 
 func _build_b14_supermarkets() -> void:
