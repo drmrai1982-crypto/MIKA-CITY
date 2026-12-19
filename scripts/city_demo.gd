@@ -8636,66 +8636,83 @@ func _build_b13_food_and_service_block() -> void:
 
 
 func _add_b13_neon_diner_sign(building_visual: Node3D, source_bounds: AABB) -> void:
-	# Readable Persian neon sign for the three B13 Roadside Diners.
-	# One crisp glyph layer avoids the overprinted/blurred look of stacked Label3D copies.
-	# Sign dimensions are derived from measured mesh bounds; building placement is unchanged.
-	var sign_width := minf(source_bounds.size.x * 0.94, 9.2)
-	var sign_height := 1.68
-	if sign_width < 2.4 or source_bounds.size.y <= 0.1 or source_bounds.size.z <= 0.1:
+	# B13 sign: dark metal fascia, physical neon border tubes and one readable Persian face.
+	# Keep all sign geometry inside the measured facade area; do not alter the building transform.
+	var sign_width := minf(source_bounds.size.x * 0.88, 8.0)
+	var sign_height := 1.55
+	if sign_width < 2.8 or source_bounds.size.y <= 0.1 or source_bounds.size.z <= 0.1:
 		push_warning("MIKA CITY: B13 Roadside Diner measured bounds are too small for a readable neon sign.")
 		return
 
 	var sign_root := Node3D.new()
 	sign_root.name = "B13_PersianNeonRestaurantSign"
-	sign_root.position = Vector3(
-		0.0,
-		source_bounds.position.y + source_bounds.size.y * 0.68,
-		source_bounds.position.z + source_bounds.size.z + 0.10
-	)
+	sign_root.position = Vector3(0.0, source_bounds.position.y + source_bounds.size.y * 0.68, source_bounds.position.z + source_bounds.size.z + 0.10)
 	sign_root.set_meta("mika_b13_neon_sign", true)
 
 	var panel := MeshInstance3D.new()
 	panel.name = "NeonPanel"
 	var panel_mesh := BoxMesh.new()
-	panel_mesh.size = Vector3(sign_width, sign_height, 0.12)
+	panel_mesh.size = Vector3(sign_width, sign_height, 0.14)
 	panel.mesh = panel_mesh
 	var panel_material := StandardMaterial3D.new()
-	panel_material.albedo_color = Color(0.008, 0.014, 0.022)
-	panel_material.metallic = 0.12
-	panel_material.roughness = 0.48
-	panel_material.emission_enabled = night_mode
-	panel_material.emission = Color(0.005, 0.025, 0.035)
-	panel_material.emission_energy_multiplier = 0.18
+	panel_material.albedo_color = Color(0.012, 0.018, 0.025)
+	panel_material.metallic = 0.42
+	panel_material.roughness = 0.38
 	panel.material_override = panel_material
 	panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sign_root.add_child(panel)
 
+	# Physical cyan glass-tube border: four slim emissive bars, with a restrained halo.
+	var tube_material := StandardMaterial3D.new()
+	tube_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	tube_material.albedo_color = Color(0.72, 0.97, 1.0)
+	tube_material.emission_enabled = night_mode
+	tube_material.emission = Color(0.20, 0.78, 1.0)
+	tube_material.emission_energy_multiplier = 1.8
+	var tube_thickness := 0.045
+	var tube_depth := 0.045
+	var tube_specs: Array[Dictionary] = [
+		{"name": "NeonBorderTop", "size": Vector3(sign_width - 0.16, tube_thickness, tube_depth), "position": Vector3(0.0, sign_height * 0.5 - 0.09, 0.105)},
+		{"name": "NeonBorderBottom", "size": Vector3(sign_width - 0.16, tube_thickness, tube_depth), "position": Vector3(0.0, -sign_height * 0.5 + 0.09, 0.105)},
+		{"name": "NeonBorderLeft", "size": Vector3(tube_thickness, sign_height - 0.16, tube_depth), "position": Vector3(-sign_width * 0.5 + 0.09, 0.0, 0.105)},
+		{"name": "NeonBorderRight", "size": Vector3(tube_thickness, sign_height - 0.16, tube_depth), "position": Vector3(sign_width * 0.5 - 0.09, 0.0, 0.105)}
+	]
+	for spec in tube_specs:
+		var tube := MeshInstance3D.new()
+		tube.name = String(spec["name"])
+		var tube_mesh := BoxMesh.new()
+		tube_mesh.size = spec["size"]
+		tube.mesh = tube_mesh
+		tube.position = spec["position"]
+		tube.material_override = tube_material
+		tube.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sign_root.add_child(tube)
+
 	var lettering := Label3D.new()
 	lettering.name = "NeonCoreTube"
 	lettering.text = "رستوران میکا"
-	_configure_persian_sign_label(lettering, 104, 0.0125)
-	lettering.position = Vector3(0.0, 0.0, 0.082)
-	lettering.modulate = Color(0.92, 0.99, 1.0) if night_mode else Color(0.42, 0.56, 0.62)
-	lettering.outline_size = 12
-	lettering.outline_modulate = Color(0.015, 0.52, 0.68, 1.0) if night_mode else Color(0.025, 0.055, 0.065, 1.0)
+	_configure_persian_sign_label(lettering, 92, 0.0105)
+	lettering.position = Vector3(0.0, 0.0, 0.112)
+	lettering.modulate = Color(0.88, 0.98, 1.0) if night_mode else Color(0.42, 0.56, 0.62)
+	lettering.outline_size = 3
+	lettering.outline_modulate = Color(0.02, 0.20, 0.28, 1.0) if night_mode else Color(0.025, 0.055, 0.065, 1.0)
 	lettering.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var tube_material := StandardMaterial3D.new()
-	tube_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	tube_material.albedo_color = Color(0.82, 0.98, 1.0)
-	tube_material.emission_enabled = night_mode
-	tube_material.emission = Color(0.38, 0.92, 1.0)
-	tube_material.emission_energy_multiplier = 2.15
-	lettering.material_override = tube_material
+	var lettering_material := StandardMaterial3D.new()
+	lettering_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lettering_material.albedo_color = Color(0.88, 0.98, 1.0)
+	lettering_material.emission_enabled = night_mode
+	lettering_material.emission = Color(0.28, 0.78, 1.0)
+	lettering_material.emission_energy_multiplier = 1.35
+	lettering.material_override = lettering_material
 	sign_root.add_child(lettering)
 
-	# Keep facade spill restrained so it does not wash out the lettering or nearby scene.
 	var neon_light := OmniLight3D.new()
 	neon_light.name = "NeonFacadeLight"
-	neon_light.position = Vector3(0.0, -0.08, 0.48)
+	neon_light.position = Vector3(0.0, -0.05, 0.55)
 	neon_light.light_color = Color(0.08, 0.62, 0.82)
-	neon_light.light_energy = 0.65
-	neon_light.omni_range = 4.0
-	neon_light.omni_attenuation = 1.35
+	neon_light.light_energy = 0.45
+	neon_light.omni_range = 3.8
+	neon_light.omni_attenuation = 1.4
 	neon_light.shadow_enabled = false
 	neon_light.visible = night_mode
 	sign_root.add_child(neon_light)
@@ -8715,11 +8732,17 @@ func _update_b13_neon_signs(enabled: bool) -> void:
 				panel_material.emission_enabled = enabled
 		var lettering := sign_root.get_node_or_null("NeonCoreTube") as Label3D
 		if lettering != null:
-			lettering.modulate = Color(0.82, 0.98, 1.0) if enabled else Color(0.42, 0.56, 0.62)
-			lettering.outline_modulate = Color(0.015, 0.52, 0.68, 1.0) if enabled else Color(0.025, 0.055, 0.065, 1.0)
-			var tube_material := lettering.material_override as StandardMaterial3D
-			if tube_material != null:
-				tube_material.emission_enabled = enabled
+			lettering.modulate = Color(0.88, 0.98, 1.0) if enabled else Color(0.42, 0.56, 0.62)
+			lettering.outline_modulate = Color(0.02, 0.20, 0.28, 1.0) if enabled else Color(0.025, 0.055, 0.065, 1.0)
+			var lettering_material := lettering.material_override as StandardMaterial3D
+			if lettering_material != null:
+				lettering_material.emission_enabled = enabled
+		for tube_name in ["NeonBorderTop", "NeonBorderBottom", "NeonBorderLeft", "NeonBorderRight"]:
+			var tube := sign_root.get_node_or_null(tube_name) as MeshInstance3D
+			if tube != null:
+				var tube_material := tube.material_override as StandardMaterial3D
+				if tube_material != null:
+					tube_material.emission_enabled = enabled
 		var neon_light := sign_root.get_node_or_null("NeonFacadeLight") as OmniLight3D
 		if neon_light != null:
 			neon_light.visible = enabled
