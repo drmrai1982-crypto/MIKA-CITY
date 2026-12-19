@@ -8629,9 +8629,8 @@ func _build_b13_food_and_service_block() -> void:
 
 
 func _add_b13_neon_diner_sign(building_visual: Node3D, source_bounds: AABB) -> void:
-	# The three B13 Roadside Diners use the same authored-scale facade orientation.
-	# Their 180-degree placement yaw turns the model's local +Z frontage toward the north street.
-	# The sign is positioned from the imported mesh bounds; no building transform or scale is changed.
+	# Three Roadside Diners only: layered emissive lettering imitates glass neon tubing.
+	# The sign is positioned from imported mesh bounds; building transforms stay untouched.
 	var sign_width := minf(source_bounds.size.x * 0.72, 5.2)
 	var sign_height := 0.92
 	if sign_width < 1.8 or source_bounds.size.y <= 0.1 or source_bounds.size.z <= 0.1:
@@ -8653,44 +8652,65 @@ func _add_b13_neon_diner_sign(building_visual: Node3D, source_bounds: AABB) -> v
 	panel_mesh.size = Vector3(sign_width, sign_height, 0.12)
 	panel.mesh = panel_mesh
 	var panel_material := StandardMaterial3D.new()
-	panel_material.albedo_color = Color(0.018, 0.045, 0.075)
-	panel_material.metallic = 0.28
-	panel_material.roughness = 0.38
+	panel_material.albedo_color = Color(0.008, 0.018, 0.028)
+	panel_material.metallic = 0.18
+	panel_material.roughness = 0.42
 	panel_material.emission_enabled = night_mode
-	panel_material.emission = Color(0.015, 0.42, 0.62)
-	panel_material.emission_energy_multiplier = 1.35
+	panel_material.emission = Color(0.01, 0.10, 0.16)
+	panel_material.emission_energy_multiplier = 0.35
 	panel.material_override = panel_material
 	panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sign_root.add_child(panel)
 
-	# A soft, slightly larger text layer creates a restrained neon halo without screen-space bloom.
-	var halo := Label3D.new()
-	halo.name = "NeonTextHalo"
-	halo.text = "رستوران میکا"
-	_configure_persian_sign_label(halo, 64, 0.0092)
-	halo.position = Vector3(0.0, 0.0, 0.071)
-	halo.modulate = Color(0.05, 0.78, 1.0, 0.30) if night_mode else Color(0.05, 0.78, 1.0, 0.0)
-	halo.outline_size = 18
-	halo.outline_modulate = Color(0.02, 0.55, 0.9, 0.22)
-	sign_root.add_child(halo)
+	# Broad cyan outline is the soft atmospheric halo; a tighter outline forms the glass tube.
+	var outer_glow := Label3D.new()
+	outer_glow.name = "NeonOuterGlow"
+	outer_glow.text = "رستوران میکا"
+	_configure_persian_sign_label(outer_glow, 64, 0.0082)
+	outer_glow.position = Vector3(0.0, 0.0, 0.071)
+	outer_glow.modulate = Color(0.02, 0.25, 0.32, 0.025) if night_mode else Color(0.02, 0.25, 0.32, 0.0)
+	outer_glow.outline_size = 42
+	outer_glow.outline_modulate = Color(0.02, 0.82, 1.0, 0.30) if night_mode else Color(0.02, 0.82, 1.0, 0.0)
+	outer_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sign_root.add_child(outer_glow)
+
+	var mid_glow := Label3D.new()
+	mid_glow.name = "NeonMidGlow"
+	mid_glow.text = "رستوران میکا"
+	_configure_persian_sign_label(mid_glow, 64, 0.0082)
+	mid_glow.position = Vector3(0.0, 0.0, 0.078)
+	mid_glow.modulate = Color(0.02, 0.48, 0.62, 0.04) if night_mode else Color(0.02, 0.48, 0.62, 0.0)
+	mid_glow.outline_size = 23
+	mid_glow.outline_modulate = Color(0.02, 0.88, 1.0, 0.62) if night_mode else Color(0.02, 0.88, 1.0, 0.0)
+	mid_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sign_root.add_child(mid_glow)
 
 	var lettering := Label3D.new()
-	lettering.name = "NeonPersianLettering"
+	lettering.name = "NeonCoreTube"
 	lettering.text = "رستوران میکا"
 	_configure_persian_sign_label(lettering, 64, 0.0082)
-	lettering.position = Vector3(0.0, 0.0, 0.082)
-	lettering.modulate = Color(0.82, 0.98, 1.0) if night_mode else Color(0.76, 0.84, 0.89)
+	lettering.position = Vector3(0.0, 0.0, 0.086)
+	lettering.modulate = Color(0.78, 0.98, 1.0) if night_mode else Color(0.48, 0.62, 0.68)
 	lettering.outline_size = 7
-	lettering.outline_modulate = Color(0.015, 0.12, 0.20)
+	lettering.outline_modulate = Color(0.70, 0.98, 1.0) if night_mode else Color(0.08, 0.13, 0.16)
+	lettering.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var tube_material := StandardMaterial3D.new()
+	tube_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	tube_material.albedo_color = Color(0.78, 0.98, 1.0)
+	tube_material.emission_enabled = night_mode
+	tube_material.emission = Color(0.35, 0.92, 1.0)
+	tube_material.emission_energy_multiplier = 3.2
+	lettering.material_override = tube_material
 	sign_root.add_child(lettering)
 
-	# One small, shadowless light per restaurant adds a little real facade spill at night.
+	# A single shadowless light per diner gives nearby brickwork a visible cyan spill.
 	var neon_light := OmniLight3D.new()
 	neon_light.name = "NeonFacadeLight"
-	neon_light.position = Vector3(0.0, -0.12, 0.48)
-	neon_light.light_color = Color(0.12, 0.72, 1.0)
-	neon_light.light_energy = 0.48
-	neon_light.omni_range = 4.5
+	neon_light.position = Vector3(0.0, -0.10, 0.52)
+	neon_light.light_color = Color(0.08, 0.72, 1.0)
+	neon_light.light_energy = 1.65
+	neon_light.omni_range = 6.0
+	neon_light.omni_attenuation = 1.15
 	neon_light.shadow_enabled = false
 	neon_light.visible = night_mode
 	sign_root.add_child(neon_light)
@@ -8708,16 +8728,24 @@ func _update_b13_neon_signs(enabled: bool) -> void:
 			var panel_material := panel.material_override as StandardMaterial3D
 			if panel_material != null:
 				panel_material.emission_enabled = enabled
-		var halo := sign_root.get_node_or_null("NeonTextHalo") as Label3D
-		if halo != null:
-			halo.modulate = Color(0.05, 0.78, 1.0, 0.30) if enabled else Color(0.05, 0.78, 1.0, 0.0)
-		var lettering := sign_root.get_node_or_null("NeonPersianLettering") as Label3D
+		var outer_glow := sign_root.get_node_or_null("NeonOuterGlow") as Label3D
+		if outer_glow != null:
+			outer_glow.modulate = Color(0.02, 0.25, 0.32, 0.025) if enabled else Color(0.02, 0.25, 0.32, 0.0)
+			outer_glow.outline_modulate = Color(0.02, 0.82, 1.0, 0.30) if enabled else Color(0.02, 0.82, 1.0, 0.0)
+		var mid_glow := sign_root.get_node_or_null("NeonMidGlow") as Label3D
+		if mid_glow != null:
+			mid_glow.modulate = Color(0.02, 0.48, 0.62, 0.04) if enabled else Color(0.02, 0.48, 0.62, 0.0)
+			mid_glow.outline_modulate = Color(0.02, 0.88, 1.0, 0.62) if enabled else Color(0.02, 0.88, 1.0, 0.0)
+		var lettering := sign_root.get_node_or_null("NeonCoreTube") as Label3D
 		if lettering != null:
-			lettering.modulate = Color(0.82, 0.98, 1.0) if enabled else Color(0.76, 0.84, 0.89)
+			lettering.modulate = Color(0.78, 0.98, 1.0) if enabled else Color(0.48, 0.62, 0.68)
+			lettering.outline_modulate = Color(0.70, 0.98, 1.0) if enabled else Color(0.08, 0.13, 0.16)
+			var tube_material := lettering.material_override as StandardMaterial3D
+			if tube_material != null:
+				tube_material.emission_enabled = enabled
 		var neon_light := sign_root.get_node_or_null("NeonFacadeLight") as OmniLight3D
 		if neon_light != null:
 			neon_light.visible = enabled
-
 
 func _build_b14_supermarkets() -> void:
 	# B14 is a 160 x 60 m block. The supermarket footprint is too deep for
