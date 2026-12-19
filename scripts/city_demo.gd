@@ -6680,8 +6680,10 @@ func _build_vehicle() -> void:
 
 	camera_third = Camera3D.new()
 	camera_third.name = "ThirdPersonCamera"
-	camera_third.position = Vector3(0.0, 5.2, 9.0)
-	camera_third.rotation_degrees = Vector3(-19.0, 0.0, 0.0)
+	# Closer, slightly lower third-person chase camera with a shallower downward angle
+	# to keep nearby tall buildings prominent in the driving view.
+	camera_third.position = Vector3(0.0, 4.35, 7.2)
+	camera_third.rotation_degrees = Vector3(-13.5, 0.0, 0.0)
 	camera_third.current = true
 	vehicle.add_child(camera_third)
 
