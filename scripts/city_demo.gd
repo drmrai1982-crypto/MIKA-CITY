@@ -4153,7 +4153,6 @@ func _build_b05_office_towers() -> void:
 			building.add_child(collision)
 			building.set_meta("mika_b05_asset", asset_path)
 			building.set_meta("mika_b05_authored_scale_preserved", true)
-			building.add_child(visual)
 			var tower_sign_texts := [
 				["برج میکا مال", "شهرداری شهر میکا"],
 				["برج فناوری میکا", "بانک بزرگ شهر میکا"],
