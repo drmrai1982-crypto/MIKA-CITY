@@ -8616,7 +8616,7 @@ func _build_b13_food_and_service_block() -> void:
 		_disable_shadows_recursive(visual)
 		building.add_child(visual)
 		if String(entry["role"]) == "roadside_diner":
-			_add_b13_neon_diner_sign(visual, source_bounds)
+			_add_b13_restaurant_sign(visual, source_bounds)
 		var collision := CollisionShape3D.new()
 		var collision_box := BoxShape3D.new()
 		collision_box.size = footprint
@@ -8635,7 +8635,7 @@ func _build_b13_food_and_service_block() -> void:
 	print("MIKA CITY: B13 placed %d instances from 5 original-scale model assets, including 10 Izakaya Front and %d west-side Pit Garage buildings; measured west-street clearance=%.2f m; Roadside Diner north and Izakaya south clearances are at least 3 m; 3 m garage-to-garage gaps and all pairwise clearances passed." % [prepared.size(), pit_garage_count, WEST_STREET_CLEARANCE])
 
 
-func _add_b13_neon_diner_sign(building_visual: Node3D, source_bounds: AABB) -> void:
+func _add_b13_restaurant_sign(building_visual: Node3D, source_bounds: AABB) -> void:
 	# Lightweight illuminated restaurant board: no neon tubes, border meshes, or local lights.
 	# Preserve the measured facade position and existing building transform.
 	var sign_width := minf(source_bounds.size.x * 0.88, 8.0)
