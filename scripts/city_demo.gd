@@ -8648,7 +8648,10 @@ func _build_b13_food_and_service_block() -> void:
 func _add_b13_restaurant_sign(building_visual: Node3D, source_bounds: AABB, sign_text: String) -> void:
 	# Lightweight blue Persian business board, sized from each original model's measured bounds.
 	# The +Z facade convention rotates with each building's already-approved yaw.
-	var sign_width := minf(source_bounds.size.x * 0.62, 5.2)
+	# The sign's horizontal length is explicitly clamped to the measured
+	# model frontage length; it remains a compact 62% of that frontage (max 5.2 m).
+	var model_frontage_length := source_bounds.size.x
+	var sign_width := minf(minf(model_frontage_length * 0.62, 5.2), model_frontage_length)
 	var sign_height := 0.82
 	if sign_width < 2.8 or source_bounds.size.y <= 0.1 or source_bounds.size.z <= 0.1:
 		push_warning("MIKA CITY: B13 Roadside Diner measured bounds are too small for a readable sign.")
@@ -8681,6 +8684,7 @@ func _add_b13_restaurant_sign(building_visual: Node3D, source_bounds: AABB, sign
 	var lettering_size := 56 if sign_text.length() <= 12 else 50
 	_configure_persian_sign_label(lettering, lettering_size, 0.0085)
 	lettering.position = Vector3(0.0, 0.0, 0.112)
+	lettering.width = sign_width * 0.90
 	lettering.modulate = Color(1.0, 1.0, 1.0, 1.0)
 	lettering.outline_size = 2
 	lettering.outline_modulate = Color(0.008, 0.025, 0.10, 1.0)
