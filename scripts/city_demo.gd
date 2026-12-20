@@ -2883,11 +2883,15 @@ func _add_b02_hospital_signs(building_visual: Node3D, source_bounds: AABB) -> vo
 	var side_x_max := source_bounds.position.x + source_bounds.size.x
 	var side_z_min := source_bounds.position.z
 	var side_z_max := source_bounds.position.z + source_bounds.size.z
+	# Keep each 0.14 m-deep board flush with the measured building envelope.
+	# Its center is 0.07 m inside the corresponding face, so decorative signs
+	# cannot enlarge the hospital footprint or consume the ambulance/sidewalk clearance.
+	var sign_face_inset := sign_depth * 0.5
 	var sign_specs: Array[Dictionary] = [
-		{"name": "B02_Hospital_Sign_North", "position": Vector3(0.0, sign_y, side_z_min - 0.09), "yaw": PI},
-		{"name": "B02_Hospital_Sign_South", "position": Vector3(0.0, sign_y, side_z_max + 0.09), "yaw": 0.0},
-		{"name": "B02_Hospital_Sign_East", "position": Vector3(side_x_max + 0.09, sign_y, 0.0), "yaw": PI * 0.5},
-		{"name": "B02_Hospital_Sign_West", "position": Vector3(side_x_min - 0.09, sign_y, 0.0), "yaw": -PI * 0.5}
+		{"name": "B02_Hospital_Sign_North", "position": Vector3(0.0, sign_y, side_z_min + sign_face_inset), "yaw": PI},
+		{"name": "B02_Hospital_Sign_South", "position": Vector3(0.0, sign_y, side_z_max - sign_face_inset), "yaw": 0.0},
+		{"name": "B02_Hospital_Sign_East", "position": Vector3(side_x_max - sign_face_inset, sign_y, 0.0), "yaw": PI * 0.5},
+		{"name": "B02_Hospital_Sign_West", "position": Vector3(side_x_min + sign_face_inset, sign_y, 0.0), "yaw": -PI * 0.5}
 	]
 	for spec in sign_specs:
 		var sign_root := Node3D.new()
