@@ -8636,8 +8636,8 @@ func _build_b13_food_and_service_block() -> void:
 
 
 func _add_b13_restaurant_sign(building_visual: Node3D, source_bounds: AABB) -> void:
-	# Lightweight illuminated restaurant board: no neon tubes, border meshes, or local lights.
-	# Preserve the measured facade position and existing building transform.
+	# Simple, high-contrast blue restaurant board with clear white Persian lettering.
+	# Keep the existing measured facade position and dimensions; no extra lights or neon geometry.
 	var sign_width := minf(source_bounds.size.x * 0.88, 8.0)
 	var sign_height := 1.55
 	if sign_width < 2.8 or source_bounds.size.y <= 0.1 or source_bounds.size.z <= 0.1:
@@ -8649,39 +8649,34 @@ func _add_b13_restaurant_sign(building_visual: Node3D, source_bounds: AABB) -> v
 	sign_root.position = Vector3(0.0, source_bounds.position.y + source_bounds.size.y * 0.68, source_bounds.position.z + source_bounds.size.z + 0.10)
 	sign_root.set_meta("mika_b13_restaurant_sign", true)
 
-	# One simple, lightweight sign panel.
+	# Matte blue sign face: unshaded so the blue remains consistent in the night scene.
 	var panel := MeshInstance3D.new()
 	panel.name = "RestaurantSignPanel"
 	var panel_mesh := BoxMesh.new()
 	panel_mesh.size = Vector3(sign_width, sign_height, 0.14)
 	panel.mesh = panel_mesh
 	var panel_material := StandardMaterial3D.new()
-	panel_material.albedo_color = Color(0.025, 0.035, 0.045)
-	panel_material.metallic = 0.12
-	panel_material.roughness = 0.72
-	panel_material.emission_enabled = night_mode
-	panel_material.emission = Color(0.035, 0.075, 0.09)
-	panel_material.emission_energy_multiplier = 0.18
+	panel_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	panel_material.albedo_color = Color(0.025, 0.16, 0.52)
+	panel_material.roughness = 0.88
+	panel_material.metallic = 0.0
 	panel.material_override = panel_material
 	panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sign_root.add_child(panel)
 
-	# Persian lettering stays as one shaped Label3D; only its material emits softly at night.
+	# Bright white Persian text with a dark-blue outline for legibility against the blue face.
 	var lettering := Label3D.new()
 	lettering.name = "RestaurantSignText"
 	lettering.text = "رستوران میکا"
 	_configure_persian_sign_label(lettering, 92, 0.0105)
 	lettering.position = Vector3(0.0, 0.0, 0.112)
-	lettering.modulate = Color(1.0, 0.91, 0.72) if night_mode else Color(0.78, 0.82, 0.84)
-	lettering.outline_size = 2
-	lettering.outline_modulate = Color(0.035, 0.055, 0.065, 1.0)
+	lettering.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	lettering.outline_size = 5
+	lettering.outline_modulate = Color(0.008, 0.025, 0.10, 1.0)
 	lettering.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var lettering_material := StandardMaterial3D.new()
 	lettering_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	lettering_material.albedo_color = Color(1.0, 0.91, 0.72)
-	lettering_material.emission_enabled = night_mode
-	lettering_material.emission = Color(1.0, 0.66, 0.30)
-	lettering_material.emission_energy_multiplier = 0.72
+	lettering_material.albedo_color = Color(1.0, 1.0, 1.0, 1.0)
 	lettering.material_override = lettering_material
 	sign_root.add_child(lettering)
 
@@ -8690,6 +8685,7 @@ func _add_b13_restaurant_sign(building_visual: Node3D, source_bounds: AABB) -> v
 
 
 func _update_b13_restaurant_signs(enabled: bool) -> void:
+	# The blue board and white lettering stay clearly visible in both day and night modes.
 	for sign_root in b13_restaurant_signs:
 		if not is_instance_valid(sign_root):
 			continue
@@ -8697,13 +8693,10 @@ func _update_b13_restaurant_signs(enabled: bool) -> void:
 		if panel != null:
 			var panel_material := panel.material_override as StandardMaterial3D
 			if panel_material != null:
-				panel_material.emission_enabled = enabled
+				panel_material.albedo_color = Color(0.025, 0.16, 0.52)
 		var lettering := sign_root.get_node_or_null("RestaurantSignText") as Label3D
 		if lettering != null:
-			lettering.modulate = Color(1.0, 0.91, 0.72) if enabled else Color(0.78, 0.82, 0.84)
-			var lettering_material := lettering.material_override as StandardMaterial3D
-			if lettering_material != null:
-				lettering_material.emission_enabled = enabled
+			lettering.modulate = Color(1.0, 1.0, 1.0, 1.0)
 
 
 func _build_b14_supermarkets() -> void:
