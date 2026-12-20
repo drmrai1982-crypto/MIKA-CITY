@@ -8638,8 +8638,8 @@ func _build_b13_food_and_service_block() -> void:
 func _add_b13_restaurant_sign(building_visual: Node3D, source_bounds: AABB) -> void:
 	# Simple, high-contrast blue restaurant board with clear white Persian lettering.
 	# Keep the existing measured facade position and dimensions; no extra lights or neon geometry.
-	var sign_width := minf(source_bounds.size.x * 0.88, 8.0)
-	var sign_height := 1.55
+	var sign_width := minf(source_bounds.size.x * 0.62, 5.2)
+	var sign_height := 0.82
 	if sign_width < 2.8 or source_bounds.size.y <= 0.1 or source_bounds.size.z <= 0.1:
 		push_warning("MIKA CITY: B13 Roadside Diner measured bounds are too small for a readable sign.")
 		return
@@ -8668,10 +8668,10 @@ func _add_b13_restaurant_sign(building_visual: Node3D, source_bounds: AABB) -> v
 	var lettering := Label3D.new()
 	lettering.name = "RestaurantSignText"
 	lettering.text = "رستوران میکا"
-	_configure_persian_sign_label(lettering, 92, 0.0105)
+	_configure_persian_sign_label(lettering, 56, 0.0085)
 	lettering.position = Vector3(0.0, 0.0, 0.112)
 	lettering.modulate = Color(1.0, 1.0, 1.0, 1.0)
-	lettering.outline_size = 5
+	lettering.outline_size = 3
 	lettering.outline_modulate = Color(0.008, 0.025, 0.10, 1.0)
 	lettering.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var lettering_material := StandardMaterial3D.new()
