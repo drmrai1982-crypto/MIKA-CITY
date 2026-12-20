@@ -446,9 +446,9 @@ func _add_zebra_crosswalk(center: Vector3, road_runs_along_x: bool, road_width: 
 	for stripe_index in range(stripe_count):
 		var along_offset := (float(stripe_index) - float(stripe_count - 1) * 0.5) * stripe_spacing
 		if road_runs_along_x:
-			_add_city_box(Vector3(stripe_thickness, 0.035, cross_road_span), Vector3(center.x + along_offset, 0.098, center.z), CROSSWALK_MARKING_COLOR)
+			_add_city_box(Vector3(stripe_thickness, 0.035, cross_road_span), Vector3(center.x + along_offset, 0.098, center.z), marking_color)
 		else:
-			_add_city_box(Vector3(cross_road_span, 0.035, stripe_thickness), Vector3(center.x, 0.098, center.z + along_offset), CROSSWALK_MARKING_COLOR)
+			_add_city_box(Vector3(cross_road_span, 0.035, stripe_thickness), Vector3(center.x, 0.098, center.z + along_offset), marking_color)
 
 
 func _build_road() -> void:
@@ -814,12 +814,12 @@ func _build_industrial_facilities() -> void:
 		print("MIKA CITY: placed %s at %s, scale 3x, rotation %s degrees." % [str(spec["name"]), str(asset_position), str(spec.get("rotation_degrees", 90.0))])
 
 
-func _build_terminal_marker(position: Vector3, caption: String) -> void:
+func _build_terminal_marker(marker_position: Vector3, caption: String) -> void:
 	# Keep the airport/harbour geometry, but omit the old Persian location markers.
 	if caption.begins_with("فرودگاه"):
-		_build_airport_terminal(position)
+		_build_airport_terminal(marker_position)
 	else:
-		_build_harbour_terminal(position)
+		_build_harbour_terminal(marker_position)
 
 
 func _build_airport_terminal(center: Vector3) -> void:
@@ -883,10 +883,10 @@ func _build_airport_terminal(center: Vector3) -> void:
 	)
 
 
-func _build_airport_passenger_terminal(position: Vector3) -> void:
+func _build_airport_passenger_terminal(terminal_position: Vector3) -> void:
 	var terminal := StaticBody3D.new()
 	terminal.name = "AirportPassengerTerminal"
-	terminal.position = position
+	terminal.position = terminal_position
 	terminal.collision_layer = 1
 	terminal.collision_mask = 1
 
@@ -1254,13 +1254,13 @@ func _build_harbour_warehouse(center: Vector3) -> void:
 	door_material.roughness = 0.76
 	loading_door.material_override = door_material
 	warehouse.add_child(loading_door)
-	var sign := Label3D.new()
-	sign.text = "MIKA PORT | LOGISTICS"
-	sign.position = Vector3(0.0, 6.1, 8.16)
-	sign.font_size = 20
-	sign.pixel_size = 0.01
-	sign.modulate = Color(0.94, 0.85, 0.62)
-	warehouse.add_child(sign)
+	var sign_label := Label3D.new()
+	sign_label.text = "MIKA PORT | LOGISTICS"
+	sign_label.position = Vector3(0.0, 6.1, 8.16)
+	sign_label.font_size = 20
+	sign_label.pixel_size = 0.01
+	sign_label.modulate = Color(0.94, 0.85, 0.62)
+	warehouse.add_child(sign_label)
 	var collision := CollisionShape3D.new()
 	var collision_box := BoxShape3D.new()
 	collision_box.size = Vector3(26.0, 8.0, 16.0)
@@ -1992,7 +1992,7 @@ func _build_roundabout(center: Vector3, island_radius: float, outer_radius: floa
 		mark.rotation.y = -angle
 
 
-func _build_roundabout_sidewalks(center: Vector3, road_outer_radius: float, width: float, material_color: Color) -> void:
+func _build_roundabout_sidewalks(center: Vector3, road_outer_radius: float, width: float, _material_color: Color) -> void:
 	# The curb is tangent to the circular asphalt edge; the sidewalk sector
 	# starts exactly at the curb's outer edge and spans one full sidewalk width.
 	var curb_radius := road_outer_radius + CITY_CURB_WIDTH * 0.5
@@ -3431,7 +3431,6 @@ func _build_b20_karaoke_buildings() -> void:
 			return
 
 	var ground_y := 0.08
-	var horizontal_center_offset := -source_bounds.get_center()
 	for index in range(building_count):
 		var building := StaticBody3D.new()
 		building.name = "B20_KaraokeBuilding_%02d" % (index + 1)
@@ -3579,7 +3578,6 @@ func _build_b21_karaoke_buildings() -> void:
 			return
 
 	var ground_y := 0.08
-	var horizontal_center_offset := -source_bounds.get_center()
 	for index in range(building_count):
 		var building := StaticBody3D.new()
 		building.name = "B21_KaraokeBuilding_%02d" % (index + 1)
@@ -3856,9 +3854,9 @@ func _build_b03_school_buildings() -> void:
 			building.free()
 			return
 		var yaw_degrees := float(spec["yaw"])
-		var basis: Basis = spec["basis"]
+		var school_basis: Basis = spec["basis"]
 		var rotated_bounds: AABB = spec["bounds"]
-		var horizontal_center_offset := basis * (-source_bounds.get_center())
+		var horizontal_center_offset := school_basis * (-source_bounds.get_center())
 		visual.rotation.y = deg_to_rad(yaw_degrees)
 		visual.position = Vector3(
 			horizontal_center_offset.x,
@@ -3866,7 +3864,8 @@ func _build_b03_school_buildings() -> void:
 			horizontal_center_offset.z
 		)
 		var school_sign_text := "دبستان میکا" if str(spec["name"]) == "B03_School_North" else "دبیرستان میکا"
-		var school_sign_sides: Array[String] = ["+x", "+z", "-z"] if str(spec["name"]) == "B03_School_North" else ["+x", "-x", "+z"]
+		var school_sign_sides: Array[String] = []
+		school_sign_sides.assign(["+x", "+z", "-z"] if str(spec["name"]) == "B03_School_North" else ["+x", "-x", "+z"])
 		_add_b03_school_signs(visual, source_bounds, school_sign_text, school_sign_sides)
 		building.set_meta("mika_school_name", school_sign_text)
 		_disable_shadows_recursive(visual)
@@ -5073,12 +5072,12 @@ func _add_mountain_tunnel_collision(road_axis: float, collision_name: String) ->
 	add_child(tunnel_collision)
 
 
-func _is_mountain_tunnel_exit_clearance(position: Vector3) -> bool:
+func _is_mountain_tunnel_exit_clearance(world_position: Vector3) -> bool:
 	# Keep trees, shrubs, grass and flowers clear of all three tunnel mouths.
-	if position.z < -394.0 or position.z > -368.0:
+	if world_position.z < -394.0 or world_position.z > -368.0:
 		return false
 	for road_axis in [-60.0, 0.0, 60.0]:
-		if absf(position.x - road_axis) < 8.5:
+		if absf(world_position.x - road_axis) < 8.5:
 			return true
 	return false
 
@@ -5962,7 +5961,6 @@ func _add_street_road_wash(start_point: Vector3, end_point: Vector3, roadward: V
 	var line_length := line_vector.length()
 	if line_length < 6.0:
 		return
-	var direction := line_vector / line_length
 	var road_start: Vector3 = start_point + roadward * 7.36
 	var road_end: Vector3 = end_point + roadward * 7.36
 	if not has_meta("mika_street_road_wash_registry"):
@@ -6060,20 +6058,20 @@ func _add_real_street_spotlight(light_position: Vector3, roadward: Vector3, inwa
 
 
 func _add_street_lamp_pole(
-	position: Vector3,
+	lamp_position: Vector3,
 	roadward: Vector3,
-	realtime_light: bool,
-	road_tangent: Vector3 = Vector3.ZERO,
-	pool_inward_offset: float = 6.55,
+	_realtime_light: bool,
+	_road_tangent: Vector3 = Vector3.ZERO,
+	_pool_inward_offset: float = 6.55,
 	light_inward_offset: float = 5.1
 ) -> void:
 	# Reuse one efficient lamp model on straight and curved roads.
 	night_street_lamp_count += 1
 	night_street_lamp_zone_counts[street_lamp_build_zone] = int(night_street_lamp_zone_counts.get(street_lamp_build_zone, 0)) + 1
-	_add_city_box(Vector3(0.16, 4.2, 0.16), position + Vector3(0.0, 2.1, 0.0), Color(0.13, 0.16, 0.18))
+	_add_city_box(Vector3(0.16, 4.2, 0.16), lamp_position + Vector3(0.0, 2.1, 0.0), Color(0.13, 0.16, 0.18))
 	var arm_size := Vector3(1.0, 0.13, 0.30) if absf(roadward.x) > 0.5 else Vector3(0.30, 0.13, 1.0)
-	_add_city_box(arm_size, position + Vector3(roadward.x * 0.38, 4.15, roadward.z * 0.38), Color(0.34, 0.38, 0.39))
-	var head_pos := position + Vector3(roadward.x * 0.72, 4.05, roadward.z * 0.72)
+	_add_city_box(arm_size, lamp_position + Vector3(roadward.x * 0.38, 4.15, roadward.z * 0.38), Color(0.34, 0.38, 0.39))
+	var head_pos := lamp_position + Vector3(roadward.x * 0.72, 4.05, roadward.z * 0.72)
 	_add_night_lamp_bulb(head_pos, Vector3(0.30, 0.13, 0.30))
 	# Every visible lamp gets a genuine OmniLight3D. A nearby-light budget
 	# enables only the six closest sources around the player for mobile performance.
@@ -6085,7 +6083,7 @@ func _add_street_lamp_line(
 	end_point: Vector3,
 	roadward: Vector3,
 	staggered: bool = false,
-	realtime_stride: int = 2
+	_realtime_stride: int = 2
 ) -> void:
 	# Stagger opposite sidewalks and keep realtime lighting sparse enough for phones.
 	var line_vector := end_point - start_point
@@ -6096,13 +6094,10 @@ func _add_street_lamp_line(
 	# No emissive ground strip: illumination must come from the physical lamp sources.
 	var spacing := 16.0
 	var first_offset := spacing * 0.5 if staggered else 0.0
-	var safe_stride := maxi(1, realtime_stride)
-	var lamp_index := 0
 	var distance := first_offset
 	while distance <= line_length - 3.0:
 		var lamp_position := start_point + direction * distance
 		_add_street_lamp_pole(lamp_position, roadward, true)
-		lamp_index += 1
 		distance += spacing
 
 
@@ -6214,7 +6209,7 @@ func _add_street_lamps_on_curve(
 	skip_start: float = 16.0,
 	skip_end: float = 16.0,
 	spacing: float = 20.0,
-	realtime_stride: int = 2
+	_realtime_stride: int = 2
 ) -> void:
 	# Follow the exact Bézier centreline used by the road mesh. Both rows stay on
 	# its real sidewalks, rather than approximating a curved road with straight lines.
@@ -6239,7 +6234,6 @@ func _add_street_lamps_on_curve(
 	var light_inward_offset := maxf(0.5, road_width * 0.5 - 0.9)
 	for side in [-1.0, 1.0]:
 		var target_distance := skip_start + (spacing * 0.5 if side > 0.0 else 0.0)
-		var lamp_index := 0
 		while target_distance <= total_length - skip_end:
 			var segment_index := 0
 			while segment_index < cumulative_lengths.size() - 2 and cumulative_lengths[segment_index + 1] < target_distance:
@@ -6257,7 +6251,6 @@ func _add_street_lamps_on_curve(
 				lamp_position, roadward, true,
 				tangent, pool_inward_offset, light_inward_offset
 			)
-			lamp_index += 1
 			target_distance += spacing
 
 
@@ -6266,10 +6259,6 @@ func _build_street_lights() -> void:
 	# lines. Every straight corridor is split around crossings before poles spawn.
 
 	var grid_centres: Array[float] = [-60.0, 0.0, 60.0]
-	var roundabout_nodes: Array[Vector2] = [
-		Vector2(0.0, 0.0), Vector2(-60.0, 60.0), Vector2(60.0, -60.0)
-	]
-
 	# Northern inner and outer collectors, including every intersection with
 	# the three north avenues. Keep poles out of all four-way junction mouths.
 	street_lamp_build_zone = "perimeter_collectors"
@@ -7006,8 +6995,7 @@ func _build_first_person_cockpit() -> void:
 	# surround so the road and city remain the focus on mid-range Android.
 
 	var frame_material := _cockpit_material(Color(0.025, 0.030, 0.035), 0.08, 0.82)
-	var inner_trim_material := _cockpit_material(Color(0.10, 0.11, 0.12), 0.12, 0.72)
-
+	
 	# A-pillars sit at the outer edges of the windshield, leaving the centre
 	# unobstructed. Their slight inward rake follows a typical passenger car.
 	var left_pillar := _cockpit_add_box(
@@ -7064,7 +7052,7 @@ func _cockpit_add_label(parent: Node3D, node_name: String, text_value: String, l
 	return label
 
 
-func _cockpit_add_gauge(parent: Node3D, gauge_name: String, centre: Vector3, radius: float, face_material: Material, ring_material: Material, mark_material: Material, unit_text: String, maximum: int) -> void:
+func _cockpit_add_gauge(parent: Node3D, gauge_name: String, centre: Vector3, radius: float, face_material: Material, ring_material: Material, mark_material: Material, unit_text: String, _maximum: int) -> void:
 	var bezel := MeshInstance3D.new()
 	bezel.name = gauge_name + "_MetalBezel"
 	var ring := TorusMesh.new()
@@ -7277,8 +7265,8 @@ func _finish_motorcycle_grounding(model: Node3D) -> void:
 		var bounds := wheel_mesh.mesh.get_aabb()
 		var center := bounds.position + bounds.size * 0.5
 		var world_center := wheel_mesh.global_transform * center
-		var basis := wheel_mesh.global_transform.basis
-		var scales := Vector3(basis.x.length(), basis.y.length(), basis.z.length())
+		var wheel_basis := wheel_mesh.global_transform.basis
+		var scales := Vector3(wheel_basis.x.length(), wheel_basis.y.length(), wheel_basis.z.length())
 		var scaled_size := Vector3(bounds.size.x * scales.x, bounds.size.y * scales.y, bounds.size.z * scales.z)
 		var radius := maxf(scaled_size.x, maxf(scaled_size.y, scaled_size.z)) * 0.5
 		wheel_bottom_y = minf(wheel_bottom_y, world_center.y - radius)
@@ -8172,9 +8160,9 @@ func _physics_process(delta: float) -> void:
 func _update_vehicle_safety() -> void:
 	if not is_instance_valid(vehicle) or on_foot:
 		return
-	var position := vehicle.global_position
-	var outside_safe_world := absf(position.x) > 448.0 or absf(position.z) > 448.0
-	var fallen := position.y < -6.0 or position.y > 45.0
+	var vehicle_position := vehicle.global_position
+	var outside_safe_world := absf(vehicle_position.x) > 448.0 or absf(vehicle_position.z) > 448.0
+	var fallen := vehicle_position.y < -6.0 or vehicle_position.y > 45.0
 	if fallen or outside_safe_world:
 		vehicle.global_transform = last_safe_vehicle_transform
 		vehicle.global_position += Vector3(0.0, 0.45, 0.0)
@@ -8952,7 +8940,7 @@ func _add_b13_restaurant_sign(building_visual: Node3D, source_bounds: AABB, sign
 	b13_restaurant_signs.append(sign_root)
 
 
-func _update_b13_restaurant_signs(enabled: bool) -> void:
+func _update_b13_restaurant_signs(_enabled: bool) -> void:
 	# The blue board and white lettering stay clearly visible in both day and night modes.
 	for sign_root in b13_restaurant_signs:
 		if not is_instance_valid(sign_root):
