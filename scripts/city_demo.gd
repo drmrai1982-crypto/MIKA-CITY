@@ -2838,6 +2838,7 @@ func _build_b02_hospital() -> void:
 		hospital_ground_y - rotated_bounds.position.y,
 		horizontal_center_offset.z
 	)
+	_add_b02_hospital_signs(visual, source_bounds)
 	_disable_shadows_recursive(visual)
 	building.add_child(visual)
 
@@ -2859,6 +2860,59 @@ func _build_b02_hospital() -> void:
 	add_child(building, true)
 
 	print("MIKA CITY: B02 hospital placed at %s, authored scale preserved, yaw=90, east-facing entrance, ambulance access=%.2f m (minimum %.2f m), footprint=%s." % [str(hospital_position), ambulance_lane_width, min_ambulance_access, str(footprint)])
+
+
+func _add_b02_hospital_signs(building_visual: Node3D, source_bounds: AABB) -> void:
+	# Four compact Persian identification boards, one on each measured exterior side.
+	# The hospital model's imported scale and the already-approved 90-degree yaw are untouched.
+	var sign_text := "بیمارستان بزرگ شهر میکا"
+	var sign_width := 5.2
+	var sign_height := 0.82
+	var sign_depth := 0.14
+	var sign_y := source_bounds.position.y + source_bounds.size.y * 0.68
+	var side_x_min := source_bounds.position.x
+	var side_x_max := source_bounds.position.x + source_bounds.size.x
+	var side_z_min := source_bounds.position.z
+	var side_z_max := source_bounds.position.z + source_bounds.size.z
+	var sign_specs: Array[Dictionary] = [
+		{"name": "B02_Hospital_Sign_North", "position": Vector3(0.0, sign_y, side_z_min - 0.09), "yaw": PI},
+		{"name": "B02_Hospital_Sign_South", "position": Vector3(0.0, sign_y, side_z_max + 0.09), "yaw": 0.0},
+		{"name": "B02_Hospital_Sign_East", "position": Vector3(side_x_max + 0.09, sign_y, 0.0), "yaw": PI * 0.5},
+		{"name": "B02_Hospital_Sign_West", "position": Vector3(side_x_min - 0.09, sign_y, 0.0), "yaw": -PI * 0.5}
+	]
+	for spec in sign_specs:
+		var sign_root := Node3D.new()
+		sign_root.name = String(spec["name"])
+		sign_root.position = spec["position"]
+		sign_root.rotation.y = float(spec["yaw"])
+		sign_root.set_meta("mika_b02_hospital_sign", true)
+
+		var panel := MeshInstance3D.new()
+		panel.name = "HospitalSignPanel"
+		var panel_mesh := BoxMesh.new()
+		panel_mesh.size = Vector3(sign_width, sign_height, sign_depth)
+		panel.mesh = panel_mesh
+		var panel_material := StandardMaterial3D.new()
+		panel_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		panel_material.albedo_color = Color(0.025, 0.16, 0.52)
+		panel_material.roughness = 0.88
+		panel_material.metallic = 0.0
+		panel.material_override = panel_material
+		panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sign_root.add_child(panel)
+
+		var lettering := Label3D.new()
+		lettering.name = "HospitalSignText"
+		lettering.text = sign_text
+		_configure_persian_sign_label(lettering, 50, 0.0085)
+		lettering.position = Vector3(0.0, 0.0, 0.112)
+		lettering.width = sign_width * 0.90
+		lettering.modulate = Color(1.0, 1.0, 1.0, 1.0)
+		lettering.outline_size = 2
+		lettering.outline_modulate = Color(0.008, 0.025, 0.10, 1.0)
+		lettering.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sign_root.add_child(lettering)
+		building_visual.add_child(sign_root)
 
 
 func _b01_southern_arm_overlaps_road_corridor(building_position: Vector3, footprint: Vector3) -> bool:
