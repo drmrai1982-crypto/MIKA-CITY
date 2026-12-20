@@ -3865,7 +3865,14 @@ func _build_b03_school_buildings() -> void:
 		)
 		var school_sign_text := "دبستان میکا" if str(spec["name"]) == "B03_School_North" else "دبیرستان میکا"
 		var school_sign_sides: Array[String] = []
-		school_sign_sides.assign(["+x", "+z", "-z"] if str(spec["name"]) == "B03_School_North" else ["+x", "-x", "+z"])
+		if str(spec["name"]) == "B03_School_North":
+			school_sign_sides.append("+x")
+			school_sign_sides.append("+z")
+			school_sign_sides.append("-z")
+		else:
+			school_sign_sides.append("+x")
+			school_sign_sides.append("-x")
+			school_sign_sides.append("+z")
 		_add_b03_school_signs(visual, source_bounds, school_sign_text, school_sign_sides)
 		building.set_meta("mika_school_name", school_sign_text)
 		_disable_shadows_recursive(visual)
