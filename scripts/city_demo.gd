@@ -8615,8 +8615,18 @@ func _build_b13_food_and_service_block() -> void:
 		)
 		_disable_shadows_recursive(visual)
 		building.add_child(visual)
-		if String(entry["role"]) == "roadside_diner":
-			_add_b13_restaurant_sign(visual, source_bounds)
+		var sign_text := ""
+		match String(entry["role"]):
+			"roadside_diner":
+				sign_text = "رستوران میکا"
+			"izakaya_front":
+				sign_text = "ساندویچ میکا"
+			"pit_garage":
+				sign_text = "تعمیرگاه میکا"
+			"noodle_shop":
+				sign_text = "فلافل میکا"
+		if not sign_text.is_empty():
+			_add_b13_restaurant_sign(visual, source_bounds, sign_text)
 		var collision := CollisionShape3D.new()
 		var collision_box := BoxShape3D.new()
 		collision_box.size = footprint
@@ -8635,9 +8645,9 @@ func _build_b13_food_and_service_block() -> void:
 	print("MIKA CITY: B13 placed %d instances from 5 original-scale model assets, including 10 Izakaya Front and %d west-side Pit Garage buildings; measured west-street clearance=%.2f m; Roadside Diner north and Izakaya south clearances are at least 3 m; 3 m garage-to-garage gaps and all pairwise clearances passed." % [prepared.size(), pit_garage_count, WEST_STREET_CLEARANCE])
 
 
-func _add_b13_restaurant_sign(building_visual: Node3D, source_bounds: AABB) -> void:
-	# Simple, high-contrast blue restaurant board with clear white Persian lettering.
-	# Keep the existing measured facade position and dimensions; no extra lights or neon geometry.
+func _add_b13_restaurant_sign(building_visual: Node3D, source_bounds: AABB, sign_text: String) -> void:
+	# Lightweight blue Persian business board, sized from each original model's measured bounds.
+	# The +Z facade convention rotates with each building's already-approved yaw.
 	var sign_width := minf(source_bounds.size.x * 0.62, 5.2)
 	var sign_height := 0.82
 	if sign_width < 2.8 or source_bounds.size.y <= 0.1 or source_bounds.size.z <= 0.1:
@@ -8667,8 +8677,9 @@ func _add_b13_restaurant_sign(building_visual: Node3D, source_bounds: AABB) -> v
 	# Bright white Persian text with a dark-blue outline for legibility against the blue face.
 	var lettering := Label3D.new()
 	lettering.name = "RestaurantSignText"
-	lettering.text = "رستوران میکا"
-	_configure_persian_sign_label(lettering, 56, 0.0085)
+	lettering.text = sign_text
+	var lettering_size := 56 if sign_text.length() <= 12 else 50
+	_configure_persian_sign_label(lettering, lettering_size, 0.0085)
 	lettering.position = Vector3(0.0, 0.0, 0.112)
 	lettering.modulate = Color(1.0, 1.0, 1.0, 1.0)
 	lettering.outline_size = 2
