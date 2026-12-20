@@ -4153,11 +4153,96 @@ func _build_b05_office_towers() -> void:
 			building.add_child(collision)
 			building.set_meta("mika_b05_asset", asset_path)
 			building.set_meta("mika_b05_authored_scale_preserved", true)
+			building.add_child(visual)
+			var tower_sign_texts := [
+				["برج میکا مال", "شهرداری شهر میکا"],
+				["برج فناوری میکا", "بانک بزرگ شهر میکا"],
+				["برج تجارت جهانی میکا", "برج بیمه میکا"]
+			]
+			var tower_sign_sides: Array[String] = []
+			if row_index == 0:
+				tower_sign_sides = ["-z", "-x"] if column_index == 0 else ["-z", "+x"]
+			elif row_index == 1:
+				tower_sign_sides = ["-x"] if column_index == 0 else ["+x"]
+			else:
+				tower_sign_sides = ["+z", "-x"] if column_index == 0 else ["+z", "+x"]
+			_add_b05_office_tower_signs(visual, footprint, imported_mesh_offset, tower_sign_texts[row_index][column_index], tower_sign_sides)
 			add_child(building, true)
 			placed_count += 1
 
-	print("MIKA CITY: placed %d full-scale office towers in B05; 10 m clear gaps; authored GLB scale preserved." % placed_count)
+	print("MIKA CITY: placed %d full-scale office towers in B05; 10 Persian signs on approved street-facing sides at 4.0 m above ground; 10 m clear gaps; authored GLB scale preserved." % placed_count)
 
+
+func _add_b05_office_tower_signs(building_visual: Node3D, footprint: Vector3, mesh_offset: Vector3, sign_text: String, local_sides: Array[String]) -> void:
+	# B05 signage follows the approved plan: north and south rows have two
+	# signs each; middle row has one sign per tower (west/east respectively).
+	# The sign panel centre is fixed at 4.0 m above the city ground.
+	const SIGN_CENTER_Y := 4.0
+	const SIGN_WIDTH_MAX := 5.2
+	const SIGN_HEIGHT := 0.82
+	const SIGN_DEPTH := 0.14
+	var half_x := footprint.x * 0.5
+	var half_z := footprint.z * 0.5
+	var center_z := mesh_offset.z
+	var sign_face_inset := SIGN_DEPTH * 0.5 - 0.005
+	for local_side in local_sides:
+		var sign_position := Vector3.ZERO
+		var sign_yaw := 0.0
+		var facade_span := footprint.x
+		match local_side:
+			"+x":
+				sign_position = Vector3(half_x - sign_face_inset, SIGN_CENTER_Y, center_z)
+				sign_yaw = PI * 0.5
+				facade_span = footprint.z
+			"-x":
+				sign_position = Vector3(-half_x + sign_face_inset, SIGN_CENTER_Y, center_z)
+				sign_yaw = -PI * 0.5
+				facade_span = footprint.z
+			"-z":
+				sign_position = Vector3(0.0, SIGN_CENTER_Y, center_z - half_z + sign_face_inset)
+				sign_yaw = PI
+			"+z":
+				sign_position = Vector3(0.0, SIGN_CENTER_Y, center_z + half_z - sign_face_inset)
+				sign_yaw = 0.0
+			_:
+				push_warning("MIKA CITY: B05 received an unknown office-tower sign side: " + local_side)
+				continue
+		var sign_width := minf(SIGN_WIDTH_MAX, facade_span * 0.62)
+		if sign_width < 2.8:
+			push_warning("MIKA CITY: B05 measured facade is too narrow for a readable sign on side " + local_side)
+			continue
+		var sign_root := Node3D.new()
+		sign_root.name = "B05_OfficeTowerSign_" + local_side.replace("+", "Positive").replace("-", "Negative")
+		sign_root.position = sign_position
+		sign_root.rotation.y = sign_yaw
+		sign_root.set_meta("mika_b05_office_tower_sign", true)
+		sign_root.set_meta("mika_office_tower_sign_text", sign_text)
+		sign_root.set_meta("mika_local_facade", local_side)
+		sign_root.set_meta("mika_sign_center_y_above_ground_m", SIGN_CENTER_Y)
+		var panel := MeshInstance3D.new()
+		panel.name = "B05_OfficeTowerSignPanel"
+		var panel_mesh := BoxMesh.new()
+		panel_mesh.size = Vector3(sign_width, SIGN_HEIGHT, SIGN_DEPTH)
+		panel.mesh = panel_mesh
+		var panel_material := StandardMaterial3D.new()
+		panel_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		panel_material.albedo_color = Color(0.025, 0.16, 0.52)
+		panel_material.roughness = 0.88
+		panel.material_override = panel_material
+		panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sign_root.add_child(panel)
+		var lettering := Label3D.new()
+		lettering.name = "B05_OfficeTowerSignText"
+		lettering.text = sign_text
+		_configure_persian_sign_label(lettering, 50, 0.0085)
+		lettering.position = Vector3(0.0, 0.0, SIGN_DEPTH * 0.5 + 0.002)
+		lettering.width = sign_width * 0.90
+		lettering.modulate = Color(1.0, 1.0, 1.0, 1.0)
+		lettering.outline_size = 2
+		lettering.outline_modulate = Color(0.008, 0.025, 0.10, 1.0)
+		lettering.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sign_root.add_child(lettering)
+		building_visual.add_child(sign_root)
 
 
 func _build_b09_concrete_frame_buildings() -> void:
