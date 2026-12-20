@@ -2869,7 +2869,16 @@ func _add_b02_hospital_signs(building_visual: Node3D, source_bounds: AABB) -> vo
 	var sign_width := 5.2
 	var sign_height := 0.82
 	var sign_depth := 0.14
-	var sign_y := source_bounds.position.y + source_bounds.size.y * 0.68
+	# Derive the sign height from the imported entrance mesh itself, not from
+	# a guessed fraction of the full hospital height. The GLB node is named
+	# "entrances"; its transformed mesh AABB gives the actual entrance-top level.
+	var entrance_node := building_visual.find_child("entrances", true, false) as MeshInstance3D
+	if entrance_node == null or entrance_node.mesh == null:
+		push_warning("MIKA CITY: B02 entrance mesh was not found; hospital signs were not placed because a measured height is unavailable.")
+		return
+	var entrance_bounds: AABB = entrance_node.transform * entrance_node.get_aabb()
+	var sign_clearance_above_entrance := 0.15
+	var sign_y := entrance_bounds.position.y + entrance_bounds.size.y + sign_clearance_above_entrance + sign_height * 0.5
 	var side_x_min := source_bounds.position.x
 	var side_x_max := source_bounds.position.x + source_bounds.size.x
 	var side_z_min := source_bounds.position.z
@@ -2886,6 +2895,8 @@ func _add_b02_hospital_signs(building_visual: Node3D, source_bounds: AABB) -> vo
 		sign_root.position = spec["position"]
 		sign_root.rotation.y = float(spec["yaw"])
 		sign_root.set_meta("mika_b02_hospital_sign", true)
+		sign_root.set_meta("mika_height_reference", "entrances_mesh_top")
+		sign_root.set_meta("mika_sign_center_y", sign_y)
 
 		var panel := MeshInstance3D.new()
 		panel.name = "HospitalSignPanel"
