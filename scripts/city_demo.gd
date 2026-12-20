@@ -8671,13 +8671,12 @@ func _add_b13_restaurant_sign(building_visual: Node3D, source_bounds: AABB) -> v
 	_configure_persian_sign_label(lettering, 56, 0.0085)
 	lettering.position = Vector3(0.0, 0.0, 0.112)
 	lettering.modulate = Color(1.0, 1.0, 1.0, 1.0)
-	lettering.outline_size = 3
+	lettering.outline_size = 2
 	lettering.outline_modulate = Color(0.008, 0.025, 0.10, 1.0)
 	lettering.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var lettering_material := StandardMaterial3D.new()
-	lettering_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	lettering_material.albedo_color = Color(1.0, 1.0, 1.0, 1.0)
-	lettering.material_override = lettering_material
+	# Keep Label3D's generated font-atlas material intact. Replacing it with a
+	# plain StandardMaterial3D removes the glyph alpha mask and makes Persian
+	# letters appear as chunky white shapes instead of readable characters.
 	sign_root.add_child(lettering)
 
 	building_visual.add_child(sign_root)
