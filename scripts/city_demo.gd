@@ -6947,6 +6947,8 @@ func _build_vehicle() -> void:
 	vehicle.position = Vector3(-24.0, 0.73, 0.0)
 	vehicle.rotation.y = -PI * 0.5 # Rotate the player vehicle 90 degrees to the right.
 	add_child(vehicle)
+	# Seed recovery with the actual spawn transform before the first physics tick.
+	last_safe_vehicle_transform = vehicle.global_transform
 	vehicle_visual = Node3D.new()
 	vehicle_visual.name = "CarVisual"
 	vehicle.add_child(vehicle_visual)
