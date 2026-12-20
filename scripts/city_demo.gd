@@ -2886,7 +2886,7 @@ func _add_b02_hospital_signs(building_visual: Node3D, source_bounds: AABB) -> vo
 	# Keep each 0.14 m-deep board flush with the measured building envelope.
 	# Its center is 0.07 m inside the corresponding face, so decorative signs
 	# cannot enlarge the hospital footprint or consume the ambulance/sidewalk clearance.
-	var sign_face_inset := sign_depth * 0.5
+	var sign_face_inset := sign_depth * 0.5 - 0.005
 	var sign_specs: Array[Dictionary] = [
 		{"name": "B02_Hospital_Sign_North", "position": Vector3(0.0, sign_y, side_z_min + sign_face_inset), "yaw": PI},
 		{"name": "B02_Hospital_Sign_South", "position": Vector3(0.0, sign_y, side_z_max - sign_face_inset), "yaw": 0.0},
@@ -2920,7 +2920,7 @@ func _add_b02_hospital_signs(building_visual: Node3D, source_bounds: AABB) -> vo
 		lettering.name = "HospitalSignText"
 		lettering.text = sign_text
 		_configure_persian_sign_label(lettering, 50, 0.0085)
-		lettering.position = Vector3(0.0, 0.0, 0.112)
+		lettering.position = Vector3(0.0, 0.0, sign_depth * 0.5 + 0.002)
 		lettering.width = sign_width * 0.90
 		lettering.modulate = Color(1.0, 1.0, 1.0, 1.0)
 		lettering.outline_size = 2
