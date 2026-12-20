@@ -2714,6 +2714,10 @@ func _build_b07_parking_garages() -> void:
 			ground_y - rotated_bounds.position.y,
 			horizontal_center_offset.z
 		)
+		var school_sign_text := "دبستان میکا" if str(spec["name"]) == "B03_School_North" else "دبیرستان میکا"
+		var school_sign_sides: Array[String] = ["+x", "+z", "-z"] if str(spec["name"]) == "B03_School_North" else ["+x", "-x", "+z"]
+		_add_b03_school_signs(visual, source_bounds, school_sign_text, school_sign_sides)
+		building.set_meta("mika_school_name", school_sign_text)
 		_disable_shadows_recursive(visual)
 		garage.add_child(visual)
 
@@ -3885,6 +3889,94 @@ func _build_b03_school_buildings() -> void:
 		add_child(building, true)
 
 	print("MIKA CITY: B03 placed 2 full-scale schools; north yaw=90 east-facing, south yaw=0 south-facing; measured gap=%.2f m; road/sidewalk clearance=%.2f m; usable plot=%s." % [actual_gap, road_edge_inset, str(Vector2(usable_width, usable_length))])
+
+
+func _add_b03_school_signs(building_visual: Node3D, source_bounds: AABB, sign_text: String, local_sides: Array[String]) -> void:
+	# B03 has three public street-facing elevations per school; the fourth
+	# elevation faces the other school across the internal 10 m courtyard.
+	# Derive the sign height from the imported entrance mesh, never from an estimate.
+	var entrance_node := building_visual.find_child("entrance", true, false) as MeshInstance3D
+	if entrance_node == null or entrance_node.mesh == null:
+		push_warning("MIKA CITY: B03 entrance mesh was not found; school signs were omitted because a measured height is unavailable.")
+		return
+	var entrance_bounds: AABB = entrance_node.transform * entrance_node.get_aabb()
+	var sign_width_max := 5.2
+	var sign_height := 0.82
+	var sign_depth := 0.14
+	var sign_clearance_above_entrance := 0.15
+	var sign_y := entrance_bounds.position.y + entrance_bounds.size.y + sign_clearance_above_entrance + sign_height * 0.5
+	var side_x_min := source_bounds.position.x
+	var side_x_max := source_bounds.position.x + source_bounds.size.x
+	var side_z_min := source_bounds.position.z
+	var side_z_max := source_bounds.position.z + source_bounds.size.z
+	var sign_face_inset := sign_depth * 0.5 - 0.005
+
+	for local_side in local_sides:
+		var side_key := String(local_side)
+		var sign_position := Vector3.ZERO
+		var sign_yaw := 0.0
+		var facade_span := source_bounds.size.x
+		match side_key:
+			"+x":
+				sign_position = Vector3(side_x_max - sign_face_inset, sign_y, 0.0)
+				sign_yaw = PI * 0.5
+				facade_span = source_bounds.size.z
+			"-x":
+				sign_position = Vector3(side_x_min + sign_face_inset, sign_y, 0.0)
+				sign_yaw = -PI * 0.5
+				facade_span = source_bounds.size.z
+			"+z":
+				sign_position = Vector3(0.0, sign_y, side_z_max - sign_face_inset)
+				sign_yaw = 0.0
+			"-z":
+				sign_position = Vector3(0.0, sign_y, side_z_min + sign_face_inset)
+				sign_yaw = PI
+			_:
+				push_warning("MIKA CITY: B03 received an unknown school sign side: " + side_key)
+				continue
+
+		var sign_width := minf(sign_width_max, facade_span * 0.62)
+		if sign_width < 2.8:
+			push_warning("MIKA CITY: B03 measured facade is too narrow for a readable sign on side " + side_key)
+			continue
+
+		var sign_root := Node3D.new()
+		sign_root.name = "B03_SchoolSign_" + side_key.replace("+", "Positive").replace("-", "Negative")
+		sign_root.position = sign_position
+		sign_root.rotation.y = sign_yaw
+		sign_root.set_meta("mika_b03_school_sign", true)
+		sign_root.set_meta("mika_school_sign_text", sign_text)
+		sign_root.set_meta("mika_school_sign_local_side", side_key)
+		sign_root.set_meta("mika_sign_height_reference", "entrance_mesh_top")
+		sign_root.set_meta("mika_sign_center_y", sign_y)
+
+		var panel := MeshInstance3D.new()
+		panel.name = "SchoolSignPanel"
+		var panel_mesh := BoxMesh.new()
+		panel_mesh.size = Vector3(sign_width, sign_height, sign_depth)
+		panel.mesh = panel_mesh
+		var panel_material := StandardMaterial3D.new()
+		panel_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		panel_material.albedo_color = Color(0.025, 0.16, 0.52)
+		panel_material.roughness = 0.88
+		panel_material.metallic = 0.0
+		panel.material_override = panel_material
+		panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sign_root.add_child(panel)
+
+		var lettering := Label3D.new()
+		lettering.name = "SchoolSignText"
+		lettering.text = sign_text
+		var lettering_size := 56 if sign_text.length() <= 12 else 50
+		_configure_persian_sign_label(lettering, lettering_size, 0.0085)
+		lettering.position = Vector3(0.0, 0.0, sign_depth * 0.5 + 0.002)
+		lettering.width = sign_width * 0.90
+		lettering.modulate = Color(1.0, 1.0, 1.0, 1.0)
+		lettering.outline_size = 2
+		lettering.outline_modulate = Color(0.008, 0.025, 0.10, 1.0)
+		lettering.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sign_root.add_child(lettering)
+		building_visual.add_child(sign_root)
 
 
 func _build_b04_office_towers() -> void:
