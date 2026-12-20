@@ -1775,6 +1775,29 @@ func _get_b02_hospital_mesh_bounds(root: Node3D) -> Dictionary:
 	return {"bounds": bounds, "valid": has_bounds}
 
 
+func _get_named_mesh_bounds_in_root(root: Node3D, target_name: String) -> Dictionary:
+	# Return the named mesh bounds in the imported scene-root coordinate system.
+	# Accumulate every ancestor transform; MeshInstance3D.transform alone is not
+	# sufficient when the imported GLB nests the entrance below transformed parents.
+	var bounds := AABB()
+	var has_bounds := false
+	var pending: Array[Dictionary] = [{"node": root, "transform": Transform3D.IDENTITY}]
+	while not pending.is_empty():
+		var entry: Dictionary = pending.pop_back()
+		var current := entry["node"] as Node3D
+		var current_transform: Transform3D = entry["transform"] * current.transform
+		if current.name == target_name and current is MeshInstance3D:
+			var mesh_instance := current as MeshInstance3D
+			if mesh_instance.mesh != null:
+				var transformed_bounds: AABB = current_transform * mesh_instance.get_aabb()
+				bounds = bounds.merge(transformed_bounds) if has_bounds else transformed_bounds
+				has_bounds = true
+		for child in current.get_children():
+			if child is Node3D:
+				pending.append({"node": child, "transform": current_transform})
+	return {"bounds": bounds, "valid": has_bounds}
+
+
 func _fit_city_building_visual(visual: Node3D, footprint: Vector3) -> void:
 	# Match both undersized and oversized imported LOD meshes to their assigned
 	# plot. The old 1.0 upper cap left many tiny source models as little boxes.
@@ -2866,17 +2889,18 @@ func _add_b02_hospital_signs(building_visual: Node3D, source_bounds: AABB) -> vo
 	# Four compact Persian identification boards, one on each measured exterior side.
 	# The hospital model's imported scale and the already-approved 90-degree yaw are untouched.
 	var sign_text := "بیمارستان بزرگ شهر میکا"
-	var sign_width := 5.2
-	var sign_height := 0.82
-	var sign_depth := 0.14
-	# Derive the sign height from the imported entrance mesh itself, not from
-	# a guessed fraction of the full hospital height. The GLB node is named
-	# "entrances"; its transformed mesh AABB gives the actual entrance-top level.
-	var entrance_node := building_visual.find_child("entrances", true, false) as MeshInstance3D
-	if entrance_node == null or entrance_node.mesh == null:
-		push_warning("MIKA CITY: B02 entrance mesh was not found; hospital signs were not placed because a measured height is unavailable.")
+	# Double every physical panel dimension while keeping its outer face flush
+	# with the measured hospital envelope.
+	var sign_width := 10.4
+	var sign_height := 1.64
+	var sign_depth := 0.28
+	# Derive the sign height from the entrance mesh in hospital-root coordinates.
+	# The helper accumulates all imported parent transforms, not only the mesh node.
+	var entrance_result := _get_named_mesh_bounds_in_root(building_visual, "entrances")
+	if not bool(entrance_result.get("valid", false)):
+		push_warning("MIKA CITY: B02 entrance mesh was not found or measured; hospital signs were not placed.")
 		return
-	var entrance_bounds: AABB = entrance_node.transform * entrance_node.get_aabb()
+	var entrance_bounds: AABB = entrance_result["bounds"]
 	var sign_clearance_above_entrance := 0.15
 	var sign_y := entrance_bounds.position.y + entrance_bounds.size.y + sign_clearance_above_entrance + sign_height * 0.5
 	var side_x_min := source_bounds.position.x
@@ -2919,7 +2943,7 @@ func _add_b02_hospital_signs(building_visual: Node3D, source_bounds: AABB) -> vo
 		var lettering := Label3D.new()
 		lettering.name = "HospitalSignText"
 		lettering.text = sign_text
-		_configure_persian_sign_label(lettering, 50, 0.0085)
+		_configure_persian_sign_label(lettering, 100, 0.0085)
 		lettering.position = Vector3(0.0, 0.0, sign_depth * 0.5 + 0.002)
 		lettering.width = sign_width * 0.90
 		lettering.modulate = Color(1.0, 1.0, 1.0, 1.0)
@@ -3901,14 +3925,14 @@ func _add_b03_school_signs(building_visual: Node3D, source_bounds: AABB, sign_te
 	# B03 has three public street-facing elevations per school; the fourth
 	# elevation faces the other school across the internal 10 m courtyard.
 	# Derive the sign height from the imported entrance mesh, never from an estimate.
-	var entrance_node := building_visual.find_child("entrance", true, false) as MeshInstance3D
-	if entrance_node == null or entrance_node.mesh == null:
-		push_warning("MIKA CITY: B03 entrance mesh was not found; school signs were omitted because a measured height is unavailable.")
+	var entrance_result := _get_named_mesh_bounds_in_root(building_visual, "entrance")
+	if not bool(entrance_result.get("valid", false)):
+		push_warning("MIKA CITY: B03 entrance mesh was not found or measured; school signs were omitted.")
 		return
-	var entrance_bounds: AABB = entrance_node.transform * entrance_node.get_aabb()
-	var sign_width_max := 5.2
-	var sign_height := 0.82
-	var sign_depth := 0.14
+	var entrance_bounds: AABB = entrance_result["bounds"]
+	var sign_width_max := 10.4
+	var sign_height := 1.64
+	var sign_depth := 0.28
 	var sign_clearance_above_entrance := 0.15
 	var sign_y := entrance_bounds.position.y + entrance_bounds.size.y + sign_clearance_above_entrance + sign_height * 0.5
 	var side_x_min := source_bounds.position.x
@@ -3941,7 +3965,10 @@ func _add_b03_school_signs(building_visual: Node3D, source_bounds: AABB, sign_te
 				push_warning("MIKA CITY: B03 received an unknown school sign side: " + side_key)
 				continue
 
-		var sign_width := minf(sign_width_max, facade_span * 0.62)
+		var previous_width := minf(5.2, facade_span * 0.62)
+		var sign_width := minf(sign_width_max, facade_span * 0.90)
+		if sign_width + 0.001 < previous_width * 2.0:
+			push_warning("MIKA CITY: B03 side %s cannot safely fit a full 2x sign width; using measured facade-safe width %.3f m (requested %.3f m)." % [side_key, sign_width, previous_width * 2.0])
 		if sign_width < 2.8:
 			push_warning("MIKA CITY: B03 measured facade is too narrow for a readable sign on side " + side_key)
 			continue
@@ -3973,7 +4000,7 @@ func _add_b03_school_signs(building_visual: Node3D, source_bounds: AABB, sign_te
 		var lettering := Label3D.new()
 		lettering.name = "SchoolSignText"
 		lettering.text = sign_text
-		var lettering_size := 56 if sign_text.length() <= 12 else 50
+		var lettering_size := 112 if sign_text.length() <= 12 else 100
 		_configure_persian_sign_label(lettering, lettering_size, 0.0085)
 		lettering.position = Vector3(0.0, 0.0, sign_depth * 0.5 + 0.002)
 		lettering.width = sign_width * 0.90
@@ -4182,10 +4209,10 @@ func _add_b05_office_tower_signs(building_visual: Node3D, footprint: Vector3, me
 	# B05 signage follows the approved plan: north and south rows have two
 	# signs each; middle row has one sign per tower (west/east respectively).
 	# The sign panel centre is fixed at 4.0 m above the city ground.
-	const SIGN_CENTER_Y := 4.0
-	const SIGN_WIDTH_MAX := 5.2
-	const SIGN_HEIGHT := 0.82
-	const SIGN_DEPTH := 0.14
+	const SIGN_CENTER_Y := 5.0
+	const SIGN_WIDTH_MAX := 10.4
+	const SIGN_HEIGHT := 1.64
+	const SIGN_DEPTH := 0.28
 	var half_x := footprint.x * 0.5
 	var half_z := footprint.z * 0.5
 	var center_z := mesh_offset.z
@@ -4239,7 +4266,7 @@ func _add_b05_office_tower_signs(building_visual: Node3D, footprint: Vector3, me
 		var lettering := Label3D.new()
 		lettering.name = "B05_OfficeTowerSignText"
 		lettering.text = sign_text
-		_configure_persian_sign_label(lettering, 50, 0.0085)
+		_configure_persian_sign_label(lettering, 100, 0.0085)
 		lettering.position = Vector3(0.0, 0.0, SIGN_DEPTH * 0.5 + 0.002)
 		lettering.width = sign_width * 0.90
 		lettering.modulate = Color(1.0, 1.0, 1.0, 1.0)
