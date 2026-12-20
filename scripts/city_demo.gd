@@ -4160,11 +4160,11 @@ func _build_b05_office_towers() -> void:
 			]
 			var tower_sign_sides: Array[String] = []
 			if row_index == 0:
-				tower_sign_sides = ["-z", "-x"] if column_index == 0 else ["-z", "+x"]
+				tower_sign_sides.assign(["-z", "-x"] if column_index == 0 else ["-z", "+x"])
 			elif row_index == 1:
-				tower_sign_sides = ["-x"] if column_index == 0 else ["+x"]
+				tower_sign_sides.assign(["-x"] if column_index == 0 else ["+x"])
 			else:
-				tower_sign_sides = ["+z", "-x"] if column_index == 0 else ["+z", "+x"]
+				tower_sign_sides.assign(["+z", "-x"] if column_index == 0 else ["+z", "+x"])
 			_add_b05_office_tower_signs(visual, footprint, imported_mesh_offset, tower_sign_texts[row_index][column_index], tower_sign_sides)
 			add_child(building, true)
 			placed_count += 1
