@@ -2714,10 +2714,6 @@ func _build_b07_parking_garages() -> void:
 			ground_y - rotated_bounds.position.y,
 			horizontal_center_offset.z
 		)
-		var school_sign_text := "دبستان میکا" if str(spec["name"]) == "B03_School_North" else "دبیرستان میکا"
-		var school_sign_sides: Array[String] = ["+x", "+z", "-z"] if str(spec["name"]) == "B03_School_North" else ["+x", "-x", "+z"]
-		_add_b03_school_signs(visual, source_bounds, school_sign_text, school_sign_sides)
-		building.set_meta("mika_school_name", school_sign_text)
 		_disable_shadows_recursive(visual)
 		garage.add_child(visual)
 
@@ -3869,6 +3865,10 @@ func _build_b03_school_buildings() -> void:
 			ground_y - rotated_bounds.position.y,
 			horizontal_center_offset.z
 		)
+		var school_sign_text := "دبستان میکا" if str(spec["name"]) == "B03_School_North" else "دبیرستان میکا"
+		var school_sign_sides: Array[String] = ["+x", "+z", "-z"] if str(spec["name"]) == "B03_School_North" else ["+x", "-x", "+z"]
+		_add_b03_school_signs(visual, source_bounds, school_sign_text, school_sign_sides)
+		building.set_meta("mika_school_name", school_sign_text)
 		_disable_shadows_recursive(visual)
 		building.add_child(visual)
 
