@@ -8616,23 +8616,22 @@ func _build_b13_food_and_service_block() -> void:
 		_disable_shadows_recursive(visual)
 		building.add_child(visual)
 		var sign_text := ""
-		var sign_standoff := 0.10
+		var sign_front_z := -1.0
 		match String(entry["role"]):
 			"roadside_diner":
 				sign_text = "رستوران میکا"
 			"izakaya_front":
 				sign_text = "ساندویچ میکا"
-				# The Izakaya facade is recessed relative to its measured outer bounds.
-				# Move its board 8 cm toward the facade compared with the former 10 cm standoff.
-				sign_standoff = 0.02
+				# Measured vertical facade plane at the sign height from the GLB triangles.
+				sign_front_z = 4.50
 			"pit_garage":
 				sign_text = "تعمیرگاه میکا"
 			"noodle_shop":
 				sign_text = "فلافل میکا"
-				# Noodle Shop has a smaller visible gap; reduce its standoff by 5 cm.
-				sign_standoff = 0.05
+				# Measured vertical facade plane at the sign height from the GLB triangles.
+				sign_front_z = 5.00
 		if not sign_text.is_empty():
-			_add_b13_restaurant_sign(visual, source_bounds, sign_text, sign_standoff)
+			_add_b13_restaurant_sign(visual, source_bounds, sign_text, sign_front_z)
 		var collision := CollisionShape3D.new()
 		var collision_box := BoxShape3D.new()
 		collision_box.size = footprint
@@ -8651,7 +8650,7 @@ func _build_b13_food_and_service_block() -> void:
 	print("MIKA CITY: B13 placed %d instances from 5 original-scale model assets, including 10 Izakaya Front and %d west-side Pit Garage buildings; measured west-street clearance=%.2f m; Roadside Diner north and Izakaya south clearances are at least 3 m; 3 m garage-to-garage gaps and all pairwise clearances passed." % [prepared.size(), pit_garage_count, WEST_STREET_CLEARANCE])
 
 
-func _add_b13_restaurant_sign(building_visual: Node3D, source_bounds: AABB, sign_text: String, sign_standoff: float) -> void:
+func _add_b13_restaurant_sign(building_visual: Node3D, source_bounds: AABB, sign_text: String, sign_front_z: float = -1.0) -> void:
 	# Lightweight blue Persian business board, sized from each original model's measured bounds.
 	# The +Z facade convention rotates with each building's already-approved yaw.
 	# The sign's horizontal length is explicitly clamped to the measured
@@ -8665,7 +8664,11 @@ func _add_b13_restaurant_sign(building_visual: Node3D, source_bounds: AABB, sign
 
 	var sign_root := Node3D.new()
 	sign_root.name = "B13_PersianRestaurantSign"
-	sign_root.position = Vector3(0.0, source_bounds.position.y + source_bounds.size.y * 0.68, source_bounds.position.z + source_bounds.size.z + sign_standoff)
+	var sign_local_z := source_bounds.position.z + source_bounds.size.z + 0.10
+	if sign_front_z >= 0.0:
+		# Panel depth is 14 cm. Keep its back face 2 cm off the measured facade.
+		sign_local_z = sign_front_z + 0.09
+	sign_root.position = Vector3(0.0, source_bounds.position.y + source_bounds.size.y * 0.68, sign_local_z)
 	sign_root.set_meta("mika_b13_restaurant_sign", true)
 
 	# Matte blue sign face: unshaded so the blue remains consistent in the night scene.
