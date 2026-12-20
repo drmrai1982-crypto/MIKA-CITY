@@ -845,7 +845,7 @@ func _build_airport_terminal(center: Vector3) -> void:
 		_add_city_box(Vector3(12.0, 0.035, 0.22), center + Vector3(stand_x + 6.0, 0.12, 14.0), Color(0.94, 0.82, 0.38))
 
 	_add_terminal_building_asset("res://assets/tevy/airport/control-tower_lod1.glb", center + Vector3(48.0, 0.0, 32.0), Vector3.ONE, 0.0, Vector3(12.0, 24.0, 12.0))
-	_add_terminal_building_asset("res://assets/tevy/airport/aircraft-hangar_lod2.glb", center + Vector3(-60.0, 0.0, 62.0), Vector3.ONE, 0.0, Vector3(24.0, 10.0, 19.0))
+	_add_terminal_building_asset("res://assets/tevy/airport/aircraft-hangar_lod2.gltf", center + Vector3(-60.0, 0.0, 62.0), Vector3.ONE, 0.0, Vector3(24.0, 10.0, 19.0))
 	# Three passenger aircraft occupy separate marked apron stands; keep the runway clear.
 	for aircraft_x in [-34.0, -8.0, 18.0]:
 		_add_terminal_asset("res://assets/tevy/airport/narrowbody-airliner_lod1.glb", center + Vector3(aircraft_x, 0.0, 25.0), Vector3.ONE, 0.0)
