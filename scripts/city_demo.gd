@@ -1653,7 +1653,11 @@ func _add_terminal_building_asset(asset_path: String, asset_position: Vector3, a
 	# Airport/harbour buildings are imported scenery too; wrap them in a cheap
 	# static box collider so the player cannot drive through their walls.
 	var packed_scene: PackedScene = null
-	if ResourceLoader.exists(asset_path):
+	# The custom hangar GLTF is not being imported as a PackedScene by the current
+	# Godot project. Build this one lightweight landmark from native Godot meshes
+	# instead of attempting a load that emits an engine error every startup.
+	var use_procedural_hangar := asset_path.to_lower().contains("aircraft-hangar")
+	if not use_procedural_hangar and ResourceLoader.exists(asset_path):
 		packed_scene = load(asset_path) as PackedScene
 	var building := StaticBody3D.new()
 	building.name = asset_path.get_file().get_basename().replace("-", "_") + "_Collision"
@@ -1672,7 +1676,8 @@ func _add_terminal_building_asset(asset_path: String, asset_position: Vector3, a
 			visual.queue_free()
 			_add_terminal_fallback_mesh(building, collider_size, asset_path)
 	else:
-		push_warning("MIKA CITY: Using lightweight detailed fallback for terminal building: " + asset_path)
+		if not use_procedural_hangar:
+			push_warning("MIKA CITY: Using lightweight detailed fallback for terminal building: " + asset_path)
 		_add_terminal_fallback_mesh(building, collider_size, asset_path)
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
@@ -3926,7 +3931,13 @@ func _add_b03_school_signs(building_visual: Node3D, source_bounds: AABB, sign_te
 	# B03 has three public street-facing elevations per school; the fourth
 	# elevation faces the other school across the internal 10 m courtyard.
 	# Derive the sign height from the imported entrance mesh, never from an estimate.
+	# Measure the entrance in the model's original local coordinates. The visual
+	# already has its placement rotation/centering transform at this point; the
+	# sign positions below are authored in source_bounds local space.
+	var saved_visual_transform := building_visual.transform
+	building_visual.transform = Transform3D.IDENTITY
 	var entrance_result := _get_named_mesh_bounds_in_root(building_visual, "entrance")
+	building_visual.transform = saved_visual_transform
 	if not bool(entrance_result.get("valid", false)):
 		push_warning("MIKA CITY: B03 entrance mesh was not found or measured; school signs were omitted.")
 		return
@@ -8208,7 +8219,7 @@ func _update_vehicle_safety() -> void:
 			mode_label.text = "وسیله به آخرین نقطه امن بازگردانده شد"
 		return
 	# Save grounded positions only at road/terrain height, never on rooftops or while airborne.
-	if vehicle.is_on_floor() and position.y >= 0.35 and position.y <= 2.8 and absf(position.x) < 440.0 and absf(position.z) < 440.0:
+	if vehicle.is_on_floor() and vehicle_position.y >= 0.35 and vehicle_position.y <= 2.8 and absf(vehicle_position.x) < 440.0 and absf(vehicle_position.z) < 440.0:
 		last_safe_vehicle_transform = vehicle.global_transform
 
 
