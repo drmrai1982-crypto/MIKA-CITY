@@ -2773,20 +2773,21 @@ func _build_b07_parking_garages() -> void:
 
 func _add_b07_parking_garage_signs(building_visual: Node3D, garage_index: int) -> void:
 	# B07 garage facades are measured from the imported parking-garage GLB.
-	# The approved +90 degree yaw maps local +Z to world east, local +X to
-	# world north, local -Z to world west, and local -X to world south.
+	# The approved +90 degree yaw maps local +Z to world east, local -Z to
+	# world west, local -X to world north, and local +X to world south.
+	# Only the street-facing sides requested for each garage are signed.
 	var sign_text := "پارکینگ بزرگ شهر میکا"
 	var local_sides: Array[String] = []
 	match garage_index:
 		0:
-			# Northern garage: east, north, west.
-			local_sides.assign(["+z", "+x", "-z"])
+			# Northern garage: east, west, north. World north is local -X.
+			local_sides.assign(["+z", "-z", "-x"])
 		1:
 			# Middle garage: east and west.
 			local_sides.assign(["+z", "-z"])
 		2:
-			# Southern garage: east, south, west.
-			local_sides.assign(["+z", "-x", "-z"])
+			# Southern garage: east, west, south. World south is local +X.
+			local_sides.assign(["+z", "-z", "+x"])
 		_:
 			push_warning("MIKA CITY: B07 sign builder received an invalid garage index: %d" % garage_index)
 			return
@@ -8608,24 +8609,26 @@ func _build_b06_public_services() -> void:
 func _add_b06_public_service_signs(building_visual: Node3D, building_role: String) -> void:
 	# B06 signs are attached to measured triangle surfaces, not the overall model AABB.
 	# The approved +90 degree building rotation maps local +Z to world east,
-	# local +X to world north, local -Z to world west, and local -X to world south.
+	# local +X to world south, local -Z to world west, and local -X to world north.
+	# All three B06 entrances face east, so only the east-facing (+Z local) facade
+	# receives a sign. Side/rear facades are deliberately left blank.
 	var sign_text := ""
 	var local_sides: Array[String] = []
 	var entrance_top_y := 0.0
 	match building_role:
 		"fire_station":
 			sign_text = "آتش‌نشانی شهر میکا"
-			local_sides.assign(["+z", "+x", "-z"])
+			local_sides.assign(["+z"])
 			# Measured from the upper edge of the three bay-door meshes in the GLB.
 			entrance_top_y = 4.50
 		"police_station":
 			sign_text = "اداره پلیس شهر میکا"
-			local_sides.assign(["+z", "-z"])
+			local_sides.assign(["+z"])
 			# Exact top of the imported 'entrance' mesh in model-root coordinates.
 			entrance_top_y = 5.029
 		"town_hall":
 			sign_text = "تالار شهر میکا"
-			local_sides.assign(["+z", "-x", "-z"])
+			local_sides.assign(["+z"])
 			# Exact top of the main hall's door_wood surface in the GLB:
 			# node Y=6.5999999 + 18 * accessor max Y=-0.0888698995 = 5.00034 m.
 			entrance_top_y = 5.00034
