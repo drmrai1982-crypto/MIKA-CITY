@@ -3600,6 +3600,7 @@ func _build_b20_karaoke_buildings() -> void:
 		var oriented_bounds: AABB = Transform3D(visual_basis, Vector3.ZERO) * source_bounds
 		visual.rotation.y = deg_to_rad(visual_yaw_degrees)
 		visual.position = Vector3(-oriented_bounds.get_center().x, ground_y - oriented_bounds.position.y, -oriented_bounds.get_center().z)
+		_add_b14_supermarket_sign(visual, source_bounds, index, yaw_degrees)
 		_disable_shadows_recursive(visual)
 		building.add_child(visual)
 
@@ -9645,6 +9646,69 @@ func _build_b14_supermarkets() -> void:
 		add_child(building, true)
 
 	print("MIKA CITY: placed exactly 4 full-scale supermarkets in B14 (1x4 along long axis); west pair yaw=180 north-facing, east pair yaw=0 south-facing; measured footprint=%s; clear gaps=%.2f m; road/sidewalk inset=%.2f m; usable area=%.2fx%.2f m." % [str(footprint), required_gap, road_edge_inset, usable_width, usable_depth])
+
+
+func _add_b14_supermarket_sign(building_visual: Node3D, source_bounds: AABB, store_index: int, yaw_degrees: float) -> void:
+	# One sign only: the store's outward entrance facade, facing its adjacent street.
+	# The B14 model's entrance is on local +Z. The two north-facing stores are
+	# yaw=180 and the two south-facing stores yaw=0, so +Z remains the correct
+	# source-model facade for all four instances.
+	var sign_text := "هایپر مارکت میکا"
+	var sign_height := 1.64
+	var sign_depth := 0.28
+	var sign_center_y := source_bounds.position.y + source_bounds.size.y * 0.5
+	var saved_visual_transform := building_visual.transform
+	building_visual.transform = Transform3D.IDENTITY
+	var surface_result := _get_b06_facade_surface(building_visual, "+z", sign_center_y)
+	building_visual.transform = saved_visual_transform
+	if not bool(surface_result.get("valid", false)):
+		push_warning("MIKA CITY: B14 supermarket %02d street-facing facade could not be measured; sign omitted rather than guessed." % (store_index + 1))
+		return
+	var surface_point: Vector3 = surface_result["point"]
+	var facade_span := float(surface_result["span"])
+	var sign_width := minf(10.4, facade_span * 0.90)
+	if sign_width < 2.8:
+		push_warning("MIKA CITY: B14 supermarket %02d measured street facade span %.3f m is too narrow for a readable sign; sign omitted." % [store_index + 1, facade_span])
+		return
+
+	var sign_root := Node3D.new()
+	sign_root.name = "B14_Supermarket_%02d_StreetSign" % (store_index + 1)
+	# Local +Z is the measured outward-facing facade; the visual's approved yaw
+	# turns it toward the north/south street without adding signs to other sides.
+	sign_root.position = surface_point + Vector3(0.0, 0.0, sign_depth * 0.5 + 0.015)
+	sign_root.set_meta("mika_b14_supermarket_sign", true)
+	sign_root.set_meta("mika_sign_text", sign_text)
+	sign_root.set_meta("mika_sign_facade_local", "+z")
+	sign_root.set_meta("mika_sign_center_y_model_m", sign_center_y)
+	sign_root.set_meta("mika_facade_surface_span_m", facade_span)
+	sign_root.set_meta("mika_sign_wall_gap_m", 0.015)
+
+	var panel := MeshInstance3D.new()
+	panel.name = "B14_GreenSignPanel"
+	var panel_mesh := BoxMesh.new()
+	panel_mesh.size = Vector3(sign_width, sign_height, sign_depth)
+	panel.mesh = panel_mesh
+	var panel_material := StandardMaterial3D.new()
+	panel_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	panel_material.albedo_color = Color(0.015, 0.30, 0.095)
+	panel_material.roughness = 0.82
+	panel_material.metallic = 0.0
+	panel.material_override = panel_material
+	panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sign_root.add_child(panel)
+
+	var lettering := Label3D.new()
+	lettering.name = "B14_SupermarketSignText"
+	lettering.text = sign_text
+	_configure_persian_sign_label(lettering, 100, 0.0085)
+	lettering.position = Vector3(0.0, 0.0, sign_depth * 0.5 + 0.002)
+	lettering.width = sign_width * 0.90
+	lettering.modulate = Color.WHITE
+	lettering.outline_size = 2
+	lettering.outline_modulate = Color(0.005, 0.045, 0.018, 1.0)
+	lettering.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sign_root.add_child(lettering)
+	building_visual.add_child(sign_root)
 
 func _build_b15_mixed_tenant_buildings() -> void:
 	# B15 is the 60 x 60 m block: X=-60..0, Z=0..60.
