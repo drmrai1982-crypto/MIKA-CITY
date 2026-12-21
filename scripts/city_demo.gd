@@ -2780,14 +2780,14 @@ func _add_b07_parking_garage_signs(building_visual: Node3D, garage_index: int) -
 	var local_sides: Array[String] = []
 	match garage_index:
 		0:
-			# Northern garage: east, west, north. World north is local -X.
-			local_sides.assign(["+z", "-z", "-x"])
+			# Northern garage: east, west, north. World north is local +X.
+			local_sides.assign(["+z", "-z", "+x"])
 		1:
 			# Middle garage: east and west.
 			local_sides.assign(["+z", "-z"])
 		2:
-			# Southern garage: east, west, south. World south is local +X.
-			local_sides.assign(["+z", "-z", "+x"])
+			# Southern garage: east, west, south. World south is local -X.
+			local_sides.assign(["+z", "-z", "-x"])
 		_:
 			push_warning("MIKA CITY: B07 sign builder received an invalid garage index: %d" % garage_index)
 			return
@@ -4515,6 +4515,8 @@ func _build_b09_concrete_frame_buildings() -> void:
 		visual.rotation.y = deg_to_rad(YAW_DEGREES)
 		visual.scale = Vector3.ONE * BUILDING_SCALE
 		visual.position = Vector3(horizontal_center_offset.x * BUILDING_SCALE, ground_y - scaled_rotated_bounds.position.y, horizontal_center_offset.z * BUILDING_SCALE)
+		if index == 0 or index == 2 or index == 4:
+			_add_b09_concrete_frame_signs(visual, source_bounds, index)
 		_disable_shadows_recursive(visual)
 		building.add_child(visual)
 
@@ -4540,6 +4542,97 @@ func _build_b09_concrete_frame_buildings() -> void:
 		add_child(building, true)
 
 	print("MIKA CITY: placed exactly %d original-scale concrete-frame buildings in B09 (160x60 m, X=-220..-60), yaw=%.1f degrees, rotated footprint=%s, clear gaps=%.2f m, standard road/sidewalk inset=%.2f m, horizontal margins=%.3f m, depth margins=%.3f m; western and eastern sections both occupied." % [placements.size(), YAW_DEGREES, str(footprint), REQUIRED_GAP, road_edge_inset, margin_x, margin_z])
+
+
+func _add_b09_concrete_frame_signs(building_visual: Node3D, source_bounds: AABB, building_index: int) -> void:
+	# B09 sign faces are derived from imported GLB triangle surfaces.
+	# At +90 degrees: local +Z=east, -Z=west, +X=north, -X=south.
+	var sign_text := "پروژه ساختمانی شرکت سازه گستر میکا"
+	var local_sides: Array[String] = []
+	match building_index:
+		0:
+			local_sides.assign(["+x", "-z", "-x"])
+		2:
+			local_sides.assign(["+x", "-x"])
+		4:
+			local_sides.assign(["+z", "+x", "-x"])
+		_:
+			push_warning("MIKA CITY: B09 sign builder received an unapproved building index: %d" % building_index)
+			return
+	var sign_y := source_bounds.position.y + source_bounds.size.y * 0.5
+	const SIGN_WIDTH_MAX := 14.0
+	const SIGN_HEIGHT := 1.90
+	const SIGN_DEPTH := 0.32
+	var saved_visual_transform := building_visual.transform
+	building_visual.transform = Transform3D.IDENTITY
+	var measured_surfaces: Array[Dictionary] = []
+	for local_side in local_sides:
+		var surface_result := _get_b06_facade_surface(building_visual, local_side, sign_y)
+		if not bool(surface_result.get("valid", false)):
+			push_warning("MIKA CITY: B09 building %02d has no measured outward frame surface near model Y=%.3f m on side %s; sign omitted rather than guessed." % [building_index + 1, sign_y, local_side])
+			continue
+		measured_surfaces.append({"side": local_side, "surface": surface_result})
+	building_visual.transform = saved_visual_transform
+	for measured in measured_surfaces:
+		var local_side: String = measured["side"]
+		var surface_result: Dictionary = measured["surface"]
+		var surface_point: Vector3 = surface_result["point"]
+		var facade_span := float(surface_result["span"])
+		var sign_width := minf(SIGN_WIDTH_MAX, facade_span * 0.90)
+		if sign_width < 5.0:
+			push_warning("MIKA CITY: B09 measured frame span %.3f m is too narrow for the approved long Persian sign on building %02d side %s." % [facade_span, building_index + 1, local_side])
+			continue
+		var sign_yaw := 0.0
+		var outward := Vector3.ZERO
+		match local_side:
+			"+x":
+				sign_yaw = PI * 0.5
+				outward = Vector3.RIGHT
+			"-x":
+				sign_yaw = -PI * 0.5
+				outward = Vector3.LEFT
+			"+z":
+				sign_yaw = 0.0
+				outward = Vector3.BACK
+			"-z":
+				sign_yaw = PI
+				outward = Vector3.FORWARD
+		var sign_root := Node3D.new()
+		sign_root.name = "B09_ConcreteFrame_%02d_Sign_%s" % [building_index + 1, local_side.replace("+", "Positive").replace("-", "Negative")]
+		sign_root.position = surface_point + outward * (SIGN_DEPTH * 0.5 + 0.02)
+		sign_root.rotation.y = sign_yaw
+		sign_root.set_meta("mika_b09_concrete_frame_sign", true)
+		sign_root.set_meta("mika_building_index", building_index + 1)
+		sign_root.set_meta("mika_sign_text", sign_text)
+		sign_root.set_meta("mika_local_facade", local_side)
+		sign_root.set_meta("mika_facade_surface_model_position", surface_point)
+		sign_root.set_meta("mika_facade_surface_span_m", facade_span)
+		sign_root.set_meta("mika_sign_center_y_model_m", sign_y)
+		sign_root.set_meta("mika_sign_wall_gap_m", 0.02)
+		var panel := MeshInstance3D.new()
+		panel.name = "B09_ConcreteFrameSignPanel"
+		var panel_mesh := BoxMesh.new()
+		panel_mesh.size = Vector3(sign_width, SIGN_HEIGHT, SIGN_DEPTH)
+		panel.mesh = panel_mesh
+		var panel_material := StandardMaterial3D.new()
+		panel_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		panel_material.albedo_color = Color(0.025, 0.16, 0.52)
+		panel_material.roughness = 0.88
+		panel.material_override = panel_material
+		panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sign_root.add_child(panel)
+		var lettering := Label3D.new()
+		lettering.name = "B09_ConcreteFrameSignText"
+		lettering.text = sign_text
+		_configure_persian_sign_label(lettering, 82, 0.0085)
+		lettering.position = Vector3(0.0, 0.0, SIGN_DEPTH * 0.5 + 0.002)
+		lettering.width = sign_width * 0.94
+		lettering.modulate = Color(1.0, 1.0, 1.0, 1.0)
+		lettering.outline_size = 2
+		lettering.outline_modulate = Color(0.008, 0.025, 0.10, 1.0)
+		lettering.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sign_root.add_child(lettering)
+		building_visual.add_child(sign_root)
 
 
 func _build_b10_village_shops() -> void:
@@ -8619,7 +8712,7 @@ func _add_b06_public_service_signs(building_visual: Node3D, building_role: Strin
 		"fire_station":
 			# With the +90 degree building rotation: +Z=east, -Z=west, -X=north.
 			sign_text = "آتش‌نشانی شهر میکا"
-			local_sides.assign(["+z", "-z", "-x"])
+			local_sides.assign(["+z", "-z", "+x"])
 			# Measured from the upper edge of the three bay-door meshes in the GLB.
 			entrance_top_y = 4.50
 		"police_station":
@@ -8631,7 +8724,7 @@ func _add_b06_public_service_signs(building_visual: Node3D, building_role: Strin
 		"town_hall":
 			# With the +90 degree building rotation: +Z=east, -Z=west, +X=south.
 			sign_text = "تالار شهر میکا"
-			local_sides.assign(["+z", "-z", "+x"])
+			local_sides.assign(["+z", "-z", "-x"])
 			# Exact top of the main hall's door_wood surface in the GLB:
 			# node Y=6.5999999 + 18 * accessor max Y=-0.0888698995 = 5.00034 m.
 			entrance_top_y = 5.00034
@@ -8783,7 +8876,7 @@ func _get_b06_facade_surface(root: Node3D, local_side: String, target_y: float) 
 					if normal.dot(outward) < 0.88:
 						continue
 					var centre := (a + b + c) / 3.0
-					if absf(centre.y - target_y) > 1.25:
+					if absf(centre.y - target_y) > 2.75:
 						continue
 					var area := twice_area * 0.5
 					var plane_coordinate := centre.dot(outward)
@@ -8821,7 +8914,7 @@ func _get_b06_facade_surface(root: Node3D, local_side: String, target_y: float) 
 	for bin_value in plane_bins.values():
 		var candidate: Dictionary = bin_value
 		var candidate_area := float(candidate["area"])
-		if candidate_area < dominant_area * 0.10:
+		if candidate_area < dominant_area * 0.02:
 			continue
 		var candidate_plane := float(candidate["weighted_plane"]) / candidate_area
 		if candidate_plane > best_plane:
