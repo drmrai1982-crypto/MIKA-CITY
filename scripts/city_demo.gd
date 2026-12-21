@@ -4515,8 +4515,7 @@ func _build_b09_concrete_frame_buildings() -> void:
 		visual.rotation.y = deg_to_rad(YAW_DEGREES)
 		visual.scale = Vector3.ONE * BUILDING_SCALE
 		visual.position = Vector3(horizontal_center_offset.x * BUILDING_SCALE, ground_y - scaled_rotated_bounds.position.y, horizontal_center_offset.z * BUILDING_SCALE)
-		if index == 0 or index == 2 or index == 4:
-			_add_b09_concrete_frame_signs(visual, source_bounds, index)
+		_add_b09_concrete_frame_signs(visual, source_bounds, index)
 		_disable_shadows_recursive(visual)
 		building.add_child(visual)
 
@@ -4546,20 +4545,28 @@ func _build_b09_concrete_frame_buildings() -> void:
 
 func _add_b09_concrete_frame_signs(building_visual: Node3D, source_bounds: AABB, building_index: int) -> void:
 	# B09 sign faces are derived from imported GLB triangle surfaces.
-	# At +90 degrees: local +Z=east, -Z=west, +X=north, -X=south.
+	# Buildings are ordered west-to-east; at +90 degrees: local +Z=east,
+	# -Z=west, +X=north and -X=south.
 	var sign_text := "پروژه ساختمانی شرکت سازه گستر میکا"
 	var local_sides: Array[String] = []
 	match building_index:
 		0:
-			local_sides.assign(["+x", "-z", "-x"])
-		2:
+			# Western building: west, north and south.
+			local_sides.assign(["-z", "+x", "-x"])
+		1, 2, 3:
+			# Three middle buildings: north and south.
 			local_sides.assign(["+x", "-x"])
 		4:
+			# Eastern building: east, north and south.
 			local_sides.assign(["+z", "+x", "-x"])
 		_:
 			push_warning("MIKA CITY: B09 sign builder received an unapproved building index: %d" % building_index)
 			return
-	var sign_y := source_bounds.position.y + source_bounds.size.y * 0.5
+	# The building base is at Y=0.08 m. Convert the requested 5 m world
+	# centre height into the imported model's local Y coordinate.
+	const SIGN_WORLD_CENTER_Y := 5.0
+	const BUILDING_GROUND_Y := 0.08
+	var sign_y := SIGN_WORLD_CENTER_Y - BUILDING_GROUND_Y + source_bounds.position.y
 	const SIGN_WIDTH_MAX := 14.0
 	const SIGN_HEIGHT := 1.90
 	const SIGN_DEPTH := 0.32
@@ -4608,6 +4615,7 @@ func _add_b09_concrete_frame_signs(building_visual: Node3D, source_bounds: AABB,
 		sign_root.set_meta("mika_facade_surface_model_position", surface_point)
 		sign_root.set_meta("mika_facade_surface_span_m", facade_span)
 		sign_root.set_meta("mika_sign_center_y_model_m", sign_y)
+		sign_root.set_meta("mika_sign_center_y_world_m", SIGN_WORLD_CENTER_Y)
 		sign_root.set_meta("mika_sign_wall_gap_m", 0.02)
 		var panel := MeshInstance3D.new()
 		panel.name = "B09_ConcreteFrameSignPanel"
