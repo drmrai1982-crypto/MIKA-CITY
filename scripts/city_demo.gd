@@ -2774,7 +2774,7 @@ func _build_b07_parking_garages() -> void:
 func _add_b07_parking_garage_signs(building_visual: Node3D, garage_index: int) -> void:
 	# B07 garage facades are measured from the imported parking-garage GLB.
 	# The approved +90 degree yaw maps local +Z to world east, local -Z to
-	# world west, local -X to world north, and local +X to world south.
+	# world west, local +X to world north, and local -X to world south.
 	# Only the street-facing sides requested for each garage are signed.
 	var sign_text := "پارکینگ بزرگ شهر میکا"
 	var local_sides: Array[String] = []
@@ -8702,15 +8702,14 @@ func _build_b06_public_services() -> void:
 func _add_b06_public_service_signs(building_visual: Node3D, building_role: String) -> void:
 	# B06 signs are attached to measured triangle surfaces, not the overall model AABB.
 	# The approved +90 degree building rotation maps local +Z to world east,
-	# local +X to world south, local -Z to world west, and local -X to world north.
-	# All three B06 entrances face east, so only the east-facing (+Z local) facade
-	# receives a sign. Side/rear facades are deliberately left blank.
+	# local +X to world north, local -Z to world west, and local -X to world south.
+	# Street-facing B06 sign directions are explicitly selected per building role.
 	var sign_text := ""
 	var local_sides: Array[String] = []
 	var entrance_top_y := 0.0
 	match building_role:
 		"fire_station":
-			# With the +90 degree building rotation: +Z=east, -Z=west, -X=north.
+			# With the +90 degree building rotation: +Z=east, -Z=west, +X=north.
 			sign_text = "آتش‌نشانی شهر میکا"
 			local_sides.assign(["+z", "-z", "+x"])
 			# Measured from the upper edge of the three bay-door meshes in the GLB.
@@ -8722,7 +8721,7 @@ func _add_b06_public_service_signs(building_visual: Node3D, building_role: Strin
 			# Exact top of the imported 'entrance' mesh in model-root coordinates.
 			entrance_top_y = 5.029
 		"town_hall":
-			# With the +90 degree building rotation: +Z=east, -Z=west, +X=south.
+			# With the +90 degree building rotation: +Z=east, -Z=west, -X=south.
 			sign_text = "تالار شهر میکا"
 			local_sides.assign(["+z", "-z", "-x"])
 			# Exact top of the main hall's door_wood surface in the GLB:
