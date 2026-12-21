@@ -5359,7 +5359,73 @@ func _build_outer_tunnel_entry_frame(road_axis: float, side_name: String) -> voi
 		block.material_override = trim if segment % 2 == 0 else stone
 		frame.add_child(block)
 	add_child(frame)
+	_add_mountain_tunnel_south_sign(frame, road_axis, side_name)
 	print("MIKA CITY: %s mountain tunnel entry frame installed at X=%.1f, Z=-330.0 (clear of collector sidewalks)." % [side_name, road_axis])
+
+
+func _add_mountain_tunnel_south_sign(frame: Node3D, road_axis: float, side_name: String) -> void:
+	# The entry frame is authored directly above: its front/south face is +Z.
+	# Its nine measured-by-construction voussoirs and piers span X=-10.675..+10.675 m.
+	# The highest voussoir bounds reach Y=10.10 m; the sign starts at Y=10.30 m,
+	# so it sits above the stone arch and never overlaps the 12 m road opening.
+	var sign_text := ""
+	var tunnel_number := 0
+	if road_axis > 0.0:
+		tunnel_number = 1
+		sign_text = "تونل 1 کوه پارک"
+	elif is_zero_approx(road_axis):
+		tunnel_number = 2
+		sign_text = "تونل 2 کوه پارک"
+	else:
+		tunnel_number = 3
+		sign_text = "تونل 3 کوه پارک"
+
+	var sign_width := 10.4
+	var sign_height := 1.64
+	var sign_depth := 0.28
+	var sign_center_y := 11.12
+	# Frame front plane is Z=+0.80 m; leave exactly 15 mm behind the panel.
+	var sign_center_z := 0.80 + sign_depth * 0.5 + 0.015
+	var sign_root := Node3D.new()
+	sign_root.name = "MountainTunnel%d_SouthEntranceSign" % tunnel_number
+	sign_root.position = Vector3(0.0, sign_center_y, sign_center_z)
+	sign_root.set_meta("mika_mountain_tunnel_sign", true)
+	sign_root.set_meta("mika_tunnel_number", tunnel_number)
+	sign_root.set_meta("mika_tunnel_axis_x", road_axis)
+	sign_root.set_meta("mika_tunnel_name", side_name)
+	sign_root.set_meta("mika_sign_text", sign_text)
+	sign_root.set_meta("mika_sign_facing", "south")
+	sign_root.set_meta("mika_sign_center_y_m", sign_center_y)
+	sign_root.set_meta("mika_sign_width_m", sign_width)
+	sign_root.set_meta("mika_sign_height_m", sign_height)
+	sign_root.set_meta("mika_sign_front_clearance_m", 0.015)
+	frame.add_child(sign_root)
+
+	var panel := MeshInstance3D.new()
+	panel.name = "MountainTunnelSignPanel"
+	var panel_mesh := BoxMesh.new()
+	panel_mesh.size = Vector3(sign_width, sign_height, sign_depth)
+	panel.mesh = panel_mesh
+	var panel_material := StandardMaterial3D.new()
+	panel_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	panel_material.albedo_color = Color(0.025, 0.16, 0.52)
+	panel_material.roughness = 0.88
+	panel_material.metallic = 0.0
+	panel.material_override = panel_material
+	panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sign_root.add_child(panel)
+
+	var lettering := Label3D.new()
+	lettering.name = "MountainTunnelSignText"
+	lettering.text = sign_text
+	_configure_persian_sign_label(lettering, 100, 0.0085)
+	lettering.position = Vector3(0.0, 0.0, sign_depth * 0.5 + 0.002)
+	lettering.width = sign_width * 0.90
+	lettering.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	lettering.outline_size = 2
+	lettering.outline_modulate = Color(0.008, 0.025, 0.10, 1.0)
+	lettering.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sign_root.add_child(lettering)
 
 
 func _build_tunnel_portal(portal_position: Vector3, portal_rotation: float) -> void:
