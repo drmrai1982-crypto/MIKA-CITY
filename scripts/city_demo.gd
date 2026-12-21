@@ -8466,7 +8466,8 @@ func _add_b06_public_service_signs(building_visual: Node3D, building_role: Strin
 
 	# The B06 visual has already been translated to centre its imported mesh bounds
 	# and rotated to face east. Temporarily remove that placement transform while
-	# sampling the GLB's own triangles; sign coordinates are converted back below.
+	# sampling the GLB's own triangles. Sign positions stay in original model-root
+	# coordinates so the restored visual transform moves signs and source geometry identically.
 	var saved_visual_transform := building_visual.transform
 	building_visual.transform = Transform3D.IDENTITY
 	var measured_surfaces: Array[Dictionary] = []
