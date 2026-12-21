@@ -2923,15 +2923,18 @@ func _add_b02_hospital_signs(building_visual: Node3D, source_bounds: AABB) -> vo
 	var side_x_max := source_bounds.position.x + source_bounds.size.x
 	var side_z_min := source_bounds.position.z
 	var side_z_max := source_bounds.position.z + source_bounds.size.z
-	# Keep each 0.14 m-deep board flush with the measured building envelope.
-	# Its center is 0.07 m inside the corresponding face, so decorative signs
-	# cannot enlarge the hospital footprint or consume the ambulance/sidewalk clearance.
+	# The imported hospital root is not centered at its local origin. Place each
+	# sign at the measured midpoint of its facade, not at local X/Z = 0.
+	var facade_center_x := source_bounds.position.x + source_bounds.size.x * 0.5
+	var facade_center_z := source_bounds.position.z + source_bounds.size.z * 0.5
+	# Keep each 0.28 m-deep board just inside the measured building envelope;
+	# this does not enlarge the hospital footprint or consume access clearance.
 	var sign_face_inset := sign_depth * 0.5 - 0.005
 	var sign_specs: Array[Dictionary] = [
-		{"name": "B02_Hospital_Sign_North", "position": Vector3(0.0, sign_y, side_z_min + sign_face_inset), "yaw": PI},
-		{"name": "B02_Hospital_Sign_South", "position": Vector3(0.0, sign_y, side_z_max - sign_face_inset), "yaw": 0.0},
-		{"name": "B02_Hospital_Sign_East", "position": Vector3(side_x_max - sign_face_inset, sign_y, 0.0), "yaw": PI * 0.5},
-		{"name": "B02_Hospital_Sign_West", "position": Vector3(side_x_min + sign_face_inset, sign_y, 0.0), "yaw": -PI * 0.5}
+		{"name": "B02_Hospital_Sign_North", "position": Vector3(facade_center_x, sign_y, side_z_min + sign_face_inset), "yaw": PI},
+		{"name": "B02_Hospital_Sign_South", "position": Vector3(facade_center_x, sign_y, side_z_max - sign_face_inset), "yaw": 0.0},
+		{"name": "B02_Hospital_Sign_East", "position": Vector3(side_x_max - sign_face_inset, sign_y, facade_center_z), "yaw": PI * 0.5},
+		{"name": "B02_Hospital_Sign_West", "position": Vector3(side_x_min + sign_face_inset, sign_y, facade_center_z), "yaw": -PI * 0.5}
 	]
 	for spec in sign_specs:
 		var sign_root := Node3D.new()
@@ -3967,21 +3970,25 @@ func _add_b03_school_signs(building_visual: Node3D, source_bounds: AABB, sign_te
 		var side_key := String(local_side)
 		var sign_position := Vector3.ZERO
 		var sign_yaw := 0.0
+		# The school GLB root is offset from the geometric center. Use the
+		# measured facade midpoint on the axis parallel to each sign.
+		var facade_center_x := source_bounds.position.x + source_bounds.size.x * 0.5
+		var facade_center_z := source_bounds.position.z + source_bounds.size.z * 0.5
 		var facade_span := source_bounds.size.x
 		match side_key:
 			"+x":
-				sign_position = Vector3(side_x_max - sign_face_inset, sign_y, 0.0)
+				sign_position = Vector3(side_x_max - sign_face_inset, sign_y, facade_center_z)
 				sign_yaw = PI * 0.5
 				facade_span = source_bounds.size.z
 			"-x":
-				sign_position = Vector3(side_x_min + sign_face_inset, sign_y, 0.0)
+				sign_position = Vector3(side_x_min + sign_face_inset, sign_y, facade_center_z)
 				sign_yaw = -PI * 0.5
 				facade_span = source_bounds.size.z
 			"+z":
-				sign_position = Vector3(0.0, sign_y, side_z_max - sign_face_inset)
+				sign_position = Vector3(facade_center_x, sign_y, side_z_max - sign_face_inset)
 				sign_yaw = 0.0
 			"-z":
-				sign_position = Vector3(0.0, sign_y, side_z_min + sign_face_inset)
+				sign_position = Vector3(facade_center_x, sign_y, side_z_min + sign_face_inset)
 				sign_yaw = PI
 			_:
 				push_warning("MIKA CITY: B03 received an unknown school sign side: " + side_key)
