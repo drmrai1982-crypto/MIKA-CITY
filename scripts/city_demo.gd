@@ -8617,18 +8617,21 @@ func _add_b06_public_service_signs(building_visual: Node3D, building_role: Strin
 	var entrance_top_y := 0.0
 	match building_role:
 		"fire_station":
+			# With the +90 degree building rotation: +Z=east, -Z=west, -X=north.
 			sign_text = "آتش‌نشانی شهر میکا"
-			local_sides.assign(["+z"])
+			local_sides.assign(["+z", "-z", "-x"])
 			# Measured from the upper edge of the three bay-door meshes in the GLB.
 			entrance_top_y = 4.50
 		"police_station":
+			# With the +90 degree building rotation: +Z=east and -Z=west.
 			sign_text = "اداره پلیس شهر میکا"
-			local_sides.assign(["+z"])
+			local_sides.assign(["+z", "-z"])
 			# Exact top of the imported 'entrance' mesh in model-root coordinates.
 			entrance_top_y = 5.029
 		"town_hall":
+			# With the +90 degree building rotation: +Z=east, -Z=west, +X=south.
 			sign_text = "تالار شهر میکا"
-			local_sides.assign(["+z"])
+			local_sides.assign(["+z", "-z", "+x"])
 			# Exact top of the main hall's door_wood surface in the GLB:
 			# node Y=6.5999999 + 18 * accessor max Y=-0.0888698995 = 5.00034 m.
 			entrance_top_y = 5.00034
