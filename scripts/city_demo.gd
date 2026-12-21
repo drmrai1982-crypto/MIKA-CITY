@@ -3494,6 +3494,8 @@ func _add_b19_block_direction_signs(usable_min_x: float, usable_max_x: float, us
 	const FONT_PIXEL_SIZE := 0.0065
 	var block_center_x := (usable_min_x + usable_max_x) * 0.5
 	var block_center_z := (usable_min_z + usable_max_z) * 0.5
+	const SUPPORT_HEIGHT := SIGN_CENTER_Y - SIGN_HEIGHT * 0.5
+	const SUPPORT_OFFSET_X := SIGN_WIDTH * 0.5 - 0.65
 	var sign_specs: Array[Dictionary] = [
 		{"direction": "north", "position": Vector3(block_center_x, SIGN_CENTER_Y, usable_min_z - CLEAR_DISTANCE_FROM_USABLE_PLOT), "yaw": PI},
 		{"direction": "south", "position": Vector3(block_center_x, SIGN_CENTER_Y, usable_max_z + CLEAR_DISTANCE_FROM_USABLE_PLOT), "yaw": 0.0},
@@ -3513,8 +3515,6 @@ func _add_b19_block_direction_signs(usable_min_x: float, usable_max_x: float, us
 		sign_root.set_meta("mika_sign_detached_from_villas", true)
 		sign_root.set_meta("mika_clearance_from_usable_plot_m", CLEAR_DISTANCE_FROM_USABLE_PLOT)
 		# Independent ground-mounted supports; the sign remains detached from every villa.
-		const SUPPORT_HEIGHT := SIGN_CENTER_Y - SIGN_HEIGHT * 0.5
-		const SUPPORT_OFFSET_X := SIGN_WIDTH * 0.5 - 0.65
 		for support_index in range(2):
 			var support := MeshInstance3D.new()
 			support.name = "B19_DetachedSignSupport_%d" % (support_index + 1)
