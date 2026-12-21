@@ -3692,7 +3692,6 @@ func _build_b20_karaoke_buildings() -> void:
 		var oriented_bounds: AABB = Transform3D(visual_basis, Vector3.ZERO) * source_bounds
 		visual.rotation.y = deg_to_rad(visual_yaw_degrees)
 		visual.position = Vector3(-oriented_bounds.get_center().x, ground_y - oriented_bounds.position.y, -oriented_bounds.get_center().z)
-		_add_b14_supermarket_sign(visual, source_bounds, index, yaw_degrees)
 		_disable_shadows_recursive(visual)
 		building.add_child(visual)
 
@@ -9716,6 +9715,7 @@ func _build_b14_supermarkets() -> void:
 		var oriented_bounds: AABB = Transform3D(visual_basis, Vector3.ZERO) * source_bounds
 		visual.rotation.y = deg_to_rad(yaw_degrees)
 		visual.position = Vector3(-oriented_bounds.get_center().x, ground_y - oriented_bounds.position.y, -oriented_bounds.get_center().z)
+		_add_b14_supermarket_sign(visual, source_bounds, index, yaw_degrees)
 		_disable_shadows_recursive(visual)
 		building.add_child(visual)
 
