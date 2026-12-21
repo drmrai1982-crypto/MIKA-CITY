@@ -3459,6 +3459,18 @@ func _build_b19_korean_villas() -> void:
 		_disable_shadows_recursive(visual)
 		villa.add_child(visual)
 
+		# Exactly four block-direction signs: north and south use the middle
+		# villa of their respective row; west and east use the end villas.
+		match index:
+			0:
+				_add_b19_direction_sign(visual, source_bounds, "-x", "west")
+			3:
+				_add_b19_direction_sign(visual, source_bounds, "-z", "north")
+			6:
+				_add_b19_direction_sign(visual, source_bounds, "+x", "east")
+			10:
+				_add_b19_direction_sign(visual, source_bounds, "+z", "south")
+
 		var collision := CollisionShape3D.new()
 		var collision_box := BoxShape3D.new()
 		collision_box.size = footprint
@@ -3475,6 +3487,86 @@ func _build_b19_korean_villas() -> void:
 		add_child(villa, true)
 
 	print("MIKA CITY: placed %d full-scale Korean villas in B19 (7 columns x 2 rows), measured footprint=%s, clear gaps=%.2f m, road/sidewalk inset=%.2f m." % [placements.size(), str(footprint), required_gap, road_edge_inset])
+
+
+func _add_b19_direction_sign(building_visual: Node3D, source_bounds: AABB, local_side: String, direction: String) -> void:
+	# Mount one sign to a measured outward-facing facade on the perimeter villa.
+	# The sign centre follows the measured model's vertical midpoint, matching
+	# the source-bounds-based placement used for other block signage.
+	const SIGN_TEXT := "ویلاهای اقامتی ساحلی شهر میکا"
+	const SIGN_HEIGHT := 1.80
+	const SIGN_DEPTH := 0.28
+	const MAX_SIGN_WIDTH := 14.0
+	var sign_center_y := source_bounds.position.y + source_bounds.size.y * 0.5
+	var saved_transform := building_visual.transform
+	building_visual.transform = Transform3D.IDENTITY
+	var surface_result := _get_b06_facade_surface(building_visual, local_side, sign_center_y)
+	building_visual.transform = saved_transform
+	if not bool(surface_result.get("valid", false)):
+		push_warning("MIKA CITY: B19 %s sign omitted because its outward facade could not be measured." % direction)
+		return
+
+	var surface_point: Vector3 = surface_result["point"]
+	var facade_span := float(surface_result["span"])
+	var sign_width := minf(MAX_SIGN_WIDTH, facade_span * 0.90)
+	if sign_width < 3.0:
+		push_warning("MIKA CITY: B19 %s sign omitted; measured facade span %.3f m is too narrow." % [direction, facade_span])
+		return
+
+	var outward := Vector3.ZERO
+	var sign_yaw := 0.0
+	match local_side:
+		"+x":
+			outward = Vector3.RIGHT
+			sign_yaw = PI * 0.5
+		"-x":
+			outward = Vector3.LEFT
+			sign_yaw = -PI * 0.5
+		"+z":
+			outward = Vector3.BACK
+			sign_yaw = 0.0
+		"-z":
+			outward = Vector3.FORWARD
+			sign_yaw = PI
+
+	var sign_root := Node3D.new()
+	sign_root.name = "B19_KoreanVillaBlockSign_" + direction.capitalize()
+	sign_root.position = surface_point + outward * (SIGN_DEPTH * 0.5 + 0.015)
+	sign_root.rotation.y = sign_yaw
+	sign_root.set_meta("mika_b19_block_direction_sign", true)
+	sign_root.set_meta("mika_sign_direction", direction)
+	sign_root.set_meta("mika_sign_text", SIGN_TEXT)
+	sign_root.set_meta("mika_sign_facade_local", local_side)
+	sign_root.set_meta("mika_facade_surface_span_m", facade_span)
+	sign_root.set_meta("mika_sign_center_y_model_m", sign_center_y)
+	sign_root.set_meta("mika_sign_wall_gap_m", 0.015)
+
+	var panel := MeshInstance3D.new()
+	panel.name = "B19_YellowSignPanel"
+	var panel_mesh := BoxMesh.new()
+	panel_mesh.size = Vector3(sign_width, SIGN_HEIGHT, SIGN_DEPTH)
+	panel.mesh = panel_mesh
+	var panel_material := StandardMaterial3D.new()
+	panel_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	panel_material.albedo_color = Color(1.0, 0.78, 0.035)
+	panel_material.roughness = 0.86
+	panel_material.metallic = 0.0
+	panel.material_override = panel_material
+	panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sign_root.add_child(panel)
+
+	var lettering := Label3D.new()
+	lettering.name = "B19_KoreanVillaBlockSignText"
+	lettering.text = SIGN_TEXT
+	_configure_persian_sign_label(lettering, 92, 0.0085)
+	lettering.position = Vector3(0.0, 0.0, SIGN_DEPTH * 0.5 + 0.002)
+	lettering.width = sign_width * 0.92
+	lettering.modulate = Color(0.025, 0.025, 0.02, 1.0)
+	lettering.outline_size = 1
+	lettering.outline_modulate = Color(0.78, 0.56, 0.01, 1.0)
+	lettering.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sign_root.add_child(lettering)
+	building_visual.add_child(sign_root)
 
 
 func _build_b20_karaoke_buildings() -> void:
