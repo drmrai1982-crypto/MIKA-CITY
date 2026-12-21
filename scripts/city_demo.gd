@@ -8513,17 +8513,12 @@ func _add_b06_public_service_signs(building_visual: Node3D, source_bounds: AABB,
 		# surface_point lies on the measured facade plane. Move the panel only
 		# half its depth plus 1.5 cm outward so its rear face sits just off the wall.
 		var sign_model_position := surface_point + outward * (sign_depth * 0.5 + 0.015)
-		# Undo the centring/lift applied to the imported visual. Without this,
-		# signs inherit the model's original AABB offset and float away from it.
-		var sign_local_position := Vector3(
-			sign_model_position.x - source_bounds.get_center().x,
-			sign_model_position.y - source_bounds.position.y,
-			sign_model_position.z - source_bounds.get_center().z
-		)
-
+		# Keep the measured point in the imported GLB root coordinates.
+		# The visual's existing centring/lift transform is also applied to this child,
+		# exactly as it is applied to the source mesh vertices.
 		var sign_root := Node3D.new()
 		sign_root.name = "B06_" + building_role.capitalize() + "_Sign_" + local_side.replace("+", "Positive").replace("-", "Negative")
-		sign_root.position = sign_local_position
+		sign_root.position = sign_model_position
 		sign_root.rotation.y = sign_yaw
 		sign_root.set_meta("mika_b06_public_service_sign", true)
 		sign_root.set_meta("mika_building_role", building_role)
