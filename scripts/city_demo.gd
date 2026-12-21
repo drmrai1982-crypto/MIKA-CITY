@@ -8801,12 +8801,28 @@ func _get_b06_facade_surface(root: Node3D, local_side: String, target_y: float) 
 			if child is Node3D:
 				pending.append({"node": child, "transform": current_transform})
 
+	# First measure the dominant facade-plane area, then choose the outermost
+	# outward-facing plane that retains at least 10% of that area. This avoids
+	# mounting signs on a large recessed interior/back surface while ignoring
+	# tiny projecting trim details that are not a usable sign-bearing facade.
+	var dominant_area := 0.0
+	for bin_value in plane_bins.values():
+		var candidate: Dictionary = bin_value
+		dominant_area = maxf(dominant_area, float(candidate["area"]))
+	if dominant_area <= 0.0:
+		return {"valid": false}
+
 	var best_bin: Dictionary = {}
+	var best_plane := -INF
 	var best_area := 0.0
 	for bin_value in plane_bins.values():
 		var candidate: Dictionary = bin_value
 		var candidate_area := float(candidate["area"])
-		if candidate_area > best_area:
+		if candidate_area < dominant_area * 0.10:
+			continue
+		var candidate_plane := float(candidate["weighted_plane"]) / candidate_area
+		if candidate_plane > best_plane:
+			best_plane = candidate_plane
 			best_area = candidate_area
 			best_bin = candidate
 	if best_bin.is_empty():
