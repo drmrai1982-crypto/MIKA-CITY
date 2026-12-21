@@ -844,7 +844,8 @@ func _build_airport_terminal(center: Vector3) -> void:
 		_add_city_box(Vector3(0.22, 0.035, 22.0), center + Vector3(stand_x, 0.12, 25.0), Color(0.94, 0.82, 0.38))
 		_add_city_box(Vector3(12.0, 0.035, 0.22), center + Vector3(stand_x + 6.0, 0.12, 14.0), Color(0.94, 0.82, 0.38))
 
-	_add_terminal_building_asset("res://assets/tevy/airport/control-tower_lod1.glb", center + Vector3(48.0, 0.0, 32.0), Vector3.ONE, 0.0, Vector3(12.0, 24.0, 12.0))
+	# Preserve the control tower GLB at its authored real-world dimensions: 20.48 x 44.13 x 16.84 m.
+	_add_terminal_building_asset("res://assets/tevy/airport/control-tower_lod1.glb", center + Vector3(48.0, 0.0, 32.0), Vector3.ONE, 0.0, Vector3(20.48, 44.13, 16.84))
 	# Custom lightweight GLTF hangar asset is stored in-repo and imported by Godot.
 	_add_terminal_building_asset("res://assets/tevy/airport/aircraft-hangar_lod2.gltf", center + Vector3(-60.0, 0.0, 62.0), Vector3.ONE, 0.0, Vector3(24.0, 10.0, 19.0))
 	# Three passenger aircraft occupy separate marked apron stands; keep the runway clear.
@@ -1668,7 +1669,10 @@ func _add_terminal_building_asset(asset_path: String, asset_position: Vector3, a
 		if visual is Node3D:
 			visual.scale = asset_scale
 			# Preserve source dimensions for imported airport and harbour assets.
-			if not asset_path.to_lower().contains("harbour"):
+			# The control tower is already authored at 20.48 x 44.13 x 16.84 m;
+			# fitting it to a smaller plot box would incorrectly shrink its real scale.
+			var is_control_tower := asset_path.to_lower().contains("control-tower")
+			if not asset_path.to_lower().contains("harbour") and not is_control_tower:
 				_fit_city_building_visual(visual, collider_size)
 			_disable_shadows_recursive(visual)
 			building.add_child(visual)
@@ -2902,7 +2906,13 @@ func _add_b02_hospital_signs(building_visual: Node3D, source_bounds: AABB) -> vo
 	var sign_depth := 0.28
 	# Derive the sign height from the entrance mesh in hospital-root coordinates.
 	# The helper accumulates all imported parent transforms, not only the mesh node.
+	# The sign is a child of building_visual, so all sign coordinates must remain
+	# in the imported model-root space. Exclude the hospital placement transform
+	# while measuring the entrance; otherwise its world offset is added twice.
+	var saved_visual_transform := building_visual.transform
+	building_visual.transform = Transform3D.IDENTITY
 	var entrance_result := _get_named_mesh_bounds_in_root(building_visual, "entrances")
+	building_visual.transform = saved_visual_transform
 	if not bool(entrance_result.get("valid", false)):
 		push_warning("MIKA CITY: B02 entrance mesh was not found or measured; hospital signs were not placed.")
 		return
@@ -4214,7 +4224,7 @@ func _build_b05_office_towers() -> void:
 			add_child(building, true)
 			placed_count += 1
 
-	print("MIKA CITY: placed %d full-scale office towers in B05; 10 Persian signs on approved street-facing sides at 6.0 m above ground; sign dimensions and lettering increased by 50%; 10 m clear gaps; authored GLB scale preserved." % placed_count)
+	print("MIKA CITY: placed %d full-scale office towers in B05; 10 Persian signs on approved street-facing sides at 6.0 m above ground; sign dimensions and lettering increased by 50%%; 10 m clear gaps; authored GLB scale preserved." % placed_count)
 
 
 func _add_b05_office_tower_signs(building_visual: Node3D, footprint: Vector3, mesh_offset: Vector3, sign_text: String, local_sides: Array[String]) -> void:
