@@ -9755,7 +9755,7 @@ func _add_b14_supermarket_sign(building_visual: Node3D, source_bounds: AABB, sto
 	var sign_text := "هایپر مارکت میکا"
 	var sign_height := 1.64
 	var sign_depth := 0.28
-	var sign_center_y := source_bounds.position.y + source_bounds.size.y * 0.5
+	var sign_center_y := source_bounds.position.y + source_bounds.size.y * 0.5 + 1.0
 	var saved_visual_transform := building_visual.transform
 	building_visual.transform = Transform3D.IDENTITY
 	var surface_result := _get_b06_facade_surface(building_visual, "+z", sign_center_y)
