@@ -3512,6 +3512,25 @@ func _add_b19_block_direction_signs(usable_min_x: float, usable_max_x: float, us
 		sign_root.set_meta("mika_sign_center_y_world_m", SIGN_CENTER_Y)
 		sign_root.set_meta("mika_sign_detached_from_villas", true)
 		sign_root.set_meta("mika_clearance_from_usable_plot_m", CLEAR_DISTANCE_FROM_USABLE_PLOT)
+		# Independent ground-mounted supports; the sign remains detached from every villa.
+		const SUPPORT_HEIGHT := SIGN_CENTER_Y - SIGN_HEIGHT * 0.5
+		const SUPPORT_OFFSET_X := SIGN_WIDTH * 0.5 - 0.65
+		for support_index in range(2):
+			var support := MeshInstance3D.new()
+			support.name = "B19_DetachedSignSupport_%d" % (support_index + 1)
+			var support_mesh := CylinderMesh.new()
+			support_mesh.top_radius = 0.09
+			support_mesh.bottom_radius = 0.12
+			support_mesh.height = SUPPORT_HEIGHT
+			support.mesh = support_mesh
+			support.position = Vector3(-SUPPORT_OFFSET_X if support_index == 0 else SUPPORT_OFFSET_X, -SIGN_CENTER_Y + SUPPORT_HEIGHT * 0.5, 0.0)
+			var support_material := StandardMaterial3D.new()
+			support_material.albedo_color = Color(0.20, 0.23, 0.25)
+			support_material.metallic = 0.65
+			support_material.roughness = 0.48
+			support.material_override = support_material
+			support.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			sign_root.add_child(support)
 		var panel := MeshInstance3D.new()
 		panel.name = "B19_DetachedSignPanel"
 		var panel_mesh := BoxMesh.new()
