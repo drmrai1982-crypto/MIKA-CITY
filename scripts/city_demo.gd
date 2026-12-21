@@ -3459,17 +3459,6 @@ func _build_b19_korean_villas() -> void:
 		_disable_shadows_recursive(visual)
 		villa.add_child(visual)
 
-		# Exactly four block-direction signs: north and south use the middle
-		# villa of their respective row; west and east use the end villas.
-		match index:
-			0:
-				_add_b19_direction_sign(visual, source_bounds, "-x", "west")
-			3:
-				_add_b19_direction_sign(visual, source_bounds, "-z", "north")
-			6:
-				_add_b19_direction_sign(visual, source_bounds, "+x", "east")
-			10:
-				_add_b19_direction_sign(visual, source_bounds, "+z", "south")
 
 		var collision := CollisionShape3D.new()
 		var collision_box := BoxShape3D.new()
@@ -3486,89 +3475,67 @@ func _build_b19_korean_villas() -> void:
 		villa.set_meta("mika_clear_gap_m", required_gap)
 		add_child(villa, true)
 
-	print("MIKA CITY: placed %d full-scale Korean villas in B19 (7 columns x 2 rows), measured footprint=%s, clear gaps=%.2f m, road/sidewalk inset=%.2f m." % [placements.size(), str(footprint), required_gap, road_edge_inset])
+	_add_b19_block_direction_signs(usable_min_x, usable_max_x, usable_min_z, usable_max_z)
+	print("MIKA CITY: placed %d full-scale Korean villas in B19 (7 columns x 2 rows), measured footprint=%s, clear gaps=%.2f m, road/sidewalk inset=%.2f m; four detached perimeter signs centered at 5.0 m." % [placements.size(), str(footprint), required_gap, road_edge_inset])
 
 
-func _add_b19_direction_sign(building_visual: Node3D, source_bounds: AABB, local_side: String, direction: String) -> void:
-	# Mount one sign to a measured outward-facing facade on the perimeter villa.
-	# The sign centre follows the measured model's vertical midpoint, matching
-	# the source-bounds-based placement used for other block signage.
+func _add_b19_block_direction_signs(usable_min_x: float, usable_max_x: float, usable_min_z: float, usable_max_z: float) -> void:
+	# Four detached signs mark the four cardinal sides of B19.
+	# They are deliberately not parented to, or mounted on, any villa.
+	# Keep each sign 3 m outside the measured usable building plot and centre
+	# the panel at 5 m above ground. The boards face outward from the block.
 	const SIGN_TEXT := "ویلاهای اقامتی ساحلی شهر میکا"
-	const SIGN_HEIGHT := 1.80
-	const SIGN_DEPTH := 0.28
-	const MAX_SIGN_WIDTH := 14.0
-	var sign_center_y := source_bounds.position.y + source_bounds.size.y * 0.5
-	var saved_transform := building_visual.transform
-	building_visual.transform = Transform3D.IDENTITY
-	var surface_result := _get_b06_facade_surface(building_visual, local_side, sign_center_y)
-	building_visual.transform = saved_transform
-	if not bool(surface_result.get("valid", false)):
-		push_warning("MIKA CITY: B19 %s sign omitted because its outward facade could not be measured." % direction)
-		return
-
-	var surface_point: Vector3 = surface_result["point"]
-	var facade_span := float(surface_result["span"])
-	var sign_width := minf(MAX_SIGN_WIDTH, facade_span * 0.90)
-	if sign_width < 3.0:
-		push_warning("MIKA CITY: B19 %s sign omitted; measured facade span %.3f m is too narrow." % [direction, facade_span])
-		return
-
-	var outward := Vector3.ZERO
-	var sign_yaw := 0.0
-	match local_side:
-		"+x":
-			outward = Vector3.RIGHT
-			sign_yaw = PI * 0.5
-		"-x":
-			outward = Vector3.LEFT
-			sign_yaw = -PI * 0.5
-		"+z":
-			outward = Vector3.BACK
-			sign_yaw = 0.0
-		"-z":
-			outward = Vector3.FORWARD
-			sign_yaw = PI
-
-	var sign_root := Node3D.new()
-	sign_root.name = "B19_KoreanVillaBlockSign_" + direction.capitalize()
-	sign_root.position = surface_point + outward * (SIGN_DEPTH * 0.5 + 0.015)
-	sign_root.rotation.y = sign_yaw
-	sign_root.set_meta("mika_b19_block_direction_sign", true)
-	sign_root.set_meta("mika_sign_direction", direction)
-	sign_root.set_meta("mika_sign_text", SIGN_TEXT)
-	sign_root.set_meta("mika_sign_facade_local", local_side)
-	sign_root.set_meta("mika_facade_surface_span_m", facade_span)
-	sign_root.set_meta("mika_sign_center_y_model_m", sign_center_y)
-	sign_root.set_meta("mika_sign_wall_gap_m", 0.015)
-
-	var panel := MeshInstance3D.new()
-	panel.name = "B19_YellowSignPanel"
-	var panel_mesh := BoxMesh.new()
-	panel_mesh.size = Vector3(sign_width, SIGN_HEIGHT, SIGN_DEPTH)
-	panel.mesh = panel_mesh
-	var panel_material := StandardMaterial3D.new()
-	panel_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	panel_material.albedo_color = Color(1.0, 0.78, 0.035)
-	panel_material.roughness = 0.86
-	panel_material.metallic = 0.0
-	panel.material_override = panel_material
-	panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	sign_root.add_child(panel)
-
-	var lettering := Label3D.new()
-	lettering.name = "B19_KoreanVillaBlockSignText"
-	lettering.text = SIGN_TEXT
-	_configure_persian_sign_label(lettering, 92, 0.0085)
-	lettering.position = Vector3(0.0, 0.0, SIGN_DEPTH * 0.5 + 0.002)
-	lettering.width = sign_width * 0.92
-	lettering.modulate = Color(0.025, 0.025, 0.02, 1.0)
-	lettering.outline_size = 1
-	lettering.outline_modulate = Color(0.78, 0.56, 0.01, 1.0)
-	lettering.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	sign_root.add_child(lettering)
-	building_visual.add_child(sign_root)
-
-
+	const SIGN_CENTER_Y := 5.0
+	const SIGN_WIDTH := 18.0
+	const SIGN_HEIGHT := 2.4
+	const SIGN_DEPTH := 0.36
+	const CLEAR_DISTANCE_FROM_USABLE_PLOT := 3.0
+	const FONT_SIZE := 76
+	const FONT_PIXEL_SIZE := 0.0065
+	var block_center_x := (usable_min_x + usable_max_x) * 0.5
+	var block_center_z := (usable_min_z + usable_max_z) * 0.5
+	var sign_specs: Array[Dictionary] = [
+		{"direction": "north", "position": Vector3(block_center_x, SIGN_CENTER_Y, usable_min_z - CLEAR_DISTANCE_FROM_USABLE_PLOT), "yaw": PI},
+		{"direction": "south", "position": Vector3(block_center_x, SIGN_CENTER_Y, usable_max_z + CLEAR_DISTANCE_FROM_USABLE_PLOT), "yaw": 0.0},
+		{"direction": "west", "position": Vector3(usable_min_x - CLEAR_DISTANCE_FROM_USABLE_PLOT, SIGN_CENTER_Y, block_center_z), "yaw": -PI * 0.5},
+		{"direction": "east", "position": Vector3(usable_max_x + CLEAR_DISTANCE_FROM_USABLE_PLOT, SIGN_CENTER_Y, block_center_z), "yaw": PI * 0.5}
+	]
+	for spec in sign_specs:
+		var direction := str(spec["direction"])
+		var sign_root := Node3D.new()
+		sign_root.name = "B19_DetachedDirectionSign_" + direction.capitalize()
+		sign_root.position = spec["position"]
+		sign_root.rotation.y = float(spec["yaw"])
+		sign_root.set_meta("mika_b19_block_direction_sign", true)
+		sign_root.set_meta("mika_sign_direction", direction)
+		sign_root.set_meta("mika_sign_text", SIGN_TEXT)
+		sign_root.set_meta("mika_sign_center_y_world_m", SIGN_CENTER_Y)
+		sign_root.set_meta("mika_sign_detached_from_villas", true)
+		sign_root.set_meta("mika_clearance_from_usable_plot_m", CLEAR_DISTANCE_FROM_USABLE_PLOT)
+		var panel := MeshInstance3D.new()
+		panel.name = "B19_DetachedSignPanel"
+		var panel_mesh := BoxMesh.new()
+		panel_mesh.size = Vector3(SIGN_WIDTH, SIGN_HEIGHT, SIGN_DEPTH)
+		panel.mesh = panel_mesh
+		var panel_material := StandardMaterial3D.new()
+		panel_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		panel_material.albedo_color = Color(1.0, 0.78, 0.035)
+		panel_material.roughness = 0.86
+		panel.material_override = panel_material
+		panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sign_root.add_child(panel)
+		var lettering := Label3D.new()
+		lettering.name = "B19_DetachedSignText"
+		lettering.text = SIGN_TEXT
+		_configure_persian_sign_label(lettering, FONT_SIZE, FONT_PIXEL_SIZE)
+		lettering.position = Vector3(0.0, 0.0, SIGN_DEPTH * 0.5 + 0.003)
+		lettering.width = SIGN_WIDTH * 0.96
+		lettering.modulate = Color(0.025, 0.025, 0.02, 1.0)
+		lettering.outline_size = 2
+		lettering.outline_modulate = Color(0.78, 0.56, 0.01, 1.0)
+		lettering.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sign_root.add_child(lettering)
+		add_child(sign_root, true)
 func _build_b20_karaoke_buildings() -> void:
 	# B20 is the 60 x 60 m block between B19 and B21:
 	# X=-60..0, Z=60..120. Preserve the converted model's authored scale
