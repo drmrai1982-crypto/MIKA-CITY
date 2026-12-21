@@ -5365,8 +5365,8 @@ func _build_outer_tunnel_entry_frame(road_axis: float, side_name: String) -> voi
 
 func _add_mountain_tunnel_south_sign(frame: Node3D, road_axis: float, side_name: String) -> void:
 	# The entry frame is authored directly above: its front/south face is +Z.
-	# Its nine measured-by-construction voussoirs and piers span X=-10.675..+10.675 m.
-	# The highest voussoir bounds reach Y=10.10 m; the sign starts at Y=10.30 m,
+	# Its measured-by-construction caps span X=-10.50..+10.50 m.
+	# The highest voussoir bounds reach Y=10.04 m; the sign starts at Y=10.30 m,
 	# so it sits above the stone arch and never overlaps the 12 m road opening.
 	var sign_text := ""
 	var tunnel_number := 0
