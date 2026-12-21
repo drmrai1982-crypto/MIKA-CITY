@@ -8469,12 +8469,18 @@ func _add_b06_public_service_signs(building_visual: Node3D, source_bounds: AABB,
 	# sampling the GLB's own triangles; sign coordinates are converted back below.
 	var saved_visual_transform := building_visual.transform
 	building_visual.transform = Transform3D.IDENTITY
+	var measured_surfaces: Array[Dictionary] = []
 	for local_side in local_sides:
 		var surface_result := _get_b06_facade_surface(building_visual, local_side, sign_y)
 		if not bool(surface_result.get("valid", false)):
 			push_warning("MIKA CITY: B06 %s has no measured facade surface near Y=%.3f m on side %s; that sign was omitted rather than guessed." % [building_role, sign_y, local_side])
 			continue
+		measured_surfaces.append({"side": local_side, "surface": surface_result})
+	building_visual.transform = saved_visual_transform
 
+	for measured in measured_surfaces:
+		var local_side: String = measured["side"]
+		var surface_result: Dictionary = measured["surface"]
 		var surface_point: Vector3 = surface_result["point"]
 		var facade_span := float(surface_result["span"])
 		var sign_width := minf(sign_width_max, facade_span * 0.90)
@@ -8554,7 +8560,6 @@ func _add_b06_public_service_signs(building_visual: Node3D, source_bounds: AABB,
 		lettering.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		sign_root.add_child(lettering)
 		building_visual.add_child(sign_root)
-	building_visual.transform = saved_visual_transform
 
 
 func _get_b06_facade_surface(root: Node3D, local_side: String, target_y: float) -> Dictionary:
