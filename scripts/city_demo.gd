@@ -8404,6 +8404,7 @@ func _build_b06_public_services() -> void:
 			horizontal_center_offset.z
 		)
 		# Keep visual.scale and every authored child scale unchanged.
+		_add_b06_public_service_signs(visual, source_bounds, str(spec["role"]))
 		_disable_shadows_recursive(visual)
 		building.add_child(visual)
 
@@ -8427,6 +8428,125 @@ func _build_b06_public_services() -> void:
 		add_child(building, true)
 
 	print("MIKA CITY: B06 placed fire station, police station, town hall in approved north-to-south order; yaw=%.1f east-facing; authored scales preserved; footprints measured; equal end/inter-building gaps=%.3f m; side/front apron=%.3f m; road/sidewalk inset=%.2f m." % [yaw_degrees, required_gap, side_clearance, road_edge_inset])
+
+
+func _add_b06_public_service_signs(building_visual: Node3D, source_bounds: AABB, building_role: String) -> void:
+	# B06 sign sides are authored in the original GLB coordinate system.
+	# The approved +90 degree building rotation maps local +Z to world east,
+	# local +X to world north, local -Z to world west, and local -X to world south.
+	var sign_text := ""
+	var local_sides: Array[String] = []
+	var entrance_mesh_name := ""
+	match building_role:
+		"fire_station":
+			sign_text = "آتش‌نشانی شهر میکا"
+			local_sides.assign(["+z", "+x", "-z"])
+			# The fire-station garage-door geometry was measured in the GLB:
+			# its upper edge is at local Y=4.50 m.
+		"police_station":
+			sign_text = "اداره پلیس شهر میکا"
+			local_sides.assign(["+z", "-z"])
+			entrance_mesh_name = "entrance"
+		"town_hall":
+			sign_text = "تالار شهر میکا"
+			local_sides.assign(["+z", "-x", "-z"])
+			entrance_mesh_name = "portico"
+		_:
+			push_warning("MIKA CITY: B06 sign builder received an unknown public-service role: " + building_role)
+			return
+
+	var sign_width_max := 10.4
+	var sign_height := 1.64
+	var sign_depth := 0.28
+	var sign_clearance_above_entrance := 0.15
+	var sign_anchor_top_y := 4.50
+	if not entrance_mesh_name.is_empty():
+		# Measure the named entrance in the imported model-root coordinates,
+		# excluding the world placement transform already applied to the visual.
+		var saved_visual_transform := building_visual.transform
+		building_visual.transform = Transform3D.IDENTITY
+		var entrance_result := _get_named_mesh_bounds_in_root(building_visual, entrance_mesh_name)
+		building_visual.transform = saved_visual_transform
+		if not bool(entrance_result.get("valid", false)):
+			push_warning("MIKA CITY: B06 %s entrance mesh '%s' was not found or measured; signs were omitted." % [building_role, entrance_mesh_name])
+			return
+		var entrance_bounds: AABB = entrance_result["bounds"]
+		sign_anchor_top_y = entrance_bounds.position.y + entrance_bounds.size.y
+
+	var sign_y := sign_anchor_top_y + sign_clearance_above_entrance + sign_height * 0.5
+	var side_x_min := source_bounds.position.x
+	var side_x_max := source_bounds.position.x + source_bounds.size.x
+	var side_z_min := source_bounds.position.z
+	var side_z_max := source_bounds.position.z + source_bounds.size.z
+	var facade_center_x := source_bounds.position.x + source_bounds.size.x * 0.5
+	var facade_center_z := source_bounds.position.z + source_bounds.size.z * 0.5
+	var sign_face_inset := sign_depth * 0.5 - 0.005
+
+	for local_side in local_sides:
+		var sign_position := Vector3.ZERO
+		var sign_yaw := 0.0
+		var facade_span := source_bounds.size.x
+		match local_side:
+			"+x":
+				sign_position = Vector3(side_x_max - sign_face_inset, sign_y, facade_center_z)
+				sign_yaw = PI * 0.5
+				facade_span = source_bounds.size.z
+			"-x":
+				sign_position = Vector3(side_x_min + sign_face_inset, sign_y, facade_center_z)
+				sign_yaw = -PI * 0.5
+				facade_span = source_bounds.size.z
+			"+z":
+				sign_position = Vector3(facade_center_x, sign_y, side_z_max - sign_face_inset)
+				sign_yaw = 0.0
+			"-z":
+				sign_position = Vector3(facade_center_x, sign_y, side_z_min + sign_face_inset)
+				sign_yaw = PI
+			_:
+				push_warning("MIKA CITY: B06 received an unknown local sign side: " + local_side)
+				continue
+
+		var sign_width := minf(sign_width_max, facade_span * 0.90)
+		if sign_width < 2.8:
+			push_warning("MIKA CITY: B06 measured facade is too narrow for a readable %s sign on side %s." % [building_role, local_side])
+			continue
+
+		var sign_root := Node3D.new()
+		sign_root.name = "B06_" + building_role.capitalize() + "_Sign_" + local_side.replace("+", "Positive").replace("-", "Negative")
+		sign_root.position = sign_position
+		sign_root.rotation.y = sign_yaw
+		sign_root.set_meta("mika_b06_public_service_sign", true)
+		sign_root.set_meta("mika_building_role", building_role)
+		sign_root.set_meta("mika_sign_text", sign_text)
+		sign_root.set_meta("mika_local_facade", local_side)
+		sign_root.set_meta("mika_sign_anchor_top_y", sign_anchor_top_y)
+		sign_root.set_meta("mika_sign_center_y", sign_y)
+
+		var panel := MeshInstance3D.new()
+		panel.name = "B06_PublicServiceSignPanel"
+		var panel_mesh := BoxMesh.new()
+		panel_mesh.size = Vector3(sign_width, sign_height, sign_depth)
+		panel.mesh = panel_mesh
+		var panel_material := StandardMaterial3D.new()
+		panel_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		panel_material.albedo_color = Color(0.025, 0.16, 0.52)
+		panel_material.roughness = 0.88
+		panel_material.metallic = 0.0
+		panel.material_override = panel_material
+		panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sign_root.add_child(panel)
+
+		var lettering := Label3D.new()
+		lettering.name = "B06_PublicServiceSignText"
+		lettering.text = sign_text
+		_configure_persian_sign_label(lettering, 100, 0.0085)
+		lettering.position = Vector3(0.0, 0.0, sign_depth * 0.5 + 0.002)
+		lettering.width = sign_width * 0.90
+		lettering.modulate = Color(1.0, 1.0, 1.0, 1.0)
+		lettering.outline_size = 2
+		lettering.outline_modulate = Color(0.008, 0.025, 0.10, 1.0)
+		lettering.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sign_root.add_child(lettering)
+		building_visual.add_child(sign_root)
 
 
 func _build_b12_corner_shops_and_fuel_station() -> void:
