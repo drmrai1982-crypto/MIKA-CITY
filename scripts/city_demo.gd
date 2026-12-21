@@ -4214,17 +4214,17 @@ func _build_b05_office_towers() -> void:
 			add_child(building, true)
 			placed_count += 1
 
-	print("MIKA CITY: placed %d full-scale office towers in B05; 10 Persian signs on approved street-facing sides at 4.0 m above ground; 10 m clear gaps; authored GLB scale preserved." % placed_count)
+	print("MIKA CITY: placed %d full-scale office towers in B05; 10 Persian signs on approved street-facing sides at 6.0 m above ground; sign dimensions and lettering increased by 50%; 10 m clear gaps; authored GLB scale preserved." % placed_count)
 
 
 func _add_b05_office_tower_signs(building_visual: Node3D, footprint: Vector3, mesh_offset: Vector3, sign_text: String, local_sides: Array[String]) -> void:
 	# B05 signage follows the approved plan: north and south rows have two
 	# signs each; middle row has one sign per tower (west/east respectively).
-	# The sign panel centre is fixed at 4.0 m above the city ground.
-	const SIGN_CENTER_Y := 5.0
-	const SIGN_WIDTH_MAX := 10.4
-	const SIGN_HEIGHT := 1.64
-	const SIGN_DEPTH := 0.28
+	# The sign panel centre is fixed at 6.0 m above the city ground (1 m above the previous 5.0 m setting).
+	const SIGN_CENTER_Y := 6.0
+	const SIGN_WIDTH_MAX := 15.6
+	const SIGN_HEIGHT := 2.46
+	const SIGN_DEPTH := 0.42
 	var half_x := footprint.x * 0.5
 	var half_z := footprint.z * 0.5
 	var center_z := mesh_offset.z
@@ -4251,7 +4251,7 @@ func _add_b05_office_tower_signs(building_visual: Node3D, footprint: Vector3, me
 			_:
 				push_warning("MIKA CITY: B05 received an unknown office-tower sign side: " + local_side)
 				continue
-		var sign_width := minf(SIGN_WIDTH_MAX, facade_span * 0.62)
+		var sign_width := minf(SIGN_WIDTH_MAX, facade_span * 0.93)
 		if sign_width < 2.8:
 			push_warning("MIKA CITY: B05 measured facade is too narrow for a readable sign on side " + local_side)
 			continue
@@ -4278,7 +4278,7 @@ func _add_b05_office_tower_signs(building_visual: Node3D, footprint: Vector3, me
 		var lettering := Label3D.new()
 		lettering.name = "B05_OfficeTowerSignText"
 		lettering.text = sign_text
-		_configure_persian_sign_label(lettering, 100, 0.0085)
+		_configure_persian_sign_label(lettering, 150, 0.0085)
 		lettering.position = Vector3(0.0, 0.0, SIGN_DEPTH * 0.5 + 0.002)
 		lettering.width = sign_width * 0.90
 		lettering.modulate = Color(1.0, 1.0, 1.0, 1.0)
