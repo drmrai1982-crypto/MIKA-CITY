@@ -8972,7 +8972,11 @@ func _get_b06_facade_surface(root: Node3D, local_side: String, target_y: float) 
 					if twice_area < 0.0001:
 						continue
 					var normal := cross / twice_area
-					if normal.dot(outward) < 0.88:
+					# Imported GLB triangle winding is not guaranteed to be consistent.
+					# Accept either winding when the measured face is parallel to the requested
+					# facade direction; the outermost plane selection below determines the
+					# actual exterior wall, rather than relying on the triangle normal sign.
+					if absf(normal.dot(outward)) < 0.88:
 						continue
 					var centre := (a + b + c) / 3.0
 					if absf(centre.y - target_y) > 2.75:
