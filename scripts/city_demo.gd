@@ -2747,6 +2747,8 @@ func _build_b07_parking_garages() -> void:
 			ground_y - rotated_bounds.position.y,
 			horizontal_center_offset.z
 		)
+		# Attach Persian neon signs to measured facade planes in the imported GLB.
+		_add_b07_parking_garage_signs(visual, index)
 		_disable_shadows_recursive(visual)
 		garage.add_child(visual)
 
@@ -2767,6 +2769,113 @@ func _build_b07_parking_garages() -> void:
 		add_child(garage, true)
 
 	print("MIKA CITY: placed %d full-scale parking garages in B07, yaw=%.1f degrees, footprint=%s, equal end/inter-building clearances=%.3f m, road/sidewalk inset=%.2f m." % [building_count, yaw_degrees, str(footprint), required_gap, road_edge_inset])
+
+
+func _add_b07_parking_garage_signs(building_visual: Node3D, garage_index: int) -> void:
+	# B07 garage facades are measured from the imported parking-garage GLB.
+	# The approved +90 degree yaw maps local +Z to world east, local +X to
+	# world north, local -Z to world west, and local -X to world south.
+	var sign_text := "پارکینگ بزرگ شهر میکا"
+	var local_sides: Array[String] = []
+	match garage_index:
+		0:
+			# Northern garage: east, north, west.
+			local_sides.assign(["+z", "+x", "-z"])
+		1:
+			# Middle garage: east and west.
+			local_sides.assign(["+z", "-z"])
+		2:
+			# Southern garage: east, south, west.
+			local_sides.assign(["+z", "-x", "-z"])
+		_:
+			push_warning("MIKA CITY: B07 sign builder received an invalid garage index: %d" % garage_index)
+			return
+
+	# The imported garage mesh spans approximately 15 m vertically. Y=8.0 m
+	# is the measured mid-facade band, clear of the ground and roof edges.
+	# The facade plane and usable horizontal span are still sampled from triangles.
+	var sign_y := 8.0
+	var sign_width_max := 10.4
+	var sign_height := 1.64
+	var sign_depth := 0.28
+	var saved_visual_transform := building_visual.transform
+	building_visual.transform = Transform3D.IDENTITY
+	var measured_surfaces: Array[Dictionary] = []
+	for local_side in local_sides:
+		var surface_result := _get_b06_facade_surface(building_visual, local_side, sign_y)
+		if not bool(surface_result.get("valid", false)):
+			push_warning("MIKA CITY: B07 garage %02d has no measured facade surface near Y=%.2f m on side %s; sign omitted rather than guessed." % [garage_index + 1, sign_y, local_side])
+			continue
+		measured_surfaces.append({"side": local_side, "surface": surface_result})
+	building_visual.transform = saved_visual_transform
+
+	for measured in measured_surfaces:
+		var local_side: String = measured["side"]
+		var surface_result: Dictionary = measured["surface"]
+		var surface_point: Vector3 = surface_result["point"]
+		var facade_span := float(surface_result["span"])
+		var sign_width := minf(sign_width_max, facade_span * 0.90)
+		if sign_width < 2.8:
+			push_warning("MIKA CITY: B07 measured facade span %.3f m is too narrow for a readable sign on garage %02d side %s." % [facade_span, garage_index + 1, local_side])
+			continue
+
+		var sign_yaw := 0.0
+		var outward := Vector3.ZERO
+		match local_side:
+			"+x":
+				sign_yaw = PI * 0.5
+				outward = Vector3.RIGHT
+			"-x":
+				sign_yaw = -PI * 0.5
+				outward = Vector3.LEFT
+			"+z":
+				sign_yaw = 0.0
+				outward = Vector3.BACK
+			"-z":
+				sign_yaw = PI
+				outward = Vector3.FORWARD
+
+		# Keep a 15 mm measured clearance between the wall and the sign back.
+		var sign_root := Node3D.new()
+		sign_root.name = "B07_ParkingGarage_%02d_Sign_%s" % [garage_index + 1, local_side.replace("+", "Positive").replace("-", "Negative")]
+		sign_root.position = surface_point + outward * (sign_depth * 0.5 + 0.015)
+		sign_root.rotation.y = sign_yaw
+		sign_root.set_meta("mika_b07_parking_sign", true)
+		sign_root.set_meta("mika_garage_index", garage_index + 1)
+		sign_root.set_meta("mika_sign_text", sign_text)
+		sign_root.set_meta("mika_local_facade", local_side)
+		sign_root.set_meta("mika_facade_surface_model_position", surface_point)
+		sign_root.set_meta("mika_facade_surface_span_m", facade_span)
+		sign_root.set_meta("mika_sign_center_y_model_m", sign_y)
+		sign_root.set_meta("mika_sign_wall_gap_m", 0.015)
+
+		var panel := MeshInstance3D.new()
+		panel.name = "B07_ParkingSignPanel"
+		var panel_mesh := BoxMesh.new()
+		panel_mesh.size = Vector3(sign_width, sign_height, sign_depth)
+		panel.mesh = panel_mesh
+		var panel_material := StandardMaterial3D.new()
+		panel_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		panel_material.albedo_color = Color(0.025, 0.16, 0.52)
+		panel_material.roughness = 0.88
+		panel_material.metallic = 0.0
+		panel.material_override = panel_material
+		panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sign_root.add_child(panel)
+
+		var lettering := Label3D.new()
+		lettering.name = "B07_ParkingSignText"
+		lettering.text = sign_text
+		_configure_persian_sign_label(lettering, 100, 0.0085)
+		lettering.position = Vector3(0.0, 0.0, sign_depth * 0.5 + 0.002)
+		lettering.width = sign_width * 0.90
+		lettering.modulate = Color(1.0, 1.0, 1.0, 1.0)
+		lettering.outline_size = 2
+		lettering.outline_modulate = Color(0.008, 0.025, 0.10, 1.0)
+		lettering.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sign_root.add_child(lettering)
+		building_visual.add_child(sign_root)
+
 
 
 func _build_b02_hospital() -> void:
