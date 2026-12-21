@@ -4653,8 +4653,13 @@ func _add_b09_concrete_frame_signs(building_visual: Node3D, source_bounds: AABB,
 	var measured_surfaces: Array[Dictionary] = []
 	for local_side in local_sides:
 		var surface_result := _get_b06_facade_surface(building_visual, local_side, sign_y)
+		# The south-facing side of this open concrete-frame asset is made from
+		# narrower separated frame members. If the normal facade threshold finds
+		# no usable plane, retry only this B09 side with a lower area threshold.
+		if not bool(surface_result.get("valid", false)) and local_side == "-x":
+			surface_result = _get_b06_facade_surface(building_visual, local_side, sign_y, 0.001)
 		if not bool(surface_result.get("valid", false)):
-			push_warning("MIKA CITY: B09 building %02d has no measured outward frame surface near model Y=%.3f m on side %s; sign omitted rather than guessed." % [building_index + 1, sign_y, local_side])
+			push_warning("MIKA CITY: B09 building %02d has no measured outward frame surface near model Y=%.3f m on side %s after the approved fallback; sign omitted rather than guessed." % [building_index + 1, sign_y, local_side])
 			continue
 		measured_surfaces.append({"side": local_side, "surface": surface_result})
 	building_visual.transform = saved_visual_transform
@@ -8917,7 +8922,7 @@ func _add_b06_public_service_signs(building_visual: Node3D, building_role: Strin
 		building_visual.add_child(sign_root)
 
 
-func _get_b06_facade_surface(root: Node3D, local_side: String, target_y: float) -> Dictionary:
+func _get_b06_facade_surface(root: Node3D, local_side: String, target_y: float, minimum_area_ratio: float = 0.02) -> Dictionary:
 	# Find the broadest actual, outward-facing mesh surface close to the sign height.
 	# Triangle coordinates are transformed through every imported parent node.
 	var outward := Vector3.ZERO
@@ -9005,7 +9010,7 @@ func _get_b06_facade_surface(root: Node3D, local_side: String, target_y: float) 
 	for bin_value in plane_bins.values():
 		var candidate: Dictionary = bin_value
 		var candidate_area := float(candidate["area"])
-		if candidate_area < dominant_area * 0.02:
+		if candidate_area < dominant_area * minimum_area_ratio:
 			continue
 		var candidate_plane := float(candidate["weighted_plane"]) / candidate_area
 		if candidate_plane > best_plane:
