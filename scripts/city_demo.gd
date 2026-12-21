@@ -8404,7 +8404,7 @@ func _build_b06_public_services() -> void:
 			horizontal_center_offset.z
 		)
 		# Keep visual.scale and every authored child scale unchanged.
-		_add_b06_public_service_signs(visual, source_bounds, str(spec["role"]))
+		_add_b06_public_service_signs(visual, str(spec["role"]))
 		_disable_shadows_recursive(visual)
 		building.add_child(visual)
 
@@ -8430,7 +8430,7 @@ func _build_b06_public_services() -> void:
 	print("MIKA CITY: B06 placed fire station, police station, town hall in approved north-to-south order; yaw=%.1f east-facing; authored scales preserved; footprints measured; equal end/inter-building gaps=%.3f m; side/front apron=%.3f m; road/sidewalk inset=%.2f m." % [yaw_degrees, required_gap, side_clearance, road_edge_inset])
 
 
-func _add_b06_public_service_signs(building_visual: Node3D, source_bounds: AABB, building_role: String) -> void:
+func _add_b06_public_service_signs(building_visual: Node3D, building_role: String) -> void:
 	# B06 signs are attached to measured triangle surfaces, not the overall model AABB.
 	# The approved +90 degree building rotation maps local +Z to world east,
 	# local +X to world north, local -Z to world west, and local -X to world south.
