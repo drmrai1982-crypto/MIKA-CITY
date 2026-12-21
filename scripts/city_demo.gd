@@ -8583,7 +8583,8 @@ func _get_b06_facade_surface(root: Node3D, local_side: String, target_y: float) 
 	while not pending.is_empty():
 		var entry: Dictionary = pending.pop_back()
 		var current := entry["node"] as Node3D
-		var current_transform: Transform3D = (entry["transform"] as Transform3D) * current.transform
+		var parent_transform: Transform3D = entry["transform"]
+		var current_transform: Transform3D = parent_transform * current.transform
 		if current is MeshInstance3D:
 			var mesh_instance := current as MeshInstance3D
 			if mesh_instance.mesh != null:
