@@ -8970,7 +8970,9 @@ func _get_b06_facade_surface(root: Node3D, local_side: String, target_y: float) 
 					var area := twice_area * 0.5
 					var plane_coordinate := centre.dot(outward)
 					var plane_bin := int(roundi(plane_coordinate / 0.05))
-					var tangent_coordinate := centre.dot(tangent)
+					# Measure the full triangle edges along the facade, not only triangle centres.
+					# Centre-only sampling shrinks the detected span and can leave the sign backing
+					# visibly narrower than the actual facade, especially on large GLB triangles.
 					var bin_data: Dictionary = plane_bins.get(plane_bin, {
 						"area": 0.0,
 						"weighted_plane": 0.0,
@@ -8979,8 +8981,8 @@ func _get_b06_facade_surface(root: Node3D, local_side: String, target_y: float) 
 					})
 					bin_data["area"] = float(bin_data["area"]) + area
 					bin_data["weighted_plane"] = float(bin_data["weighted_plane"]) + plane_coordinate * area
-					bin_data["min_tangent"] = minf(float(bin_data["min_tangent"]), tangent_coordinate)
-					bin_data["max_tangent"] = maxf(float(bin_data["max_tangent"]), tangent_coordinate)
+					bin_data["min_tangent"] = minf(float(bin_data["min_tangent"]), minf(a.dot(tangent), minf(b.dot(tangent), c.dot(tangent))))
+					bin_data["max_tangent"] = maxf(float(bin_data["max_tangent"]), maxf(a.dot(tangent), maxf(b.dot(tangent), c.dot(tangent))))
 					plane_bins[plane_bin] = bin_data
 		for child in current.get_children():
 			if child is Node3D:
