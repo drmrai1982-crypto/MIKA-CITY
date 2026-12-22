@@ -9728,7 +9728,7 @@ func _build_b14_supermarkets() -> void:
 		var oriented_bounds: AABB = Transform3D(visual_basis, Vector3.ZERO) * source_bounds
 		visual.rotation.y = deg_to_rad(yaw_degrees)
 		visual.position = Vector3(-oriented_bounds.get_center().x, ground_y - oriented_bounds.position.y, -oriented_bounds.get_center().z)
-		_add_b14_supermarket_sign(visual, source_bounds, index, yaw_degrees)
+		_add_b14_supermarket_sign(visual, source_bounds, index)
 		_disable_shadows_recursive(visual)
 		building.add_child(visual)
 
@@ -9753,7 +9753,7 @@ func _build_b14_supermarkets() -> void:
 	print("MIKA CITY: placed exactly 4 full-scale supermarkets in B14 (1x4 along long axis); west pair yaw=180 north-facing, east pair yaw=0 south-facing; measured footprint=%s; clear gaps=%.2f m; road/sidewalk inset=%.2f m; usable area=%.2fx%.2f m." % [str(footprint), required_gap, road_edge_inset, usable_width, usable_depth])
 
 
-func _add_b14_supermarket_sign(building_visual: Node3D, source_bounds: AABB, store_index: int, yaw_degrees: float) -> void:
+func _add_b14_supermarket_sign(building_visual: Node3D, source_bounds: AABB, store_index: int) -> void:
 	# One sign only: the store's outward entrance facade, facing its adjacent street.
 	# The B14 model's entrance is on local +Z. The two north-facing stores are
 	# yaw=180 and the two south-facing stores yaw=0, so +Z remains the correct
