@@ -4631,19 +4631,19 @@ func _build_b09_concrete_frame_buildings() -> void:
 func _add_b09_concrete_frame_signs(building_visual: Node3D, source_bounds: AABB, building_index: int) -> void:
 	# B09 sign faces are derived from imported GLB triangle surfaces.
 	# Buildings are ordered west-to-east; at +90 degrees: local +Z=east,
-	# -Z=west, +X=south and -X=north.
+	# -Z=west, +X=north and -X=south.
 	var sign_text := "پروژه ساختمانی شرکت سازه گستر میکا"
 	var local_sides: Array[String] = []
 	match building_index:
 		0:
 			# Western building: west, north and south.
-			local_sides.assign(["-z", "-x", "+x"])
+			local_sides.assign(["-z", "+x", "-x"])
 		1, 2, 3:
 			# Three middle buildings: north and south.
-			local_sides.assign(["-x", "+x"])
+			local_sides.assign(["+x", "-x"])
 		4:
 			# Eastern building: east, north and south.
-			local_sides.assign(["+z", "-x", "+x"])
+			local_sides.assign(["+z", "+x", "-x"])
 		_:
 			push_warning("MIKA CITY: B09 sign builder received an unapproved building index: %d" % building_index)
 			return
@@ -4660,10 +4660,10 @@ func _add_b09_concrete_frame_signs(building_visual: Node3D, source_bounds: AABB,
 	var measured_surfaces: Array[Dictionary] = []
 	for local_side in local_sides:
 		var surface_result := _get_b06_facade_surface(building_visual, local_side, sign_y)
-		# The south-facing side of this open concrete-frame asset is local +X after
+		# The south-facing side of this open concrete-frame asset is local -X after
 		# the approved 90-degree building yaw. Its separated frame members may
-		# need a lower area threshold than the north-facing local -X facade.
-		if not bool(surface_result.get("valid", false)) and local_side == "+x":
+		# need a lower area threshold than the north-facing local +X facade.
+		if not bool(surface_result.get("valid", false)) and local_side == "-x":
 			surface_result = _get_b06_facade_surface(building_visual, local_side, sign_y, 0.001)
 		if not bool(surface_result.get("valid", false)):
 			push_warning("MIKA CITY: B09 building %02d has no measured outward frame surface near model Y=%.3f m on side %s after the approved fallback; sign omitted rather than guessed." % [building_index + 1, sign_y, local_side])
