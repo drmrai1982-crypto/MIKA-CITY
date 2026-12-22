@@ -8859,6 +8859,10 @@ func _add_b06_public_service_signs(building_visual: Node3D, building_role: Strin
 		var surface_point: Vector3 = surface_result["point"]
 		var facade_span := float(surface_result["span"])
 		var sign_width := minf(sign_width_max, facade_span * 0.90)
+		var panel_height := sign_height
+		if building_role == "police_station" and local_side == "+z":
+			sign_width = minf(11.2, facade_span * 0.96)
+			panel_height += 0.18
 		if sign_width < 2.8:
 			push_warning("MIKA CITY: B06 measured facade span %.3f m is too narrow for a readable %s sign on side %s." % [facade_span, building_role, local_side])
 			continue
@@ -8903,11 +8907,13 @@ func _add_b06_public_service_signs(building_visual: Node3D, building_role: Strin
 		sign_root.set_meta("mika_facade_surface_span_m", facade_span)
 		sign_root.set_meta("mika_sign_center_y_model_m", sign_y)
 		sign_root.set_meta("mika_sign_wall_gap_m", 0.015)
+		sign_root.set_meta("mika_sign_panel_width_m", sign_width)
+		sign_root.set_meta("mika_sign_panel_height_m", panel_height)
 
 		var panel := MeshInstance3D.new()
 		panel.name = "B06_PublicServiceSignPanel"
 		var panel_mesh := BoxMesh.new()
-		panel_mesh.size = Vector3(sign_width, sign_height, sign_depth)
+		panel_mesh.size = Vector3(sign_width, panel_height, sign_depth)
 		panel.mesh = panel_mesh
 		var panel_material := StandardMaterial3D.new()
 		panel_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
