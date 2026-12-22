@@ -3476,13 +3476,12 @@ func _build_b19_korean_villas() -> void:
 		add_child(villa, true)
 
 	_add_b19_block_direction_signs(usable_min_x, usable_max_x, usable_min_z, usable_max_z, margin_x, margin_z)
-	print("MIKA CITY: placed %d full-scale Korean villas in B19 (7 columns x 2 rows), measured footprint=%s, clear gaps=%.2f m, road/sidewalk inset=%.2f m; four detached perimeter signs centered at 5.0 m." % [placements.size(), str(footprint), required_gap, road_edge_inset])
+	print("MIKA CITY: placed %d full-scale Korean villas in B19 (7 columns x 2 rows), measured footprint=%s, clear gaps=%.2f m, road/sidewalk inset=%.2f m; north/south detached signs only, centered at 5.0 m." % [placements.size(), str(footprint), required_gap, road_edge_inset])
 
 
 func _add_b19_block_direction_signs(usable_min_x: float, usable_max_x: float, usable_min_z: float, usable_max_z: float, villa_margin_x: float, villa_margin_z: float) -> void:
-	# Four detached perimeter signs stay inside the road/sidewalk-safe plot.
-	# Each position is measured from the nearest villa row or column, preserving
-	# a 3 m clear gap from the villa footprints on all four sides.
+	# Only the approved north and south detached signs are created.
+	# East and west signs are intentionally omitted per the approved B19 layout.
 	const SIGN_TEXT := "ویلاهای اقامتی ساحلی شهر میکا"
 	const SIGN_CENTER_Y := 5.0
 	const SIGN_WIDTH := 8.0
@@ -3494,20 +3493,17 @@ func _add_b19_block_direction_signs(usable_min_x: float, usable_max_x: float, us
 	var block_center_x := (usable_min_x + usable_max_x) * 0.5
 	const SUPPORT_HEIGHT := SIGN_CENTER_Y - SIGN_HEIGHT * 0.5
 	const SUPPORT_OFFSET_X := SIGN_WIDTH * 0.5 - 0.65
-	var block_center_z := (usable_min_z + usable_max_z) * 0.5
 	var sign_specs: Array[Dictionary] = [
 		{"direction": "north", "position": Vector3(block_center_x, SIGN_CENTER_Y, usable_min_z + villa_margin_z - CLEAR_DISTANCE_FROM_VILLAS - SIGN_DEPTH * 0.5), "yaw": PI},
 		{"direction": "south", "position": Vector3(block_center_x, SIGN_CENTER_Y, usable_max_z - villa_margin_z + CLEAR_DISTANCE_FROM_VILLAS + SIGN_DEPTH * 0.5), "yaw": 0.0},
-		{"direction": "west", "position": Vector3(usable_min_x + villa_margin_x - CLEAR_DISTANCE_FROM_VILLAS - SIGN_DEPTH * 0.5, SIGN_CENTER_Y, block_center_z), "yaw": -PI * 0.5},
-		{"direction": "east", "position": Vector3(usable_max_x - villa_margin_x + CLEAR_DISTANCE_FROM_VILLAS + SIGN_DEPTH * 0.5, SIGN_CENTER_Y, block_center_z), "yaw": PI * 0.5},
 	]
 	for spec in sign_specs:
 		var direction := str(spec["direction"])
 		var sign_position: Vector3 = spec["position"]
 		# Validate the complete board footprint. Supports sit inside this
 		# footprint, so passing this test also keeps both posts out of roads.
-		var half_extent_x := SIGN_WIDTH * 0.5 if direction == "north" or direction == "south" else SIGN_DEPTH * 0.5
-		var half_extent_z := SIGN_DEPTH * 0.5 if direction == "north" or direction == "south" else SIGN_WIDTH * 0.5
+		var half_extent_x := SIGN_WIDTH * 0.5
+		var half_extent_z := SIGN_DEPTH * 0.5
 		if sign_position.x - half_extent_x < usable_min_x + 0.001 or sign_position.x + half_extent_x > usable_max_x - 0.001 or sign_position.z - half_extent_z < usable_min_z + 0.001 or sign_position.z + half_extent_z > usable_max_z - 0.001:
 			push_warning("MIKA CITY: B19 %s sign would cross the road/sidewalk-safe boundary or overlap the villa clearance zone; sign skipped." % direction)
 			continue
