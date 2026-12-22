@@ -4668,7 +4668,7 @@ func _add_b09_concrete_frame_signs(building_visual: Node3D, source_bounds: AABB,
 		else:
 			surface_result = _get_b06_facade_surface(building_visual, local_side, sign_y)
 		if not bool(surface_result.get("valid", false)):
-			push_warning("MIKA CITY: B09 building %02d has no measured outward frame surface near model Y=%.3f m on side %s after the approved fallback; sign omitted rather than guessed." % [building_index + 1, sign_y, local_side])
+			push_warning("MIKA CITY: B09 building %02d has no measured outward frame surface near model Y=%.3f m on side %s after exact facade measurement; sign omitted rather than guessed." % [building_index + 1, sign_y, local_side])
 			continue
 		measured_surfaces.append({"side": local_side, "surface": surface_result})
 	building_visual.transform = saved_visual_transform
