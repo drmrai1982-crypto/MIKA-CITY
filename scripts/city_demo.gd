@@ -4859,7 +4859,7 @@ func _add_b10_village_shop_sign(building_visual: Node3D, store_index: int) -> vo
 	# The v2 village-shop GLB already contains a blank green fascia above its
 	# glazed shopfront. Use that measured fascia directly: do not add a second
 	# panel or alter the shop mesh. The GLB node transform and vertex bounds put
-	# the fascia centre at approximately (0, 4.12, 5.43) in the visual root.
+	# the fascia centre at approximately (0, 4.18, 5.43) in the visual root.
 	# Its outward normal is local +Z; B10's north row is yaw=180 and south row yaw=0.
 	const SIGN_TEXT := "مجموعه فروشگاهی میکا"
 	const SIGN_CENTER := Vector3(0.0, 4.18, 5.445)
