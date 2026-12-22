@@ -4679,9 +4679,12 @@ func _add_b09_concrete_frame_signs(building_visual: Node3D, source_bounds: AABB,
 		# For that side only, use the asset's exact local AABB edge and tangent
 		# extent rather than placing a long sign on the 0.9 m beam.
 		if facade_span < 5.0 and local_side == "-x":
+			# Keep the measured south-facing facade plane: the full model AABB can
+			# include projecting frame members and must not move the sign off the wall.
+			# Expand only the sign's tangent span to the measured full-frame Z extent.
 			facade_span = source_bounds.size.z
-			surface_point = Vector3(source_bounds.position.x, sign_y, source_bounds.position.z + source_bounds.size.z * 0.5)
-			push_warning("MIKA CITY: B09 building %02d south sign uses measured full-frame bounds (%.3f m) instead of narrow beam span." % [building_index + 1, facade_span])
+			surface_point = Vector3(surface_point.x, sign_y, source_bounds.position.z + source_bounds.size.z * 0.5)
+			push_warning("MIKA CITY: B09 building %02d south sign uses the measured south facade plane and full-frame tangent span (%.3f m)." % [building_index + 1, facade_span])
 		var sign_width := minf(SIGN_WIDTH_MAX, facade_span * 0.90)
 		if sign_width < 5.0:
 			push_warning("MIKA CITY: B09 measured frame span %.3f m is too narrow for the approved long Persian sign on building %02d side %s; source AABB size (local X/Y/Z)=%s." % [facade_span, building_index + 1, local_side, str(source_bounds.size)])
