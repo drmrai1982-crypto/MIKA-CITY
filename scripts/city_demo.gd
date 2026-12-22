@@ -4688,7 +4688,7 @@ func _add_b09_concrete_frame_signs(building_visual: Node3D, source_bounds: AABB,
 			push_warning("MIKA CITY: B09 building %02d south sign uses measured full-frame bounds (%.3f m) instead of narrow beam span." % [building_index + 1, facade_span])
 		var sign_width := minf(SIGN_WIDTH_MAX, facade_span * 0.90)
 		if sign_width < 5.0:
-			push_warning("MIKA CITY: B09 measured frame span %.3f m is too narrow for the approved long Persian sign on building %02d side %s." % [facade_span, building_index + 1, local_side])
+			push_warning("MIKA CITY: B09 measured frame span %.3f m is too narrow for the approved long Persian sign on building %02d side %s; source AABB size (local X/Y/Z)=%s." % [facade_span, building_index + 1, local_side, str(source_bounds.size)])
 			continue
 		var sign_yaw := 0.0
 		var outward := Vector3.ZERO
