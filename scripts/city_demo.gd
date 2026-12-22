@@ -3480,7 +3480,7 @@ func _build_b19_korean_villas() -> void:
 
 
 func _add_b19_block_direction_signs(usable_min_x: float, usable_max_x: float, usable_min_z: float, usable_max_z: float, villa_margin_x: float, villa_margin_z: float) -> void:
-	# Four detached perimeter signs stay inside the road/sidewalk-safe plot.
+	# Two detached north/south signs stay inside the road/sidewalk-safe plot.
 	# Their positions are measured from the nearest villa row/column, not from
 	# the road edge, preserving a 3 m clear gap from the villa footprints.
 	const SIGN_TEXT := "ویلاهای اقامتی ساحلی شهر میکا"
@@ -3492,7 +3492,6 @@ func _add_b19_block_direction_signs(usable_min_x: float, usable_max_x: float, us
 	const FONT_SIZE := 76
 	const FONT_PIXEL_SIZE := 0.0065
 	var block_center_x := (usable_min_x + usable_max_x) * 0.5
-	var block_center_z := (usable_min_z + usable_max_z) * 0.5
 	const SUPPORT_HEIGHT := SIGN_CENTER_Y - SIGN_HEIGHT * 0.5
 	const SUPPORT_OFFSET_X := SIGN_WIDTH * 0.5 - 0.65
 	var sign_specs: Array[Dictionary] = [
