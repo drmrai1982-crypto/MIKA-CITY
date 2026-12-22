@@ -3485,7 +3485,7 @@ func _add_b19_block_direction_signs(usable_min_x: float, usable_max_x: float, us
 	# the road edge, preserving a 3 m clear gap from the villa footprints.
 	const SIGN_TEXT := "ویلاهای اقامتی ساحلی شهر میکا"
 	const SIGN_CENTER_Y := 5.0
-	const SIGN_WIDTH := 12.0
+	const SIGN_WIDTH := 8.0
 	const SIGN_HEIGHT := 2.0
 	const SIGN_DEPTH := 0.36
 	const CLEAR_DISTANCE_FROM_VILLAS := 3.0
@@ -3498,8 +3498,6 @@ func _add_b19_block_direction_signs(usable_min_x: float, usable_max_x: float, us
 	var sign_specs: Array[Dictionary] = [
 		{"direction": "north", "position": Vector3(block_center_x, SIGN_CENTER_Y, usable_min_z + villa_margin_z - CLEAR_DISTANCE_FROM_VILLAS - SIGN_DEPTH * 0.5), "yaw": PI},
 		{"direction": "south", "position": Vector3(block_center_x, SIGN_CENTER_Y, usable_max_z - villa_margin_z + CLEAR_DISTANCE_FROM_VILLAS + SIGN_DEPTH * 0.5), "yaw": 0.0},
-		{"direction": "west", "position": Vector3(usable_min_x + villa_margin_x - CLEAR_DISTANCE_FROM_VILLAS - SIGN_DEPTH * 0.5, SIGN_CENTER_Y, block_center_z), "yaw": -PI * 0.5},
-		{"direction": "east", "position": Vector3(usable_max_x - villa_margin_x + CLEAR_DISTANCE_FROM_VILLAS + SIGN_DEPTH * 0.5, SIGN_CENTER_Y, block_center_z), "yaw": PI * 0.5}
 	]
 	for spec in sign_specs:
 		var direction := str(spec["direction"])
