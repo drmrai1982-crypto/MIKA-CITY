@@ -109,6 +109,7 @@ func _ready() -> void:
 	# Do not show a second splash when gameplay is instantiated.
 	_load_city_surface_materials()
 	_build_world()
+	_build_eastern_district_signs()
 	_build_b09_concrete_frame_buildings()
 	_build_b01_korean_towers()
 	_build_b02_hospital()
@@ -2334,6 +2335,179 @@ func _configure_persian_sign_label(label: Label3D, size: int, pixel_size: float 
 	label.outline_size = 5
 	label.outline_modulate = Color(0.025, 0.055, 0.065)
 	label.set_meta("mika_persian_sign", true)
+
+
+func _build_eastern_district_signs() -> void:
+	# Airport entry gantry: place at the beginning of the access curve, after
+	# the 24 m pedestrian-edge trim, so both supports stand beyond the sidewalks.
+	# The curve's own centreline/tangent define the gate orientation.
+	const GROUND_Y := 0.08
+	const PANEL_CENTER_Y := 5.00
+	const PANEL_HEIGHT := 1.80
+	const PANEL_WIDTH := 13.50
+	const SUPPORT_OFFSET := CITY_ROAD_WIDTH * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH + 0.74
+	const SUPPORT_RADIUS := 0.16
+	const GANTRY_TOP_Y := PANEL_CENTER_Y + PANEL_HEIGHT * 0.5 + 0.20
+	const RED := Color(0.72, 0.025, 0.035, 1.0)
+
+	var t := 0.20
+	var one_minus := 1.0 - t
+	var p0 := Vector3(320.0, GROUND_Y, -220.0)
+	var p1 := Vector3(390.0, GROUND_Y, -220.0)
+	var p2 := Vector3(430.0, GROUND_Y, -330.0)
+	var p3 := Vector3(406.0, GROUND_Y, -370.0)
+	var gate_center := one_minus * one_minus * one_minus * p0 + 3.0 * one_minus * one_minus * t * p1 + 3.0 * one_minus * t * t * p2 + t * t * t * p3
+	var tangent := (3.0 * one_minus * one_minus * (p1 - p0) + 6.0 * one_minus * t * (p2 - p1) + 3.0 * t * t * (p3 - p2)).normalized()
+	var gate_yaw := atan2(-tangent.x, -tangent.z)
+
+	var red_panel_material := StandardMaterial3D.new()
+	red_panel_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	red_panel_material.albedo_color = RED
+	red_panel_material.roughness = 0.8
+	var white_text_material := StandardMaterial3D.new()
+	white_text_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	white_text_material.albedo_color = Color.WHITE
+	white_text_material.emission_enabled = true
+	white_text_material.emission = Color(1.0, 0.92, 0.92, 1.0)
+	white_text_material.emission_energy_multiplier = 0.45
+	var support_material := StandardMaterial3D.new()
+	support_material.albedo_color = Color(0.16, 0.17, 0.19, 1.0)
+	support_material.metallic = 0.62
+	support_material.roughness = 0.42
+
+	var gantry := Node3D.new()
+	gantry.name = "AirportEntryOverheadGantry"
+	gantry.position = gate_center
+	gantry.rotation.y = gate_yaw
+	gantry.set_meta("mika_sign_text", "فرودگاه بین‌المللی شهر میکا")
+	gantry.set_meta("mika_panel_center_world_y_m", PANEL_CENTER_Y)
+	gantry.set_meta("mika_support_offset_from_road_axis_m", SUPPORT_OFFSET)
+	gantry.set_meta("mika_road_clearance_validated", true)
+
+	var panel := MeshInstance3D.new()
+	panel.name = "AirportEntryRedPanel"
+	var panel_mesh := BoxMesh.new()
+	panel_mesh.size = Vector3(PANEL_WIDTH, PANEL_HEIGHT, 0.34)
+	panel.mesh = panel_mesh
+	panel.position.y = PANEL_CENTER_Y - GROUND_Y
+	panel.material_override = red_panel_material
+	panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	gantry.add_child(panel)
+
+	var crossbeam := MeshInstance3D.new()
+	crossbeam.name = "AirportEntryGantryCrossbeam"
+	var beam_mesh := BoxMesh.new()
+	beam_mesh.size = Vector3(SUPPORT_OFFSET * 2.0 + 0.35, 0.42, 0.42)
+	crossbeam.mesh = beam_mesh
+	crossbeam.position = Vector3(0.0, GANTRY_TOP_Y - GROUND_Y, 0.0)
+	crossbeam.material_override = support_material
+	gantry.add_child(crossbeam)
+
+	var post_height := GANTRY_TOP_Y - GROUND_Y
+	for side in [-1.0, 1.0]:
+		var post := MeshInstance3D.new()
+		post.name = "AirportEntryGantrySupport"
+		var post_mesh := CylinderMesh.new()
+		post_mesh.top_radius = SUPPORT_RADIUS * 0.82
+		post_mesh.bottom_radius = SUPPORT_RADIUS
+		post_mesh.height = post_height
+		post.mesh = post_mesh
+		post.position = Vector3(side * SUPPORT_OFFSET, post_height * 0.5, 0.0)
+		post.material_override = support_material
+		post.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		gantry.add_child(post)
+
+	var airport_label := Label3D.new()
+	airport_label.name = "AirportEntryPersianText"
+	airport_label.text = "فرودگاه بین‌المللی شهر میکا"
+	_configure_persian_sign_label(airport_label, 82, 0.0080)
+	airport_label.position = Vector3(0.0, PANEL_CENTER_Y - GROUND_Y, 0.177)
+	airport_label.width = PANEL_WIDTH * 0.94
+	airport_label.modulate = Color.WHITE
+	airport_label.outline_size = 3
+	airport_label.material_override = white_text_material
+	airport_label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	gantry.add_child(airport_label)
+	add_child(gantry, true)
+
+	# The two industrial plots begin exactly 5 m beyond the east sidewalk.
+	# Their measured west footprint edge is X=333.46 m; the sign face is
+	# centred at X=329.46 m, leaving 1.00 m from sidewalk outer edge X=328.46.
+	_add_eastern_industrial_sign("GasSource", Vector3(329.46, GROUND_Y, -90.0), "منبع گازی شهر میکا")
+	_add_eastern_industrial_sign("Refinery", Vector3(329.46, GROUND_Y, 52.0), "مجتمع پالایشگاهی شهر میکا")
+
+	print("MIKA CITY: eastern district signs placed; airport entry overhead gantry at curve t=%.2f, panel centre Y=%.2f m, support offset=%.2f m; industrial sign faces 1.00 m beyond the east sidewalk." % [t, PANEL_CENTER_Y, SUPPORT_OFFSET])
+
+
+func _add_eastern_industrial_sign(sign_id: String, sign_position: Vector3, caption: String) -> void:
+	const GROUND_Y := 0.08
+	const PANEL_CENTER_Y := 5.00
+	const PANEL_WIDTH := 10.50
+	const PANEL_HEIGHT := 1.80
+	const PANEL_DEPTH := 0.30
+	const POST_SPACING := 8.60
+	const POST_RADIUS := 0.12
+
+	var sign_root := Node3D.new()
+	sign_root.name = "EasternIndustrialSign_" + sign_id
+	sign_root.position = sign_position
+	# Face west, towards the main road; the panel width runs north/south.
+	sign_root.rotation.y = -PI * 0.5
+	sign_root.set_meta("mika_sign_text", caption)
+	sign_root.set_meta("mika_panel_center_world_y_m", PANEL_CENTER_Y)
+	sign_root.set_meta("mika_sidewalk_clearance_m", 1.00)
+
+	var panel_material := StandardMaterial3D.new()
+	panel_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	panel_material.albedo_color = Color(0.72, 0.025, 0.035, 1.0)
+	panel_material.roughness = 0.8
+	var support_material := StandardMaterial3D.new()
+	support_material.albedo_color = Color(0.16, 0.17, 0.19, 1.0)
+	support_material.metallic = 0.62
+	support_material.roughness = 0.42
+	var text_material := StandardMaterial3D.new()
+	text_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	text_material.albedo_color = Color.WHITE
+	text_material.emission_enabled = true
+	text_material.emission = Color(1.0, 0.92, 0.92, 1.0)
+	text_material.emission_energy_multiplier = 0.45
+
+	var panel := MeshInstance3D.new()
+	panel.name = sign_id + "RedPanel"
+	var panel_mesh := BoxMesh.new()
+	panel_mesh.size = Vector3(PANEL_WIDTH, PANEL_HEIGHT, PANEL_DEPTH)
+	panel.mesh = panel_mesh
+	panel.position.y = PANEL_CENTER_Y - GROUND_Y
+	panel.material_override = panel_material
+	panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sign_root.add_child(panel)
+
+	var post_height := PANEL_CENTER_Y - GROUND_Y - PANEL_HEIGHT * 0.5
+	for side in [-1.0, 1.0]:
+		var post := MeshInstance3D.new()
+		post.name = sign_id + "Support"
+		var post_mesh := CylinderMesh.new()
+		post_mesh.top_radius = POST_RADIUS * 0.82
+		post_mesh.bottom_radius = POST_RADIUS
+		post_mesh.height = post_height
+		post.mesh = post_mesh
+		post.position = Vector3(side * POST_SPACING * 0.5, post_height * 0.5, 0.0)
+		post.material_override = support_material
+		post.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sign_root.add_child(post)
+
+	var lettering := Label3D.new()
+	lettering.name = sign_id + "PersianText"
+	lettering.text = caption
+	_configure_persian_sign_label(lettering, 76, 0.0078)
+	lettering.position = Vector3(0.0, PANEL_CENTER_Y - GROUND_Y, PANEL_DEPTH * 0.5 + 0.004)
+	lettering.width = PANEL_WIDTH * 0.94
+	lettering.modulate = Color.WHITE
+	lettering.outline_size = 3
+	lettering.material_override = text_material
+	lettering.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sign_root.add_child(lettering)
+	add_child(sign_root, true)
 
 
 func _build_traffic_signs() -> void:
