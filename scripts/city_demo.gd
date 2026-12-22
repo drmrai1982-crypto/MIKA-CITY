@@ -4830,7 +4830,7 @@ func _build_b10_village_shops() -> void:
 		var horizontal_center_offset := rotation_basis * Vector3(-source_bounds.get_center().x, 0.0, -source_bounds.get_center().z)
 		visual.rotation.y = deg_to_rad(yaw_degrees)
 		visual.position = Vector3(horizontal_center_offset.x, 0.08 - source_bounds.position.y, horizontal_center_offset.z)
-		_add_b10_village_shop_sign(visual, index)
+		_add_b10_village_shop_sign(visual, index, source_bounds)
 		_disable_shadows_recursive(visual)
 		building.add_child(visual)
 
@@ -4855,38 +4855,75 @@ func _build_b10_village_shops() -> void:
 
 
 
-func _add_b10_village_shop_sign(building_visual: Node3D, store_index: int) -> void:
-	# The v2 village-shop GLB already contains a blank green fascia above its
-	# glazed shopfront. Use that measured fascia directly: do not add a second
-	# panel or alter the shop mesh. The GLB node transform and vertex bounds put
-	# the fascia centre at approximately (0, 4.18, 5.43) in the visual root.
-	# Its outward normal is local +Z; B10's north row is yaw=180 and south row yaw=0.
+func _add_b10_village_shop_sign(building_visual: Node3D, store_index: int, source_bounds: AABB) -> void:
+	# Use only the model's existing facade surfaces. No panels, meshes, lights,
+	# collision shapes, or other 3D geometry are added for the signs.
+	# Keep the front fascia lettering at its existing upper-facade position.
+	# Add one matching text-only label to the side facing the adjacent street.
 	const SIGN_TEXT := "مجموعه فروشگاهی میکا"
-	const SIGN_CENTER := Vector3(0.0, 4.18, 5.445)
+	const SIGN_CENTER_Y := 4.18
 	const SIGN_FONT_SIZE := 100
 	const SIGN_PIXEL_SIZE := 0.00135
-	var sign_label := Label3D.new()
-	sign_label.name = "B10_VillageShop_%02d_SignText" % (store_index + 1)
-	sign_label.text = SIGN_TEXT
-	_configure_persian_sign_label(sign_label, SIGN_FONT_SIZE, SIGN_PIXEL_SIZE)
-	sign_label.position = SIGN_CENTER
-	sign_label.width = 13.4
-	sign_label.modulate = Color(1.0, 1.0, 0.98, 1.0)
-	sign_label.outline_size = 3
-	sign_label.outline_modulate = Color(0.005, 0.075, 0.035, 1.0)
+	const SIGN_FRONT_WIDTH := 13.4
+	const SIGN_SIDE_WIDTH := 13.0
+	const SIDE_SURFACE_OFFSET := 0.02
+
+	# Store order is NW, NE, SW, SE. North-row models are yaw=180 degrees;
+	# south-row models are yaw=0 degrees. Convert the required world street
+	# side into the corresponding local side of each rotated model.
+	var side_local_x := 1.0 if store_index == 0 or store_index == 3 else -1.0
+	var side_world_name := "west" if store_index == 0 or store_index == 2 else "east"
+	var side_local_name := "+x" if side_local_x > 0.0 else "-x"
+	var side_yaw := PI * 0.5 * side_local_x
+	var side_x := side_local_x * (source_bounds.size.x * 0.5 + SIDE_SURFACE_OFFSET)
+
+	var sign_specs: Array[Dictionary] = [
+		{
+			"name": "FrontStreet",
+			"position": Vector3(0.0, SIGN_CENTER_Y, 5.445),
+			"rotation_y": 0.0,
+			"width": SIGN_FRONT_WIDTH,
+			"local_facade": "+z",
+			"world_street_side": "north" if store_index < 2 else "south"
+		},
+		{
+			"name": "SideStreet",
+			"position": Vector3(side_x, SIGN_CENTER_Y, 0.0),
+			"rotation_y": side_yaw,
+			"width": SIGN_SIDE_WIDTH,
+			"local_facade": side_local_name,
+			"world_street_side": side_world_name
+		}
+	]
+
+	# Share one lightweight unshaded material between the two labels on this shop.
 	var neon_material := StandardMaterial3D.new()
 	neon_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	neon_material.albedo_color = Color(1.0, 1.0, 0.98, 1.0)
 	neon_material.emission_enabled = true
 	neon_material.emission = Color(0.78, 1.0, 0.84, 1.0)
 	neon_material.emission_energy_multiplier = 1.35
-	sign_label.material_override = neon_material
-	sign_label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	sign_label.set_meta("mika_b10_sign", true)
-	sign_label.set_meta("mika_sign_text", SIGN_TEXT)
-	sign_label.set_meta("mika_sign_attached_to_existing_green_fascia", true)
-	sign_label.set_meta("mika_sign_local_facade", "+z")
-	building_visual.add_child(sign_label)
+
+	for sign_spec in sign_specs:
+		var sign_label := Label3D.new()
+		sign_label.name = "B10_VillageShop_%02d_%s_SignText" % [store_index + 1, str(sign_spec["name"])]
+		sign_label.text = SIGN_TEXT
+		_configure_persian_sign_label(sign_label, SIGN_FONT_SIZE, SIGN_PIXEL_SIZE)
+		sign_label.position = sign_spec["position"]
+		sign_label.rotation.y = float(sign_spec["rotation_y"])
+		sign_label.width = float(sign_spec["width"])
+		sign_label.modulate = Color(1.0, 1.0, 0.98, 1.0)
+		sign_label.outline_size = 3
+		sign_label.outline_modulate = Color(0.005, 0.075, 0.035, 1.0)
+		sign_label.material_override = neon_material
+		sign_label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sign_label.set_meta("mika_b10_sign", true)
+		sign_label.set_meta("mika_sign_text", SIGN_TEXT)
+		sign_label.set_meta("mika_sign_attached_to_existing_surface", true)
+		sign_label.set_meta("mika_sign_local_facade", str(sign_spec["local_facade"]))
+		sign_label.set_meta("mika_sign_world_street_side", str(sign_spec["world_street_side"]))
+		sign_label.set_meta("mika_sign_upper_facade_y", SIGN_CENTER_Y)
+		building_visual.add_child(sign_label)
 
 func _build_b11_pencil_buildings() -> void:
 	# B11 is the 60 x 60 m block bounded by road axes X=0/60 and Z=-60/0.
