@@ -4862,7 +4862,7 @@ func _add_b10_village_shop_sign(building_visual: Node3D, store_index: int) -> vo
 	# the fascia centre at approximately (0, 4.12, 5.43) in the visual root.
 	# Its outward normal is local +Z; B10's north row is yaw=180 and south row yaw=0.
 	const SIGN_TEXT := "مجموعه فروشگاهی میکا"
-	const SIGN_CENTER := Vector3(0.0, 4.12, 5.445)
+	const SIGN_CENTER := Vector3(0.0, 4.18, 5.445)
 	const SIGN_FONT_SIZE := 100
 	const SIGN_PIXEL_SIZE := 0.00135
 	var sign_label := Label3D.new()
