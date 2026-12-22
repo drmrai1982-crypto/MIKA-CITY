@@ -5033,7 +5033,108 @@ func _build_b11_pencil_buildings() -> void:
 		building.set_meta("mika_road_edge_inset_m", road_edge_inset)
 		add_child(building, true)
 
+	_add_b11_block_signs()
+
 	print("MIKA CITY: B11 placed %d full-scale pencil buildings in a 3x2 grid; measured footprint=%s; clear gaps X=%.3f m, Z=%.3f m; north row rotation=180 degrees, south row rotation=0 degrees; authored scales preserved; road/sidewalk inset=%.2f m." % [placements.size(), str(footprint), gap_x, gap_z, road_edge_inset])
+
+
+func _add_b11_block_signs() -> void:
+	# Four freestanding signs sit 0.50 m inside the inner sidewalk edge.
+	# B11 road-axis bounds: X=0..60, Z=-60..0. The standard road/curb/
+	# sidewalk inset is 8.46 m; panel thickness is 0.30 m, so the panel
+	# centre is inset 8.46 + 0.50 + 0.15 = 9.11 m from each road axis.
+	# The panel centre is exactly 5.00 m above the city ground (Y=0.08 m).
+	const SIGN_TEXT := "مرکز تجاری میکا"
+	const ROAD_EDGE_INSET := CITY_ROAD_WIDTH * 0.5 + CITY_CURB_WIDTH + CITY_SIDEWALK_WIDTH
+	const SIDEWALK_CLEARANCE := 0.50
+	const PANEL_WIDTH := 10.0
+	const PANEL_HEIGHT := 1.80
+	const PANEL_DEPTH := 0.30
+	const PANEL_CENTER_WORLD_Y := 5.00
+	const GROUND_Y := 0.08
+	const POST_SPACING := 8.40
+	const POST_RADIUS := 0.085
+	const PURPLE := Color(0.105, 0.025, 0.205, 1.0)
+
+	var radial_offset := ROAD_EDGE_INSET + SIDEWALK_CLEARANCE + PANEL_DEPTH * 0.5
+	var sign_specs: Array[Dictionary] = [
+		{"name": "North", "position": Vector3(30.0, GROUND_Y, -radial_offset), "yaw": PI},
+		{"name": "South", "position": Vector3(30.0, GROUND_Y, -60.0 + radial_offset), "yaw": 0.0},
+		{"name": "East", "position": Vector3(60.0 - radial_offset, GROUND_Y, -30.0), "yaw": PI * 0.5},
+		{"name": "West", "position": Vector3(radial_offset, GROUND_Y, -30.0), "yaw": -PI * 0.5}
+	]
+
+	var panel_material := StandardMaterial3D.new()
+	panel_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	panel_material.albedo_color = PURPLE
+	panel_material.roughness = 0.82
+	panel_material.metallic = 0.0
+
+	var post_material := StandardMaterial3D.new()
+	post_material.albedo_color = Color(0.075, 0.080, 0.095, 1.0)
+	post_material.metallic = 0.72
+	post_material.roughness = 0.38
+
+	var lettering_material := StandardMaterial3D.new()
+	lettering_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lettering_material.albedo_color = Color.WHITE
+	lettering_material.emission_enabled = true
+	lettering_material.emission = Color(0.82, 0.88, 1.0, 1.0)
+	lettering_material.emission_energy_multiplier = 1.15
+
+	var panel_center_local_y := PANEL_CENTER_WORLD_Y - GROUND_Y
+	var post_height := panel_center_local_y - PANEL_HEIGHT * 0.5
+	for spec in sign_specs:
+		var sign_root := Node3D.new()
+		sign_root.name = "B11_CommerceSign_" + str(spec["name"])
+		sign_root.position = spec["position"]
+		sign_root.rotation.y = float(spec["yaw"])
+		sign_root.set_meta("mika_block_id", "B11")
+		sign_root.set_meta("mika_sign_text", SIGN_TEXT)
+		sign_root.set_meta("mika_sign_world_side", str(spec["name"]))
+		sign_root.set_meta("mika_sign_center_world_y_m", PANEL_CENTER_WORLD_Y)
+		sign_root.set_meta("mika_sidewalk_clearance_m", SIDEWALK_CLEARANCE)
+		sign_root.set_meta("mika_panel_color", "#1B0634")
+
+		var panel := MeshInstance3D.new()
+		panel.name = "B11_CommerceSignPanel"
+		var panel_mesh := BoxMesh.new()
+		panel_mesh.size = Vector3(PANEL_WIDTH, PANEL_HEIGHT, PANEL_DEPTH)
+		panel.mesh = panel_mesh
+		panel.position.y = panel_center_local_y
+		panel.material_override = panel_material
+		panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sign_root.add_child(panel)
+
+		for post_side in [-1.0, 1.0]:
+			var post := MeshInstance3D.new()
+			post.name = "B11_CommerceSignSupport"
+			var post_mesh := CylinderMesh.new()
+			post_mesh.top_radius = POST_RADIUS
+			post_mesh.bottom_radius = POST_RADIUS
+			post_mesh.height = post_height
+			post.mesh = post_mesh
+			post.position = Vector3(post_side * POST_SPACING * 0.5, post_height * 0.5, 0.0)
+			post.material_override = post_material
+			post.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			sign_root.add_child(post)
+
+		var lettering := Label3D.new()
+		lettering.name = "B11_CommerceSignText"
+		lettering.text = SIGN_TEXT
+		_configure_persian_sign_label(lettering, 92, 0.0085)
+		lettering.position = Vector3(0.0, panel_center_local_y, PANEL_DEPTH * 0.5 + 0.003)
+		lettering.width = PANEL_WIDTH * 0.92
+		lettering.modulate = Color.WHITE
+		lettering.outline_size = 2
+		lettering.outline_modulate = Color(0.035, 0.008, 0.075, 1.0)
+		lettering.material_override = lettering_material
+		lettering.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sign_root.add_child(lettering)
+
+		add_child(sign_root, true)
+
+	print("MIKA CITY: B11 placed 4 freestanding Persian commerce signs; dark purple panels, white emissive lettering, panel centre Y=%.2f m, sidewalk clearance=%.2f m, radial offset=%.2f m." % [PANEL_CENTER_WORLD_Y, SIDEWALK_CLEARANCE, radial_offset])
 
 
 func _build_northeast_block_park() -> void:
