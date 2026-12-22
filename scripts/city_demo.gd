@@ -3475,11 +3475,11 @@ func _build_b19_korean_villas() -> void:
 		villa.set_meta("mika_clear_gap_m", required_gap)
 		add_child(villa, true)
 
-	_add_b19_block_direction_signs(usable_min_x, usable_max_x, usable_min_z, usable_max_z, margin_x, margin_z)
+	_add_b19_block_direction_signs(usable_min_x, usable_max_x, usable_min_z, usable_max_z, margin_z)
 	print("MIKA CITY: placed %d full-scale Korean villas in B19 (7 columns x 2 rows), measured footprint=%s, clear gaps=%.2f m, road/sidewalk inset=%.2f m; north/south detached signs only, centered at 5.0 m." % [placements.size(), str(footprint), required_gap, road_edge_inset])
 
 
-func _add_b19_block_direction_signs(usable_min_x: float, usable_max_x: float, usable_min_z: float, usable_max_z: float, villa_margin_x: float, villa_margin_z: float) -> void:
+func _add_b19_block_direction_signs(usable_min_x: float, usable_max_x: float, usable_min_z: float, usable_max_z: float, villa_margin_z: float) -> void:
 	# Only the approved north and south detached signs are created.
 	# East and west signs are intentionally omitted per the approved B19 layout.
 	const SIGN_TEXT := "ویلاهای اقامتی ساحلی شهر میکا"
@@ -4684,7 +4684,7 @@ func _add_b09_concrete_frame_signs(building_visual: Node3D, source_bounds: AABB,
 			# Expand only the sign's tangent span to the measured full-frame Z extent.
 			facade_span = source_bounds.size.z
 			surface_point = Vector3(surface_point.x, sign_y, source_bounds.position.z + source_bounds.size.z * 0.5)
-			push_warning("MIKA CITY: B09 building %02d south sign uses the measured south facade plane and full-frame tangent span (%.3f m)." % [building_index + 1, facade_span])
+			print("MIKA CITY: B09 building %02d south sign span expanded to measured full-frame tangent extent (%.3f m); measured facade plane retained." % [building_index + 1, facade_span])
 		var sign_width := minf(SIGN_WIDTH_MAX, facade_span * 0.90)
 		if sign_width < 5.0:
 			push_warning("MIKA CITY: B09 measured frame span %.3f m is too narrow for the approved long Persian sign on building %02d side %s; source AABB size (local X/Y/Z)=%s." % [facade_span, building_index + 1, local_side, str(source_bounds.size)])
