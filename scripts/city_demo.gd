@@ -4830,6 +4830,7 @@ func _build_b10_village_shops() -> void:
 		var horizontal_center_offset := rotation_basis * Vector3(-source_bounds.get_center().x, 0.0, -source_bounds.get_center().z)
 		visual.rotation.y = deg_to_rad(yaw_degrees)
 		visual.position = Vector3(horizontal_center_offset.x, 0.08 - source_bounds.position.y, horizontal_center_offset.z)
+		_add_b10_village_shop_sign(visual, index)
 		_disable_shadows_recursive(visual)
 		building.add_child(visual)
 
@@ -4851,6 +4852,41 @@ func _build_b10_village_shops() -> void:
 
 	print("MIKA CITY: B10 placed %d full-scale village shops in a 2x2 grid; northern row yaw=180 degrees, southern row yaw=0 degrees; measured footprint=%s; clear gaps X=%.3f m, Z=%.3f m; road/sidewalk inset=%.2f m; authored scales preserved." % [placements.size(), str(footprint), gap_x, gap_z, road_edge_inset])
 
+
+
+
+func _add_b10_village_shop_sign(building_visual: Node3D, store_index: int) -> void:
+	# The v2 village-shop GLB already contains a blank green fascia above its
+	# glazed shopfront. Use that measured fascia directly: do not add a second
+	# panel or alter the shop mesh. The GLB node transform and vertex bounds put
+	# the fascia centre at approximately (0, 4.12, 5.43) in the visual root.
+	# Its outward normal is local +Z; B10's north row is yaw=180 and south row yaw=0.
+	const SIGN_TEXT := "مجموعه فروشگاهی میکا"
+	const SIGN_CENTER := Vector3(0.0, 4.12, 5.445)
+	const SIGN_FONT_SIZE := 100
+	const SIGN_PIXEL_SIZE := 0.00135
+	var sign_label := Label3D.new()
+	sign_label.name = "B10_VillageShop_%02d_SignText" % (store_index + 1)
+	sign_label.text = SIGN_TEXT
+	_configure_persian_sign_label(sign_label, SIGN_FONT_SIZE, SIGN_PIXEL_SIZE)
+	sign_label.position = SIGN_CENTER
+	sign_label.width = 13.4
+	sign_label.modulate = Color(1.0, 1.0, 0.98, 1.0)
+	sign_label.outline_size = 3
+	sign_label.outline_modulate = Color(0.005, 0.075, 0.035, 1.0)
+	var neon_material := StandardMaterial3D.new()
+	neon_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	neon_material.albedo_color = Color(1.0, 1.0, 0.98, 1.0)
+	neon_material.emission_enabled = true
+	neon_material.emission = Color(0.78, 1.0, 0.84, 1.0)
+	neon_material.emission_energy_multiplier = 1.35
+	sign_label.material_override = neon_material
+	sign_label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sign_label.set_meta("mika_b10_sign", true)
+	sign_label.set_meta("mika_sign_text", SIGN_TEXT)
+	sign_label.set_meta("mika_sign_attached_to_existing_green_fascia", true)
+	sign_label.set_meta("mika_sign_local_facade", "+z")
+	building_visual.add_child(sign_label)
 
 func _build_b11_pencil_buildings() -> void:
 	# B11 is the 60 x 60 m block bounded by road axes X=0/60 and Z=-60/0.
