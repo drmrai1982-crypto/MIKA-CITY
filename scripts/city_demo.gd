@@ -5058,8 +5058,8 @@ func _add_b11_block_signs() -> void:
 
 	var radial_offset := ROAD_EDGE_INSET + SIDEWALK_CLEARANCE + PANEL_DEPTH * 0.5
 	var sign_specs: Array[Dictionary] = [
-		{"name": "North", "position": Vector3(30.0, GROUND_Y, -radial_offset), "yaw": PI},
-		{"name": "South", "position": Vector3(30.0, GROUND_Y, -60.0 + radial_offset), "yaw": 0.0},
+		{"name": "North", "position": Vector3(30.0, GROUND_Y, -60.0 + radial_offset), "yaw": PI},
+		{"name": "South", "position": Vector3(30.0, GROUND_Y, -radial_offset), "yaw": 0.0},
 		{"name": "East", "position": Vector3(60.0 - radial_offset, GROUND_Y, -30.0), "yaw": PI * 0.5},
 		{"name": "West", "position": Vector3(radial_offset, GROUND_Y, -30.0), "yaw": -PI * 0.5}
 	]
