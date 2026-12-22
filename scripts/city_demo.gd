@@ -4658,12 +4658,15 @@ func _add_b09_concrete_frame_signs(building_visual: Node3D, source_bounds: AABB,
 	building_visual.transform = Transform3D.IDENTITY
 	var measured_surfaces: Array[Dictionary] = []
 	for local_side in local_sides:
-		var surface_result := _get_b06_facade_surface(building_visual, local_side, sign_y)
-		# The south-facing side of this open concrete-frame asset is local -X after
-		# the approved 90-degree building yaw. Its separated frame members may
-		# need a lower area threshold than the north-facing local +X facade.
-		if not bool(surface_result.get("valid", false)) and local_side == "-x":
-			surface_result = _get_b06_facade_surface(building_visual, local_side, sign_y, 0.001)
+		var surface_result: Dictionary
+		if local_side == "-x":
+			# The south-side outermost 2% surface can be the projecting hoist cage,
+			# not the broad concrete-frame facade. GLB triangle measurement shows
+			# the main facade plane retains over 50% of the dominant plane area.
+			# Require that broad plane so the sign is mounted close to the actual frame.
+			surface_result = _get_b06_facade_surface(building_visual, local_side, sign_y, 0.50)
+		else:
+			surface_result = _get_b06_facade_surface(building_visual, local_side, sign_y)
 		if not bool(surface_result.get("valid", false)):
 			push_warning("MIKA CITY: B09 building %02d has no measured outward frame surface near model Y=%.3f m on side %s after the approved fallback; sign omitted rather than guessed." % [building_index + 1, sign_y, local_side])
 			continue
@@ -4674,17 +4677,9 @@ func _add_b09_concrete_frame_signs(building_visual: Node3D, source_bounds: AABB,
 		var surface_result: Dictionary = measured["surface"]
 		var surface_point: Vector3 = surface_result["point"]
 		var facade_span := float(surface_result["span"])
-		# The south side of this open-frame asset can be detected as a single
-		# narrow beam even though the measured model bounds span the full frame.
-		# For that side only, use the asset's exact local AABB edge and tangent
-		# extent rather than placing a long sign on the 0.9 m beam.
-		if facade_span < 5.0 and local_side == "-x":
-			# Keep the measured south-facing facade plane: the full model AABB can
-			# include projecting frame members and must not move the sign off the wall.
-			# Expand only the sign's tangent span to the measured full-frame Z extent.
-			facade_span = source_bounds.size.z
-			surface_point = Vector3(surface_point.x, sign_y, source_bounds.position.z + source_bounds.size.z * 0.5)
-			print("MIKA CITY: B09 building %02d south sign span expanded to measured full-frame tangent extent (%.3f m); measured facade plane retained." % [building_index + 1, facade_span])
+		# The south sign now uses the measured broad concrete-frame facade plane;
+		# its tangent span is taken from that same measured surface, not the
+		# projecting hoist-cage bounds.
 		var sign_width := minf(SIGN_WIDTH_MAX, facade_span * 0.90)
 		if sign_width < 5.0:
 			push_warning("MIKA CITY: B09 measured frame span %.3f m is too narrow for the approved long Persian sign on building %02d side %s; source AABB size (local X/Y/Z)=%s." % [facade_span, building_index + 1, local_side, str(source_bounds.size)])
