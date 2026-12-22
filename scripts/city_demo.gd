@@ -2433,8 +2433,8 @@ func _build_eastern_district_signs() -> void:
 	# The two industrial plots begin exactly 5 m beyond the east sidewalk.
 	# Their measured west footprint edge is X=333.46 m; the sign face is
 	# centred at X=329.46 m, leaving 1.00 m from sidewalk outer edge X=328.46.
-	_add_eastern_industrial_sign("GasSource", Vector3(329.46, GROUND_Y, -90.0), "منبع گازی شهر میکا")
-	_add_eastern_industrial_sign("Refinery", Vector3(329.46, GROUND_Y, 52.0), "مجتمع پالایشگاهی شهر میکا")
+	_add_eastern_industrial_sign("GasSource", Vector3(329.61, GROUND_Y, -90.0), "منبع گازی شهر میکا")
+	_add_eastern_industrial_sign("Refinery", Vector3(329.61, GROUND_Y, 52.0), "مجتمع پالایشگاهی شهر میکا")
 
 	print("MIKA CITY: eastern district signs placed; airport entry overhead gantry at curve t=%.2f, panel centre Y=%.2f m, support offset=%.2f m; industrial sign faces 1.00 m beyond the east sidewalk." % [t, PANEL_CENTER_Y, SUPPORT_OFFSET])
 
